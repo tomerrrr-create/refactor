@@ -474,9 +474,13 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap(page.locator('#btnTechnicianCloseTop'));
  const belowBox=await backdrop.boundingBox();
  assert(belowBox.height<tallBox.height);
- assert((await pager.boundingBox()).y>belowBox.y+belowBox.height);
- assert.deepEqual(await pager.boundingBox(),tallPager);
- assert.deepEqual(await name.boundingBox(),tallName);
+ const belowPager=await pager.boundingBox();
+ const belowName=await name.boundingBox();
+ assert(tallPager.y+tallPager.height<tallName.y);
+ assert(belowName.y>belowBox.y+belowBox.height);
+ assert(belowName.y+belowName.height<belowPager.y);
+ assert.equal(belowName.y,tallPager.y);
+ assert.equal(belowPager.y+belowPager.height,tallName.y+tallName.height);
  assert.deepEqual(await bottomControls.boundingBox(),tallBottomControls);
  await swipe(trigger,-36,0,async()=>{
   if (!reducedMotion) assert.deepEqual(await motion.boundingBox(),belowBox,'the swipe clips to the shorter colored frame');

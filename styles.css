@@ -2633,6 +2633,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #controlsContainer[data-drawer-footer-below-frame] .drawer-footer {
   bottom: calc(-1 * var(--drawer-footer-space));
 }
+#controlsContainer[data-drawer-footer-below-frame] .drawer-footer-name { order: -1; }
 .drawer-motion-layer,
 .drawer-outgoing-background,
 .drawer-outgoing-background > div {
