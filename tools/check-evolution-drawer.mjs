@@ -413,7 +413,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for(let count=0;count<3;count++){
   const drawer=Number(await pageIndex());
   if(drawer===1){
-   assert.equal(await name.textContent(),'');
+   assert.equal(await name.locator('.drawer-page-full-name').textContent(),'');
    assert(!(await trigger.locator('.drawer-internal-symbol').isVisible()));
    assert(await pager.isVisible());
    const unnamed=translations.drawer_navigation_unnamed[config.lang].replace('{n}','2').replace('{total}','3');
