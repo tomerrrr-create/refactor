@@ -19,10 +19,15 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     compactSymbol.lang = 'en';
     trigger.append(compactSymbol);
     const backdrop = controls.querySelector('#simModeBackground');
-    const compactToggle = document.getElementById('compactEvolutionDrawerToggle');
-    const compactKey = 'colorGridCompactEvolutionDrawer';
-    try { compactToggle.checked = localStorage.getItem(compactKey) !== 'false'; } catch {}
-    const isCompact = () => compactToggle.checked;
+    const layoutButtons = [...document.querySelectorAll('#evolutionDrawerLayout button')];
+    const layoutKey = 'colorGridEvolutionDrawerLayout';
+    let drawerLayout = 'compact';
+    try {
+        const saved = localStorage.getItem(layoutKey);
+        if (layoutButtons.some(button => button.value === saved)) drawerLayout = saved;
+        else if (localStorage.getItem('colorGridCompactEvolutionDrawer') === 'false') drawerLayout = 'tall';
+    } catch {}
+    const isCompact = () => drawerLayout === 'compact';
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const easing = 'cubic-bezier(.22,.75,.25,1)';
     const slideTime = 220;
@@ -137,11 +142,12 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             ? 'Geo' : name;
     }
 
-    function applyPresentation() {
+    function updatePresentation() {
         controls.toggleAttribute('data-tall-evolution-drawer', !isCompact());
-        cancelAnimations();
-        refresh();
-        onPresentationChange?.();
+        controls.toggleAttribute('data-drawer-footer-below-frame', drawerLayout === 'below-frame');
+        for (const button of layoutButtons) {
+            button.setAttribute('aria-pressed', String(button.value === drawerLayout));
+        }
     }
 
     function drawerInk(index) {
@@ -421,8 +427,9 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         canStart: event => {
             if (event.target !== controls && event.target !== backdrop) return false;
             const {left, right, top, bottom} = backdrop.getBoundingClientRect();
+            const lowerEdge = drawerLayout === 'below-frame' ? Math.max(bottom, footer.getBoundingClientRect().bottom) : bottom;
             return event.clientX >= left && event.clientX < right &&
-                event.clientY >= top && event.clientY < bottom;
+                event.clientY >= top && event.clientY < lowerEdge;
         },
         onSwipeSideFallback: swipePage, onHorizontalDrag: previewSwipe, onEnd: endSwipe
     });
@@ -430,10 +437,17 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         cancelAnimations();
         refresh();
     });
-    compactToggle.addEventListener('change', () => {
-        try { localStorage.setItem(compactKey, String(compactToggle.checked)); } catch {}
-        applyPresentation();
-    });
+    for (const button of layoutButtons) {
+        button.addEventListener('click', () => {
+            if (drawerLayout === button.value) return;
+            drawerLayout = button.value;
+            try { localStorage.setItem(layoutKey, drawerLayout); } catch {}
+            updatePresentation();
+            cancelAnimations();
+            refresh();
+            onPresentationChange?.();
+        });
+    }
     reducedMotion.addEventListener('change', cancelAnimations);
     dialog.querySelector('[data-reset-cycles]').addEventListener('click',resetCycles);
     trigger.addEventListener('keydown',event=>{
@@ -458,6 +472,6 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-simulation-running']});
     observer.observe(controls,{attributes:true,subtree:true,attributeFilter:['class']});
     onLanguageChange(()=>{refresh();if(dialog.open)render();});
-    controls.toggleAttribute('data-tall-evolution-drawer', !isCompact());
+    updatePresentation();
     applyLayout();return {applyLayout,refresh,open,dialog,trigger,swipePage,previewSwipe,endSwipe,getDrawerName:pageLabel,setDrawerName};
 }

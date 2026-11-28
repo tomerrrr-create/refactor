@@ -66,8 +66,10 @@ try{for(const touch of [false,true]){
  assert(await page.locator('#abTestSettings #brushMotionRecordingNote').isVisible());
  assert.deepEqual(await page.locator('#abTestSettings input').evaluateAll(inputs=>inputs.map(input=>input.id)),[
   'compactColorsToggle','xlBrushWidth','keepSimulationDrawersToggle','rememberEvolutionModesToggle',
-  'brushMotionRecordingToggle','openingChoiceToggle','compactEvolutionDrawerToggle'
+  'brushMotionRecordingToggle','openingChoiceToggle'
  ]);
+ assert.deepEqual(await page.locator('#abTestSettings #evolutionDrawerLayout button').evaluateAll(buttons=>buttons.map(button=>button.value)),
+  ['compact','tall','below-frame']);
  await page.locator('#btnConfigureFeatures').click();
  assert(await page.locator('#spiralExperimentToggle').isChecked());
  assert(!(await page.locator('#breatheExperimentToggle').isChecked()));

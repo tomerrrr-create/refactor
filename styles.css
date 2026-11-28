@@ -2205,6 +2205,9 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 .technician-drawer-names fieldset { min-inline-size: 0; margin: 0 0 12px; padding: 0; border: 0; }
 .technician-drawer-names legend { margin-block-end: 6px; padding: 0; color: #c0bcae; font-size: 12px; }
 .drawer-name-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.technician-drawer-layout { min-inline-size: 0; margin: 12px 0 0; padding: 0; border: 0; }
+.technician-drawer-layout legend { margin-bottom: 8px; color: #c0bcae; font-size: 13px; }
+.technician-drawer-layout .drawer-name-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .drawer-name-options button {
   min-width: 0; min-height: 44px; padding: 4px; border: 1px solid #b28b3650; border-radius: 8px;
   background: transparent; color: #c0bcae; font: inherit; font-size: 13px; cursor: pointer;
@@ -2624,6 +2627,12 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .drawer-motion {
   position: absolute; grid-area: 2 / 3 / 4 / 8; inset: 0; overflow: hidden; border-radius: 12px; pointer-events: none;
 }
+#controlsContainer[data-drawer-footer-below-frame] :is(#simModeBackground, .drawer-motion) {
+  margin-bottom: var(--drawer-footer-space);
+}
+#controlsContainer[data-drawer-footer-below-frame] .drawer-footer {
+  bottom: calc(-1 * var(--drawer-footer-space));
+}
 .drawer-motion-layer,
 .drawer-outgoing-background,
 .drawer-outgoing-background > div {
@@ -2636,6 +2645,9 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   pointer-events: none;
 }
 #controlsContainer:not([data-tall-evolution-drawer]) .drawer-footer { bottom: 3px; height: auto; padding: 0; }
+@media (max-height: 680px) {
+  #controlsContainer[data-tall-evolution-drawer] .drawer-footer { padding: 2px 0 0; gap: 2px; }
+}
 .drawer-footer-name, .drawer-compact-symbol {
   color: #bbc0c6; font: 500 10px/1 Georgia, "Times New Roman", serif;
   white-space: nowrap; text-shadow: 0 -1px 0 #0009;

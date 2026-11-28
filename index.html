@@ -796,10 +796,14 @@
         <span data-debug-text="opening_choice_setting">Create / Evolve on startup</span>
         <input id="openingChoiceToggle" class="technician-switch" type="checkbox" role="switch" checked>
       </label>
-      <label class="technician-option technician-switch-option">
-        <span data-debug-text="compact_evolution_drawer">Compact Evolution Drawer</span>
-        <input id="compactEvolutionDrawerToggle" class="technician-switch" type="checkbox" role="switch" checked>
-      </label>
+      <fieldset id="evolutionDrawerLayout" class="technician-drawer-layout">
+        <legend data-debug-text="evolution_drawer_layout">Evolution Drawer Layout</legend>
+        <div class="drawer-name-options">
+          <button type="button" value="compact" aria-pressed="true" data-debug-text="evolution_drawer_compact">Compact</button>
+          <button type="button" value="tall" aria-pressed="false" data-debug-text="evolution_drawer_tall">Tall</button>
+          <button type="button" value="below-frame" aria-pressed="false" data-debug-text="evolution_drawer_below_frame">Below frame</button>
+        </div>
+      </fieldset>
         <section class="technician-drawer-names" aria-labelledby="technicianDrawerNamesTitle">
           <h3 id="technicianDrawerNamesTitle" data-debug-text="technician_drawer_names">Drawer names</h3>
           <div id="technicianDrawerNames"></div>
