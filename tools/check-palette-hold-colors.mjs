@@ -1,4 +1,4 @@
-// Native touch regression check. Touch events are delivered through Chromium's
+// Palette toolbar gesture regression check for touch and mouse. Touch events are delivered through Chromium's
 // input pipeline, not dispatchEvent, so browser scrolling is exercised too.
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -14,9 +14,20 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const results=[];
 try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:844,touch:true}]){
  const context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:config.touch,hasTouch:config.touch,serviceWorkers:'block'});
+ await context.addInitScript(()=>localStorage.setItem('colorGridOpeningChoice','false'));
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  let source=await readFile(path.join(root,'dist/js/app.js'),'utf8');
- source=source.replace('      initializeApp();',`window.holdTest={duration:C.LONG_PRESS_SHOW_MS,state:()=>({index:activePaletteIndex,palette:[...palette()],color:selectedColorIndex,size:brushSize,shape:brushShape,board:boardState.map(t=>t.k),log:artRecipeLog.join('~'),history:history.length})};initializeApp().then(()=>holdTest.ready=true);`);
+ source=source.replace('      initializeApp();',`window.holdTest={
+  duration:C.LONG_PRESS_SHOW_MS,
+  state:()=>({index:activePaletteIndex,nextGroup:getNextPaletteGroupIndex(activePaletteIndex),
+   palette:[...palette()],sort:currentSortMethod,color:selectedColorIndex,brushColor:selectedColor,
+   size:n,simulation:isSimModeActive,playing:isLifePlaying,separator:separatorPx,
+   board:boardState.map(t=>t.k),log:artRecipeLog.join('~'),history:history.length,animating:isAnimating}),
+  setUp:()=>{applySortMethod('reversed');_performResize(35);simulationInitSettings={...simulationInitSettings,boardSize:35};},
+  play:()=>{if(n!==35)_performResize(35);if(armedSimulation!=='nudgeBrighter')armSimulation('nudgeBrighter');togglePlayPauseLife();},
+  pause:pauseLife,
+  initSnapshot:()=>JSON.parse(artRecipeLog.find(line=>line.includes(' INIT_STATE -> ')).split(' INIT_STATE -> ')[1])
+ };initializeApp().then(()=>holdTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.holdTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  const button=page.locator('#btnPalette'),state=()=>page.evaluate(()=>holdTest.state());
@@ -26,24 +37,67 @@ try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:8
  const up=async()=>{if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.mouse.up();};
  const duration=await page.evaluate(()=>holdTest.duration),before=await state();
  await down(await center());await page.waitForTimeout(duration+150);
- assert(await page.locator('#colorPickerModal').evaluate(e=>e.classList.contains('modal-visible')));
- assert(!(await page.locator('#paletteModal').evaluate(e=>e.classList.contains('modal-visible'))));
- await up();await page.waitForTimeout(150);assert.deepEqual(await state(),before,'opening release never changes palette, color, board, history or recipe');
- assert(await page.locator('#colorPickerModal').evaluate(e=>e.classList.contains('modal-visible')));
- const swatches=page.locator('#colorPickerSwatches button[data-color]');
- const target=await swatches.evaluateAll((buttons,color)=>buttons.findIndex(b=>b.dataset.color!==color),before.palette[before.color]);assert(target>=0);
- const chosen=await swatches.nth(target).getAttribute('data-color');await swatches.nth(target).click();assert.equal((await state()).color,before.palette.indexOf(chosen));assert.deepEqual((await state()).board,before.board,'a new deliberate selection selects the brush color without painting a tile');
- await page.locator('#btnColorPickerCloseTop').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'btnPalette');await page.waitForTimeout(320);
+ assert.equal((await state()).index,before.nextGroup,'holding Palette advances to the next palette group');
+ const held=await state();
+ await up();await page.waitForTimeout(150);
+ assert.deepEqual(await state(),held,'releasing the hold does not also tap');
+ assert(!(await page.locator('#paletteModal').isVisible()));
  if(config.touch){const point=await center();await page.touchscreen.tap(point.x,point.y);}else await button.click();
- await page.waitForTimeout(350);assert.notEqual((await state()).index,before.index,'ordinary tap still cycles palettes');
- for(const dy of [-50,50]){
+ assert.notEqual((await state()).index,held.index,'ordinary tap still cycles palettes');
+
+ async function swipe(dy){
   const point=await center();await down(point);
   if(cdp){for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:point.x,y:point.y+dy*i/8}]});}
   else await page.mouse.move(point.x,point.y+dy,{steps:8});
-  await up();await page.waitForTimeout(100);
-  assert(await page.locator('#paletteModal').evaluate(e=>e.classList.contains('modal-visible')),'up/down swipes retain the palette chooser');
-  assert(!(await page.locator('#colorPickerModal').evaluate(e=>e.classList.contains('modal-visible'))));
-  await page.locator('#btnPaletteModalClose').click();await page.waitForTimeout(320);
+  await up();
  }
+ await page.evaluate(()=>holdTest.setUp());
+ const original=await state();
+ const catalogue=page.locator('#paletteModal');
+ await swipe(-50);
+ assert(await catalogue.isVisible(),'an upward swipe opens the palette catalogue');
+ assert(!(await page.locator('#colorPickerModal').isVisible()));
+ assert.deepEqual(await state(),original,'opening the catalogue leaves the board and recipe intact');
+ await page.locator('#btnPaletteModalClose').click();
+ await catalogue.waitFor({state:'hidden'});
+ await swipe(50);
+ await page.waitForFunction(()=>{const state=holdTest.state();return state.simulation && state.size===249 && !state.animating;});
+ const evolved=await state();
+ assert(!evolved.playing,'the gesture prepares the board without starting playback');
+ assert.equal(evolved.index,original.index);
+ assert.equal(evolved.sort,'reversed');
+ assert.equal(evolved.color,0);
+ assert.equal(evolved.brushColor,original.palette[0]);
+ assert.equal(evolved.separator,0);
+ assert.equal(evolved.board.length,249*249);
+ assert(evolved.board.every(color=>color>=0 && color<original.palette.length));
+ assert(new Set(evolved.board).size>1,'the new board is randomized');
+ assert.equal(evolved.history,original.history+1);
+ assert(!(await catalogue.isVisible()));
+ const snapshot=await page.evaluate(()=>holdTest.initSnapshot());
+ assert.equal(snapshot.n,249);
+ assert.equal(snapshot.pal,original.index);
+ assert.equal(snapshot.sort,original.sort);
+ assert.deepEqual(snapshot.board.split(',').flatMap(run=>{
+  const [count,color]=run.split('x').map(Number);
+  return Array(count).fill(color);
+ }),evolved.board,'the logger records the actual randomized board');
+ await page.locator('#btnUndo').click();
+ assert.deepEqual((await state()).board,original.board);
+ await page.locator('#btnRedo').click();
+ assert.deepEqual((await state()).board,evolved.board);
+ await page.evaluate(()=>holdTest.play());
+ await swipe(50);
+ await page.waitForTimeout(400);
+ const playing=await state();
+ assert(playing.playing);
+ assert.equal(playing.size,35,'a downward swipe does not reset a running simulation');
+ await page.evaluate(()=>holdTest.pause());
+ await swipe(50);
+ assert((await state()).animating);
+ await page.evaluate(()=>holdTest.play());
+ await page.waitForFunction(()=>!holdTest.state().animating);
+ assert((await state()).playing);
+ assert.equal((await state()).size,35,'play starting during the fade prevents initialization');
  assert.deepEqual(errors,[]);results.push({...config,passed:true});console.log('PASS',JSON.stringify(config));await context.close();
 }await writeFile(path.join(artifacts,'results.json'),JSON.stringify(results,null,2));}finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -45,7 +45,7 @@ Desktop tooltips for the drawer switch, Wind, Color/brush, Symmetry, Game of Lif
 
 | Control | Tap/click | Swipe/drag up | Swipe/drag down | Hold or horizontal swipe |
 | --- | --- | --- | --- | --- |
-| Palette | Next palette in current group | Brush/color picker | Palette catalogue | 600 ms: next palette group with color adaptation; horizontal: brush size |
+| Palette | Next palette in current group | Palette catalogue | Initialize a random evolution board while paused | 600 ms: next palette group with color adaptation; horizontal: brush size |
 | Color/brush | Next color | Brush picker | Clear selection | 600/1,200 ms: first palette entry/rainbow; horizontal: brush size |
 | Sort | Next enabled method | Sorting settings | — | 600 ms: first enabled method |
 | Symmetry | Next symmetry | Symmetry Off | — | 600 ms: Kaleidoscope |
@@ -65,7 +65,7 @@ Holding Color for **600 ms** selects the first Luminance color when the technici
 
 Keyboard shortcuts depend on the focused control: **Alt+ArrowDown** opens Sort settings on Sort, separator settings on Separators, and **Alt+ArrowUp** opens active Wind settings on Wind. See [Help, accessibility and layout](#help-accessibility-and-layout) for the available keyboard paths and limits.
 
-Sorting remaps tile indices and the selected brush color to preserve their visible colors. Selecting a different palette changes the available colors and clears the ordinary paint-color selection. Holding Palette advances to the next group and adapts indices to its color count as one history action. Palette positions named “darkest” or “lightest” in several engine controls mean the first or last entry of the **current ordering**; custom sorting can change their physical brightness. Startup's darkest/lightest choices instead resolve actual luminance.
+Sorting remaps tile indices and the selected brush color to preserve their visible colors. Selecting a different palette changes the available colors and clears the ordinary paint-color selection. Holding Palette advances to the next group and adapts indices to its color count as one history action. Swiping Palette down enters Evolution and initializes a 249×249 board with random colors from the current palette. It selects the first color in the active sort order, applies the initialization brush size and symmetry preferences, removes separators and records the new board as the start of a recipe. The gesture is unavailable during playback or with a macro loaded. Palette positions named “darkest” or “lightest” in several engine controls mean the first or last entry of the **current ordering**; custom sorting can change their physical brightness. Startup's darkest/lightest choices instead resolve actual luminance.
 
 ### Board size and separators
 

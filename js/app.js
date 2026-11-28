@@ -74,7 +74,7 @@ import * as Simulations from './simulations.js';
 import { dom } from './dom-elements.js';
 import { initializeModals } from './ui-modals.js';
 import { initializeBrushPickerNavigation } from './brush-picker-navigation.js';
-import { loadSimInit, persistSimInit } from './sim-init-settings.js';
+import { DEFAULT_SIM_INIT, loadSimInit, persistSimInit } from './sim-init-settings.js';
 import { loadSortCycle, persistSortCycle, normalizeSortCycle, nextSortMethod } from './sort-cycle-settings.js';
 import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, resolveStartupPaletteIndex } from './startup-settings.js';
 
@@ -2866,25 +2866,32 @@ function updateMacroPaletteButtonUI(paletteIndex) {
           setTimeout(() => { dom.longPressDisplay.innerHTML = ''; }, 250);
       }
       
-      function initializeEvolutionBoard({ fromOpening = false, immediate = false } = {}) {
-        if (isLifePlaying) return;
-        if (!isSimModeActive) toggleSimMode({ immediate });
-        return prepareBoardForSimMode({ fromOpening, immediate });
+      function canInitializeEvolutionBoard() {
+        return !isLifePlaying && !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand;
       }
 
-      function prepareBoardForSimMode({ fromOpening = false, immediate = false } = {}) {
+      function initializeEvolutionBoard(options = {}) {
+        if (!canInitializeEvolutionBoard()) return;
+        if (!isSimModeActive) toggleSimMode({ immediate: options.immediate });
+        return prepareBoardForSimMode(options);
+      }
+
+      function prepareBoardForSimMode({ randomize = false, immediate = false, boardSize = simulationInitSettings.boardSize } = {}) {
         const prepare = () => {
+            if (!canInitializeEvolutionBoard()) return;
+            finishBrushGesture();
+            windPainter?.stop();
             performAction(() => {
-                if (n !== simulationInitSettings.boardSize) _performResize(simulationInitSettings.boardSize);
+                if (n !== boardSize) _performResize(boardSize);
                 separatorPx = 0; selectedRelativeSeparator = 0; separatorIsSnapshot = false;
                 applySeparator();
-                if (fromOpening) fillRandom({ animate: false });
+                if (randomize) fillRandom({ animate: false });
                 else goDark();
                 // A new board starts a new fracture run, even at the same size.
                 cracksState = null;
                 cymaticsState = null; inkState = null; oilState = null; networkState = null;
                 const currentPalette = palette();
-                const colorChoice = fromOpening ? 'first' : simulationInitSettings.brushColor || 'last';
+                const colorChoice = randomize ? 'first' : simulationInitSettings.brushColor || 'last';
                 selectedColorIndex = colorChoice === 'rainbow' ? -1 : colorChoice === 'first' ? 0 : colorChoice === 'lightest'
                     ? currentPalette.indexOf(sortColorsArray(currentPalette, 'luminance').at(-1)) : currentPalette.length - 1;
                 selectedColor = selectedColorIndex >= 0 ? currentPalette[selectedColorIndex] : null;
@@ -2900,8 +2907,7 @@ function updateMacroPaletteButtonUI(paletteIndex) {
                 updateColorPickerButtonUI();
                 updateGlowEffect();
 
-                // Use the shared snapshot, including a running simulation's
-                // rules and generation, just like every other logger reset.
+                // Start the recipe with the exact board and brush that are now visible.
                 artRecipeLog = [];
                 historyRecipeCursor = 0;
                 logCurrentStateAsInit();
@@ -6718,7 +6724,7 @@ applySortMethod,
         };
         modals = initializeModals(contextForModals);
         initializeQuickStart();
-        const armOpeningChoice = initializeOpeningChoice(() => initializeEvolutionBoard({ fromOpening: true }));
+        const armOpeningChoice = initializeOpeningChoice(() => initializeEvolutionBoard({ randomize: true }));
         initializeSimulationTheme();
         
         activePaletteIndex = resolveStartupPaletteIndex(startupSettings.paletteName);
@@ -6880,8 +6886,9 @@ updateBrightnessEvoButtonUI();
 
 bindPickerGestures(dom.btnPalette, {
     onTap: switchPalette,
-    onOpen: () => modals.openColorPickerModal(null, { guardOpeningClick: true, returnFocus: dom.btnPalette }),
-    onSwipeDown: modals.openPaletteModal,
+    onOpen: modals.openPaletteModal,
+    onSwipeDown: () => initializeEvolutionBoard({ randomize: true, boardSize: DEFAULT_SIM_INIT.boardSize }),
+    canSwipeDown: () => !isAnimating && canInitializeEvolutionBoard(),
     onHold: switchPaletteGroup, onSwipeSide: cyclePaletteBrushSize,
     canInteract: () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe'), beforeStart: hideLongPressDisplay,
     holdMs: C.LONG_PRESS_SHOW_MS
@@ -7109,7 +7116,7 @@ dom.btnWind.addEventListener('keydown', event => {
         window.addEventListener('contextmenu', e => e.preventDefault());
         
         if (openingResumeMode) {
-            if (openingResumeMode === 'evolve') initializeEvolutionBoard({ fromOpening: true, immediate: true });
+            if (openingResumeMode === 'evolve') initializeEvolutionBoard({ randomize: true, immediate: true });
             const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
             await splashScreen.animate([{ opacity: 1 }, { opacity: 0 }], {
                 duration: reducedMotion ? 0 : 540,
