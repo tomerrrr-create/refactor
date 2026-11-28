@@ -8,7 +8,7 @@ const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const excerpt = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const plain = value => JSON.parse(JSON.stringify(value));
 function harness(index = 2) {
-    const logs = [], history = [], opened = [];
+    const logs = [], history = [], opened = [], initialized = [];
     const h = vm.createContext({macroPaletteContext:createMacroPaletteContext(),clearPaletteColorTransition() {}, capturePaletteColors() { return null; }, showPaletteColorTransition() {},
         C: { PALETTES: [23, 64, 264, 21].map((length, i) => ({ name: `Palette${i}`, colors: Array(length).fill('#000000') })),
             PALETTE_GROUPS: [
@@ -16,10 +16,12 @@ function harness(index = 2) {
                 { id: 'continuous', indexes: [2] }, { id: 'archive', indexes: [3] }
             ], LONG_PRESS_SHOW_MS: 600 },
         activePaletteIndex: index, currentSortMethod: 'luminance', isAnimating: false,
-        isSelectingMacroPalette: false, isMacroPlaying: false, isExecutingMacroCommand: false,
+        isSelectingMacroPalette: false, isMacroLoaded: false, isMacroPlaying: false, isExecutingMacroCommand: false,
         armedSimulation: null, isBreathing: false, isLifePlaying: false, hasPerformedInitialAutofill: false,
         boardState: [{ k: 263, v: 263, isGold: false }, { k: 263, v: 263, isGold: true }],
         performance: { now: () => 0 }, dom: {}, modals: { openPaletteModal(options) { opened.push(options || {}); }, openColorPickerModal(target, options) { opened.push({colorPicker:true,target,options}); } },
+        DEFAULT_SIM_INIT: { boardSize: 249 },
+        initializeEvolutionBoard(options) { initialized.push(plain(options)); },
         resetSelectedColor() {}, updatePaletteHeader() {}, renderToScreen() {}, hideLongPressDisplay() {}, cyclePaletteBrushSize() {},
         showPaletteGroupTransition() {},
         capturePaletteGroupBoard() { return null; },
@@ -39,9 +41,10 @@ function harness(index = 2) {
         ['function switchToPalette(', 'function _performResize('],
         ['function validateIslandsMacroAction(', 'function parseMacroText('],
         ['function executeMacroAction(', 'async function initializeApp('],
+        ['function canInitializeEvolutionBoard(', 'function initializeEvolutionBoard('],
         ['bindPickerGestures(dom.btnPalette,', "dom.btnResetBoard.addEventListener('click'"]
     ]) vm.runInContext(excerpt(start, end), h);
-    return { h, logs, history, opened };
+    return { h, logs, history, opened, initialized };
 }
 
 test('palette holds cycle only active groups, wrap to Origin, and enter Origin from archive', () => {
@@ -115,12 +118,19 @@ test('choosing a macro replacement palette never changes or adapts the current b
     assert.equal(logs.length, 0);
 });
 
-test('upward swipe opens colors and downward swipe opens palettes without changing board or log', () => {
-    const { h, logs, history, opened } = harness();
+test('upward swipe opens palettes and downward swipe requests anchored Evolution initialization', () => {
+    const { h, logs, history, opened, initialized } = harness();
     const before = plain(h.getCurrentState());
     h.gestures.onOpen();
     h.gestures.onSwipeDown();
-    assert.deepEqual(plain(opened), [{colorPicker:true,target:null,options:{guardOpeningClick:true}}, {}]);
+    assert.deepEqual(plain(opened), [{}]);
+    assert.deepEqual(initialized, [{ randomize: true, boardSize: 249, useBrushAnchor: true }]);
+    assert.equal(h.gestures.canSwipeDown(), true);
+    for (const key of ['isLifePlaying', 'isMacroLoaded', 'isMacroPlaying', 'isExecutingMacroCommand', 'isAnimating']) {
+        h[key] = true;
+        assert.equal(h.gestures.canSwipeDown(), false, key);
+        h[key] = false;
+    }
     assert.deepEqual(plain(h.getCurrentState()), before);
     assert.deepEqual(logs, []);
     assert.deepEqual(history, []);

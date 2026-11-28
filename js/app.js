@@ -2876,7 +2876,13 @@ function updateMacroPaletteButtonUI(paletteIndex) {
         return prepareBoardForSimMode(options);
       }
 
-      function prepareBoardForSimMode({ randomize = false, immediate = false, boardSize = simulationInitSettings.boardSize } = {}) {
+      function brushHoldColorIndex(colors) {
+        return luminanceAnchorPreference.enabled()
+            ? firstLuminanceIndex(colors, C.PALETTES[activePaletteIndex].originalColors)
+            : 0;
+      }
+
+      function prepareBoardForSimMode({ randomize = false, immediate = false, boardSize = simulationInitSettings.boardSize, useBrushAnchor = false } = {}) {
         const prepare = () => {
             if (!canInitializeEvolutionBoard()) return;
             finishBrushGesture();
@@ -2892,7 +2898,8 @@ function updateMacroPaletteButtonUI(paletteIndex) {
                 cymaticsState = null; inkState = null; oilState = null; networkState = null;
                 const currentPalette = palette();
                 const colorChoice = randomize ? 'first' : simulationInitSettings.brushColor || 'last';
-                selectedColorIndex = colorChoice === 'rainbow' ? -1 : colorChoice === 'first' ? 0 : colorChoice === 'lightest'
+                const firstColorIndex = useBrushAnchor ? brushHoldColorIndex(currentPalette) : 0;
+                selectedColorIndex = colorChoice === 'rainbow' ? -1 : colorChoice === 'first' ? firstColorIndex : colorChoice === 'lightest'
                     ? currentPalette.indexOf(sortColorsArray(currentPalette, 'luminance').at(-1)) : currentPalette.length - 1;
                 selectedColor = selectedColorIndex >= 0 ? currentPalette[selectedColorIndex] : null;
 
@@ -6891,7 +6898,7 @@ updateBrightnessEvoButtonUI();
 bindPickerGestures(dom.btnPalette, {
     onTap: switchPalette,
     onOpen: modals.openPaletteModal,
-    onSwipeDown: () => initializeEvolutionBoard({ randomize: true, boardSize: DEFAULT_SIM_INIT.boardSize }),
+    onSwipeDown: () => initializeEvolutionBoard({ randomize: true, boardSize: DEFAULT_SIM_INIT.boardSize, useBrushAnchor: true }),
     canSwipeDown: () => !isAnimating && canInitializeEvolutionBoard(),
     onHold: switchPaletteGroup, onSwipeSide: cyclePaletteBrushSize,
     canInteract: () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe'), beforeStart: hideLongPressDisplay,
@@ -6999,9 +7006,7 @@ bindPickerGestures(dom.btnColorPicker, {
     onHold: () => {
         if (windMode || (isLifePlaying && armedSimulation === 'breathe')) return;
         const colors = palette();
-        selectedColorIndex = luminanceAnchorPreference.enabled()
-            ? firstLuminanceIndex(colors, C.PALETTES[activePaletteIndex].originalColors)
-            : 0;
+        selectedColorIndex = brushHoldColorIndex(colors);
         selectedColor = colors[selectedColorIndex];
         isRainbowModeActive = false;
         updateGlowEffect(); updateColorPickerButtonUI();

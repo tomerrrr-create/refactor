@@ -22,8 +22,16 @@ try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:8
   state:()=>({index:activePaletteIndex,nextGroup:getNextPaletteGroupIndex(activePaletteIndex),
    palette:[...palette()],sort:currentSortMethod,color:selectedColorIndex,brushColor:selectedColor,
    size:n,simulation:isSimModeActive,playing:isLifePlaying,separator:separatorPx,
+   anchor:luminanceAnchorPreference.enabled(),darkest:firstLuminanceIndex(palette(),C.PALETTES[activePaletteIndex].originalColors),
    board:boardState.map(t=>t.k),log:artRecipeLog.join('~'),history:history.length,animating:isAnimating}),
-  setUp:()=>{applySortMethod('reversed');_performResize(35);simulationInitSettings={...simulationInitSettings,boardSize:35};},
+  setUp:anchor=>{
+   applySortMethod('reversed');_performResize(35);simulationInitSettings={...simulationInitSettings,boardSize:35};
+   luminanceAnchorPreference.set(anchor!=='off');
+   if(anchor==='mixed'){
+    contourActionRules={...contourActionRules,lineColor:'darkest'};
+    luminanceAnchorPreference.sync();
+   }
+  },
   play:()=>{if(n!==35)_performResize(35);if(armedSimulation!=='nudgeBrighter')armSimulation('nudgeBrighter');togglePlayPauseLife();},
   pause:pauseLife,
   initSnapshot:()=>JSON.parse(artRecipeLog.find(line=>line.includes(' INIT_STATE -> ')).split(' INIT_STATE -> ')[1])
@@ -31,7 +39,7 @@ try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:8
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.holdTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  const button=page.locator('#btnPalette'),state=()=>page.evaluate(()=>holdTest.state());
- const center=async()=>{const r=await button.boundingBox();return{x:r.x+r.width/2,y:r.y+r.height/2};};
+ const center=async(target=button)=>{const r=await target.boundingBox();return{x:r.x+r.width/2,y:r.y+r.height/2};};
  const cdp=config.touch?await context.newCDPSession(page):null;
  const down=async point=>{if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});else{await page.mouse.move(point.x,point.y);await page.mouse.down();}};
  const up=async()=>{if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.mouse.up();};
@@ -51,13 +59,24 @@ try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:8
   else await page.mouse.move(point.x,point.y+dy,{steps:8});
   await up();
  }
- await page.evaluate(()=>holdTest.setUp());
+ async function holdBrush(){
+  await down(await center(page.locator('#btnColorPicker')));
+  await page.waitForTimeout(duration+80);
+  await up();
+  return (await state()).color;
+ }
+ await page.evaluate(()=>holdTest.setUp('on'));
  const original=await state();
+ assert(original.anchor);
+ assert.notEqual(original.darkest,0,'the test palette distinguishes Luminance from Reverse');
+ const heldColor=await holdBrush();
+ assert.equal(heldColor,original.darkest);
+ const beforeCatalogue=await state();
  const catalogue=page.locator('#paletteModal');
  await swipe(-50);
  assert(await catalogue.isVisible(),'an upward swipe opens the palette catalogue');
  assert(!(await page.locator('#colorPickerModal').isVisible()));
- assert.deepEqual(await state(),original,'opening the catalogue leaves the board and recipe intact');
+ assert.deepEqual(await state(),beforeCatalogue,'opening the catalogue leaves the board and recipe intact');
  await page.locator('#btnPaletteModalClose').click();
  await catalogue.waitFor({state:'hidden'});
  await swipe(50);
@@ -66,8 +85,8 @@ try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:8
  assert(!evolved.playing,'the gesture prepares the board without starting playback');
  assert.equal(evolved.index,original.index);
  assert.equal(evolved.sort,'reversed');
- assert.equal(evolved.color,0);
- assert.equal(evolved.brushColor,original.palette[0]);
+ assert.equal(evolved.color,heldColor);
+ assert.equal(evolved.brushColor,original.palette[heldColor]);
  assert.equal(evolved.separator,0);
  assert.equal(evolved.board.length,249*249);
  assert(evolved.board.every(color=>color>=0 && color<original.palette.length));
@@ -86,6 +105,16 @@ try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:8
  assert.deepEqual((await state()).board,original.board);
  await page.locator('#btnRedo').click();
  assert.deepEqual((await state()).board,evolved.board);
+ for(const anchor of ['off','mixed']){
+  await page.evaluate(anchor=>holdTest.setUp(anchor),anchor);
+  assert.equal((await state()).anchor,false);
+  assert.equal(await holdBrush(),0);
+  await swipe(50);
+  await page.waitForFunction(()=>{const state=holdTest.state();return state.size===249 && !state.animating;});
+  const initialized=await state();
+  assert.equal(initialized.color,0);
+  assert.equal(initialized.brushColor,initialized.palette[0]);
+ }
  await page.evaluate(()=>holdTest.play());
  await swipe(50);
  await page.waitForTimeout(400);
