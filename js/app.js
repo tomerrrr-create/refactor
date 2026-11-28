@@ -3370,7 +3370,11 @@ function initializeWindMode() {
         onOpen: () => windPainter.stop(), trigger: dom.btnWind });
     windPainter = createWindPainter({
         settings: () => windSettings,
-        context: index => ({ n, paletteLength: paletteLen(), base: selectedColorIndex >= 0 ? selectedColorIndex : boardState[index]?.k || 0 }),
+        context: index => ({
+            n, paletteLength: paletteLen(),
+            base: selectedColorIndex >= 0 ? selectedColorIndex : boardState[index]?.k || 0,
+            paintKey: `${activePaletteIndex}:${currentSortMethod}:${selectedColorIndex}`
+        }),
         onStart: () => {
             windBefore = getCurrentState();
             if (isLifePlaying && simulationStartState) {

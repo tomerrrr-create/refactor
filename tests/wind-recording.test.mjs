@@ -54,6 +54,51 @@ test('drag logger records accepted emissions only and differentiates early stop 
  time=600;p.down(3,490);p.up(3);time=600+WIND_DURATION;next(time);assert.deepEqual(ends,['stop','complete']);
 });
 
+test('new paint taps record the outermost reached color and both new and old ranks replay verbatim', () => {
+ const n=31,paletteLength=64,settings={...DEFAULT_WIND_SETTINGS,mode:'paint',range:.5,colorSpan:1.5};
+ const recorded=[],painted=[];
+ let time=0,frame,paintKey='initial',base=60;
+ const painter=createWindPainter({
+  context:()=>({n,paletteLength,base,paintKey}),settings:()=>settings,
+  paint:(index,rank,wave)=>painted.push({distance:Math.hypot(index%n-wave.x,Math.floor(index/n)-wave.y),rank}),
+  onStart(){},onCommit(){},onFrame(){},onWave:(wave,config)=>recorded.push(recordWindWave(wave,config,'live',0)),
+  now:()=>time,requestFrame:callback=>{frame=callback;return 1;},cancelFrame(){frame=null;},reducedMotion:()=>false
+ });
+ const tap=(id,index)=>{painter.down(id,index);painter.up(id);};
+ const advance=elapsed=>{time+=elapsed;frame(time);};
+ const outerRank=()=>painted.reduce((outer,cell)=>cell.distance>outer.distance?cell:outer).rank;
+
+ tap(1,480);
+ advance(WIND_DURATION);
+ assert.equal(recorded[0].base,60);
+ const completeRank=outerRank();
+ assert(completeRank<60,'the outer ring crosses the palette wrap');
+ painted.length=0;
+ tap(2,40);
+ assert.equal(recorded[1].base,completeRank,'a new tap repeats the last color, without adding one');
+ advance(WIND_DURATION/3);
+ const interruptedRank=outerRank();
+ tap(3,40);
+ assert.equal(recorded.length,2,'the stopping tap emits no wave');
+ painted.length=0;
+ tap(4,800);
+ assert.equal(recorded[2].base,interruptedRank,'an early stop uses only the rings already reached');
+ advance(WIND_DURATION);
+
+ paintKey='new sort';
+ base=8;
+ tap(5,12);
+ assert.equal(recorded[3].base,8,'a new palette order starts from the brush');
+
+ const oldRecord={...recorded[1],base:3};
+ for (const wave of [...recorded,oldRecord]) {
+  const replay=engine(n);
+  replay.replay.emit(validateWindCommand(action('WIND_WAVE',wave)));
+  replay.tick(0);
+  assert.equal(replay.board[wave.index].k,wave.base);
+ }
+});
+
 test('replay evolves the current board over frames alongside simulation edits and honors explicit stop',()=>{
  const e=engine(),before=e.board.map(t=>t.k);
  e.replay.emit(record());assert.deepEqual(e.board.map(t=>t.k),before);
