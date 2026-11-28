@@ -40,13 +40,8 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  // The playing halo follows the active button, independent of the playback theme.
  const life='#btnGameOfLife', gravity='#btnGravitationalSort', breathe='#btnShowBreatheMenu';
  const drawer=page.locator('#btnEvolutionDrawerInternal');
- const drawerAppearance=()=>drawer.locator('.drawer-internal-symbol').evaluate(track=>{
-  const dot=getComputedStyle(track.querySelector('.drawer-page-dot')),lip=getComputedStyle(track,'::before');
-  return {color:dot.backgroundColor,position:dot.transform,lipColor:lip.borderBottomColor,
-   lipOpacity:Number(lip.opacity),animation:dot.animationName};
- });
- const waitForLip=opacity=>page.waitForFunction(opacity=>
-  Number(getComputedStyle(document.querySelector('#btnEvolutionDrawerInternal .drawer-internal-symbol'),'::before').opacity)===opacity,opacity);
+ const pager=page.locator('.drawer-pagination');
+ const drawerPosition=()=>pager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index'));
  const halo=id=>page.locator(id).evaluate(e=>{
   const style=getComputedStyle(e,'::before');
   return {opacity:Number(style.opacity),name:style.animationName,playState:style.animationPlayState,
@@ -56,11 +51,12 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
   Number(getComputedStyle(document.querySelector(id),'::before').opacity)===opacity,{id,opacity});
  await page.evaluate(()=>{modeTest.setup('gameOfLife');modeTest.restingTheme('gold');modeTest.step();});
  assert.equal((await halo(life)).opacity,0,'arming and single step have no playback halo');
- const pausedDrawer=await drawerAppearance(),drawerBounds=await drawer.boundingBox();
- assert.equal(pausedDrawer.color,'rgb(187, 192, 198)');assert.equal(pausedDrawer.lipOpacity,1);assert.equal(pausedDrawer.animation,'none');
+ const drawerBounds=await drawer.boundingBox();
+ assert(await pager.isVisible());
+ assert.equal(await drawerPosition(),'0');
  await page.locator('#btnPlayPauseLife').click();await awaitHalo(life,1);
- await waitForLip(0);
- assert.deepEqual(await drawerAppearance(),{...pausedDrawer,lipOpacity:0});
+ assert(await pager.isVisible());
+ assert.equal(await drawerPosition(),'0');
  assert.deepEqual(await drawer.boundingBox(),drawerBounds);
  const firstPulse=await halo(life);
  assert.equal(firstPulse.name,'simulation-halo-breathe');
@@ -74,17 +70,16 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  await drawer.click();
  assert.equal(await drawer.getAttribute('data-page'),'1');
  assert.equal(await drawer.getAttribute('data-parked-active'),'true');
- await page.waitForFunction(()=>getComputedStyle(document.querySelector('#btnEvolutionDrawerInternal .drawer-page-dot')).transform==='matrix(1, 0, 0, 1, 4, 0)');
- const secondDrawer=await drawerAppearance();
- assert.deepEqual(secondDrawer,{...pausedDrawer,position:'matrix(1, 0, 0, 1, 4, 0)',lipOpacity:0});
- assert.equal(await drawer.locator('.drawer-active-mark').evaluate(mark=>getComputedStyle(mark).backgroundColor),'rgb(118, 103, 65)');
+ assert.equal(await drawerPosition(),'1');
+ assert.equal(await pager.locator('span[data-parked-active]').count(),1);
+ assert.equal(await pager.locator('span').first().getAttribute('data-parked-active'),'');
  assert((await state()).playing);
  assert.equal((await state()).armed,'gameOfLife');
  await drawer.click();
  assert.equal(await drawer.getAttribute('data-page'),'0');
  await page.locator(gravity).click();assert((await state()).playing);
  await awaitHalo(life,0);await awaitHalo(gravity,1);
- assert.equal((await drawerAppearance()).lipOpacity,0);
+ assert(await pager.isVisible());
  await page.locator('#btnPlayPauseLife').click();
  await page.waitForFunction(id=>{
   const opacity=Number(getComputedStyle(document.querySelector(id),'::before').opacity);
@@ -92,8 +87,8 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  },gravity);
  await awaitHalo(gravity,0);
  assert.equal((await halo(gravity)).playState,'paused');
- await waitForLip(1);
- assert.deepEqual(await drawerAppearance(),pausedDrawer);
+ assert(await pager.isVisible());
+ assert.equal(await drawerPosition(),'0');
  await drawer.click();
  await page.locator(breathe).click();
  await page.emulateMedia({reducedMotion:'reduce'});

@@ -64,7 +64,7 @@ test('leaving the simulation panel exits Wind instead of hiding its active contr
  const dom=Object.fromEntries(['controlsContainer','btnSymmetry','btnContoursAction','btnBrushMode','btnGap','btnResetBoard','btnTutorial','btnSpecialReset','btnPlayPauseLife','btnToggleSimMode'].map(key=>[key,control()]));
  let pauses=0,resets=0;
  const c=vm.createContext({dom,windMode:true,isSimModeActive:false,isLifePlaying:false,setTimeout:callback=>callback(),
-  setWindMode(value){c.windMode=value;},pauseLife(){pauses++;},resetArmedState(){resets++;}});
+  setWindMode(value){c.windMode=value;},pauseLife(){pauses++;},resetArmedState(){resets++;},updateLayout(){}});
  vm.runInContext(source.slice(source.indexOf('      function updateSimulationUtilityControl()'),source.indexOf('      function resetArmedState()')),c);
  c.toggleSimMode();assert.equal(c.isSimModeActive,true);assert.equal(c.windMode,true);assert.equal(dom.controlsContainer.style.opacity,'1');
  c.swapSimulationUtilityControl();assert(dom.btnContoursAction.classList.contains('control-hidden'));assert(!dom.btnSymmetry.classList.contains('control-hidden'));assert(!dom.btnGap.classList.contains('control-hidden'));assert(c.windMode);

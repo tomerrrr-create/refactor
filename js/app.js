@@ -3100,6 +3100,7 @@ const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, d
 
             dom.btnPlayPauseLife.classList.toggle('control-hidden', !isSimModeActive);
             dom.btnToggleSimMode.classList.toggle('active', isSimModeActive);
+            updateLayout();
             dom.controlsContainer.style.opacity = '1';
         };
         if (immediate) apply();
@@ -3622,7 +3623,7 @@ function updateLayout() {
 
 
     // --- מצב רגיל ---
-    else if (interfaceZoom !== 100) {
+    else if (interfaceZoom !== 100 || (isSimModeActive && window.innerWidth < 768)) {
         const padding = window.getComputedStyle(container);
         const top = parseFloat(padding.paddingTop) || 0;
         const sides = (parseFloat(padding.paddingLeft) || 0) + (parseFloat(padding.paddingRight) || 0);

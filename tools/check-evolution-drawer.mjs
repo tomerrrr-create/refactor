@@ -16,7 +16,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:config.width<600,hasTouch:config.width<600,serviceWorkers:'block',reducedMotion:config.lang==='he'?'reduce':'no-preference'});await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');},config.lang);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let source=await readFile(path.join(root,'dist/js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.drawerTest={
- setup:()=>{pauseLife();resetArmedState();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=5+i%12;t.isGold=false;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');updateSimulationUtilityControl();history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
+ setup:()=>{pauseLife();resetArmedState();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=5+i%12;t.isGold=false;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');updateSimulationUtilityControl();updateLayout();history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
  state:()=>({slots:[...evolutionSlots],board:boardState.map(t=>t.k),logs:[...artRecipeLog],history:history.length,armed:armedSimulation,playing:isLifePlaying,gen:currentGenerationCount,loaded:isMacroLoaded,macro:isMacroPlaying,settings:getWorkspaceSettings()}),
  hidePatterns:()=>{experimentalSimulations.set('patterns',false);evolutionDrawer.applyLayout();},
  hideOptional:()=>{for(const name of ['spiral','breathe','fibonacci'])experimentalSimulations.set(name,false);evolutionDrawer.applyLayout();},
@@ -27,6 +27,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.drawerTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  assert.deepEqual((await page.evaluate(()=>drawerTest.state())).slots,DEFAULT_EVOLUTION_LAYOUT,'first launch uses the requested layout before any test setup');
+ const creationRows=await page.locator('#controlsContainer').evaluate(e=>getComputedStyle(e).gridTemplateRows);
  if(config.width<600)await page.locator('#btnToggleSimMode').tap();else await page.locator('#btnToggleSimMode').click();
  await page.waitForFunction(()=>document.getElementById('controlsContainer').classList.contains('sim-mode-active'));await page.waitForTimeout(600);
  assert.deepEqual(await page.locator('#controlsContainer [data-evolution-slot]:visible').evaluateAll(es=>es.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(e=>e.dataset.evolutionId)),['sandpile','magnet','gameOfLife','brightnessEvo','islands','nudgeBrighter','gravitationalSort','erosion','contour'],'fresh entry uses physical left-to-right order');
@@ -35,7 +36,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const freshSwitch=page.locator('#btnEvolutionDrawerInternal');
  const freshPager=page.locator('#controlsContainer .drawer-pagination');
  async function checkBlankDefault(index) {
-  assert(!(await freshSwitch.locator('.drawer-internal-symbol').isVisible()));
+  assert.equal(await freshSwitch.textContent(),'');
+  assert(!(await page.locator('.drawer-footer-name').isVisible()));
   assert.equal(await freshPager.locator('span:visible').count(),3);
   assert.equal(await freshPager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index')),String(index));
  }
@@ -47,6 +49,13 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await checkBlankDefault(start/10);
  }
  if(config.width<600)await freshSwitch.tap();else await freshSwitch.click();
+ const mainSwitch=page.locator('#btnToggleSimMode');
+ if(config.width<600)await mainSwitch.tap();else await mainSwitch.click();
+ await page.waitForFunction(()=>!document.getElementById('controlsContainer').classList.contains('sim-mode-active'));
+ assert.equal(await page.locator('#controlsContainer').evaluate(e=>getComputedStyle(e).gridTemplateRows),creationRows);
+ assert(!(await page.locator('.drawer-footer').isVisible()),'Creation has no drawer footer');
+ if(config.width<600)await mainSwitch.tap();else await mainSwitch.click();
+ await page.waitForFunction(()=>document.getElementById('controlsContainer').classList.contains('sim-mode-active'));
  await page.evaluate(()=>{
   ['I','II','III'].forEach((name,index)=>drawerTest.setDrawerName(index,name));
   drawerTest.setup();drawerTest.hidePatterns();drawerTest.hideOptional();
@@ -101,13 +110,12 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const originalZoom=await page.locator('#appContainer').evaluate(e=>({attribute:e.getAttribute('data-ui-zoom'),value:e.style.getPropertyValue('--ui-zoom')}));
  for(const zoom of [.9,1.15]){
   await page.locator('#appContainer').evaluate((e,z)=>{e.setAttribute('data-ui-zoom','');e.style.setProperty('--ui-zoom',z);},zoom);
-  assert(await trigger.evaluate(e=>{const r=e.getBoundingClientRect();const island=e.querySelector('.drawer-internal-symbol').getBoundingClientRect();return island.left>=r.left-1&&island.right<=r.right+1&&getComputedStyle(e).gridRowStart==='3'&&getComputedStyle(e).gridColumnStart==='5'&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e;}),'central navigation remains independently clickable at interface zoom');
+  assert(await trigger.evaluate(e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).gridRowStart==='3'&&getComputedStyle(e).gridColumnStart==='5'&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e;}),'central navigation remains independently clickable at interface zoom');
  }
  await page.locator('#appContainer').evaluate((e,old)=>{if(old.attribute===null)e.removeAttribute('data-ui-zoom');else e.setAttribute('data-ui-zoom',old.attribute);if(old.value)e.style.setProperty('--ui-zoom',old.value);else e.style.removeProperty('--ui-zoom');},originalZoom);
- const island=await trigger.locator('.drawer-internal-symbol').evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return {w:s.width,h:s.height,radius:s.borderRadius,shadow:s.boxShadow,fits:r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom};});
- assert(Math.abs(parseFloat(island.w)-22)<.1&&Math.abs(parseFloat(island.h)-11)<.1);assert.equal(island.radius,'3px');assert(island.shadow.includes('inset')&&island.fits,'the recessed switch stays inside the original tap target');
- const dot=trigger.locator('.drawer-page-dot');
- assert.equal(await dot.count(),1);
+ const dot=container.locator('.drawer-pagination i');
+ assert.equal(await trigger.textContent(),'');
+ assert.equal(await container.locator('.drawer-pagination span:visible').count(),2);
  const dotColor=()=>dot.evaluate(e=>getComputedStyle(e).backgroundColor);
  const backdrop=page.locator('#simModeBackground');
  const backgroundImage=()=>backdrop.evaluate(element=>getComputedStyle(element).backgroundImage);
@@ -131,22 +139,19 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    assert.equal(texture.color,color);
   }
  }
- const lip=()=>trigger.locator('.drawer-internal-symbol').evaluate(e=>getComputedStyle(e,'::before').borderBottomColor);
- const firstLip=await lip();
  for(const theme of ['blue','teal','gold']){
   await page.evaluate(theme=>drawerTest.theme(theme),theme);
   assert.equal(await dotColor(),'rgb(187, 192, 198)');
-  assert.equal(await lip(),firstLip);
   await checkBackdrop(0);
   assert.equal(await page.locator('#btnMagnetModes > svg:visible').first().evaluate(e=>getComputedStyle(e).stroke),'rgb(165, 139, 84)');
  }
- assert.equal(await dot.evaluate(e=>getComputedStyle(e).transitionDuration),config.lang==='he'?'0s':'0.18s');
+ assert.equal(await dot.evaluate(e=>getComputedStyle(e).transitionDuration),config.lang==='he'?'0s':'0.22s');
  const position=await trigger.boundingBox(),frame=await page.locator('#simModeBackground').boundingBox();
  const firstDot=await dot.boundingBox();
  await tap(trigger);await page.waitForTimeout(300);
  assert((await dot.boundingBox()).x>firstDot.x,'the same dot moves to the other page');
  assert.equal(await dotColor(),'rgb(187, 192, 198)');
- await checkBackdrop(1);assert.notEqual(await lip(),firstLip);
+ await checkBackdrop(1);
  assert.deepEqual(await physicalRows(),[['ink','dla','network','turing'],['cymatics','navigation']],'physical left-to-right order on the second drawer');assert.deepEqual(await visible(),DEFAULT_EVOLUTION_LAYOUT.slice(10,20).filter(id=>id&&!['spiral','breathe','fibonacci'].includes(id)));assert.deepEqual(await trigger.boundingBox(),position);assert.deepEqual(await page.locator('#simModeBackground').boundingBox(),frame);unchanged(initial,await state());
  await page.evaluate(()=>drawerTest.tech());
  await tap(page.locator('#btnConfigureFeatures'));
@@ -178,7 +183,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    return direction*parseFloat(translate)>0;
   },direction);
   assert(await motion.evaluate(e=>e.inert && getComputedStyle(e).overflow==='hidden'));
-  assert.equal(await currentLayer.locator('.drawer-internal-symbol').count(),1);
+  assert.equal(await currentLayer.locator('.drawer-footer-name').count(),0);
   assert.deepEqual(await trigger.boundingBox(),position,'the drawer switch retains its hit area');
  };
  await swipe(trigger,-16,0,async()=>{
@@ -290,7 +295,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await checkBackdrop(2);
  }
  await page.screenshot({path:path.join(artifacts,config.lang+'-patterns-burgundy.png'),animations:'disabled'});
- const name=trigger.locator('.drawer-page-name');
+ const name=container.locator('.drawer-footer-name');
  const pager=container.locator('.drawer-pagination');
  assert(await pager.isVisible());
  assert.equal(await pager.locator('span').count(),3);
@@ -304,18 +309,15 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.setViewportSize({width:config.width,height:config.height});
   assert.equal(await name.innerText(),'III');
  }
- const labelStyle=()=>trigger.locator('.drawer-internal-symbol').evaluate(e=>{
-  const style=getComputedStyle(e),glyph=getComputedStyle(e.querySelector('.drawer-page-name'));
-  return {border:style.borderTopWidth,background:style.backgroundColor,lip:getComputedStyle(e,'::before').display,ink:glyph.color,font:glyph.fontFamily,offset:style.translate};
+ const labelStyle=()=>name.evaluate(e=>{
+  const style=getComputedStyle(e);
+  return {ink:style.color,font:style.fontFamily,position:e.getBoundingClientRect().top};
  });
  const labelAtRest=await labelStyle();
- assert.equal(labelAtRest.border,'0px');
- assert.equal(labelAtRest.background,'rgba(0, 0, 0, 0)');
- assert.equal(labelAtRest.lip,'none');
  assert.equal(labelAtRest.ink,'rgb(187, 192, 198)');
  assert.match(labelAtRest.font,/Georgia/);
- assert.equal(labelAtRest.offset,'0px 5px');
-
+ assert((await name.boundingBox()).y>(await pager.boundingBox()).y+(await pager.boundingBox()).height);
+ assert.equal(await trigger.textContent(),'');
  const beforeSwipes = await state();
  for (const [dx, expectedPage] of [[-36,'0'],[-36,'1'],[-36,'2'],[36,'1'],[36,'0'],[36,'2']]) {
   await swipe(trigger,dx,0);
@@ -329,7 +331,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.equal(await pageIndex(),drawer);
   const label=['I','II','III'][Number(drawer)];
   assert.equal(await name.innerText(),label);
-  assert(await trigger.locator('.drawer-page-name').evaluate(e=>e.offsetWidth<e.parentElement.clientWidth));
+  assert(await name.evaluate(e=>e.offsetWidth<e.parentElement.clientWidth));
   assert.deepEqual(await trigger.boundingBox(),position);
   await swipe(trigger,3,-18);await dialog.waitFor({state:'visible'});
   assert.equal(await pageIndex(),drawer,'short upward swipe opens the map without navigating');
@@ -424,18 +426,19 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for(let count=0;count<3;count++){
   const drawer=Number(await pageIndex());
   if(drawer===1){
-   assert.equal(await name.locator('.drawer-page-full-name').textContent(),'');
-   assert(!(await trigger.locator('.drawer-internal-symbol').isVisible()));
+   assert.equal(await name.textContent(),'');
+   assert(!(await name.isVisible()));
+   assert.equal(await trigger.textContent(),'');
    assert(await pager.isVisible());
    const unnamed=translations.drawer_navigation_unnamed[config.lang].replace('{n}','2').replace('{total}','3');
    assert((await trigger.getAttribute('aria-label')).startsWith(unnamed));
    await swipe(trigger,-36,0,async()=>{
     if (reducedMotion) return;
     assert.equal(await currentLayer.locator('.drawer-internal-symbol').count(),0);
-    assert.equal(await motion.locator('.drawer-motion-layer').last().locator('.drawer-page-full-name').textContent(),'Geometry');
+    assert(!(await name.isVisible()));
    });
   }else{
-   assert.equal(await name.innerText(),config.width<600 && drawer===2 ? 'Geo' : chosenNames[drawer]);
+   assert.equal(await name.innerText(),chosenNames[drawer]);
    assert.match(await trigger.getAttribute('aria-label'),new RegExp(chosenNames[drawer]));
    assert(await name.evaluate(e=>e.offsetWidth<=e.parentElement.clientWidth));
    await tap(trigger);

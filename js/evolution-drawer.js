@@ -9,7 +9,10 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     trigger.id='btnEvolutionDrawerInternal';trigger.type='button';trigger.className='evolution-drawer-internal';
     trigger.setAttribute('aria-controls','evolutionDrawerDialog');
     trigger.setAttribute('aria-keyshortcuts','Alt+ArrowUp');
-    trigger.innerHTML='<span class="drawer-internal-symbol" aria-hidden="true"><span class="drawer-page-dot"></span><span class="drawer-page-name" lang="en"><span class="drawer-page-full-name"></span><span class="drawer-page-short-name">Geo</span></span><span class="drawer-active-mark"></span></span>';
+    const mapSymbol = document.createElement('span');
+    mapSymbol.className = 'drawer-internal-symbol';
+    mapSymbol.setAttribute('aria-hidden', 'true');
+    mapSymbol.innerHTML = '<span class="drawer-page-dot"></span><span class="drawer-page-name drawer-page-full-name"></span>';
     const backdrop = controls.querySelector('#simModeBackground');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const easing = 'cubic-bezier(.22,.75,.25,1)';
@@ -18,11 +21,15 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const pageAnimations = new Set();
     const pager = document.createElement('div');
     pager.className = 'drawer-pagination';
-    pager.setAttribute('aria-hidden', 'true');
     pager.innerHTML = '<span></span><span></span><span></span><i></i>';
-    backdrop.append(pager);
-    const symbol=trigger.firstElementChild;
-    const currentName=symbol.querySelector('.drawer-page-full-name');
+    const footer = document.createElement('div');
+    footer.className = 'drawer-footer';
+    footer.setAttribute('aria-hidden', 'true');
+    const currentName = document.createElement('span');
+    currentName.className = 'drawer-footer-name';
+    currentName.lang = 'en';
+    footer.append(pager, currentName);
+    backdrop.append(footer);
     controls.append(trigger);
     const dialog=document.createElement('dialog');
     dialog.id='evolutionDrawerDialog';
@@ -94,12 +101,13 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             .replace('{name}',name).replace('{n}',page+1).replace('{total}',pageCount());
         const activeText=otherPage?getText(isRunning()?'drawer_running_elsewhere':'drawer_selected_elsewhere').replace('{name}',label(active)).replace('{n}',Math.floor(at/EVOLUTION_PAGE_SIZE)+1):'';
         trigger.disabled=!navigateAllowed();trigger.dataset.parkedActive=String(otherPage);trigger.dataset.page=String(page);
-        trigger.toggleAttribute('data-named-drawer',showPatterns());
         if (currentName.textContent !== name) currentName.textContent = name;
-        pager.hidden = !showPatterns() && Boolean(name);
+        currentName.hidden = !name;
         pager.toggleAttribute('data-two-drawers', !showPatterns());
-        trigger.toggleAttribute('data-blank-drawer', !name);
-        trigger.toggleAttribute('data-shorten-geometry', name === 'Geometry');
+        for (let index = 0; index < 3; index++) {
+            pager.children[index].toggleAttribute('data-parked-active',
+                otherPage && Math.floor(at / EVOLUTION_PAGE_SIZE) === index);
+        }
         trigger.title=getText('drawer_switch_tooltip');
         trigger.setAttribute('aria-label',[text,activeText,getText('drawer_open_hint'),getText('drawer_reset_modes_hold')].filter(Boolean).join(' — '));
         if(dialog.open){
@@ -174,23 +182,6 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         layer.className = 'drawer-motion-layer';
         for (const ink of drawerInk(index)) layer.append(copyInk(ink, frame, zoom));
 
-        if (!pageLabel(index)) return layer;
-
-        const mark = copyInk(symbol, frame, zoom);
-        const style = getComputedStyle(symbol);
-        Object.assign(mark.style, { background: style.background, border: style.border, boxShadow: style.boxShadow });
-        mark.toggleAttribute('data-drawer-named', showPatterns());
-        mark.querySelector('.drawer-page-full-name').textContent = pageLabel(index);
-        const shortName = showPatterns() && pageLabel(index) === 'Geometry' &&
-            (matchMedia('(max-width:360px)').matches || trigger.clientWidth <= 43);
-        mark.querySelector('.drawer-page-full-name').style.display = shortName ? 'none' : 'inline';
-        mark.querySelector('.drawer-page-short-name').style.display = shortName ? 'inline' : 'none';
-        mark.querySelector('.drawer-page-dot').style.transform = `translateX(${index === 1 ? 4 : -4}px)`;
-        const active = evolutionControlId(getActive());
-        const slot = active && isVisible(active) ? displaySlots().indexOf(active) : -1;
-        mark.querySelector('.drawer-active-mark').style.display =
-            slot >= 0 && Math.floor(slot / EVOLUTION_PAGE_SIZE) !== index ? 'block' : 'none';
-        layer.append(mark);
         return layer;
     }
 
@@ -352,7 +343,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
                     button.className='drawer-reserved-slot';button.disabled=true;button.dataset.page=String(drawer);
                     button.toggleAttribute('data-named-drawer',showPatterns());
                     button.toggleAttribute('data-blank-drawer', !pageLabel(drawer));
-                    const preview=symbol.cloneNode(true);
+                    const preview=mapSymbol.cloneNode(true);
                     preview.querySelector('.drawer-page-full-name').textContent=pageLabel(drawer);
                     button.append(preview);button.setAttribute('aria-label',getText('drawer_navigation_slot'));grid.append(button);continue;
                 }
@@ -390,8 +381,8 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         if(!navigateAllowed()||typeof onResetCycles!=='function'||onResetCycles()===false)return;
         refresh();
         if(dialog.open){render();dialog.querySelector('[data-reset-cycles-status]').textContent=getText('drawer_modes_reset_done');}
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)symbol.animate([
-            {boxShadow:'0 0 10px #ffd70088'}, {boxShadow:getComputedStyle(symbol).boxShadow}
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)pager.animate([
+            {boxShadow:'0 0 10px #ffd70088'}, {boxShadow:getComputedStyle(pager).boxShadow}
         ],{duration:400,easing:'ease-out'});
     }
     const canSwipePage = () => navigateAllowed() && !document.querySelector(
