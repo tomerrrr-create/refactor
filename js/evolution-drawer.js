@@ -42,6 +42,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const label=id=>getText(entry(id).key).split('\n')[0];
     const drawerNames=loadDrawerNames();
     const pageLabel=index=>drawerNames[index];
+    const drawerTitle = index => pageLabel(index) || getText('drawer_number').replace('{n}', index + 1);
     function setDrawerName(index,name){
         if(!DRAWER_NAME_OPTIONS[index]?.includes(name)||pageLabel(index)===name)return;
         drawerNames[index]=name;
@@ -88,13 +89,17 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         const active=getActive(),slots=displaySlots();
         const at=active?slots.indexOf(evolutionControlId(active)):-1;
         const otherPage=at>=0&&isVisible(evolutionControlId(active))&&Math.floor(at/EVOLUTION_PAGE_SIZE)!==page;
-        const text=getText('drawer_navigation').replace('{name}',pageLabel(page)).replace('{n}',page+1).replace('{total}',pageCount());
+        const name = pageLabel(page);
+        const text=getText(name ? 'drawer_navigation' : 'drawer_navigation_unnamed')
+            .replace('{name}',name).replace('{n}',page+1).replace('{total}',pageCount());
         const activeText=otherPage?getText(isRunning()?'drawer_running_elsewhere':'drawer_selected_elsewhere').replace('{name}',label(active)).replace('{n}',Math.floor(at/EVOLUTION_PAGE_SIZE)+1):'';
         trigger.disabled=!navigateAllowed();trigger.dataset.parkedActive=String(otherPage);trigger.dataset.page=String(page);
         trigger.toggleAttribute('data-named-drawer',showPatterns());
-        if (currentName.textContent !== pageLabel(page)) currentName.textContent=pageLabel(page);
-        pager.hidden = !showPatterns();
-        trigger.toggleAttribute('data-shorten-geometry',pageLabel(page)==='Geometry');
+        if (currentName.textContent !== name) currentName.textContent = name;
+        pager.hidden = !showPatterns() && Boolean(name);
+        pager.toggleAttribute('data-two-drawers', !showPatterns());
+        trigger.toggleAttribute('data-blank-drawer', !name);
+        trigger.toggleAttribute('data-shorten-geometry', name === 'Geometry');
         trigger.title=getText('drawer_switch_tooltip');
         trigger.setAttribute('aria-label',[text,activeText,getText('drawer_open_hint'),getText('drawer_reset_modes_hold')].filter(Boolean).join(' — '));
         if(dialog.open){
@@ -168,6 +173,8 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         const layer = document.createElement('div');
         layer.className = 'drawer-motion-layer';
         for (const ink of drawerInk(index)) layer.append(copyInk(ink, frame, zoom));
+
+        if (!pageLabel(index)) return layer;
 
         const mark = copyInk(symbol, frame, zoom);
         const style = getComputedStyle(symbol);
@@ -290,7 +297,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         const group = document.createElement('div');
         group.className = 'drawer-color-options';
         group.setAttribute('role', 'group');
-        group.setAttribute('aria-label', getText('drawer_color').replace('{name}', pageLabel(drawer)));
+        group.setAttribute('aria-label', getText('drawer_color').replace('{name}', drawerTitle(drawer)));
         for (const color of SIMULATION_DRAWER_COLORS) {
             const swatch = document.createElement('button');
             const text = getThemeColorLabel(color);
@@ -333,7 +340,10 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         const colors=tilePalette.originalColors??tilePalette.colors;
         for(let drawer=0;drawer<pageCount();drawer++){
             const section=document.createElement('section'),heading=document.createElement('h3'),grid=document.createElement('div');
-            heading.id=`drawerPageTitle${drawer}`;heading.lang='en';heading.textContent=pageLabel(drawer);section.append(heading);
+            heading.id=`drawerPageTitle${drawer}`;
+            if (pageLabel(drawer)) heading.lang='en';
+            heading.textContent=drawerTitle(drawer);
+            section.append(heading);
             grid.className='drawer-slots';grid.setAttribute('role','group');grid.setAttribute('aria-labelledby',heading.id);
             for(let local=0;local<EVOLUTION_PAGE_SIZE;local++){
                 const index=drawer*EVOLUTION_PAGE_SIZE+local,id=draft[order[index]],button=document.createElement('button');
@@ -341,6 +351,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
                 if(INTERNAL_NAV_SLOTS.includes(index)){
                     button.className='drawer-reserved-slot';button.disabled=true;button.dataset.page=String(drawer);
                     button.toggleAttribute('data-named-drawer',showPatterns());
+                    button.toggleAttribute('data-blank-drawer', !pageLabel(drawer));
                     const preview=symbol.cloneNode(true);
                     preview.querySelector('.drawer-page-full-name').textContent=pageLabel(drawer);
                     button.append(preview);button.setAttribute('aria-label',getText('drawer_navigation_slot'));grid.append(button);continue;
@@ -350,7 +361,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
                 }
                 button.setAttribute('aria-pressed',String(index===selected));
                 button.disabled=!editable;
-                button.setAttribute('aria-label',`${pageLabel(drawer)}, ${getText('drawer_slot').replace('{n}',local+1)}: ${id?label(id):getText('drawer_empty')}`);
+                button.setAttribute('aria-label',`${drawerTitle(drawer)}, ${getText('drawer_slot').replace('{n}',local+1)}: ${id?label(id):getText('drawer_empty')}`);
                 button.title=button.getAttribute('aria-label');
                 if(id){
                     button.dataset.drawerEvolution=id;

@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {CHI_FLOW_PRESETS} from '../js/constants.js';
+import {translations} from '../js/i18n.js';
 import {DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,moveEvolutionSlot} from '../js/evolution-drawer-settings.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../',import.meta.url)),artifacts='/tmp/evolution-drawer-check';await mkdir(artifacts,{recursive:true});
@@ -386,7 +387,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await page.evaluate(()=>drawerTest.macro());
  await page.waitForFunction(()=>!drawerTest.state().loaded&&!drawerTest.state().macro,null,{timeout:30000});
  assert.deepEqual((await state()).board,recordedPattern.board,'the macro replays every recorded palette and Auto generation');
- const chosenNames=['Nature','2','Geometry'];
+ const chosenNames=['Nature','','Geometry'];
+ const blank=translations.technician_drawer_blank[config.lang];
+ const choiceLabels=['Nature',blank,'Geometry'];
+ const mapTitles=['Nature',translations.drawer_number[config.lang].replace('{n}','2'),'Geometry'];
  async function openDrawerNames(){
   await page.evaluate(()=>drawerTest.tech());
   await tap(page.locator('#btnConfigureAbTest'));
@@ -397,22 +401,37 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  if(config.width<600)await page.setViewportSize({width:320,height:config.height});
  const options=await openDrawerNames();
  const groups=options.getByRole('group');
- assert.deepEqual(await groups.nth(0).getByRole('button').allTextContents(),['I','1','Life','Nature']);
- assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Space']);
- assert.deepEqual(await groups.nth(2).getByRole('button').allTextContents(),['III','3','Geometry','Pattern']);
+ assert.deepEqual(await groups.nth(0).getByRole('button').allTextContents(),['I','1','Life','Nature',blank]);
+ assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Space',blank]);
+ assert.deepEqual(await groups.nth(2).getByRole('button').allTextContents(),['III','3','Geometry','Pattern',blank]);
  assert.deepEqual(await options.locator('[aria-pressed="true"]').allTextContents(),['I','II','III']);
- for(const label of chosenNames)await tap(options.getByRole('button',{name:label,exact:true}));
- assert.deepEqual(await options.locator('[aria-pressed="true"]').allTextContents(),chosenNames);
+ for(let drawer=0;drawer<choiceLabels.length;drawer++){
+  await tap(groups.nth(drawer).getByRole('button',{name:choiceLabels[drawer],exact:true}));
+ }
+ assert.deepEqual(await options.locator('[aria-pressed="true"]').allTextContents(),choiceLabels);
  await tap(page.locator('#btnTechnicianCloseTop'));
  for(let count=0;count<3;count++){
   const drawer=Number(await pageIndex());
-  assert.equal(await name.innerText(),config.width<600 && drawer===2 ? 'Geo' : chosenNames[drawer]);
-  assert.match(await trigger.getAttribute('aria-label'),new RegExp(chosenNames[drawer]));
-  assert(await name.evaluate(e=>e.offsetWidth<=e.parentElement.clientWidth));
-  await tap(trigger);
+  if(drawer===1){
+   assert.equal(await name.textContent(),'');
+   assert(!(await trigger.locator('.drawer-internal-symbol').isVisible()));
+   assert(await pager.isVisible());
+   const unnamed=translations.drawer_navigation_unnamed[config.lang].replace('{n}','2').replace('{total}','3');
+   assert((await trigger.getAttribute('aria-label')).startsWith(unnamed));
+   await swipe(trigger,-36,0,async()=>{
+    if (reducedMotion) return;
+    assert.equal(await currentLayer.locator('.drawer-internal-symbol').count(),0);
+    assert.equal(await motion.locator('.drawer-motion-layer').last().locator('.drawer-page-full-name').textContent(),'Geometry');
+   });
+  }else{
+   assert.equal(await name.innerText(),config.width<600 && drawer===2 ? 'Geo' : chosenNames[drawer]);
+   assert.match(await trigger.getAttribute('aria-label'),new RegExp(chosenNames[drawer]));
+   assert(await name.evaluate(e=>e.offsetWidth<=e.parentElement.clientWidth));
+   await tap(trigger);
+  }
  }
  await page.evaluate(()=>drawerTest.open());
- assert.deepEqual(await dialog.locator('.drawer-pages h3').allTextContents(),chosenNames);
+ assert.deepEqual(await dialog.locator('.drawer-pages h3').allTextContents(),mapTitles);
  assert.deepEqual(await dialog.locator('.drawer-reserved-slot .drawer-page-full-name').allTextContents(),chosenNames);
  await tap(dialog.locator('[data-cancel]'));
  const slotsBeforeReload=(await state()).slots;
@@ -421,6 +440,6 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());drawerTest.setup();});
  assert.deepEqual((await state()).slots,slotsBeforeReload);
  const restored=await openDrawerNames();
- assert.deepEqual(await restored.locator('[aria-pressed="true"]').allTextContents(),chosenNames);
+ assert.deepEqual(await restored.locator('[aria-pressed="true"]').allTextContents(),choiceLabels);
  assert.deepEqual(errors,[]);console.log(JSON.stringify({config,passed:true}));await context.close();
 }}finally{await browser.close();server.close();}

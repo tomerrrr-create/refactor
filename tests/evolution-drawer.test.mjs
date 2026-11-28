@@ -23,6 +23,8 @@ test('drawer name preferences persist independently and fall back per drawer', (
     assert.deepEqual(loadDrawerNames(storage), ['I', 'II', 'III']);
     persistDrawerNames(['Nature', '2', 'III'], storage);
     assert.deepEqual(loadDrawerNames(storage), ['Nature', '2', 'III']);
+    persistDrawerNames(['Nature', '', 'III'], storage);
+    assert.deepEqual(loadDrawerNames(storage), ['Nature', '', 'III']);
     persistDrawerNames(['Life', 'Pulse', 'Geometry'], storage);
     assert.deepEqual(loadDrawerNames(storage), ['Life', 'Pulse', 'Geometry']);
     saved = '["Nature","Flow","Shape"]';
