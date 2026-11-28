@@ -2609,8 +2609,9 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #controlsContainer.sim-mode-active [data-evolution-id]:not([data-evolution-slot]) { display:none !important; }
 #controlsContainer.sim-mode-active [data-evolution-slot] { display:inline-flex !important; visibility:visible !important; opacity:1 !important; grid-row:var(--evolution-row) !important; grid-column:var(--evolution-column) !important; }
 #controlsContainer.sim-mode-active [data-evolution-slot] > * { translate: var(--drawer-drag-offset, 0px) 0; }
+#controlsContainer.sim-mode-active [data-evolution-slot] { clip-path: var(--drawer-swipe-clip, none); }
 .drawer-outgoing-icons {
-  position: absolute; grid-area: 2 / 3 / 4 / 8; inset: 0; overflow: hidden; pointer-events: none;
+  position: absolute; grid-area: 2 / 3 / 4 / 8; inset: 0; overflow: hidden; border-radius: 12px; pointer-events: none;
 }
 .drawer-outgoing-icons > div,
 .drawer-outgoing-background,

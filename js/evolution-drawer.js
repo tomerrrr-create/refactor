@@ -16,6 +16,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const slideTime = 220;
     let dragOffset = 0;
     const pageAnimations = new Set();
+    const clippedButtons = new Set();
     const symbol=trigger.firstElementChild;
     const currentName=symbol.querySelector('.drawer-page-full-name');
     controls.append(trigger);
@@ -102,12 +103,39 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         return style.display !== 'none' && style.visibility !== 'hidden';
     });
 
+    function clearSwipeClips() {
+        for (const button of clippedButtons) button.style.removeProperty('--drawer-swipe-clip');
+        clippedButtons.clear();
+    }
+
+    // Clip in the button's stationary coordinates, so the moving ink can cross
+    // neighboring slots but stays inside the drawer.
+    function clipMovingButtons() {
+        clearSwipeClips();
+        const frame = backdrop.getBoundingClientRect();
+        const buttons = new Set(visibleInk().map(ink => ink.parentElement));
+        for (const button of buttons) {
+            const box = button.getBoundingClientRect();
+            const scaleX = box.width / button.offsetWidth;
+            const scaleY = box.height / button.offsetHeight;
+            if (!scaleX || !scaleY) continue;
+            const top = (frame.top - box.top) / scaleY;
+            const right = (box.right - frame.right) / scaleX;
+            const bottom = (box.bottom - frame.bottom) / scaleY;
+            const left = (frame.left - box.left) / scaleX;
+            button.style.setProperty('--drawer-swipe-clip',
+                `inset(${top}px ${right}px ${bottom}px ${left}px)`);
+            clippedButtons.add(button);
+        }
+    }
+
     function animate(element, frames, options, removeOnEnd) {
         const animation = element.animate(frames, options);
         pageAnimations.add(animation);
         const clear = () => {
             pageAnimations.delete(animation);
             removeOnEnd?.remove();
+            if (!pageAnimations.size && !dragOffset) clearSwipeClips();
         };
         animation.onfinish = animation.oncancel = clear;
     }
@@ -115,6 +143,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     function cancelAnimations() {
         pageAnimations.forEach(animation => animation.cancel());
         pageAnimations.clear();
+        clearSwipeClips();
         controls.querySelectorAll('.drawer-outgoing-icons, .drawer-outgoing-background').forEach(element => element.remove());
     }
 
@@ -172,7 +201,10 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             endSwipe(false);
             return;
         }
-        if (!dragOffset) cancelAnimations();
+        if (!dragOffset) {
+            cancelAnimations();
+            clipMovingButtons();
+        }
         setDragOffset(Math.max(-36, Math.min(36, distance * .65)));
     }
 
@@ -197,6 +229,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         if (reducedMotion.matches) return;
         const options = { duration: slide ? slideTime : 260, easing: slide ? easing : 'ease-in-out' };
         if (outgoing) {
+            clipMovingButtons();
             animate(outgoing.icons.firstElementChild, [{ opacity: 1, translate: '0px 0' },
                 { opacity: 0, translate: `${-step * 24}px 0` }], options, outgoing.icons);
             animate(outgoing.background, [{ opacity: 1 }, { opacity: 0 }], options, outgoing.background);
@@ -324,6 +357,9 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
                 event.clientY >= top && event.clientY < bottom;
         },
         onSwipeSideFallback: swipePage, onHorizontalDrag: previewSwipe, onEnd: endSwipe
+    });
+    window.addEventListener('resize', () => {
+        if (clippedButtons.size) clipMovingButtons();
     });
     reducedMotion.addEventListener('change', () => {
         cancelAnimations();
