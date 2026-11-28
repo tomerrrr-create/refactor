@@ -68,6 +68,8 @@ try{for(const touch of [false,true]){
   'compactColorsToggle','xlBrushWidth','keepSimulationDrawersToggle','rememberEvolutionModesToggle',
   'brushMotionRecordingToggle','openingChoiceToggle'
  ]);
+ assert.deepEqual(await page.locator('#abTestSettings #evolutionDrawerLayout button').evaluateAll(buttons=>buttons.map(button=>button.value)),
+  ['compact','tall','below-frame']);
  await page.locator('#btnConfigureFeatures').click();
  assert(await page.locator('#spiralExperimentToggle').isChecked());
  assert(!(await page.locator('#breatheExperimentToggle').isChecked()));
