@@ -19,7 +19,6 @@ export const translations = {
   evolution_drawer_tall: {en:"Tall",he:"גבוהה",ru:"Высокая",nl:"Hoog"},
   evolution_drawer_below_frame: {en:"Below frame",he:"מתחת למסגרת",ru:"Под рамкой",nl:"Onder kader"},
   technician_drawer_blank: {en:"Blank",he:"ריק",ru:"Без названия",nl:"Leeg"},
-  technician_drawer_blank_short: {en:"Bla",he:"ריק",ru:"Без",nl:"Lee"},
   technician_drawer_names: {en:"Drawer names",he:"שמות המגירות",ru:"Названия панелей",nl:"Ladenamen"},
   technician_drawer: {en:"Drawer",he:"מגירה",ru:"Панель",nl:"Lade"},
   glow_pulse: {en:"Glow Pulse",he:"פעימת ההילה",ru:"Пульсация ореола",nl:"Gloedpuls"},
