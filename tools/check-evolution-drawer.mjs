@@ -419,20 +419,27 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  if(config.width<600)await page.setViewportSize({width:320,height:config.height});
  const options=await openDrawerNames();
  const groups=options.getByRole('group');
- assert.deepEqual(await groups.nth(0).getByRole('button').allTextContents(),['I','1','Life','Nature','Genesis',blank]);
- assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Space','Quantum',blank]);
- assert.deepEqual(await groups.nth(2).getByRole('button').allTextContents(),['III','3','Geometry','Pattern',blank]);
- assert.deepEqual(await options.locator('[aria-pressed="true"]').allTextContents(),['I','II','III']);
+ assert.deepEqual(await groups.nth(0).locator('.drawer-name-full').allTextContents(),['I','1','Life','Nature','Genesis',blank]);
+ assert.deepEqual(await groups.nth(1).locator('.drawer-name-full').allTextContents(),['II','2','Pulse','Space','Quantum',blank]);
+ assert.deepEqual(await groups.nth(2).locator('.drawer-name-full').allTextContents(),['III','3','Geometry','Pattern',blank]);
+ assert.deepEqual(await options.locator('[aria-pressed="true"] .drawer-name-full').allTextContents(),['I','II','III']);
  const quantumButton=groups.nth(1).getByRole('button',{name:'Quantum',exact:true});
  await tap(quantumButton);
  assert.equal(await quantumButton.getAttribute('aria-pressed'),'true');
- for(const button of await options.getByRole('button').all()){
-  assert(await button.evaluate(element=>element.scrollWidth<=element.clientWidth));
+ for(const group of await groups.all()){
+  const buttons=await group.getByRole('button').evaluateAll(elements=>elements.map(button=>({
+   top:button.offsetTop, fits:button.scrollWidth<=button.clientWidth
+  })));
+  assert(buttons.every(button=>button.top===buttons[0].top && button.fits));
  }
+ const genesisButton=groups.nth(0).getByRole('button',{name:'Genesis',exact:true});
+ const shortNames=config.width<600;
+ assert.equal(await genesisButton.locator('.drawer-name-short').isVisible(),shortNames);
+ assert.equal(await quantumButton.locator(shortNames?'.drawer-name-short':'.drawer-name-full').innerText(),shortNames?'Qua':'Quantum');
  for(let drawer=0;drawer<choiceLabels.length;drawer++){
   await tap(groups.nth(drawer).getByRole('button',{name:choiceLabels[drawer],exact:true}));
  }
- assert.deepEqual(await options.locator('[aria-pressed="true"]').allTextContents(),choiceLabels);
+ assert.deepEqual(await options.locator('[aria-pressed="true"] .drawer-name-full').allTextContents(),choiceLabels);
  await tap(page.locator('#btnTechnicianCloseTop'));
  for(let count=0;count<3;count++){
   const drawer=Number(await pageIndex());
@@ -465,7 +472,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());drawerTest.setup();});
  assert.deepEqual((await state()).slots,slotsBeforeReload);
  const restored=await openDrawerNames();
- assert.deepEqual(await restored.locator('[aria-pressed="true"]').allTextContents(),choiceLabels);
+ assert.deepEqual(await restored.locator('[aria-pressed="true"] .drawer-name-full').allTextContents(),choiceLabels);
  const layoutChoice=value=>page.locator(`#abTestSettings #evolutionDrawerLayout button[value="${value}"]`);
  assert.equal(await layoutChoice('tall').getAttribute('aria-pressed'),'true','the chosen tall layout survives a reload');
  await tap(page.locator('#btnTechnicianCloseTop'));
