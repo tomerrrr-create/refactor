@@ -367,5 +367,84 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.deepEqual((await state()).slots,slotsBeforeReload);
  const restored=await openDrawerNames();
  assert.deepEqual(await restored.locator('[aria-pressed="true"]').allTextContents(),chosenNames);
+
+ const bar = page.locator('#simulationPlaybackBar');
+ const experiment = page.locator('#abTestSettings #simulationPlaybackBarToggle');
+ const play = page.locator('#btnPlayPauseLife');
+ const step = page.locator('#btnStepForward');
+ const settings = bar.locator('#btnSimulationPlaybackSettings');
+ assert(!(await experiment.isChecked()));
+ assert(!(await bar.isVisible()));
+ assert.equal(await play.evaluate(button => button.parentElement.id), 'controlsContainer');
+ const beforeExperiment = await state();
+ await experiment.check();
+ await tap(page.locator('#btnTechnicianCloseTop'));
+ assert(await bar.isVisible());
+ unchanged(beforeExperiment, await state());
+ assert.equal(await play.evaluate(button => button.parentElement.id), 'simulationPlaybackBar');
+ assert.equal(await step.evaluate(button => button.parentElement.id), 'simulationPlaybackBar');
+ assert(!(await settings.isEnabled()));
+ const drawerBox = await page.locator('#simModeBackground').boundingBox();
+ const barBox = await bar.boundingBox();
+ const undoBox = await page.locator('#btnUndo').boundingBox();
+ assert(barBox.y >= drawerBox.y + drawerBox.height);
+ assert(undoBox.y >= barBox.y + barBox.height);
+ assert(await page.locator('#btnColorPicker').isVisible());
+ assert(await page.locator('#btnPalette').isVisible());
+ if (config.width < 600) {
+  await page.setViewportSize({width:320,height:568});
+  await page.waitForTimeout(120);
+  const narrowBar = await bar.boundingBox();
+  const narrowUndo = await page.locator('#btnUndo').boundingBox();
+  const narrowBrush = await page.locator('#btnColorPicker').boundingBox();
+  const narrowSymmetry = await page.locator('#btnSymmetry').boundingBox();
+  for (const control of [narrowBar, narrowUndo, narrowBrush, narrowSymmetry]) {
+   assert(control.x >= 0 && control.x + control.width <= 320, JSON.stringify(control));
+  }
+  assert(narrowUndo.y + narrowUndo.height <= 568);
+  await page.setViewportSize({width:320,height:config.height});
+ }
+ const gameOfLife = page.locator('#btnGameOfLife');
+ const lifePage = await gameOfLife.getAttribute('data-evolution-page');
+ for (let i = 0; i < 3 && await pageIndex() !== lifePage; i++) await tap(trigger);
+ await tap(gameOfLife);
+ assert.equal((await state()).armed, 'gameOfLife');
+ const lifeLabel = await bar.locator('#simulationPlaybackName').innerText();
+ assert.equal(lifeLabel, config.lang === 'he' ? 'משחק החיים' : config.lang === 'ru' ? 'Игра «Жизнь»' : 'Game of Life');
+ assert(await settings.isEnabled());
+ await tap(step);
+ assert.match(JSON.stringify((await state()).logs), /STEP FORWARD.*gameOfLife/);
+ await tap(trigger);
+ assert.equal(await bar.locator('#simulationPlaybackName').innerText(), lifeLabel);
+ const golSettings = page.locator('#gameOfLifeSettingsModal');
+ await tap(play);
+ assert((await state()).playing);
+ assert(!(await step.isEnabled()));
+ await tap(page.locator('#btnColorPicker'));
+ await swipe(page.locator('#boardCanvas'), 35, 0);
+ assert.match(JSON.stringify((await state()).logs), /DRAW_STROKE|BRUSH_CONTINUE/);
+ assert((await state()).playing);
+ await page.screenshot({path:path.join(artifacts, config.lang+'-simulation-playback-bar.png'), animations:'disabled'});
+ await tap(settings);
+ await golSettings.waitFor({state:'visible'});
+ assert((await state()).playing);
+ await tap(page.locator('#btnGolSettingsCancel'));
+ await golSettings.waitFor({state:'hidden'});
+ await tap(play);
+ assert(!(await state()).playing);
+ assert(await step.isEnabled());
+
+ await page.reload();
+ await page.waitForFunction(() => window.drawerTest?.ready);
+ assert(!(await bar.isVisible()), 'Creation mode keeps its original controls');
+ await page.evaluate(() => {document.querySelectorAll('dialog[open]').forEach(d => d.close());drawerTest.setup();});
+ assert(await bar.isVisible(), 'the experiment survives a reload');
+ await openDrawerNames();
+ assert(await experiment.isChecked());
+ await experiment.uncheck();
+ await tap(page.locator('#btnTechnicianCloseTop'));
+ assert(!(await bar.isVisible()));
+ assert.equal(await play.evaluate(button => button.parentElement.id), 'controlsContainer');
+ assert.equal(await step.evaluate(button => button.parentElement.id), 'controlsContainer');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({config,passed:true}));await context.close();
 }}finally{await browser.close();server.close();}

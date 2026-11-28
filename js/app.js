@@ -24,7 +24,7 @@ import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
-import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,isPatternEvolution} from './evolution-drawer-settings.js';
+import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,isPatternEvolution,evolutionControlId} from './evolution-drawer-settings.js';
 import {createEvolutionDrawer} from './evolution-drawer.js';
 import { CONTOUR_LINE_COLORS, CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, validateCracksBrush, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { createCracksState, createCracksSession, restoreCracksState, runCracksGeneration, queueCracksGrowth, prepareCracksResume } from './simulations/cracks.js';
@@ -3100,6 +3100,7 @@ const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, d
 
             dom.btnPlayPauseLife.classList.toggle('control-hidden', !isSimModeActive);
             dom.btnToggleSimMode.classList.toggle('active', isSimModeActive);
+            if (dom.controlsContainer.hasAttribute('data-simulation-playback-bar')) updateLayout();
             dom.controlsContainer.style.opacity = '1';
         };
         if (immediate) apply();
@@ -3622,7 +3623,7 @@ function updateLayout() {
 
 
     // --- מצב רגיל ---
-    else if (interfaceZoom !== 100) {
+    else if (interfaceZoom !== 100 || dom.controlsContainer.matches('.sim-mode-active[data-simulation-playback-bar]')) {
         const padding = window.getComputedStyle(container);
         const top = parseFloat(padding.paddingTop) || 0;
         const sides = (parseFloat(padding.paddingLeft) || 0) + (parseFloat(padding.paddingRight) || 0);
@@ -7071,6 +7072,13 @@ dom.btnWind.addEventListener('keydown', event => {
         dom.btnContoursAction.addEventListener('keydown', event => {
             if(event.altKey && ['ArrowUp','ArrowDown'].includes(event.key) && !isBreathing && !isMacroLoaded){event.preventDefault();modals.openContourSettingsModal();}
         });
+        function canOpenEvolutionSettings(simulation) {
+            return (simulation !== 'islands' || islandsSession?.mode !== 'oil' || canEditIslandsOil())
+                && (!['brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded)
+                && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation)
+                && (simulation !== 'ink' || ['ink', 'cymatics'].includes(armedSimulation) || canEditVorticesCycle());
+        }
+
         const evolutionPickerButtons = new Set([...evolutionPickers.map(([button]) => button), dom.btnContoursAction]);
         evolutionPickers.forEach(([button, simulation, onTap, onOpen]) => {
             bindPickerGestures(button, {
@@ -7081,7 +7089,7 @@ dom.btnWind.addEventListener('keydown', event => {
                 onHold: () => resetEvolutionCycle(simulation),
                 onExtendedHold: () => evolutionExplanation.show(button, isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),
-                canOpen: () => Boolean(onOpen) && (simulation!=='islands'||islandsSession?.mode!=='oil'||canEditIslandsOil()) && (!['brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||['ink','cymatics'].includes(armedSimulation)||canEditVorticesCycle()),
+                canOpen: () => Boolean(onOpen) && canOpenEvolutionSettings(simulation),
                 beforeStart: hideLongPressDisplay, holdMs: C.LONG_PRESS_SHOW_MS
             });
         });
@@ -7089,6 +7097,57 @@ dom.btnWind.addEventListener('keydown', event => {
 
         dom.btnPlayPauseLife.addEventListener('click', (e) => handleCtrlClick(e, togglePlayPauseLife));
         dom.btnStepForward.addEventListener('click', (e) => handleCtrlClick(e, stepForward));
+
+        const playbackBar = document.getElementById('simulationPlaybackBar');
+        const playbackName = document.getElementById('simulationPlaybackName');
+        const playbackSettings = document.getElementById('btnSimulationPlaybackSettings');
+        const playbackBarToggle = document.getElementById('simulationPlaybackBarToggle');
+        const playbackBarKey = 'colorGridSimulationPlaybackBar';
+        const playbackButtons = [dom.btnPlayPauseLife, dom.btnStepForward];
+        const playbackButtonHomes = playbackButtons.map(button => button.nextElementSibling);
+        const selectedPlaybackId = () => evolutionControlId(activeEvolutionControl());
+        const currentSettingsAction = () => {
+            const id = selectedPlaybackId();
+            if (!isSimModeActive || !id || isBreathing || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand
+                || !experimentalSimulations.visible(id) || !canOpenEvolutionSettings(id)) return undefined;
+            return evolutionPickers.find(([, simulation]) => simulation === id)?.[3];
+        };
+
+        function refreshPlaybackBar() {
+            const entry = EVOLUTION_CATALOG.find(({id}) => id === selectedPlaybackId());
+            const key = entry?.id === 'contour' ? 'help_contour' : entry?.key ?? 'simulation_playback_choose';
+            const name = getText(key).split('\n')[0];
+            if (playbackName.textContent !== name) playbackName.textContent = name;
+            playbackSettings.disabled = !currentSettingsAction();
+            playbackSettings.title = getText('simulation_playback_settings');
+            playbackSettings.setAttribute('aria-label', playbackSettings.title);
+        }
+
+        const playbackObserver = new MutationObserver(refreshPlaybackBar);
+        function applyPlaybackBar() {
+            const controls = dom.controlsContainer;
+            controls.toggleAttribute('data-simulation-playback-bar', playbackBarToggle.checked);
+            if (playbackBarToggle.checked) {
+                playbackSettings.before(...playbackButtons);
+                playbackObserver.observe(controls, {subtree:true, attributes:true, attributeFilter:['class', 'aria-pressed']});
+                playbackObserver.observe(document.documentElement, {attributes:true, attributeFilter:['data-simulation-running']});
+                playbackObserver.observe(document.querySelector('.evolution-explanation'), {attributes:true, attributeFilter:['class', 'hidden']});
+                refreshPlaybackBar();
+            } else {
+                playbackObserver.disconnect();
+                playbackButtonHomes.forEach((home, index) => home.before(playbackButtons[index]));
+            }
+            if (isSimModeActive) updateLayout();
+        }
+
+        try { playbackBarToggle.checked = localStorage.getItem(playbackBarKey) === 'true'; } catch {}
+        if (playbackBarToggle.checked) applyPlaybackBar();
+        playbackBarToggle.addEventListener('change', () => {
+            applyPlaybackBar();
+            try { localStorage.setItem(playbackBarKey, String(playbackBarToggle.checked)); } catch {}
+        });
+        playbackSettings.addEventListener('click', () => currentSettingsAction()?.());
+        onLanguageChange(() => { if (playbackBarToggle.checked) refreshPlaybackBar(); });
 
         dom.btnLangToggle.addEventListener('click', toggleLanguage);
         // dom.btnExitBreathe.addEventListener('click', stopBreatheAnimation); // Removed

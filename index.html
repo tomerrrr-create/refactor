@@ -83,6 +83,15 @@
 
       <div id="controlsContainer" class="mt-11" aria-label="Control buttons">
  <div id="simModeBackground"></div>
+ <div id="simulationPlaybackBar" role="group" aria-labelledby="simulationPlaybackName">
+   <span id="simulationPlaybackName" dir="auto" aria-live="polite"></span>
+   <button id="btnSimulationPlaybackSettings" type="button" disabled>
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+       <path d="M4 7h6m4 0h6M4 12h11m4 0h1M4 17h2m4 0h10"/>
+       <circle cx="12" cy="7" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="17" r="2"/>
+     </svg>
+   </button>
+ </div>
  <button data-evolution-feature-hidden id="btnFibonacci" class="ctrl" type="button" data-mode="recursive" aria-pressed="false" aria-label="Fibonacci">
   <svg data-fibonacci-icon="recursive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M3 21V8h13v13H7v-8h5v4H9m7-9V3h5v5h-3V5"/>
@@ -795,6 +804,10 @@
       <label class="technician-option technician-switch-option">
         <span data-debug-text="opening_choice_setting">Create / Evolve on startup</span>
         <input id="openingChoiceToggle" class="technician-switch" type="checkbox" role="switch" checked>
+      </label>
+      <label class="technician-option technician-switch-option">
+        <span data-debug-text="simulation_playback_bar">Simulation playback bar</span>
+        <input id="simulationPlaybackBarToggle" class="technician-switch" type="checkbox" role="switch" autocomplete="off">
       </label>
         <section class="technician-drawer-names" aria-labelledby="technicianDrawerNamesTitle">
           <h3 id="technicianDrawerNamesTitle" data-debug-text="technician_drawer_names">Drawer names</h3>

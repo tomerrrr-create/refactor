@@ -372,6 +372,51 @@ body {
 .sim-mode-active #btnRandom        { display: inline-flex; grid-area: 4 / 6; }
 .sim-mode-active #btnCycleSort     { display: inline-flex; grid-area: 4 / 5; }
 
+/* Experimental playback bar uses the existing Play and Step controls. */
+#simulationPlaybackBar { display: none; }
+#controlsContainer.sim-mode-active[data-simulation-playback-bar] {
+    --playback-control-size: 50px;
+    grid-template-rows: repeat(3, var(--playback-control-size)) 44px var(--playback-control-size);
+}
+#controlsContainer.sim-mode-active[data-simulation-playback-bar] > #simulationPlaybackBar {
+    grid-area: 4 / 3 / 5 / 8;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-inline-start: 10px;
+    border-block: 1px solid color-mix(in srgb, var(--sim-drawer-frame), transparent 28%);
+    color: #e0cfaa;
+}
+#simulationPlaybackName {
+    flex: 1;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.2;
+}
+#simulationPlaybackBar > button {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+}
+#btnSimulationPlaybackSettings { color: #d8bd7d; }
+#btnSimulationPlaybackSettings:disabled { opacity: .3; }
+#btnSimulationPlaybackSettings:focus-visible { outline: 2px solid #d7b65f; outline-offset: -4px; border-radius: 8px; }
+#btnSimulationPlaybackSettings svg { width: 20px; height: 20px; }
+#controlsContainer.sim-mode-active[data-simulation-playback-bar] > :is(
+    #btnRedo, #btnSave, #btnInvert, #btnCycleSort, #btnRandom, #btnToggleSimMode, #btnUndo
+) { grid-row: 5; }
+@media (max-width: 480px) {
+    #controlsContainer.sim-mode-active[data-simulation-playback-bar] { --playback-control-size: 44px; }
+}
+
 /* Right Panel (Col 9) */
 .sim-mode-active #btnSymmetry      { grid-area: 1 / 9; }
 .sim-mode-active.sim-separator-control #btnGap { display: inline-flex; grid-area: 2 / 9; }
@@ -3195,4 +3240,16 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   #openingChoiceDialog[open] { animation: none; }
   .opening-choice-options button { transition: none; }
   #openingResetVeil[open] { animation: none; }
+}
+
+@media (max-width: 360px) {
+    #appContainer #controlsContainer.sim-mode-active[data-simulation-playback-bar] {
+        width: calc(100vw / var(--ui-zoom, 1));
+        left: 50%;
+        transform: translateX(-50%);
+        margin-inline: 0;
+        grid-template-columns: minmax(0, 44px) 0 repeat(5, minmax(0, 44px)) 0 minmax(0, 44px);
+        column-gap: 1px;
+    }
+    #controlsContainer.sim-mode-active[data-simulation-playback-bar] > .ctrl { max-width: 100%; }
 }

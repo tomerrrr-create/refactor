@@ -66,7 +66,7 @@ try{for(const touch of [false,true]){
  assert(await page.locator('#abTestSettings #brushMotionRecordingNote').isVisible());
  assert.deepEqual(await page.locator('#abTestSettings input').evaluateAll(inputs=>inputs.map(input=>input.id)),[
   'compactColorsToggle','xlBrushWidth','keepSimulationDrawersToggle','rememberEvolutionModesToggle',
-  'brushMotionRecordingToggle','openingChoiceToggle'
+  'brushMotionRecordingToggle','openingChoiceToggle','simulationPlaybackBarToggle'
  ]);
  await page.locator('#btnConfigureFeatures').click();
  assert(await page.locator('#spiralExperimentToggle').isChecked());
