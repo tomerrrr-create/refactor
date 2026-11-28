@@ -2022,8 +2022,14 @@ button, .ctrl {
   -webkit-mask: var(--sim-drawer-texture) center / 100% 100% no-repeat;
   mask: var(--sim-drawer-texture) center / 100% 100% no-repeat;
 }
-:root[data-simulation-running]:not([data-keep-simulation-drawer-border]) #controlsContainer.sim-mode-active #simModeBackground { border-color: transparent; }
-:root[data-simulation-running]:not([data-keep-simulation-drawer-border]) #controlsContainer.sim-mode-active #simModeBackground::before { opacity: 0; }
+:root:is(
+  [data-simulation-running]:not([data-keep-simulation-drawer-border]),
+  :not([data-simulation-running], [data-keep-paused-drawer-border])
+) #controlsContainer.sim-mode-active #simModeBackground { border-color: transparent; }
+:root:is(
+  [data-simulation-running]:not([data-keep-simulation-drawer-border]),
+  :not([data-simulation-running], [data-keep-paused-drawer-grid])
+) #controlsContainer.sim-mode-active #simModeBackground::before { opacity: 0; }
 :where(:root[data-simulation-running]) #controlsContainer.sim-mode-active { --sim-drawer-ink: var(--sim-gold-muted); }
 #controlsContainer.sim-mode-active > [data-evolution-id] { --sim-color: var(--sim-drawer-ink); }
 :root[data-simulation-theme="blue"] { --sim-rest-color: var(--sim-theme-blue); }

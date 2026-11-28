@@ -78,6 +78,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  }
  const chooseColor=async(drawer,color)=>tap('.drawer-pages section:nth-child('+drawer+') [data-drawer-color='+color+']');
  const keepDrawers=page.locator('#keepSimulationDrawersToggle');
+ const keepPausedBorder=page.locator('#keepPausedDrawerBorderToggle');
+ const keepPausedGrid=page.locator('#keepPausedDrawerGridToggle');
  const drawerBackdrop=()=>backdrop.evaluate(e=>getComputedStyle(e).backgroundImage);
  const initialBackdrop=await drawerBackdrop();
  assert.match(initialBackdrop,/rgb\(20, 41, 31\)/);
@@ -188,8 +190,41 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.equal(await opacity(),'1');assert.equal(await drawerBackdrop(),initialBackdrop);
  await tap('#btnPlayPauseLife');assert.equal(await borderColor(),restingBorder);
  assert.equal(await gridOpacity(),'1');
+ const openVisibilitySwitches=async()=>{
+  await tech();
+  if(await page.locator('#btnConfigureAbTest').getAttribute('aria-expanded')==='false')await tap('#btnConfigureAbTest');
+ };
+ const assertDecoration=async(border,grid)=>{
+  assert.equal(await borderColor(),border?restingBorder:transparent);
+  assert.equal(await gridOpacity(),grid?'1':'0');
+  assert.equal(await drawerBackdrop(),initialBackdrop);
+  assert.deepEqual(await backdrop.boundingBox(),frame);
+ };
+ await openVisibilitySwitches();
+ assert(await keepPausedBorder.isChecked() && await keepPausedGrid.isChecked());
+ await keepPausedBorder.uncheck();
+ await assertDecoration(false,true);
+ await keepPausedGrid.uncheck();
+ await assertDecoration(false,false);
+ await keepPausedBorder.check();
+ await assertDecoration(true,false);
+ await tap('#btnTechnicianCloseTop');
+ await tap('#btnPlayPauseLife');
+ await assertDecoration(false,false);
+ await tap('#btnPlayPauseLife');
+ await assertDecoration(true,false);
+ await openVisibilitySwitches();
+ await keepDrawers.check();
+ await keepPausedBorder.uncheck();
+ await tap('#btnTechnicianCloseTop');
+ await tap('#btnPlayPauseLife');
+ await assertDecoration(true,true);
+ await tap('#btnPlayPauseLife');
+ await assertDecoration(false,false);
  await page.emulateMedia({reducedMotion:'no-preference'});
- await page.waitForTimeout(350);await boot(true);let current=await state();assert.equal(current.settings.simulationTheme,rest);assert.equal(current.settings.simulationPlaybackTheme,'gold');
+ await page.waitForTimeout(350);await boot(true);
+ assert(await keepPausedBorder.isChecked() && await keepPausedGrid.isChecked(),'paused visibility resets on reload');
+ let current=await state();assert.equal(current.settings.simulationTheme,rest);assert.equal(current.settings.simulationPlaybackTheme,'gold');
  // Saved legacy profiles normalize only the retired appearance fields.
  await page.evaluate(()=>{const key='colorGridProfileDraftsV1',saved=JSON.parse(localStorage.getItem(key));for(const p of saved.profiles)for(const kind of ['saved','draft']){p[kind].settings.simulationTheme='deep-blue';p[kind].settings.simulationPlaybackTheme='blue';p[kind].settings.brush.size=7;p[kind].settings.startup.boardSize=27;p[kind].settings.startup.brushSize=7;}localStorage.setItem(key,JSON.stringify(saved));localStorage.setItem('colorGridSimulationTheme','deep-blue');localStorage.setItem('colorGridSimulationPlaybackTheme','deep-blue');});
  await boot(true);current=await state();assert.equal(current.settings.simulationTheme,'blue');assert.equal(current.settings.simulationPlaybackTheme,'gold');assert.equal(current.settings.brush.size,7);assert.equal(current.settings.startup.boardSize,27);
