@@ -22,7 +22,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  hideOptional:()=>{for(const name of ['spiral','breathe','fibonacci'])experimentalSimulations.set(name,false);evolutionDrawer.applyLayout();},
  palette:group=>switchToPalette(C.PALETTE_GROUPS.find(item=>item.id===group).indexes[0],{adapt:true}),
  front:()=>fibonacciState?.map?.front??fibonacciState?.crystalFront??0,
- theme:applySimulationTheme,open:()=>evolutionDrawer.open(),arm:armSimulation,play:togglePlayPauseLife,pause:pauseLife,tech:()=>modals.openTechnicianMenu(),loadSettings:importWorkspaceSettings,recipe:async()=>await createArtRecipeFile().text(),macro:playMacro
+ theme:applySimulationTheme,open:()=>evolutionDrawer.open(),setDrawerName:(index,name)=>evolutionDrawer.setDrawerName(index,name),arm:armSimulation,play:togglePlayPauseLife,pause:pauseLife,tech:()=>modals.openTechnicianMenu(),loadSettings:importWorkspaceSettings,recipe:async()=>await createArtRecipeFile().text(),macro:playMacro
  };initializeApp().then(()=>drawerTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.drawerTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
@@ -33,13 +33,24 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const freshCycle=await page.evaluate(()=>drawerTest.state().settings.cycles.chiFlow);
  assert.deepEqual(freshCycle,['Topography','Harmony','Ripples'].map(name=>CHI_FLOW_PRESETS[name]));
  const freshSwitch=page.locator('#btnEvolutionDrawerInternal');
+ const freshPager=page.locator('#controlsContainer .drawer-pagination');
+ async function checkBlankDefault(index) {
+  assert(!(await freshSwitch.locator('.drawer-internal-symbol').isVisible()));
+  assert.equal(await freshPager.locator('span:visible').count(),3);
+  assert.equal(await freshPager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index')),String(index));
+ }
+ await checkBlankDefault(0);
  for(const start of [10,20]){
   if(config.width<600)await freshSwitch.tap();else await freshSwitch.click();
   const shown=await page.locator('#controlsContainer [data-evolution-slot]:visible').evaluateAll(buttons=>buttons.sort((a,b)=>a.dataset.evolutionSlot-b.dataset.evolutionSlot).map(e=>[Number(e.dataset.evolutionSlot),e.dataset.evolutionId]));
   assert.deepEqual(shown,DEFAULT_EVOLUTION_LAYOUT.slice(start,start+10).flatMap((id,index)=>id&&id!=='breathe'?[[start+index,id]]:[]));
+  await checkBlankDefault(start/10);
  }
  if(config.width<600)await freshSwitch.tap();else await freshSwitch.click();
- await page.evaluate(()=>{drawerTest.setup();drawerTest.hidePatterns();drawerTest.hideOptional();});
+ await page.evaluate(()=>{
+  ['I','II','III'].forEach((name,index)=>drawerTest.setDrawerName(index,name));
+  drawerTest.setup();drawerTest.hidePatterns();drawerTest.hideOptional();
+ });
 
  const state=()=>page.evaluate(()=>drawerTest.state()),tap=target=>config.width<600?target.tap():target.click();
  const trigger=page.locator('#btnEvolutionDrawerInternal'),dialog=page.locator('#evolutionDrawerDialog'),container=page.locator('#controlsContainer');

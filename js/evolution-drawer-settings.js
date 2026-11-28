@@ -32,7 +32,7 @@ export function loadDrawerNames(storage) {
     } catch {}
     return DRAWER_NAME_OPTIONS.map((options, index) => {
         const name = Array.isArray(saved) ? saved[index] : undefined;
-        return options.includes(name) ? name : options[0];
+        return options.includes(name) ? name : '';
     });
 }
 

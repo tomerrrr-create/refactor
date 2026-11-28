@@ -20,6 +20,8 @@ test('drawer name preferences persist independently and fall back per drawer', (
         getItem: () => saved,
         setItem: (_key, value) => { saved = value; }
     };
+    assert.deepEqual(loadDrawerNames(storage), ['', '', '']);
+    persistDrawerNames(['I', 'II', 'III'], storage);
     assert.deepEqual(loadDrawerNames(storage), ['I', 'II', 'III']);
     persistDrawerNames(['Nature', '2', 'III'], storage);
     assert.deepEqual(loadDrawerNames(storage), ['Nature', '2', 'III']);
@@ -28,9 +30,9 @@ test('drawer name preferences persist independently and fall back per drawer', (
     persistDrawerNames(['Life', 'Pulse', 'Geometry'], storage);
     assert.deepEqual(loadDrawerNames(storage), ['Life', 'Pulse', 'Geometry']);
     saved = '["Nature","Flow","Shape"]';
-    assert.deepEqual(loadDrawerNames(storage), ['Nature', 'II', 'III']);
+    assert.deepEqual(loadDrawerNames(storage), ['Nature', '', '']);
     saved = '{';
-    assert.deepEqual(loadDrawerNames(storage), ['I', 'II', 'III']);
+    assert.deepEqual(loadDrawerNames(storage), ['', '', '']);
 });
 
 test('legacy ten-place layouts migrate without losing controls or mutating the input',()=>{
