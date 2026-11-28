@@ -409,7 +409,7 @@ body {
 #btnSimulationPlaybackSettings { color: #d8bd7d; }
 #btnSimulationPlaybackSettings:disabled { opacity: .3; }
 #btnSimulationPlaybackSettings:focus-visible { outline: 2px solid #d7b65f; outline-offset: -4px; border-radius: 8px; }
-#btnSimulationPlaybackSettings svg { width: 20px; height: 20px; }
+#btnSimulationPlaybackSettings svg { width: 20px; height: 20px; pointer-events: none; }
 #controlsContainer.sim-mode-active[data-simulation-playback-bar] > :is(
     #btnRedo, #btnSave, #btnInvert, #btnCycleSort, #btnRandom, #btnToggleSimMode, #btnUndo
 ) { grid-row: 5; }

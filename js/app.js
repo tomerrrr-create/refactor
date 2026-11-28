@@ -7146,7 +7146,10 @@ dom.btnWind.addEventListener('keydown', event => {
             applyPlaybackBar();
             try { localStorage.setItem(playbackBarKey, String(playbackBarToggle.checked)); } catch {}
         });
-        playbackSettings.addEventListener('click', () => currentSettingsAction()?.());
+        bindPickerGestures(playbackSettings, {
+            onTap: () => currentSettingsAction()?.(),
+            canInteract: () => Boolean(currentSettingsAction())
+        });
         onLanguageChange(() => { if (playbackBarToggle.checked) refreshPlaybackBar(); });
 
         dom.btnLangToggle.addEventListener('click', toggleLanguage);
