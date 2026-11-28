@@ -30,8 +30,8 @@ export function advanceWindWave(wave, elapsed, paint) {
         for (const [start, end] of spans) for (let x = start; x <= end; x++) {
             const distance = Math.hypot(x - cx, dy);
             if (distance > radius + 1e-9 || distance <= previous + 1e-9) continue;
-            const rank = wrap(base + Math.round(distance / Math.max(1, n - 1) * paletteLength * wave.colorSpan), paletteLength);
-            paint(y * n + x, rank);
+            const offset = Math.round(distance / Math.max(1, n - 1) * paletteLength * wave.colorSpan);
+            paint(y * n + x, wrap(base + offset, paletteLength), offset);
         }
     }
     wave.radius = radius;
@@ -99,17 +99,27 @@ export function createWindPainter({ context, paint, onStart, onCommit, onFrame, 
     now = () => performance.now(), requestFrame = requestAnimationFrame, cancelFrame = cancelAnimationFrame,
     reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches }) {
     let waves = [], frame = null, batch = false, pointer = null, lastIndex = -1, lastTime = -Infinity, serial = 0, stoppingGesture = false;
+    let lastPaintedWave = null;
     function commit(reason = 'complete') { if (batch) { batch = false; onCommit(reason); } }
     function tick(time) {
         frame = null;
-        waves = waves.filter(wave => !advanceWindWave(wave, reducedMotion() ? wave.duration : time - wave.time, (index, rank) => paint(index, rank, wave)));
+        waves = waves.filter(wave => {
+            const complete = advanceWindWave(wave, reducedMotion() ? wave.duration : time - wave.time, (index, rank, offset) => {
+                paint(index, rank, wave);
+                if (wave.mode === 'paint' && offset > (wave.outerColorOffset ?? -1)) wave.outerColorOffset = offset;
+            });
+            if (wave.outerColorOffset !== undefined && (!lastPaintedWave || wave.serial >= lastPaintedWave.serial)) {
+                lastPaintedWave = wave;
+            }
+            return !complete;
+        });
         onFrame();
         if (!waves.length) onRunningChange(false);
         if (waves.length) frame = requestFrame(tick);
         else if (pointer === null) commit();
     }
     function emit(index, force = false) {
-        const { n, paletteLength, base } = context(index), time = now();
+        const { n, paletteLength, base, paintKey } = context(index), time = now();
         if (index < 0 || index >= n * n || !paletteLength) return;
         if (!force && (index === lastIndex || time - lastTime < 100 ||
             Math.hypot(index % n - lastIndex % n, Math.floor(index / n) - Math.floor(lastIndex / n)) < Math.max(1, n * .025))) return;
@@ -117,7 +127,18 @@ export function createWindPainter({ context, paint, onStart, onCommit, onFrame, 
         // Replace the oldest front when dragging quickly; never accumulate unbounded work.
         if (waves.length === WIND_MAX_WAVES) waves.shift();
         const config = settings();
-        const wave = createWindWave(n, index, paletteLength, base + Math.round(serial++ * paletteLength * .11), time, config);
+        if (lastPaintedWave && (lastPaintedWave.paintKey !== paintKey ||
+            lastPaintedWave.n !== n || lastPaintedWave.paletteLength !== paletteLength)) lastPaintedWave = null;
+        let start = base;
+        if (force && config.mode === 'paint') {
+            // Continue from the outermost color that was reached, even after an early stop.
+            if (lastPaintedWave) start = lastPaintedWave.base + lastPaintedWave.outerColorOffset;
+        } else {
+            start += Math.round(serial * paletteLength * .11);
+        }
+        const wave = createWindWave(n, index, paletteLength, start, time, config);
+        if (wave.mode === 'paint') Object.assign(wave, { serial, paintKey });
+        serial++;
         waves.push(wave);
         onWave(wave, config);
         onRunningChange(true);
