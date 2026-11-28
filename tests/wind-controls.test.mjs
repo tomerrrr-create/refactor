@@ -31,6 +31,8 @@ test('color control exits Wind on tap or before opening the picker and otherwise
  handleColorPickerClick:()=>events.push('color'),modals:{openColorPickerModal:()=>events.push('color-settings')},
  setWindMode(enabled){c.windMode=enabled;events.push('wind-off');},
  updateGlowEffect(){},updateColorPickerButtonUI(){},bindPickerGestures:(button,options)=>{gestures=options;}});
+ const holdColor=source.indexOf('function brushHoldColorIndex(');
+ vm.runInContext(source.slice(holdColor,source.indexOf('function prepareBoardForSimMode(',holdColor)),c);
  const start=source.indexOf('bindPickerGestures(dom.btnColorPicker,');
  vm.runInContext(source.slice(start,source.indexOf('bindPickerGestures(dom.btnWind,',start)),c);
  assert.equal(typeof gestures.onSwipeDown,'function');gestures.onTap();gestures.onOpen();

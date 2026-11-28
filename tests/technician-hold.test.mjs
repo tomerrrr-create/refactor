@@ -14,7 +14,8 @@ function harness(t, pointerType = 'touch', buttonId = 'btnToggleSimMode') {
         setPointerCapture: id => captured.add(id), hasPointerCapture: id => captured.has(id), releasePointerCapture: id => captured.delete(id),
         addEventListener(type, fn) { handlers.set(type, fn); },
         classList: { add: c => classes.add(c), remove: c => classes.delete(c), toggle(c, on) { if(on) classes.add(c); else classes.delete(c); } } };
-    const context = vm.createContext({isBreathing: false, isLifePlaying: false, isSimModeActive: false, C: {LONG_PRESS_SHOW_MS: 600}, dom: {[buttonId]: button},
+    const context = vm.createContext({isBreathing: false, isLifePlaying: false, isSimModeActive: false,
+        isMacroLoaded: false, isMacroPlaying: false, isExecutingMacroCommand: false, C: {LONG_PRESS_SHOW_MS: 600}, dom: {[buttonId]: button},
         bindPickerGestures, hideLongPressDisplay() {},
         toggleSimMode() { context.isSimModeActive = !context.isSimModeActive; actions.push('toggle'); },
         prepareBoardForSimMode() { actions.push('init'); },
@@ -23,7 +24,7 @@ function harness(t, pointerType = 'touch', buttonId = 'btnToggleSimMode') {
         modals: { openTechnicianMenu(trigger) { assert.equal(trigger, button); actions.push('technicians'); } } });
     Object.assign(globalThis, {document: {addEventListener() {}, elementFromPoint: (x,y) => x >= 0 && x <= 50 && y >= 0 && y <= 50 ? button : null}, window: {addEventListener() {}},
         setTimeout(fn, ms) { const id = ++nextId; timers.set(id, {fn, at: now + ms}); return id; }, clearTimeout: id => timers.delete(id)});
-    const initialize = app.indexOf('function initializeEvolutionBoard(');
+    const initialize = app.indexOf('function canInitializeEvolutionBoard(');
     vm.runInContext(app.slice(initialize, app.indexOf('function prepareBoardForSimMode(', initialize)), context);
     const start = app.indexOf('bindPickerGestures(dom.'+buttonId+',');
     vm.runInContext(app.slice(start, buttonId==='btnDark'?app.indexOf('bindPickerGestures(dom.btnToggleSimMode,',start):app.indexOf('// A swipe opens settings', start)), context);
@@ -78,7 +79,7 @@ test('cancelled Go Dark swipe and blocked breathing interaction do not change th
 });
 
 test('simulation initialization preserves current symmetry by default and honors explicit settings', () => {
-    const start = app.indexOf('function prepareBoardForSimMode(');
+    const start = app.indexOf('function canInitializeEvolutionBoard(');
     const end = app.indexOf('function handlePointerDownCtrl', start);
     for (const current of ['off', 'horizontal', 'vertical', 'mandala', 'kaleidoscope']) {
         for (const configured of [undefined, 'off', 'horizontal', 'kaleidoscope']) for (const playing of [false,true]) {
@@ -89,7 +90,8 @@ test('simulation initialization preserves current symmetry by default and honors
                 separatorIsSnapshot: true, selectedColorIndex: -1, selectedColor: null,
                 brushSize: 1, isRainbowModeActive: false, artRecipeLog: [], historyRecipeCursor: 0,
                 activePaletteIndex: 0, currentSortMethod: 'luminance', boardState: [],
-                isLifePlaying:playing,armedSimulation:'brightnessEvo',currentGenerationCount:361,
+                isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,windPainter:null,
+                finishBrushGesture(){},isLifePlaying:playing,armedSimulation:'brightnessEvo',currentGenerationCount:361,
                 getSimulationRecordingDetails:()=> 'Armed: brightnessEvo | Sort: luminance | Rules: {"mode":"contrast"}',
                 simulationInitSettings: { boardSize: 249, brushSize: 7,
                     ...(configured === undefined ? {} : { symmetry: configured }) },
@@ -101,9 +103,14 @@ test('simulation initialization preserves current symmetry by default and honors
             });
             vm.runInContext(app.slice(app.indexOf('      function logCurrentStateAsInit()'),app.indexOf('      function areStatesEqual(')),context);
             vm.runInContext(app.slice(start, end) + '\nprepareBoardForSimMode();', context);
-            assert.equal(events.length,1);assert.equal(events[0].name,'INIT_STATE');
-            assert.equal(events[0].details.liveSimulation?.generation,playing?361:undefined);
             assert.equal(context.isLifePlaying,playing);assert.equal(context.currentGenerationCount,361);
+            if (playing) {
+                assert.deepEqual(events,[]);
+                assert.equal(context.separatorPx,3);
+                continue;
+            }
+            assert.equal(events.length,1);assert.equal(events[0].name,'INIT_STATE');
+            assert.equal(events[0].details.liveSimulation,undefined);
             assert.equal(context.symmetryMode, configured ?? current);
             assert.equal(context.cracksState,null,'hold initialization clears exhausted cracks and rainbow collision memory');
             assert.equal(context.brushSize, 7);
