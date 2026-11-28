@@ -11,19 +11,21 @@ function harness(saved = {}, blocked = false) {
     const storage = new Map(Object.entries(saved)), attributes = new Set();
     const pulse = { handlers: {}, setAttribute() {}, addEventListener(type, fn) { this.handlers[type] = fn; } };
     const pulseValue = {};
-    const keepDrawers = { checked: false, handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; } };
+    const makeSwitch = () => ({ checked: false, handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; } });
+    const keepDrawers = makeSwitch(), keepPausedBorder = makeSwitch(), keepPausedGrid = makeSwitch();
     const styles = new Map();
     const root = { dataset: {}, hasAttribute: k => attributes.has(k),
         toggleAttribute(k, enabled) { if (enabled) attributes.add(k); else attributes.delete(k); },
         style: { setProperty: (name, value) => styles.set(name, value) } };
-    const controls = { glowPulse: pulse, glowPulseValue: pulseValue, keepSimulationDrawersToggle: keepDrawers };
+    const controls = { glowPulse: pulse, glowPulseValue: pulseValue, keepSimulationDrawersToggle: keepDrawers,
+        keepPausedDrawerBorderToggle: keepPausedBorder, keepPausedDrawerGridToggle: keepPausedGrid };
     const context = vm.createContext({ document: { documentElement: root,
         getElementById: id => controls[id] },
         localStorage: { getItem(k) { if (blocked) throw Error(); return storage.get(k); },
             setItem(k, v) { if (blocked) throw Error(); storage.set(k, v); } },
         getCurrentLang: () => 'he', onLanguageChange() {} });
     vm.runInContext(source, context);
-    return { context, root, storage, pulse, keepDrawers, styles, run: code => vm.runInContext(code, context) };
+    return { context, root, storage, pulse, keepDrawers, keepPausedBorder, keepPausedGrid, styles, run: code => vm.runInContext(code, context) };
 }
 
 test('drawer border starts on every load and colors survive independently', () => {
@@ -31,11 +33,16 @@ test('drawer border starts on every load and colors survive independently', () =
     assert(h.keepDrawers.checked);assert(h.root.hasAttribute('data-keep-simulation-drawer-border'));
     h.keepDrawers.checked = false;h.keepDrawers.handlers.change();
     assert(!h.root.hasAttribute('data-keep-simulation-drawer-border'));
+    assert(h.keepPausedBorder.checked && h.keepPausedGrid.checked);
+    h.keepPausedBorder.checked = false;h.keepPausedBorder.handlers.change();
+    assert(!h.root.hasAttribute('data-keep-paused-drawer-border'));
+    assert(h.root.hasAttribute('data-keep-paused-drawer-grid'));
     assert.equal(h.run('drawerColors.join()'), 'pine-green,blue,burgundy');
     h.run("setDrawerColor(0, 'pine-green'); setDrawerColor(1, 'ink-violet'); setDrawerColor(2, 'warm-charcoal'); setDrawerColor(2, 'ivory'); setDrawerColor(3, 'blue')");
     assert.equal(h.run("['pine-green','ink-violet','warm-charcoal'].some(isSimulationTheme)"), false);
     const reopened = harness(Object.fromEntries(h.storage));reopened.run('initializeSimulationTheme()');
     assert(reopened.keepDrawers.checked);assert(reopened.root.hasAttribute('data-keep-simulation-drawer-border'));
+    assert(reopened.keepPausedBorder.checked && reopened.keepPausedGrid.checked);
     assert.equal(reopened.run('drawerColors.join()'), 'pine-green,ink-violet,warm-charcoal');
     reopened.run('resetDrawerColors()');
     assert.equal(reopened.run('drawerColors.join()'), 'pine-green,blue,burgundy');

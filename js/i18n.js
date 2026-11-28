@@ -24,6 +24,8 @@ export const translations = {
   technician_drawer: {en:"Drawer",he:"מגירה",ru:"Панель",nl:"Lade"},
   glow_pulse: {en:"Glow Pulse",he:"פעימת ההילה",ru:"Пульсация ореола",nl:"Gloedpuls"},
   keep_simulation_drawers: {en:'Keep Drawer Border and Grid During Playback',he:'השארת מסגרת המגירה והרשת בזמן ניגון',ru:'Сохранять рамку и сетку панели при воспроизведении',nl:'Rand en raster van de lade behouden tijdens afspelen'},
+  keep_paused_drawer_border: {en:'Show Drawer Border While Paused',he:'הצגת מסגרת המגירה בהשהיה',ru:'Показывать рамку панели на паузе',nl:'Laderand tonen tijdens pauze'},
+  keep_paused_drawer_grid: {en:'Show Drawer Grid While Paused',he:'הצגת קווי הרקע של המגירה בהשהיה',ru:'Показывать сетку панели на паузе',nl:'Laderaster tonen tijdens pauze'},
   technician_group_macro: {en:"Macro",he:"מאקרו",ru:"Макрос",nl:"Macro"},
   technician_group_features: {en:"Features",he:"אפשרויות הפעלה",ru:"Возможности",nl:"Functies"},
   technician_group_startup: {en:"Initialization & startup",he:"אתחול ופתיחה",ru:"Инициализация и запуск",nl:"Initialisatie en opstarten"},
