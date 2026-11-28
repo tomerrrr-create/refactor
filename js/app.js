@@ -7237,6 +7237,8 @@ dom.btnWind.addEventListener('keydown', event => {
                 onSwipeSide: ['gameOfLife','sandpile'].includes(simulation) ? direction => modals.browseEvolutionPreset(simulation,direction) : undefined,
                 canSwipeSide: () => contextForModals.canBrowseEvolutionPreset(simulation) && !evolutionExplanation.isOpen(),
                 onSwipeSideFallback: evolutionDrawer.swipePage,
+                onHorizontalDrag: evolutionDrawer.previewSwipe,
+                onEnd: evolutionDrawer.endSwipe,
                 onHold: () => resetEvolutionCycle(simulation),
                 onExtendedHold: () => evolutionExplanation.show(button, isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),

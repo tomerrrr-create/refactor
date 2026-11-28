@@ -1769,11 +1769,13 @@ export function initializeModals(appContext) {
         legend.append(label, ` ${index + 1}`);
         const choices = document.createElement('div');
         choices.className = 'drawer-name-options';
-        choices.lang = 'en';
         const buttons = options.map(name => {
             const button = document.createElement('button');
             button.type = 'button';
-            button.textContent = name;
+            button.value = name;
+            if (name) button.lang = 'en';
+            else button.dataset.debugText = 'technician_drawer_blank';
+            button.textContent = name || app.getText('technician_drawer_blank');
             button.addEventListener('click', () => {
                 app.setDrawerName(index, name);
                 refreshDrawerNameChoices();
@@ -1790,7 +1792,7 @@ export function initializeModals(appContext) {
         drawerNameButtons.forEach((buttons, index) => {
             const activeName = app.getDrawerName(index);
             for (const button of buttons) {
-                button.setAttribute('aria-pressed', String(button.textContent === activeName));
+                button.setAttribute('aria-pressed', String(button.value === activeName));
             }
         });
     }
