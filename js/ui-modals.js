@@ -1765,27 +1765,13 @@ export function initializeModals(appContext) {
         legend.append(label, ` ${index + 1}`);
         const choices = document.createElement('div');
         choices.className = 'drawer-name-options';
-        const buttons = options.map((name, optionIndex) => {
+        const buttons = options.map(name => {
             const button = document.createElement('button');
             button.type = 'button';
             button.value = name;
-            const fullName = document.createElement('span');
-            fullName.className = 'drawer-name-full';
-            fullName.id = `drawer-name-${index}-${optionIndex}`;
-            fullName.textContent = name || app.getText('technician_drawer_blank');
-            const shortName = document.createElement('span');
-            shortName.className = 'drawer-name-short';
-            shortName.setAttribute('aria-hidden', 'true');
-            shortName.textContent = name ? name.slice(0, 3) : app.getText('technician_drawer_blank_short');
-            if (name) {
-                button.lang = 'en';
-                button.title = name;
-            } else {
-                fullName.dataset.debugText = 'technician_drawer_blank';
-                shortName.dataset.debugText = 'technician_drawer_blank_short';
-            }
-            button.setAttribute('aria-labelledby', fullName.id);
-            button.append(fullName, shortName);
+            if (name) button.lang = 'en';
+            else button.dataset.debugText = 'technician_drawer_blank';
+            button.textContent = name || app.getText('technician_drawer_blank');
             button.addEventListener('click', () => {
                 app.setDrawerName(index, name);
                 refreshDrawerNameChoices();
