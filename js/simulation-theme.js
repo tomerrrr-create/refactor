@@ -78,12 +78,19 @@ function persistDrawerColors() {
   try { localStorage.setItem(DRAWER_COLORS_STORAGE_KEY, JSON.stringify(drawerColors)); } catch {}
 }
 
-function initializeDrawerBorder() {
-  const toggle = document.getElementById('keepSimulationDrawersToggle');
-  const apply = () => document.documentElement.toggleAttribute('data-keep-simulation-drawer-border', toggle.checked);
-  toggle.checked = true;
-  apply();
-  toggle.addEventListener('change', apply);
+function initializeDrawerVisibility() {
+  const controls = [
+    ['keepSimulationDrawersToggle', 'data-keep-simulation-drawer-border'],
+    ['keepPausedDrawerBorderToggle', 'data-keep-paused-drawer-border'],
+    ['keepPausedDrawerGridToggle', 'data-keep-paused-drawer-grid']
+  ];
+  for (const [id, attribute] of controls) {
+    const toggle = document.getElementById(id);
+    const apply = () => document.documentElement.toggleAttribute(attribute, toggle.checked);
+    toggle.checked = true;
+    apply();
+    toggle.addEventListener('change', apply);
+  }
 }
 
 function initializeGlowPulse() {
@@ -111,7 +118,7 @@ function initializeGlowPulse() {
 }
 
 export function initializeSimulationTheme() {
-  initializeDrawerBorder();
+  initializeDrawerVisibility();
   let savedDrawerColors;
   try { savedDrawerColors = JSON.parse(localStorage.getItem(DRAWER_COLORS_STORAGE_KEY)); } catch {}
   drawerColors = DEFAULT_DRAWER_COLORS.map((color, page) =>
