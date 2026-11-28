@@ -2632,6 +2632,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 #controlsContainer[data-drawer-footer-below-frame] .drawer-footer {
   bottom: calc(-1 * var(--drawer-footer-space));
+  translate: 0 5px;
 }
 #controlsContainer[data-drawer-footer-below-frame] .drawer-footer-name { order: -1; }
 .drawer-motion-layer,
@@ -2648,6 +2649,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #controlsContainer:not([data-tall-evolution-drawer]) .drawer-footer { bottom: 3px; height: auto; padding: 0; }
 @media (max-height: 680px) {
   #controlsContainer[data-tall-evolution-drawer] .drawer-footer { padding: 2px 0 0; gap: 2px; }
+  #controlsContainer[data-drawer-footer-below-frame] .drawer-footer { translate: 0 2px; }
 }
 .drawer-footer-name, .drawer-compact-symbol {
   color: #bbc0c6; font: 500 10px/1 Georgia, "Times New Roman", serif;

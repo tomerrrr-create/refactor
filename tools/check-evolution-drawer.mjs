@@ -479,8 +479,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert(tallPager.y+tallPager.height<tallName.y);
  assert(belowName.y>belowBox.y+belowBox.height);
  assert(belowName.y+belowName.height<belowPager.y);
- assert.equal(belowName.y,tallPager.y);
- assert.equal(belowPager.y+belowPager.height,tallName.y+tallName.height);
+ const belowFrameOffset=config.height<=680?2:5;
+ assert.equal(belowName.y,tallPager.y+belowFrameOffset);
+ assert.equal(belowPager.y+belowPager.height,tallName.y+tallName.height+belowFrameOffset);
+ assert(belowPager.y+belowPager.height<tallBottomControls.y);
  assert.deepEqual(await bottomControls.boundingBox(),tallBottomControls);
  await swipe(trigger,-36,0,async()=>{
   if (!reducedMotion) assert.deepEqual(await motion.boundingBox(),belowBox,'the swipe clips to the shorter colored frame');
