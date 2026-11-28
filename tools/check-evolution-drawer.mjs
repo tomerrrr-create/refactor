@@ -475,18 +475,25 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const belowBox=await backdrop.boundingBox();
  assert(belowBox.height<tallBox.height);
  const belowPager=await pager.boundingBox();
- const belowName=await name.boundingBox();
+ const inFrameName=trigger.locator('.drawer-compact-symbol');
+ const belowName=await inFrameName.boundingBox();
+ assert.equal(await inFrameName.innerText(),'Nature');
+ assert(!(await name.isVisible()));
  assert(tallPager.y+tallPager.height<tallName.y);
- assert(belowName.y>belowBox.y+belowBox.height);
- assert(belowName.y+belowName.height<belowPager.y);
- assert.equal(belowName.y,tallPager.y);
- assert.equal(belowPager.y+belowPager.height,tallName.y+tallName.height);
+ assert(belowName.y>=belowBox.y && belowName.y+belowName.height<=belowBox.y+belowBox.height);
+ const footerBox=await pager.locator('..').boundingBox();
+ assert(belowPager.y>belowBox.y+belowBox.height);
+ assert(belowPager.y+belowPager.height<=footerBox.y+footerBox.height);
+ assert(footerBox.y+footerBox.height<=tallBottomControls.y);
  assert.deepEqual(await bottomControls.boundingBox(),tallBottomControls);
  await swipe(trigger,-36,0,async()=>{
-  if (!reducedMotion) assert.deepEqual(await motion.boundingBox(),belowBox,'the swipe clips to the shorter colored frame');
+  if (reducedMotion) return;
+  assert.deepEqual(await motion.boundingBox(),belowBox,'the swipe clips to the shorter colored frame');
+  assert.equal(await currentLayer.locator('.drawer-compact-symbol').innerText(),'Nature');
  });
  assert.equal(await pageIndex(),'1');
- assert(!(await name.isVisible()),'Blank keeps only pagination below the frame');
+ assert(!(await name.isVisible()) && !(await inFrameName.isVisible()),'Blank keeps only pagination below the frame');
+ assert.deepEqual(await pager.boundingBox(),belowPager,'dots stay fixed when switching between named and Blank drawers');
  await page.reload();
  await page.waitForFunction(()=>window.drawerTest?.ready);
  await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());drawerTest.setup();});
@@ -499,6 +506,9 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const compactName=trigger.locator('.drawer-compact-symbol');
  assert.equal(await compactName.innerText(),'Nature');
  assert(await compactName.isVisible());
+ const compactFrame=await backdrop.boundingBox();
+ const compactNameBox=await compactName.boundingBox();
+ assert.equal(compactNameBox.y-compactFrame.y,belowName.y-belowBox.y);
  const fixedDots=await pager.locator('span').evaluateAll(dots=>dots.map(dot=>dot.getBoundingClientRect().x));
  await swipe(trigger,36,0,async()=>{
   assert.equal(await pager.locator('span').first().getAttribute('data-current'),'');
