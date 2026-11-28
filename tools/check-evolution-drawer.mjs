@@ -405,10 +405,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await page.evaluate(()=>drawerTest.macro());
  await page.waitForFunction(()=>!drawerTest.state().loaded&&!drawerTest.state().macro,null,{timeout:30000});
  assert.deepEqual((await state()).board,recordedPattern.board,'the macro replays every recorded palette and Auto generation');
- const chosenNames=['Nature','','Geometry'];
+ const chosenNames=['Genesis','','Geometry'];
  const blank=translations.technician_drawer_blank[config.lang];
- const choiceLabels=['Nature',blank,'Geometry'];
- const mapTitles=['Nature',translations.drawer_number[config.lang].replace('{n}','2'),'Geometry'];
+ const choiceLabels=['Genesis',blank,'Geometry'];
+ const mapTitles=['Genesis',translations.drawer_number[config.lang].replace('{n}','2'),'Geometry'];
  async function openDrawerNames(){
   await page.evaluate(()=>drawerTest.tech());
   await tap(page.locator('#btnConfigureAbTest'));
@@ -419,10 +419,16 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  if(config.width<600)await page.setViewportSize({width:320,height:config.height});
  const options=await openDrawerNames();
  const groups=options.getByRole('group');
- assert.deepEqual(await groups.nth(0).getByRole('button').allTextContents(),['I','1','Life','Nature',blank]);
- assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Space',blank]);
+ assert.deepEqual(await groups.nth(0).getByRole('button').allTextContents(),['I','1','Life','Nature','Genesis',blank]);
+ assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Space','Quantum',blank]);
  assert.deepEqual(await groups.nth(2).getByRole('button').allTextContents(),['III','3','Geometry','Pattern',blank]);
  assert.deepEqual(await options.locator('[aria-pressed="true"]').allTextContents(),['I','II','III']);
+ const quantumButton=groups.nth(1).getByRole('button',{name:'Quantum',exact:true});
+ await tap(quantumButton);
+ assert.equal(await quantumButton.getAttribute('aria-pressed'),'true');
+ for(const button of await options.getByRole('button').all()){
+  assert(await button.evaluate(element=>element.scrollWidth<=element.clientWidth));
+ }
  for(let drawer=0;drawer<choiceLabels.length;drawer++){
   await tap(groups.nth(drawer).getByRole('button',{name:choiceLabels[drawer],exact:true}));
  }
@@ -463,7 +469,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const layoutChoice=value=>page.locator(`#abTestSettings #evolutionDrawerLayout button[value="${value}"]`);
  assert.equal(await layoutChoice('tall').getAttribute('aria-pressed'),'true','the chosen tall layout survives a reload');
  await tap(page.locator('#btnTechnicianCloseTop'));
- assert.equal(await name.textContent(),'Nature');
+ assert.equal(await name.textContent(),'Genesis');
  const bottomControls=page.locator('#btnUndo');
  const tallBox=await backdrop.boundingBox();
  const tallPager=await pager.boundingBox();
@@ -477,7 +483,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const belowPager=await pager.boundingBox();
  const inFrameName=trigger.locator('.drawer-compact-symbol');
  const belowName=await inFrameName.boundingBox();
- assert.equal(await inFrameName.innerText(),'Nature');
+ assert.equal(await inFrameName.innerText(),'Genesis');
  assert(!(await name.isVisible()));
  assert(tallPager.y+tallPager.height<tallName.y);
  assert(belowName.y>=belowBox.y && belowName.y+belowName.height<=belowBox.y+belowBox.height);
@@ -489,7 +495,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await swipe(trigger,-36,0,async()=>{
   if (reducedMotion) return;
   assert.deepEqual(await motion.boundingBox(),belowBox,'the swipe clips to the shorter colored frame');
-  assert.equal(await currentLayer.locator('.drawer-compact-symbol').innerText(),'Nature');
+  assert.equal(await currentLayer.locator('.drawer-compact-symbol').innerText(),'Genesis');
  });
  assert.equal(await pageIndex(),'1');
  assert(!(await name.isVisible()) && !(await inFrameName.isVisible()),'Blank keeps only pagination below the frame');
@@ -504,7 +510,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.equal((await backdrop.boundingBox()).height,belowBox.height);
  assert(!(await name.isVisible()));
  const compactName=trigger.locator('.drawer-compact-symbol');
- assert.equal(await compactName.innerText(),'Nature');
+ assert.equal(await compactName.innerText(),'Genesis');
  assert(await compactName.isVisible());
  const compactFrame=await backdrop.boundingBox();
  const compactNameBox=await compactName.boundingBox();

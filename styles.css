@@ -2205,6 +2205,8 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 .technician-drawer-names fieldset { min-inline-size: 0; margin: 0 0 12px; padding: 0; border: 0; }
 .technician-drawer-names legend { margin-block-end: 6px; padding: 0; color: #c0bcae; font-size: 12px; }
 .drawer-name-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.technician-drawer-names .drawer-name-options { display: flex; flex-wrap: wrap; }
+.technician-drawer-names .drawer-name-options button { min-width: 44px; padding-inline: 7px; }
 .technician-drawer-layout { min-inline-size: 0; margin: 12px 0 0; padding: 0; border: 0; }
 .technician-drawer-layout legend { margin-bottom: 8px; color: #c0bcae; font-size: 13px; }
 .technician-drawer-layout .drawer-name-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
