@@ -27,7 +27,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         if (layoutButtons.some(button => button.value === saved)) drawerLayout = saved;
         else if (localStorage.getItem('colorGridCompactEvolutionDrawer') === 'false') drawerLayout = 'tall';
     } catch {}
-    const isCompact = () => drawerLayout === 'compact';
+    const usesInFrameName = () => drawerLayout !== 'tall';
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const easing = 'cubic-bezier(.22,.75,.25,1)';
     const slideTime = 220;
@@ -116,10 +116,10 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         const activeText=otherPage?getText(isRunning()?'drawer_running_elsewhere':'drawer_selected_elsewhere').replace('{name}',label(active)).replace('{n}',Math.floor(at/EVOLUTION_PAGE_SIZE)+1):'';
         trigger.disabled=!navigateAllowed();trigger.dataset.parkedActive=String(otherPage);trigger.dataset.page=String(page);
         if (currentName.textContent !== name) currentName.textContent = name;
-        currentName.hidden = isCompact() || !name;
+        currentName.hidden = usesInFrameName() || !name;
         const compactName = drawerCompactName(page);
         if (compactSymbol.textContent !== compactName) compactSymbol.textContent = compactName;
-        compactSymbol.hidden = !isCompact() || !name;
+        compactSymbol.hidden = !usesInFrameName() || !name;
         pager.toggleAttribute('data-two-drawers', !showPatterns());
         for (let index = 0; index < 3; index++) {
             const dot = pager.children[index];
@@ -143,7 +143,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     }
 
     function updatePresentation() {
-        controls.toggleAttribute('data-tall-evolution-drawer', !isCompact());
+        controls.toggleAttribute('data-tall-evolution-drawer', drawerLayout !== 'compact');
         controls.toggleAttribute('data-drawer-footer-below-frame', drawerLayout === 'below-frame');
         for (const button of layoutButtons) {
             button.setAttribute('aria-pressed', String(button.value === drawerLayout));
@@ -208,7 +208,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         const layer = document.createElement('div');
         layer.className = 'drawer-motion-layer';
         for (const ink of drawerInk(index)) layer.append(copyInk(ink, frame, zoom));
-        if (isCompact() && pageLabel(index)) {
+        if (usesInFrameName() && pageLabel(index)) {
             const name = copyInk(compactSymbol, frame, zoom);
             name.hidden = false;
             name.style.removeProperty('display');
