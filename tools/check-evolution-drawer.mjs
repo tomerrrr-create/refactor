@@ -36,12 +36,13 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const freshSwitch=page.locator('#btnEvolutionDrawerInternal');
  const freshPager=page.locator('#controlsContainer .drawer-pagination');
  async function checkBlankDefault(index) {
-  assert.equal(await freshSwitch.textContent(),'');
+  assert(!(await freshSwitch.locator('.drawer-compact-symbol').isVisible()));
   assert(!(await page.locator('.drawer-footer-name').isVisible()));
   assert.equal(await freshPager.locator('span:visible').count(),3);
-  assert.equal(await freshPager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index')),String(index));
+  assert.equal(await freshPager.evaluate(e=>String([...e.children].findIndex(dot=>dot.hasAttribute('data-current')))),String(index));
  }
  await checkBlankDefault(0);
+ assert.equal(await page.locator('#controlsContainer').getAttribute('data-tall-evolution-drawer'),null);
  for(const start of [10,20]){
   if(config.width<600)await freshSwitch.tap();else await freshSwitch.click();
   const shown=await page.locator('#controlsContainer [data-evolution-slot]:visible').evaluateAll(buttons=>buttons.sort((a,b)=>a.dataset.evolutionSlot-b.dataset.evolutionSlot).map(e=>[Number(e.dataset.evolutionSlot),e.dataset.evolutionId]));
@@ -57,6 +58,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  if(config.width<600)await mainSwitch.tap();else await mainSwitch.click();
  await page.waitForFunction(()=>document.getElementById('controlsContainer').classList.contains('sim-mode-active'));
  await page.evaluate(()=>{
+  document.getElementById('compactEvolutionDrawerToggle').click();
   ['I','II','III'].forEach((name,index)=>drawerTest.setDrawerName(index,name));
   drawerTest.setup();drawerTest.hidePatterns();drawerTest.hideOptional();
  });
@@ -113,8 +115,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert(await trigger.evaluate(e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).gridRowStart==='3'&&getComputedStyle(e).gridColumnStart==='5'&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e;}),'central navigation remains independently clickable at interface zoom');
  }
  await page.locator('#appContainer').evaluate((e,old)=>{if(old.attribute===null)e.removeAttribute('data-ui-zoom');else e.setAttribute('data-ui-zoom',old.attribute);if(old.value)e.style.setProperty('--ui-zoom',old.value);else e.style.removeProperty('--ui-zoom');},originalZoom);
- const dot=container.locator('.drawer-pagination i');
- assert.equal(await trigger.textContent(),'');
+ const dot=container.locator('.drawer-pagination span[data-current]');
+ assert(!(await trigger.locator('.drawer-compact-symbol').isVisible()));
  assert.equal(await container.locator('.drawer-pagination span:visible').count(),2);
  const dotColor=()=>dot.evaluate(e=>getComputedStyle(e).backgroundColor);
  const backdrop=page.locator('#simModeBackground');
@@ -145,7 +147,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await checkBackdrop(0);
   assert.equal(await page.locator('#btnMagnetModes > svg:visible').first().evaluate(e=>getComputedStyle(e).stroke),'rgb(165, 139, 84)');
  }
- assert.equal(await dot.evaluate(e=>getComputedStyle(e).transitionDuration),config.lang==='he'?'0s':'0.22s');
+ assert.equal(await dot.evaluate(e=>getComputedStyle(e).transitionDuration),config.lang==='he'?'0s':'0.14s, 0.14s');
  const position=await trigger.boundingBox(),frame=await page.locator('#simModeBackground').boundingBox();
  const firstDot=await dot.boundingBox();
  await tap(trigger);await page.waitForTimeout(300);
@@ -195,9 +197,12 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await swipe(trigger,-36,0,async()=>{
   assert.equal(await pageIndex(),'0','the gesture does not commit until release');
   await checkDrag(-1);
+  assert.equal(await container.locator('.drawer-pagination span').first().getAttribute('data-current'),'');
   if (!reducedMotion) assert(await motion.locator('.drawer-motion-layer').last().isHidden(),'the next layer is ready before release');
  });
  assert.equal(await pageIndex(),'1','a completed drag switches the real controls immediately');
+ assert.equal(await container.locator('.drawer-pagination span').nth(1).getAttribute('data-current'),'');
+ assert.equal(await container.locator('.drawer-pagination span').first().getAttribute('data-current'),null);
  if(reducedMotion)assert.equal(await motion.count(),0);
  else {
   assert.equal(await motion.getAttribute('aria-hidden'),'true');
@@ -299,7 +304,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const pager=container.locator('.drawer-pagination');
  assert(await pager.isVisible());
  assert.equal(await pager.locator('span').count(),3);
- assert.equal(await pager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index')),'2');
+ assert.equal(await pager.evaluate(e=>String([...e.children].findIndex(dot=>dot.hasAttribute('data-current')))),'2');
  assert.equal(await name.innerText(),'III');
  if(config.width<600){
   await page.setViewportSize({width:320,height:config.height});
@@ -317,12 +322,12 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.equal(labelAtRest.ink,'rgb(187, 192, 198)');
  assert.match(labelAtRest.font,/Georgia/);
  assert((await name.boundingBox()).y>(await pager.boundingBox()).y+(await pager.boundingBox()).height);
- assert.equal(await trigger.textContent(),'');
+ assert(!(await trigger.locator('.drawer-compact-symbol').isVisible()));
  const beforeSwipes = await state();
  for (const [dx, expectedPage] of [[-36,'0'],[-36,'1'],[-36,'2'],[36,'1'],[36,'0'],[36,'2']]) {
   await swipe(trigger,dx,0);
   assert.equal(await pageIndex(),expectedPage,'three drawers wrap in the physical swipe direction');
-  assert.equal(await pager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index')),expectedPage);
+  assert.equal(await pager.evaluate(e=>String([...e.children].findIndex(dot=>dot.hasAttribute('data-current')))),expectedPage);
  }
  unchanged(beforeSwipes,await state());
 
@@ -428,7 +433,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   if(drawer===1){
    assert.equal(await name.textContent(),'');
    assert(!(await name.isVisible()));
-   assert.equal(await trigger.textContent(),'');
+   assert(!(await trigger.locator('.drawer-compact-symbol').isVisible()));
    assert(await pager.isVisible());
    const unnamed=translations.drawer_navigation_unnamed[config.lang].replace('{n}','2').replace('{total}','3');
    assert((await trigger.getAttribute('aria-label')).startsWith(unnamed));
@@ -455,5 +460,23 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.deepEqual((await state()).slots,slotsBeforeReload);
  const restored=await openDrawerNames();
  assert.deepEqual(await restored.locator('[aria-pressed="true"]').allTextContents(),choiceLabels);
+ const compactToggle=page.locator('#abTestSettings #compactEvolutionDrawerToggle');
+ assert(!(await compactToggle.isChecked()),'the chosen tall layout survives a reload');
+ assert.equal(await name.textContent(),'Nature');
+ const tallHeight=(await backdrop.boundingBox()).height;
+ await compactToggle.check();
+ await tap(page.locator('#btnTechnicianCloseTop'));
+ assert((await backdrop.boundingBox()).height<tallHeight);
+ assert(!(await name.isVisible()));
+ const compactName=trigger.locator('.drawer-compact-symbol');
+ assert.equal(await compactName.innerText(),'Nature');
+ assert(await compactName.isVisible());
+ const fixedDots=await pager.locator('span').evaluateAll(dots=>dots.map(dot=>dot.getBoundingClientRect().x));
+ await swipe(trigger,36,0,async()=>{
+  assert.equal(await pager.locator('span').first().getAttribute('data-current'),'');
+ });
+ assert.equal(await pager.locator('span').last().getAttribute('data-current'),'','wrap highlights the last dot directly');
+ assert.equal(await pager.locator('span').nth(1).getAttribute('data-current'),null);
+ assert.deepEqual(await pager.locator('span').evaluateAll(dots=>dots.map(dot=>dot.getBoundingClientRect().x)),fixedDots);
  assert.deepEqual(errors,[]);console.log(JSON.stringify({config,passed:true}));await context.close();
 }}finally{await browser.close();server.close();}

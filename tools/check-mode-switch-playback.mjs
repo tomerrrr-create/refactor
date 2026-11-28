@@ -41,7 +41,7 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  const life='#btnGameOfLife', gravity='#btnGravitationalSort', breathe='#btnShowBreatheMenu';
  const drawer=page.locator('#btnEvolutionDrawerInternal');
  const pager=page.locator('.drawer-pagination');
- const drawerPosition=()=>pager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index'));
+ const drawerPosition=()=>pager.evaluate(e=>String([...e.children].findIndex(dot=>dot.hasAttribute('data-current'))));
  const halo=id=>page.locator(id).evaluate(e=>{
   const style=getComputedStyle(e,'::before');
   return {opacity:Number(style.opacity),name:style.animationName,playState:style.animationPlayState,

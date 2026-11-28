@@ -4,11 +4,11 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const layout = app.slice(app.indexOf('function updateLayout()'), app.indexOf('  function createRainbowIconSVG('));
-function run(zoom, { legacy = false, fullscreen = false, width = 1280, height = 800, controlHeight = 224, isSimModeActive = false, inspect = false } = {}) {
+function run(zoom, { legacy = false, fullscreen = false, width = 1280, height = 800, controlHeight = 224, isSimModeActive = false, tallDrawer = false, inspect = false } = {}) {
     const element = () => ({dataset: {}, style: {setProperty(key, value) { this[key] = value; }, removeProperty(key) { delete this[key]; }}, removeAttribute() {}});
     const body = element(), container = element(), shell = element();
     shell.parentElement = container; container.clientWidth = width;
-    const controls = {offsetHeight: controlHeight, getBoundingClientRect: () => ({height: legacy ? controlHeight : controlHeight * zoom / 100})};
+    const controls = {offsetHeight: controlHeight, hasAttribute: () => tallDrawer, getBoundingClientRect: () => ({height: legacy ? controlHeight : controlHeight * zoom / 100})};
     const context = vm.createContext({interfaceZoom: zoom, isMacroFullscreen: fullscreen, isSimModeActive, canvas: null,
         document: {body}, dom: {appShell: shell, controlsContainer: controls},
         window: {innerWidth: width, innerHeight: height, getComputedStyle: target => target === container
@@ -38,7 +38,7 @@ test('mobile board widths keep the existing zoom behavior', () => {
 });
 
 test('Evolution reserves space for the drawer footer on short phones', () => {
-    assert.equal(run(100, {width: 320, height: 568, controlHeight: 218, isSimModeActive: true}), '254px');
+    assert.equal(run(100, {width: 320, height: 568, controlHeight: 218, isSimModeActive: true, tallDrawer: true}), '254px');
 });
 
 test('new devices use 100% zoom while existing saved zoom values remain intact', async () => {

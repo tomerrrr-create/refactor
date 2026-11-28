@@ -14,6 +14,7 @@ export const translations = {
   magnet_method_field_magnet:{en:'Combined Regular',he:'רגיל משולב',ru:'Обычный с общим полем',nl:'Gewoon gecombineerd'},
   magnet_method_field_cosmic_magnet:{en:'Combined Cosmic',he:'קוסמי משולב',ru:'Космический с общим полем',nl:'Kosmisch gecombineerd'},
   technician_group_display: {en:"Display",he:"תצוגה",ru:"Отображение",nl:"Weergave"},
+  compact_evolution_drawer: {en:"Compact Evolution Drawer",he:"מגירת אבולוציה קומפקטית",ru:"Компактная панель эволюции",nl:"Compacte evolutielade"},
   technician_drawer_blank: {en:"Blank",he:"ריק",ru:"Без названия",nl:"Leeg"},
   technician_drawer_names: {en:"Drawer names",he:"שמות המגירות",ru:"Названия панелей",nl:"Ladenamen"},
   technician_drawer: {en:"Drawer",he:"מגירה",ru:"Панель",nl:"Lade"},
