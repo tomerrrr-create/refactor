@@ -156,44 +156,44 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await swipe(page.locator('#btnMagnetModes'),36,0);assert.equal(await pageIndex(),'1','rightward drag from an inactive simulation');
  await drag(frame.x+10,frame.y+10,-36,0);assert.equal(await pageIndex(),'0','leftward drag from the drawer background');
  const reducedMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
- const dragOffset=()=>container.evaluate(e=>parseFloat(e.style.getPropertyValue('--drawer-drag-offset'))||0);
- const checkSwipeClips=()=>container.evaluate((controls,reduced)=>{
-  const frame=controls.querySelector('#simModeBackground').getBoundingClientRect();
-  const buttons=[...controls.querySelectorAll('[data-evolution-slot]')].filter(button=>button.offsetWidth);
-  return buttons.length>0 && buttons.every(button=>{
-   const clip=button.style.getPropertyValue('--drawer-swipe-clip');
-   if(reduced)return !clip;
-   if(!clip || getComputedStyle(button).clipPath==='none')return false;
-   const [,right,,left]=clip.match(/-?[\d.]+(?=px)/g).map(Number);
-   const box=button.getBoundingClientRect(),scale=box.width/button.offsetWidth;
-   return Math.abs(box.left+left*scale-frame.left)<1 && Math.abs(box.right-right*scale-frame.right)<1;
-  });
- },reducedMotion);
+ const motion=container.locator('.drawer-motion');
+ const currentLayer=motion.locator('.drawer-motion-layer').first();
+ const dragOffset=()=>container.evaluate(e=>parseFloat(e.querySelector('.drawer-motion-layer')?.style.translate)||0);
+ const checkDrag=async direction=>{
+  if(reducedMotion){assert.equal(await motion.count(),0);return;}
+  await page.waitForFunction(direction=>{
+   const translate=document.querySelector('.drawer-motion-layer')?.style.translate;
+   return direction*parseFloat(translate)>0;
+  },direction);
+  assert(await motion.evaluate(e=>e.inert && getComputedStyle(e).overflow==='hidden'));
+  assert.equal(await currentLayer.locator('.drawer-internal-symbol').count(),1);
+  assert.deepEqual(await trigger.boundingBox(),position,'the drawer switch retains its hit area');
+ };
  await swipe(trigger,-16,0,async()=>{
   assert.equal(await pageIndex(),'0','the drawer stays selected during a partial drag');
-  assert(Math.abs((await dragOffset())-(reducedMotion?0:-10.4))<1);
+  await checkDrag(-1);
  });
  assert.equal(await pageIndex(),'0','releasing before the threshold keeps the drawer');
- assert.equal(await dragOffset(),0);
+ await motion.waitFor({state:'detached'});
  await swipe(trigger,-36,0,async()=>{
-  assert.equal(await pageIndex(),'0','the gesture updates the icons before release');
-  assert(reducedMotion ? (await dragOffset())===0 : (await dragOffset())<0);
-  assert(await checkSwipeClips(),'leftward drag clips the moving icons to the drawer');
+  assert.equal(await pageIndex(),'0','the gesture does not commit until release');
+  await checkDrag(-1);
+  if (!reducedMotion) assert(await motion.locator('.drawer-motion-layer').last().isHidden(),'the next layer is ready before release');
  });
  assert.equal(await pageIndex(),'1','a completed drag switches the real controls immediately');
- assert(await checkSwipeClips(),'incoming icons stay clipped to the same drawer edges');
- const outgoing=container.locator('.drawer-outgoing-icons');
- if(reducedMotion)assert.equal(await outgoing.count(),0);
+ if(reducedMotion)assert.equal(await motion.count(),0);
  else {
-  assert.equal(await outgoing.getAttribute('aria-hidden'),'true');
-  assert(await outgoing.evaluate(e=>e.inert && parseFloat(e.firstElementChild.getAnimations()[0].effect.getKeyframes().at(-1).translate)<0));
-  assert(await container.locator('.drawer-outgoing-background').count());
+  assert.equal(await motion.getAttribute('aria-hidden'),'true');
+  assert(await currentLayer.evaluate(e=>{
+   const frames=e.getAnimations()[0].effect.getKeyframes();
+   return parseFloat(frames[0].translate)<0 && parseFloat(frames.at(-1).translate)<parseFloat(frames[0].translate);
+  }), 'outgoing movement continues from the drag position');
+  assert(await container.locator('.drawer-outgoing-background:visible').count());
  }
- await swipe(trigger,36,0,async()=>assert(await checkSwipeClips(),'rightward drag clips the moving icons to the drawer'));
+ await swipe(trigger,36,0,async()=>checkDrag(1));
  assert.equal(await pageIndex(),'0');
- await outgoing.waitFor({state:'detached'});
+ await motion.waitFor({state:'detached'});
  assert.equal(await container.locator('.drawer-outgoing-background').count(),0);
- await page.waitForFunction(()=>![...document.querySelectorAll('[data-evolution-slot]')].some(button=>button.style.getPropertyValue('--drawer-swipe-clip')));
  unchanged(initial,await state());
  const life=page.locator('#btnGameOfLife'),lifeSettings=page.locator('#gameOfLifeSettingsModal');
  await tap(life);const presetBefore=(await state()).logs;
@@ -279,6 +279,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  }
  await page.screenshot({path:path.join(artifacts,config.lang+'-patterns-burgundy.png'),animations:'disabled'});
  const name=trigger.locator('.drawer-page-name');
+ const pager=container.locator('.drawer-pagination');
+ assert(await pager.isVisible());
+ assert.equal(await pager.locator('span').count(),3);
+ assert.equal(await pager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index')),'2');
  assert.equal(await name.innerText(),'III');
  if(config.width<600){
   await page.setViewportSize({width:320,height:config.height});
@@ -304,6 +308,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for (const [dx, expectedPage] of [[-36,'0'],[-36,'1'],[-36,'2'],[36,'1'],[36,'0'],[36,'2']]) {
   await swipe(trigger,dx,0);
   assert.equal(await pageIndex(),expectedPage,'three drawers wrap in the physical swipe direction');
+  assert.equal(await pager.evaluate(e=>e.style.getPropertyValue('--drawer-pagination-index')),expectedPage);
  }
  unchanged(beforeSwipes,await state());
 

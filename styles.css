@@ -2608,16 +2608,37 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 /* Reposition original simulation controls without replacing their listeners. */
 #controlsContainer.sim-mode-active [data-evolution-id]:not([data-evolution-slot]) { display:none !important; }
 #controlsContainer.sim-mode-active [data-evolution-slot] { display:inline-flex !important; visibility:visible !important; opacity:1 !important; grid-row:var(--evolution-row) !important; grid-column:var(--evolution-column) !important; }
-#controlsContainer.sim-mode-active [data-evolution-slot] > * { translate: var(--drawer-drag-offset, 0px) 0; }
-#controlsContainer.sim-mode-active [data-evolution-slot] { clip-path: var(--drawer-swipe-clip, none); }
-.drawer-outgoing-icons {
+/* A single clipped viewport carries the art while the real controls stay in place. */
+#controlsContainer.sim-mode-active[data-drawer-moving] [data-evolution-slot] > *,
+#controlsContainer.sim-mode-active[data-drawer-moving] .evolution-drawer-internal > * { opacity: 0 !important; }
+#controlsContainer.sim-mode-active[data-drawer-measuring] [data-evolution-page-hidden]:not([data-evolution-feature-hidden]) {
+  display: inline-flex !important;
+}
+.drawer-motion {
   position: absolute; grid-area: 2 / 3 / 4 / 8; inset: 0; overflow: hidden; border-radius: 12px; pointer-events: none;
 }
-.drawer-outgoing-icons > div,
+.drawer-motion-layer,
 .drawer-outgoing-background,
 .drawer-outgoing-background > div {
   position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
 }
+.drawer-motion .drawer-internal-symbol[data-drawer-named]::before { display: none; }
+.drawer-pagination {
+  position: absolute; z-index: 1; bottom: 3px; left: 50%; translate: -50% 0;
+  display: flex; align-items: center; gap: 5px; direction: ltr; pointer-events: none;
+}
+.drawer-pagination[hidden] { display: none; }
+.drawer-pagination span, .drawer-pagination i {
+  width: 3px; height: 3px; border-radius: 50%; background: #bbc0c6;
+}
+.drawer-pagination span { opacity: .3; }
+.drawer-pagination i {
+  position: absolute; left: 0;
+  translate: calc(var(--drawer-pagination-index, 0) * 8px) 0;
+  transition: translate 220ms cubic-bezier(.22,.75,.25,1);
+}
+.drawer-pagination-dragging i { transition: none; }
+@media (prefers-reduced-motion: reduce) { .drawer-pagination i { transition: none; } }
 #evolutionDrawerDialog { width:min(640px,calc(100vw - 24px)); padding:18px; }
 #controlsContainer.sim-mode-active [data-evolution-page-hidden] { display:none !important; }
 #evolutionDrawerDialog .drawer-pages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; direction:ltr; }
