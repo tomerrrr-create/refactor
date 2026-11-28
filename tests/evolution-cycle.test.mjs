@@ -50,7 +50,12 @@ function harness() {
     c.getActiveSpiralRules=()=>c.spiralRules;
     c.getActiveGravityRules=()=>c.gravitationalSortRules;
     c.restoreGravityRules=rules=>{if(!c.armedSimulation)c.armSimulation('gravitationalSort');Object.assign(c.gravitationalSortRules,rules);};
-    vm.runInContext(functionSource('selectMagnetMode'),c);
+    c.isPatternEvolution = () => false;
+    c.vorticesModeFor = (engine, mode) => engine === 'spiral' && mode === 'tornado' ? mode : undefined;
+    c.getCymaticsRules = () => ({});
+    for (const name of ['activeVorticesMode', 'activeEvolutionControl', 'selectGeometricFlowMode', 'selectMagnetMode']) {
+        vm.runInContext(functionSource(name), c);
+    }
     vm.runInContext(functionSource('nextEvolutionMode') + cases.map(item => functionSource(item.fn)).join('\n'), c);
     vm.runInContext(source.slice(source.indexOf('function getHistorySettings('), source.indexOf('function toggleMacroFullScreen(')), c);
     vm.runInContext(source.slice(source.indexOf('function executeMacroAction('), source.indexOf('        async function initializeApp(')), c);

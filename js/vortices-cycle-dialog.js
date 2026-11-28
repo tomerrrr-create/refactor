@@ -1,7 +1,7 @@
 import {focusSettingsHeading} from './dialog-focus.js';
-import {DEFAULT_VORTICES_CYCLE, VORTICES_MODES, VORTICES_SETTINGS_ENTRY_MODES} from './vortices-modes.js';
+import {CIRCULAR_TOOLBAR_MODES, DEFAULT_VORTICES_CYCLE, VORTICES_MODES, VORTICES_SETTINGS_ENTRY_MODES} from './vortices-modes.js';
 
-export function createVorticesCycleDialog({getModes, saveModes, getText, getLang, onLanguageChange}) {
+export function createVorticesCycleDialog({getModes, getActiveMode, saveModes, getText, getLang, onLanguageChange}) {
     const dialog = document.createElement('dialog');
     dialog.id = 'vorticesCycleDialog';
     dialog.className = 'erosion-settings-dialog ink-settings-dialog vortices-cycle-dialog';
@@ -19,16 +19,28 @@ export function createVorticesCycleDialog({getModes, saveModes, getText, getLang
             </footer>
         </form>`;
     const options = dialog.querySelector('.vortices-cycle-options');
-    const choices = Object.entries(VORTICES_MODES).map(([mode, {label}]) => {
-        const row = document.createElement('label');
-        const text = document.createElement('span');
+    let selectedMode, selectionChanged;
+    const choices = CIRCULAR_TOOLBAR_MODES.map(mode => {
+        const row = document.createElement('div');
+        row.className = 'vortices-cycle-row';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.mode = mode;
+        button.addEventListener('click', () => {
+            selectedMode = mode;
+            selectionChanged = true;
+            showSelection();
+        });
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.value = mode;
-        row.append(text, input);
+        row.append(button, input);
         options.append(row);
-        return {mode, label, input, text};
+        return { mode, label: VORTICES_MODES[mode].label, input, button };
     });
+    function showSelection() {
+        for (const {mode, button} of choices) button.setAttribute('aria-pressed', String(mode === selectedMode));
+    }
     const entryChoices = choices.filter(({mode}) => VORTICES_SETTINGS_ENTRY_MODES.includes(mode));
 
     function updateAvailability() {
@@ -50,7 +62,10 @@ export function createVorticesCycleDialog({getModes, saveModes, getText, getLang
         dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
-        for (const {label, text} of choices) text.textContent = getText(label);
+        for (const {label, button, input} of choices) {
+            button.textContent = getText(label);
+            input.setAttribute('aria-label', getText('geometric_flow_cycle_title') + ' — ' + button.textContent);
+        }
     }
 
     options.addEventListener('change', updateAvailability);
@@ -60,14 +75,17 @@ export function createVorticesCycleDialog({getModes, saveModes, getText, getLang
         event.preventDefault();
         if (!entryChoices.some(({input}) => input.checked)) return;
         const enabledModes = choices.filter(({input}) => input.checked).map(({mode}) => mode);
-        if (saveModes(enabledModes) !== false) dialog.close();
+        if (saveModes(enabledModes, selectionChanged ? selectedMode : undefined) !== false) dialog.close();
     });
     onLanguageChange(() => { if (dialog.open) translate(); });
     document.body.append(dialog);
 
     return {
         open() {
+            selectedMode = getActiveMode();
+            selectionChanged = false;
             showModes(getModes());
+            showSelection();
             translate();
             dialog.showModal();
             focusSettingsHeading(dialog);

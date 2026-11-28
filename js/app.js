@@ -1982,6 +1982,8 @@ function activeVorticesMode() {
 }
 function activeEvolutionControl() {
     if (armedSimulation === 'fibonacci' && isPatternEvolution(fibonacciState?.mode)) return fibonacciState.mode;
+    if (armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel' ||
+        armedSimulation === 'spiral' && spiralMode === 'left') return 'spiral';
     return activeVorticesMode() ? 'ink' : armedSimulation;
 }
 function matchesEvolutionControl(simulation) {
@@ -1999,9 +2001,9 @@ function disarmHiddenExperiment(id) {
 // Remember a selection, never an engine's running cursor or artwork.
 function currentCycleMode(simulation) {
     return ({gameOfLife:gameOfLifeMode,sandpile:chiFlowMode,gravitationalSort:gsMode,
-        spiral:spiralMode,magnet:magnetMode,brightnessEvo:brightnessEvoMode,dla:dlaMode,
+        spiral:armedSimulation==='gravitationalSort'&&gsMode==='pinwheel'?'pinwheel':spiralMode,magnet:magnetMode,brightnessEvo:brightnessEvoMode,dla:dlaMode,
         breathe:breatheEvoMode,erosion:erosionRules.mode,islands:islandsSession?.mode??'classic',
-        ink:activeVorticesMode(),network:getNetworkRules().mode??'palette',contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
+        ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,network:getNetworkRules().mode??'palette',contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
         fibonacci: typeof fibonacciState === 'undefined' ? undefined : fibonacciState?.mode,
         nudgeBrighter:armedSimulation,nudgeDarker:armedSimulation})[simulation];
 }
@@ -2076,6 +2078,12 @@ function resetEvolutionCycle(simulation, {refresh=true} = {}) {
             if (refresh) refreshCycleIcons();
             return true;
         }
+        if (simulation === 'spiral' && (currentCycleMode(simulation) === 'pinwheel' || mode === 'pinwheel' || mode === 'left')) {
+            selectGeometricFlowMode(mode);
+            rememberCurrentCycle();
+            if (refresh) refreshCycleIcons();
+            return true;
+        }
         // Breathe's existing mode changes require Pause. Other active engines
         // keep their current generation clock, just like normal live cycling.
         if(simulation==='breathe'&&isLifePlaying)pauseLife();
@@ -2106,7 +2114,9 @@ function cycleMemoryTap(simulation, onTap) {
                 (simulation!=='gravitationalSort'||gravityCycle.includes(remembered))&&
                 (simulation!=='cymatics'||resonanceCycle.includes(remembered))){
                 if (simulation === 'ink') selectVorticesMode(remembered);
-                else {
+                else if (simulation === 'spiral' && (remembered === 'left' || remembered === 'pinwheel')) {
+                    selectGeometricFlowMode(remembered);
+                } else {
                     // The same engine may already be armed on the circular modes button.
                     if (simulation === 'fibonacci') activateFibonacciControl(remembered);
                     else {
@@ -4242,7 +4252,7 @@ function runInkEvolution(context){const result=runInkGeneration({...context,inkR
 function updateInkButtonUI() {
     const button = dom.btnInk;
     if (!button) return;
-    const activeMode = activeVorticesMode();
+    const activeMode = activeEvolutionControl() === 'ink' ? activeVorticesMode() : undefined;
     const remembered = cycleMemory.entry('ink');
     const mode = activeMode ?? (vorticesEnabledModes.includes(remembered) ? remembered : vorticesEnabledModes[0]);
     button.dataset.mode = mode;
@@ -4285,7 +4295,7 @@ function selectVorticesMode(mode) {
 
 function cycleInkMode() {
     if (isMacroLoaded && !isExecutingMacroCommand) stopMacro();
-    const activeMode = activeVorticesMode();
+    const activeMode = activeEvolutionControl() === 'ink' ? activeVorticesMode() : undefined;
     const nextMode = nextVorticesMode(activeMode ?? 'off', vorticesEnabledModes, isLifePlaying);
     if (nextMode !== activeMode) selectVorticesMode(nextMode);
 }
@@ -4655,11 +4665,11 @@ function updateGravitationalSortButtonUI() {
     dom.btnGravitationalSort.classList.remove(...GRAVITY_DIRECTIONS.map(direction => 'mode-' + direction), 'simulation-active');
     if (mode !== 'off') dom.btnGravitationalSort.classList.add('mode-' + mode);
     if (active) dom.btnGravitationalSort.classList.add('simulation-active');
-    if(typeof updateInkButtonUI==='function')updateInkButtonUI();
+    updateSpiralButtonUI();
 }
 
 function cycleGravitationalSortMode() {
-    const current = armedSimulation === 'gravitationalSort' && !['turbine2','black_hole'].includes(gsMode) ? gsMode : 'off';
+    const current = activeEvolutionControl() === 'gravitationalSort' ? gsMode : 'off';
     const next = nextGravityMode(current, gravityCycle, isLifePlaying);
     if (next === current) return;
     window.logArtEvent('Gravitational Sort Mode', next);
@@ -4752,7 +4762,7 @@ function cycleBreatheEvoMode() {
 function updateSpiralButtonUI() {
     const active = activeEvolutionControl() === 'spiral';
     const saved = typeof cycleMemory !== 'undefined' ? cycleMemory.entry('spiral', geometricFlowCycle[0]) : undefined;
-    const displayMode = active ? spiralMode : geometricFlowCycle.includes(saved) ? saved : geometricFlowCycle[0];
+    const displayMode = active ? currentCycleMode('spiral') : geometricFlowCycle.includes(saved) ? saved : geometricFlowCycle[0];
     for (const name of dom.btnSpiral.classList) {
         if (name.startsWith('mode-')) {
             dom.btnSpiral.classList.remove(name);
@@ -4760,8 +4770,9 @@ function updateSpiralButtonUI() {
         }
     }
     dom.btnSpiral.classList.remove('simulation-active');
-    dom.btnSpiral.title = ['black_hole', 'turbine2'].includes(displayMode)
-        ? `${getText('tooltip_spiral')}: ${getText(`spiral_${displayMode}`)}`
+    const modeLabel = { left: 'spiral_left', pinwheel: 'spiral_b' }[displayMode];
+    dom.btnSpiral.title = modeLabel
+        ? `${getText('tooltip_spiral')}: ${getText(modeLabel)}`
         : getText('tooltip_spiral');
     dom.btnSpiral.setAttribute('aria-label', dom.btnSpiral.title);
 
@@ -4775,29 +4786,46 @@ function updateSpiralButtonUI() {
 }
 
 
-function cycleSpiralMode() {
-    const oldMode = armedSimulation === 'spiral' && !['tornado','left','a'].includes(spiralMode) ? spiralMode : 'off';
-    const nextMode = nextGeometricFlowMode(currentPolygonFlowMode(oldMode), geometricFlowCycle, isLifePlaying);
-    if (nextMode === oldMode) return;
-    spiralMode = nextMode;
-
-    if (spiralMode !== 'off') {
-        spiralRules.tornadoVersion = 3; spiralRules.tornadoFrame = 0;
-        spiralRules.method = spiralMode;
-        restorePolygonFlowPhase(spiralRules);
+function selectGeometricFlowMode(mode) {
+    if (mode === 'left') {
+        selectVorticesMode(mode);
+        return;
     }
-    
-    window.logArtEvent('Spiral Mode Changed', spiralMode);
-
-    if (spiralMode !== 'off' && armedSimulation !== 'spiral') {
-        armSimulation('spiral', {spiralEntry:nextMode});
-    } else if (oldMode !== 'off' && spiralMode === 'off') {
-        if (armedSimulation === 'spiral') {
+    const fromPinwheel = armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel';
+    if (mode === 'off' && fromPinwheel) {
+        selectVorticesMode('off');
+        return;
+    }
+    const resume = isLifePlaying && (fromPinwheel || mode === 'pinwheel');
+    if (resume) pauseLife();
+    if (mode === 'pinwheel') {
+        if (armedSimulation !== 'gravitationalSort') armSimulation('gravitationalSort', { gravityEntry: mode });
+        restoreCycleMode('gravitationalSort', mode);
+        window.logArtEvent('Gravitational Sort Mode', mode);
+        updateGravitationalSortButtonUI();
+    } else {
+        spiralMode = mode;
+        if (mode !== 'off') {
+            if (armedSimulation !== 'spiral') armSimulation('spiral', { spiralEntry: mode });
+            spiralRules.tornadoVersion = 3;
+            spiralRules.tornadoFrame = 0;
+            spiralRules.method = mode;
+            restorePolygonFlowPhase(spiralRules);
+        } else if (armedSimulation === 'spiral') {
             armSimulation(null);
         }
+        window.logArtEvent('Spiral Mode Changed', mode);
     }
-    
     updateSpiralButtonUI();
+    if (resume) togglePlayPauseLife();
+}
+
+function cycleSpiralMode() {
+    const current = activeEvolutionControl() === 'spiral'
+        ? armedSimulation === 'gravitationalSort' ? gsMode : currentPolygonFlowMode(spiralMode)
+        : 'off';
+    const next = nextGeometricFlowMode(current, geometricFlowCycle, isLifePlaying);
+    if (next !== current) selectGeometricFlowMode(next);
 }
 // --- END: Spiral Functions ---
 
@@ -6441,7 +6469,8 @@ else if (action.eventName === 'Invert Colors') {
         onLanguageChange(updateAllUIText);
         macroActivity = createMacroActivity({ board: dom.board, getText, getLang: getCurrentLang,
             readState: () => ({ loaded: isMacroLoaded, playing: isMacroPlaying, lifePlaying: isLifePlaying,
-                simulation: armedSimulation === 'ink' || !activeVorticesMode() ? armedSimulation : 'vortices-'+activeVorticesMode(), generation: currentGenerationCount, boardSize:n,
+                simulation: armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel' ? 'geometric-pinwheel' :
+                    armedSimulation === 'ink' || !activeVorticesMode() ? armedSimulation : 'vortices-'+activeVorticesMode(), generation: currentGenerationCount, boardSize:n,
                 queue: macroQueue, index: currentMacroStep, fullscreen: isMacroFullscreen }) });
         onLanguageChange(updateNudgeButtonUI);
         onLanguageChange(updateContourButtonUI);
@@ -6619,7 +6648,8 @@ else if (action.eventName === 'Invert Colors') {
                 else delete gameOfLifeRules.deadColor;
                 setGameOfLifeCycle(slots, index, sources, yoursRules);
             },
-            getGravitationalSortRules: () => gravitationalSortRules,
+            getGravitationalSortRules: () => gravitationalSortRules.direction === 'pinwheel'
+                ? { ...gravitationalSortRules, direction: gravityCycle[0] } : gravitationalSortRules,
             getGravityCycle: () => gravityCycle,
             saveGravitySettings: (rules, modes) => {
                 if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
@@ -6683,7 +6713,8 @@ else if (action.eventName === 'Invert Colors') {
             },
 
 spiralRules,
-getSpiralRules: () => spiralRules,
+getSpiralRules: () => activeEvolutionControl() === 'spiral'
+    ? { ...spiralRules, method: currentCycleMode('spiral') } : spiralRules,
 getGeometricFlowCycle: () => geometricFlowCycle,
 saveGeometricFlowCycle: (modes) => {
     if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
@@ -6695,16 +6726,8 @@ saveGeometricFlowCycle: (modes) => {
     return true;
 },
 syncSpiralModeFromModal: (method) => {
-    if (activeEvolutionControl() === 'spiral' && spiralMode === method) return;
-    if (armedSimulation !== 'spiral') {
-        armSimulation('spiral');
-    }
-    spiralMode = method;
-    spiralRules.tornadoVersion = 3; spiralRules.tornadoFrame = 0;
-    spiralRules.method = method;
-    restorePolygonFlowPhase(spiralRules);
-    updateSpiralButtonUI();
-    recordLiveSimulationRules('spiral');
+    if (activeEvolutionControl() === 'spiral' && currentCycleMode('spiral') === method) return;
+    selectGeometricFlowMode(method);
 },
 
 syncMagnetFromModal: (method, anchorIndex) => {
@@ -6813,10 +6836,12 @@ updateBrightnessEvoButtonUI();
         inkSettingsUI=createInkSettingsDialog({getRules:getInkRules,saveRules:saveInkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         const vorticesCycleUI=createVorticesCycleDialog({
             getModes:()=>vorticesEnabledModes,
-            saveModes:enabledModes=>{
+            getActiveMode:activeVorticesMode,
+            saveModes:(enabledModes, selectedMode)=>{
                 if(!canEditVorticesCycle())return false;
                 vorticesEnabledModes=enabledModes;
                 persistVorticesCycle(enabledModes);
+                if (selectedMode && selectedMode !== activeVorticesMode()) selectVorticesMode(selectedMode);
                 updateInkButtonUI();
                 return true;
             },
