@@ -10,6 +10,12 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     trigger.setAttribute('aria-controls','evolutionDrawerDialog');
     trigger.setAttribute('aria-keyshortcuts','Alt+ArrowUp');
     trigger.innerHTML='<span class="drawer-internal-symbol" aria-hidden="true"><span class="drawer-page-dot"></span><span class="drawer-page-name" lang="en"><span class="drawer-page-full-name"></span><span class="drawer-page-short-name">Geo</span></span><span class="drawer-active-mark"></span></span>';
+    const backdrop = controls.querySelector('#simModeBackground');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const easing = 'cubic-bezier(.22,.75,.25,1)';
+    const slideTime = 220;
+    let dragOffset = 0;
+    const pageAnimations = new Set();
     const symbol=trigger.firstElementChild;
     const currentName=symbol.querySelector('.drawer-page-full-name');
     controls.append(trigger);
@@ -23,7 +29,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const tilePalette=PALETTES.find(p=>p.originalName==='Autumn into Winter 264');
     const luminance=hex=>{const channels=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];};
     const darkInk='#141914',lightInk='#FFF9ED',darkLuminance=luminance(darkInk),lightLuminance=luminance(lightInk);
-    let draft=null,selected=null,page=0,pageAnimations=[];
+    let draft=null,selected=null,page=0;
     const slotsNow=()=>validateEvolutionSlots(getSlots());
     const pageCount=()=>showPatterns()?3:2;
     const displaySlots=()=>{const slots=slotsNow();return evolutionSlotOrder(slots,showPatterns()).map(i=>slots[i]);};
@@ -89,21 +95,116 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             else if(dialog.hasAttribute('data-view-only')===canEdit())render();
         }
     }
+    const visibleInk = () => [...controls.querySelectorAll(
+        '[data-evolution-slot]:not([data-evolution-page-hidden],[data-evolution-feature-hidden]) > :not([hidden])'
+    )].filter(element => {
+        const style = getComputedStyle(element);
+        return style.display !== 'none' && style.visibility !== 'hidden';
+    });
+
+    function animate(element, frames, options, removeOnEnd) {
+        const animation = element.animate(frames, options);
+        pageAnimations.add(animation);
+        const clear = () => {
+            pageAnimations.delete(animation);
+            removeOnEnd?.remove();
+        };
+        animation.onfinish = animation.oncancel = clear;
+    }
+
+    function cancelAnimations() {
+        pageAnimations.forEach(animation => animation.cancel());
+        pageAnimations.clear();
+        controls.querySelectorAll('.drawer-outgoing-icons, .drawer-outgoing-background').forEach(element => element.remove());
+    }
+
+    // Keep the departing art in an inert layer while the real buttons switch pages.
+    function captureOutgoingDrawer() {
+        const icons = document.createElement('div');
+        icons.className = 'drawer-outgoing-icons';
+        icons.setAttribute('aria-hidden', 'true');
+        icons.inert = true;
+        const art = document.createElement('div');
+        icons.append(art);
+        const frame = backdrop.getBoundingClientRect();
+        const zoom = frame.width / backdrop.offsetWidth || 1;
+        const paint = ['display', 'opacity', 'color', 'fill', 'fill-opacity', 'stroke', 'stroke-opacity',
+            'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'filter', 'font', 'text-shadow'];
+        for (const ink of visibleInk()) {
+            const box = ink.getBoundingClientRect();
+            if (!box.width || !box.height) continue;
+            const copy = ink.cloneNode(true);
+            const originals = [ink, ...ink.querySelectorAll('*')];
+            [copy, ...copy.querySelectorAll('*')].forEach((element, index) => {
+                element.removeAttribute('id');
+                const style = getComputedStyle(originals[index]);
+                for (const property of paint) element.style.setProperty(property, style.getPropertyValue(property));
+            });
+            Object.assign(copy.style, {
+                position: 'absolute', margin: '0', inset: 'auto', transform: 'none', translate: 'none',
+                left: `${(box.left - frame.left) / zoom}px`, top: `${(box.top - frame.top) / zoom}px`,
+                width: `${box.width / zoom}px`, height: `${box.height / zoom}px`
+            });
+            art.append(copy);
+        }
+        const background = document.createElement('div');
+        background.className = 'drawer-outgoing-background';
+        background.setAttribute('aria-hidden', 'true');
+        background.style.background = getComputedStyle(backdrop).background;
+        const texture = document.createElement('div');
+        const style = getComputedStyle(backdrop, '::before');
+        Object.assign(texture.style, { background: style.background, mask: style.mask, opacity: style.opacity });
+        background.append(texture);
+        backdrop.append(background);
+        controls.append(icons);
+        return { icons, background };
+    }
+
+    function setDragOffset(offset) {
+        dragOffset = offset;
+        if (offset) controls.style.setProperty('--drawer-drag-offset', `${offset}px`);
+        else controls.style.removeProperty('--drawer-drag-offset');
+    }
+
+    function previewSwipe(distance) {
+        if (reducedMotion.matches || !canSwipePage()) return;
+        if (!distance) {
+            endSwipe(false);
+            return;
+        }
+        if (!dragOffset) cancelAnimations();
+        setDragOffset(Math.max(-36, Math.min(36, distance * .65)));
+    }
+
+    function endSwipe(committed) {
+        if (committed || !dragOffset) return;
+        const from = dragOffset;
+        setDragOffset(0);
+        if (reducedMotion.matches) return;
+        for (const ink of visibleInk()) {
+            animate(ink, [{ translate: `${from}px 0` }, { translate: '0px 0' }], { duration: 160, easing });
+        }
+    }
+
     function changePage(step, slide = false) {
         if (!navigateAllowed()) return;
+        cancelAnimations();
+        const outgoing = slide && !reducedMotion.matches ? captureOutgoingDrawer() : null;
+        setDragOffset(0);
         const count = pageCount();
         page = (page + step + count) % count;
         applyLayout();
-        pageAnimations.forEach(animation => animation.cancel());
-        pageAnimations = [];
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const keyframes = slide
-            ? [{ opacity: 0, translate: `${step * 10}px 0` }, { opacity: 1, translate: '0px 0' }]
-            : [{ opacity: 0 }, { opacity: 1 }];
-        for (const button of controls.querySelectorAll('[data-evolution-slot]:not([data-evolution-page-hidden],[data-evolution-feature-hidden])')) {
-            const ink = [...button.children].find(child => getComputedStyle(child).display !== 'none');
-            if (ink) pageAnimations.push(ink.animate(keyframes, { duration: 260, easing: 'ease-in-out' }));
+        if (reducedMotion.matches) return;
+        const options = { duration: slide ? slideTime : 260, easing: slide ? easing : 'ease-in-out' };
+        if (outgoing) {
+            animate(outgoing.icons.firstElementChild, [{ opacity: 1, translate: '0px 0' },
+                { opacity: 0, translate: `${-step * 24}px 0` }], options, outgoing.icons);
+            animate(outgoing.background, [{ opacity: 1 }, { opacity: 0 }], options, outgoing.background);
         }
+        const keyframes = slide
+            ? [{ opacity: 0, translate: `${step * 28}px 0` }, { opacity: 1, translate: '0px 0' }]
+            : [{ opacity: 0 }, { opacity: 1 }];
+        for (const ink of visibleInk()) animate(ink, keyframes, options);
     }
     function renderDrawerColors(drawer, editable) {
         const group = document.createElement('div');
@@ -205,12 +306,15 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const canSwipePage = () => navigateAllowed() && !document.querySelector(
         'dialog[open], .modal-visible, .evolution-explanation.is-visible'
     );
-    const swipePage = direction => { if (canSwipePage()) changePage(-direction, true); };
+    const swipePage = direction => {
+        if (canSwipePage()) changePage(-direction, true);
+        else endSwipe(false);
+    };
     bindPickerGestures(trigger,{onTap:()=>changePage(1),onOpen:open,onHold:resetCycles,canInteract:navigateAllowed,canOpen:canOpenMap,
-        upwardSwipeDistance:()=>showPatterns()?14:undefined,onSwipeSideFallback:swipePage});
+        upwardSwipeDistance:()=>showPatterns()?14:undefined,onSwipeSideFallback:swipePage,
+        onHorizontalDrag:previewSwipe,onEnd:endSwipe});
 
     // Empty slots and gutters may hit the backdrop or the grid itself.
-    const backdrop = controls.querySelector('#simModeBackground');
     bindPickerGestures(controls, {
         canInteract: canSwipePage,
         canStart: event => {
@@ -219,7 +323,11 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             return event.clientX >= left && event.clientX < right &&
                 event.clientY >= top && event.clientY < bottom;
         },
-        onSwipeSideFallback: swipePage
+        onSwipeSideFallback: swipePage, onHorizontalDrag: previewSwipe, onEnd: endSwipe
+    });
+    reducedMotion.addEventListener('change', () => {
+        cancelAnimations();
+        setDragOffset(0);
     });
     dialog.querySelector('[data-reset-cycles]').addEventListener('click',resetCycles);
     trigger.addEventListener('keydown',event=>{
@@ -244,5 +352,5 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-simulation-running']});
     observer.observe(controls,{attributes:true,subtree:true,attributeFilter:['class']});
     onLanguageChange(()=>{refresh();if(dialog.open)render();});
-    applyLayout();return {applyLayout,refresh,open,dialog,trigger,swipePage,getDrawerName:pageLabel,setDrawerName};
+    applyLayout();return {applyLayout,refresh,open,dialog,trigger,swipePage,previewSwipe,endSwipe,getDrawerName:pageLabel,setDrawerName};
 }

@@ -2,7 +2,7 @@
 // swipes open the same picker; ordinary desktop clicks retain their action.
 export function bindPickerGestures(button, {
     onTap, onOpen, onSwipeDown, onSwipeSide, onHold, onExtendedHold, canInteract, canOpen = () => true, canSwipeSide = () => true, canSwipeDown = () => true,
-    onSwipeSideFallback, canStart = () => true, upwardSwipeDistance,
+    onSwipeSideFallback, onHorizontalDrag, canStart = () => true, upwardSwipeDistance,
     beforeStart = () => {}, onEnd = () => {}, holdMs = 600, extendedHoldMs = holdMs * 2
 }) {
     const TAP_SLOP = 8, SWIPE_DISTANCE = 24, VERTICAL_RATIO = 1.25;
@@ -75,6 +75,12 @@ export function bindPickerGestures(button, {
     button.addEventListener('pointermove', event => {
         if (!active || active.id !== event.pointerId) return;
         updatePosition(event);
+        if (onHorizontalDrag) {
+            const dx = active.currentX - active.x, dy = active.currentY - active.y;
+            const preview = !active.held && Math.abs(dx) >= TAP_SLOP && Math.abs(dx) >= Math.abs(dy) * 2 &&
+                !button.disabled && canInteract() && !(onSwipeSide && canSwipeSide());
+            onHorizontalDrag(preview ? dx : 0);
+        }
     });
     button.addEventListener('pointerup', event => {
         if (!active || active.id !== event.pointerId) return;
@@ -91,9 +97,10 @@ export function bindPickerGestures(button, {
         const inside = hit === button || (hit !== null && button.contains(hit));
         const tap = !state.moved && !state.held && inside;
         active = null; clearHoldTimers(); clearGlow(); releaseCapture(state.id);
-        onEnd();
+        const allowed = !button.disabled && canInteract();
+        onEnd(allowed && horizontal && !open && !down && !side && Boolean(onSwipeSideFallback));
         suppressClick = state.touch || !tap;
-        if (button.disabled || !canInteract()) return;
+        if (!allowed) return;
         if (open) onOpen();
         else if (down) onSwipeDown();
         else if (side) onSwipeSide(direction);

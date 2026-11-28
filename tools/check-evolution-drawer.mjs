@@ -44,13 +44,25 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const trigger=page.locator('#btnEvolutionDrawerInternal'),dialog=page.locator('#evolutionDrawerDialog'),container=page.locator('#controlsContainer');
  const visible=()=>page.locator('#controlsContainer [data-evolution-slot]:visible').evaluateAll(es=>es.sort((a,b)=>+a.dataset.evolutionSlot-+b.dataset.evolutionSlot).map(e=>e.dataset.evolutionId));
  const unchanged=(a,b)=>{assert.deepEqual(a.board,b.board);assert.deepEqual(a.logs,b.logs);assert.equal(a.history,b.history);assert.equal(a.armed,b.armed);};
- async function drag(x,y,dx,dy){
-  if(config.width<600){const input=await context.newCDPSession(page);await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++)await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/5,y:y+dy*i/5}]});await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await input.detach();}
-  else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();}
+ async function drag(x,y,dx,dy,beforeRelease=()=>{}){
+  if(config.width<600){
+   const input=await context.newCDPSession(page);
+   await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+   for(let i=1;i<=5;i++)await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/5,y:y+dy*i/5}]});
+   await beforeRelease();
+   await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await input.detach();
+  }else{
+   await page.mouse.move(x,y);
+   await page.mouse.down();
+   await page.mouse.move(x+dx,y+dy,{steps:5});
+   await beforeRelease();
+   await page.mouse.up();
+  }
  }
- async function swipe(target,dx,dy){
+ async function swipe(target,dx,dy,beforeRelease){
   const r=await target.boundingBox();
-  await drag(r.x+r.width/2,r.y+r.height/2,dx,dy);
+  await drag(r.x+r.width/2,r.y+r.height/2,dx,dy,beforeRelease);
  }
  async function open(){
   await swipe(trigger,0,-35);
@@ -143,12 +155,34 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await swipe(page.locator('#btnMagnetModes'),0,-36);assert.equal(await pageIndex(),'0','upward drag without available settings stays put');
  await swipe(page.locator('#btnMagnetModes'),36,0);assert.equal(await pageIndex(),'1','rightward drag from an inactive simulation');
  await drag(frame.x+10,frame.y+10,-36,0);assert.equal(await pageIndex(),'0','leftward drag from the drawer background');
- await swipe(trigger,-36,0);assert.equal(await pageIndex(),'1');
+ const reducedMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+ const dragOffset=()=>container.evaluate(e=>parseFloat(e.style.getPropertyValue('--drawer-drag-offset'))||0);
+ await swipe(trigger,-16,0,async()=>{
+  assert.equal(await pageIndex(),'0','the drawer stays selected during a partial drag');
+  assert(Math.abs((await dragOffset())-(reducedMotion?0:-10.4))<1);
+ });
+ assert.equal(await pageIndex(),'0','releasing before the threshold keeps the drawer');
+ assert.equal(await dragOffset(),0);
+ await swipe(trigger,-36,0,async()=>{
+  assert.equal(await pageIndex(),'0','the gesture updates the icons before release');
+  assert(reducedMotion ? (await dragOffset())===0 : (await dragOffset())<0);
+ });
+ assert.equal(await pageIndex(),'1','a completed drag switches the real controls immediately');
+ const outgoing=container.locator('.drawer-outgoing-icons');
+ if(reducedMotion)assert.equal(await outgoing.count(),0);
+ else {
+  assert.equal(await outgoing.getAttribute('aria-hidden'),'true');
+  assert(await outgoing.evaluate(e=>e.inert && parseFloat(e.firstElementChild.getAnimations()[0].effect.getKeyframes().at(-1).translate)<0));
+  assert(await container.locator('.drawer-outgoing-background').count());
+ }
  await swipe(trigger,36,0);assert.equal(await pageIndex(),'0');
+ await outgoing.waitFor({state:'detached'});
+ assert.equal(await container.locator('.drawer-outgoing-background').count(),0);
  unchanged(initial,await state());
  const life=page.locator('#btnGameOfLife'),lifeSettings=page.locator('#gameOfLifeSettingsModal');
  await tap(life);const presetBefore=(await state()).logs;
- await swipe(life,36,0);assert.equal(await pageIndex(),'0','active preset swipe has priority');
+ await swipe(life,36,0,async()=>assert.equal(await dragOffset(),0,'a preset swipe does not drag the drawer'));
+ assert.equal(await pageIndex(),'0','active preset swipe has priority');
  assert((await state()).logs.length>presetBefore.length);
  await swipe(life,0,-36);await lifeSettings.waitFor({state:'visible'});
  assert.equal(await pageIndex(),'0','active settings swipe has priority');
