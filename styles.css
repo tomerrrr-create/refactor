@@ -2758,6 +2758,8 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnCymatics[data-cymatics-map="interference"] > [data-cymatics-map-icon="interference"],
 #btnCymatics[data-cymatics-map="diagonal"] > [data-cymatics-map-icon="diagonal"],
 #btnCymatics[data-cymatics-map="grid"] > [data-cymatics-map-icon="grid"],
+#btnCymatics[data-cymatics-map="circular"] > [data-cymatics-map-icon="circular"],
+#btnCymatics[data-cymatics-map="cosmic"] > [data-cymatics-map-icon="cosmic"],
 #btnCymatics[data-cymatics-map="clouds"] > [data-cymatics-map-icon="clouds"] { display:block; }
 
 /* Legacy DOM identity retained for old integrations; Nudge has one control. */
@@ -3039,8 +3041,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnInk[data-mode="turbine2"] [data-vortices-icon="turbine2"],
 #btnInk[data-mode="left"] [data-vortices-icon="left"],
 #btnInk[data-mode="a"] [data-vortices-icon="a"],
-#btnInk[data-mode="cosmic"] [data-vortices-icon="cosmic"],
-#btnInk[data-mode="circular"] [data-vortices-icon="circular"],
 #btnInk[data-mode="black_hole"] [data-vortices-icon="black_hole"],
 #btnInk[data-mode="tornado"] [data-vortices-icon="flow"] { display:block; }
 .vortices-tornado-badge { display:none; }
@@ -3138,6 +3138,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   color: #f1e8d6;
   box-shadow: 0 16px 64px #0009;
   text-align: center;
+  outline: none;
 }
 #openingChoiceDialog[open] {
   animation: opening-choice-reveal 360ms cubic-bezier(.2,.7,.3,1) both;
@@ -3155,9 +3156,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
+}
+#openingChoiceDialog :is(.opening-choice-mark, .opening-choice-options) {
   transition: opacity 1100ms ease;
 }
-#openingChoiceDialog[data-board-selected] .opening-choice-options {
+#openingChoiceDialog[data-board-selected] :is(.opening-choice-mark, .opening-choice-options) {
   opacity: .18;
   transition-delay: 180ms;
 }
@@ -3242,6 +3245,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   margin: 0;
   padding: 0;
   border: 0;
+  outline: none;
   background: #000;
   animation: opening-reset-darken 460ms ease-in-out both;
 }
@@ -3256,7 +3260,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 @media (prefers-reduced-motion: reduce) {
   #openingChoiceDialog[open] { animation: none; }
-  #openingChoiceDialog .opening-choice-options,
+  #openingChoiceDialog :is(.opening-choice-mark, .opening-choice-options),
   .opening-choice-options button,
   .opening-choice-actions { transition: none; }
   #openingResetVeil[open] { animation: none; }

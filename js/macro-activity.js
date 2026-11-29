@@ -1,3 +1,4 @@
+import { PATTERN_EVOLUTIONS, isPatternEvolution } from './evolution-drawer-settings.js';
 import {VORTICES_MODES,vorticesModeFor} from './vortices-modes.js';
 // Read-only playback presentation. No recipe, history or simulation mutations.
 export const MACRO_ACTIVITY_STORAGE_KEY = 'colorGridMacroActivity';
@@ -17,10 +18,11 @@ const simulations = {
     erosion: ['help_erosion', 'btnErosion'], dla: ['help_dla', 'btnDla'],
     turing: ['help_turing', 'btnTuring'], breathe: ['help_breathe', 'btnShowBreatheMenu'],
     fibonacci: ['help_fibonacci','btnFibonacci'],
+    ...Object.fromEntries(PATTERN_EVOLUTIONS.map(({ id, key, button }) => [id, [key, button]])),
     network: ['help_network','btnNetwork'],
     oil: ['help_oil','iconIslandsOil'],
     ink: ['help_ink','btnInk'],
-    ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,mode==='left'?'btnSpiral':'btnInk']])),
+    ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,'btnInk']])),
     'geometric-pinwheel': ['spiral_b', 'btnSpiral'],
     contour: ['help_contour', 'btnContour'], cymatics: ['help_cymatics', 'btnCymatics'],
     nudgeBrighter: ['help_nudge_forward', 'btnNudgeBrighter'], nudgeDarker: ['help_nudge_backward', 'btnNudgeBrighter']
@@ -43,11 +45,12 @@ export function describeMacroActivity(action, simulation) {
     // execute and log normally; they never replace a row in this presentation.
     if (['PLAY', 'STEP FORWARD'].includes(action.eventName)) {
         simulation = String(action.details ?? '').match(/Armed:\s*(\w+)/)?.[1] || simulation;
-        if (['gravitationalSort','spiral','cymatics'].includes(simulation)) {
+        if (['gravitationalSort','spiral','cymatics','fibonacci'].includes(simulation)) {
             try {
                 const rules=JSON.parse(String(action.details).split(' | Rules: ')[1]);
                 const mode=vorticesModeFor(simulation,rules.direction ?? rules.method ?? rules.rules?.resonanceVersion);
-                if(simulation==='gravitationalSort' && rules.direction==='pinwheel')simulation='geometric-pinwheel';
+                if (simulation === 'fibonacci' && isPatternEvolution(rules.mode)) simulation = rules.mode;
+                else if(simulation==='gravitationalSort' && rules.direction==='pinwheel')simulation='geometric-pinwheel';
                 else if(mode)simulation='vortices-'+mode;
             } catch { /* Old recordings may omit rules. */ }
         }

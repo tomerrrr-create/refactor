@@ -1,4 +1,4 @@
-// Native mouse/touch coverage for the circular modes and the two Resonance dialogs.
+// Native mouse/touch coverage for the circular modes and unified Resonance dialog.
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
@@ -78,7 +78,6 @@ try {
         const visibleMaps=()=>menu.locator('[data-cymatics-map]:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.cymaticsMap).sort());
         const order=CIRCULAR_TOOLBAR_MODES;
         const defaultOrder=DEFAULT_VORTICES_CYCLE;
-        const circularName=lang==='he'?'אמפתיה מעגלית':'Circular Empathy';
         await showDrawerOf(hub);
         assert(await page.locator(hub).isVisible());
         await page.evaluate(()=>circularTest.openTech());
@@ -91,13 +90,13 @@ try {
         await tap(hub);await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
         assert.deepEqual(await cycleMenu.locator('input').evaluateAll(nodes=>nodes.map(input=>input.value)),order);
         assert.deepEqual(await cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value)),defaultOrder);
-        assert.equal(await cycleMenu.getByRole('button',{name:circularName,exact:true}).getAttribute('data-mode'),'circular');
-        await dialogAction(cycleDialog+' button[data-mode="black_hole"]');
+        assert.equal(await cycleMenu.locator('[data-mode=circular], [data-mode=cosmic]').count(),0);
+        await dialogAction(cycleDialog+' button[data-mode="a"]');
         await dialogAction(cycleDialog+' [type=submit]');
         await cycleMenu.waitFor({state:'hidden'});
-        assert.equal((await state()).mode,'black_hole','a parked mode can be selected without adding it to the cycle');
+        assert.equal((await state()).mode,'a','a parked mode can be selected without adding it to the cycle');
         await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
-        assert(!(await checkbox('black_hole').isChecked()));
+        assert(!(await checkbox('a').isChecked()));
         await checkbox('black_hole').check();await checkbox('a').check();await checkbox('tornado').check();
         await dialogAction(cycleDialog+' [type=submit]');
         await cycleMenu.waitFor({state:'hidden'});
@@ -128,37 +127,7 @@ try {
                 assert.equal(await page.locator('#ink-flow').inputValue(),'75');
                 await dialogAction('#inkSettingsDialog [data-cancel]');
             }
-            if (mode==='cosmic'||mode==='circular') {
-                if (mode==='circular') assert.equal(await page.locator(hub).getAttribute('aria-label'),circularName);
-                assert.equal(selected.project.cymaticsState.rules.reversePaletteOrder,true);
-                await swipeUp(hub);await menu.waitFor({state:'visible'});
-                await page.waitForTimeout(350);
-                assert.deepEqual(await visibleMaps(),['circular','cosmic']);
-                assert.equal(await menu.locator('[data-resonance-cycle]:visible').count(),0);
-                assert.equal(await menu.locator('[data-cymatics-map='+mode+']').getAttribute('aria-pressed'),'true');
-                if (mode === 'circular') {
-                    const frequency = menu.locator('output[for=cymaticsFrequency]');
-                    assert.equal(selected.project.cymaticsState.rules.frequency, 811);
-                    assert.equal(await frequency.textContent(), '811 Hz');
-                    await menu.locator('#cymaticsFrequency').press('ArrowRight');
-                    assert.notEqual(await frequency.textContent(), '811 Hz');
-                    await dialogAction('#cymaticsSettingsDialog [data-reset]');
-                    assert.equal(await frequency.textContent(), '811 Hz');
-                }
-                if(mode==='cosmic') {
-                    const strength = menu.locator('#cymaticsStrength');
-                    assert.equal(selected.project.cymaticsState.rules.strength, 10);
-                    assert.equal(await strength.inputValue(), '10');
-                    await strength.fill('65');
-                    await dialogAction('#cymaticsSettingsDialog [data-reset]');
-                    assert.equal(await strength.inputValue(), '10');
-                    await strength.fill('65');
-                    await dialogAction('#cymaticsSettingsDialog [type=submit]');
-                    await menu.waitFor({state:'hidden'});
-                    assert.equal((await state()).project.cymaticsState.rules.strength,65);
-                    assert.equal((await state()).project.cymaticsState.rules.reversePaletteOrder,true);
-                } else {await dialogAction('#cymaticsSettingsDialog [data-cancel]');await menu.waitFor({state:'hidden'});}
-            } else if (mode!=='flow') {
+           if (mode!=='flow') {
                 await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
                 assert.deepEqual(await cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value)),order);
                 await dialogAction(cycleDialog+' [data-cancel]');
@@ -175,13 +144,13 @@ try {
         assert.deepEqual(await geometricMenu.locator('.spiral-method-btn').evaluateAll(ns=>ns.map(n=>n.dataset.method)),DEFAULT_GEOMETRIC_FLOW_CYCLE);
         assert.deepEqual(await geometricMenu.locator('input:checked').evaluateAll(ns=>ns.map(n=>n.value)),DEFAULT_GEOMETRIC_FLOW_CYCLE);
         await dialogAction('#btnSpiralSettingsCancel');await geometricMenu.waitFor({state:'hidden'});
-        for(const mode of ['left','down','pinwheel']){
+        for(const mode of ['down','pinwheel']){
             await tap(geometric);
             const selected=await state();
             assert.equal(selected.control,'spiral');
             assert.equal(mode==='pinwheel'?selected.project.gravityRules.direction:selected.project.spiralMethod,mode);
             assert(!(await page.locator(hub).getAttribute('class')).includes('simulation-active'));
-            assert(await page.locator(mode==='pinwheel'?'#iconSpiralB':mode==='left'?'#iconSpiralTurbine':'#iconSpiralDown').isVisible());
+            assert(await page.locator(mode==='pinwheel'?'#iconSpiralB':'#iconSpiralDown').isVisible());
             await tap('#btnStepForward');
         }
         const geometricRecording=await state();
@@ -209,13 +178,43 @@ try {
         }
         await tap('#btnGravitationalSort');assert.equal((await state()).control,null);
         await showDrawerOf('#btnCymatics');
+        for (const name of ['circular','cosmic','interference','diagonal','heart']) {
+            await tap('#btnCymatics');
+            assert.equal((await state()).control, 'cymatics');
+            assert.equal((await state()).project.cymaticsState.rules.resonanceVersion,CYMATICS_RESONANCE_MAPS[name]);
+            assert(await page.locator('#btnCymatics [data-cymatics-map-icon='+name+']').isVisible());
+        }
         await tap('#btnCymatics');
-        assert.equal((await state()).project.cymaticsState.rules.resonanceVersion,CYMATICS_RESONANCE_MAPS.interference);
+        assert.equal((await state()).control,null);
+        await tap('#btnCymatics');
         await swipeUp('#btnCymatics');await menu.waitFor({state:'visible'});
-        await page.waitForTimeout(350);
-        assert.deepEqual(await visibleMaps(),['clouds','diagonal','grid','heart','interference']);
-        await dialogAction('#cymaticsSettingsDialog [data-reset]');await dialogAction('#cymaticsSettingsDialog [type=submit]');await menu.waitFor({state:'hidden'});
-        assert.equal((await state()).settings.cymaticsStrengths.cosmic,65,'Reset only resets the maps in the open dialog');
+        assert.deepEqual(await visibleMaps(),['circular','clouds','cosmic','diagonal','grid','heart','interference']);
+        assert.deepEqual(await menu.locator('[data-cymatics-map]:visible').evaluateAll(nodes=>nodes.map(node=>node.dataset.cymaticsMap)),
+            ['circular','grid','cosmic','interference','diagonal','clouds','heart']);
+        const checkedMaps = () => menu.locator('[data-resonance-cycle]:checked').evaluateAll(nodes=>nodes.map(node=>node.dataset.resonanceCycle));
+        assert.deepEqual(await checkedMaps(),['circular','cosmic','interference','diagonal','heart']);
+        const frequency = menu.locator('output[for=cymaticsFrequency]');
+        assert.equal(await frequency.textContent(),'811 Hz');
+        await menu.locator('#cymaticsFrequency').press('ArrowRight');
+        assert.notEqual(await frequency.textContent(),'811 Hz');
+        await dialogAction('#cymaticsSettingsDialog [data-cymatics-map=cosmic]');
+        const strength = menu.locator('#cymaticsStrength');
+        assert.equal(await strength.inputValue(),'10');
+        await strength.fill('65');
+        await menu.locator('[data-resonance-cycle=grid]').check();
+        await dialogAction('#cymaticsSettingsDialog [type=submit]');
+        await menu.waitFor({state:'hidden'});
+        assert.equal((await state()).project.cymaticsState.rules.strength,65);
+        assert.equal((await state()).project.cymaticsState.rules.reversePaletteOrder,true);
+        await swipeUp('#btnCymatics');await menu.waitFor({state:'visible'});
+        assert(await menu.locator('[data-resonance-cycle=grid]').isChecked());
+        await dialogAction('#cymaticsSettingsDialog [data-reset]');
+        assert.deepEqual(await checkedMaps(),['circular','cosmic','interference','diagonal','heart']);
+        assert.equal(await frequency.textContent(),'811 Hz');
+        await dialogAction('#cymaticsSettingsDialog [data-cymatics-map=cosmic]');
+        assert.equal(await strength.inputValue(),'10');
+        await dialogAction('#cymaticsSettingsDialog [type=submit]');
+        await menu.waitFor({state:'hidden'});
         // Handoff to the source button must not disarm the same shared engine.
         await page.evaluate(()=>circularTest.memory(true));
         await showDrawerOf(gravity);await tap(gravity);

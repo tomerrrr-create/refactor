@@ -195,6 +195,7 @@ try {
         const initialCards = [[transparent, transparent, 'rgb(203, 196, 181)'], [transparent, transparent, 'rgb(203, 196, 181)']];
         assert.deepEqual(await cardStyles(), initialCards);
         assert(await choice.evaluate(dialog => dialog === document.activeElement));
+        assert.equal(await choice.evaluate(dialog => getComputedStyle(dialog).outlineStyle), 'none');
         assert.equal(await choice.locator('.glyph-special-reset').evaluate(dot =>
             getComputedStyle(dot).backgroundColor), initialCards[0][2]);
         const openingMark = choice.locator('.opening-choice-mark svg');
@@ -216,14 +217,32 @@ try {
         assert(await choice.locator('[data-opening-choice=create] .glyph-special-reset').isVisible());
         await page.screenshot({ path: '/tmp/fyi-start-choice-' + (mobile ? 'mobile' : 'desktop') + '.png', animations: 'disabled' });
         const dialogHeight = await choice.evaluate(el => el.offsetHeight);
-        assert.equal(await choice.locator('.opening-choice-options').evaluate(el =>
-            getComputedStyle(el).transitionDuration), mobile ? '0s' : '1.1s');
+        const fadeStyles = () => choice.locator('.opening-choice-mark, .opening-choice-options').evaluateAll(elements =>
+            elements.map(element => {
+                const { opacity, transitionDuration, transitionDelay, transitionTimingFunction } = getComputedStyle(element);
+                return { opacity, transitionDuration, transitionDelay, transitionTimingFunction };
+            }));
+        const [markBefore, optionsBefore] = await fadeStyles();
+        assert.deepEqual(markBefore, optionsBefore);
+        assert.equal(markBefore.opacity, '1');
+        assert.equal(markBefore.transitionDuration, mobile ? '0s' : '1.1s');
         await tap(choice.locator('[data-opening-choice=create]'));
         assert(await choice.isVisible(), 'selection keeps the modal open');
         assert(await continueButton.evaluate(button => document.activeElement === button));
+        if (!mobile) {
+            await page.waitForFunction(() => {
+                const choices = document.querySelector('.opening-choice-options');
+                const opacity = Number(getComputedStyle(choices).opacity);
+                return opacity < .95 && opacity > .2;
+            });
+            const [markDuring, optionsDuring] = await fadeStyles();
+            assert.deepEqual(markDuring, optionsDuring, 'the mark and choices dim together');
+            assert.equal(markDuring.transitionDelay, '0.18s');
+        }
         await page.waitForFunction(() => {
             const dialog = document.getElementById('openingChoiceDialog');
-            return getComputedStyle(dialog.querySelector('.opening-choice-options')).opacity === '0.18'
+            return getComputedStyle(dialog.querySelector('.opening-choice-mark')).opacity === '0.18'
+                && getComputedStyle(dialog.querySelector('.opening-choice-options')).opacity === '0.18'
                 && getComputedStyle(dialog.querySelector('.opening-choice-actions')).opacity === '1'
                 && getComputedStyle(dialog.querySelector('.opening-choice-mark')).color === 'rgb(141, 121, 84)';
         });
@@ -267,6 +286,11 @@ try {
         assert.equal(await choice.locator('[data-opening-choice=create]').getAttribute('aria-pressed'), 'true');
         assert.deepEqual((await cardStyles())[1], initialCards[1], 'only the clicked card receives the gold fill');
         await tap(continueButton);
+        if (!mobile) {
+            assert(await choice.isVisible(), 'Mine keeps the choices in place while the cover darkens');
+            assert(await veil.isVisible());
+        }
+        await veil.waitFor({ state: 'hidden' });
         await choice.waitFor({ state: 'hidden' });
         assert.deepEqual(await state(), initial, 'Create keeps the displayed board and its history');
         assert.equal(await gate.isVisible(), false);
@@ -358,10 +382,25 @@ try {
         assert(!(await state()).simulation, 'the opening tap does not activate the toolbar control');
         await tap(choice.locator('[data-opening-choice=evolve]'));
         await tap(continueButton);
-        await page.waitForFunction(() => {
-            const state = openingTest.state();
-            return state.simulation && state.size === state.settings.boardSize;
-        });
+        if (!mobile) {
+            await page.waitForFunction(() => {
+                const veil = document.getElementById('openingResetVeil');
+                const opacity = Number(getComputedStyle(veil).opacity);
+                return veil.open && opacity < .95 && opacity > .05 && !document.getElementById('openingChoiceDialog').open;
+            });
+            assert.deepEqual(await page.evaluate(() => {
+                const state = openingTest.state();
+                return {
+                    ready: state.simulation && state.size === state.settings.boardSize,
+                    controlsVisible: getComputedStyle(document.getElementById('controlsContainer')).opacity === '1',
+                    boardUncovered: getComputedStyle(document.getElementById('boardOverlay')).opacity === '0',
+                    locked: document.getElementById('appContainer').inert
+                };
+            }), { ready: true, controlsVisible: true, boardUncovered: true, locked: true },
+            'Mine reveals the prepared board and controls together, with input still locked');
+        }
+        await veil.waitFor({ state: 'hidden' });
+        assert.equal(await page.locator('#appContainer').evaluate(el => el.inert), false);
         const evolved = await state();
         assert.equal(evolved.size, 35);
         assert.equal(evolved.brushSize, 3);
@@ -434,6 +473,8 @@ try {
         assert.equal(await page.locator('#abTestSettings #btnReopenOpeningChoice').count(), 0);
         await tap(reopen);
         assert(await choice.isVisible(), 'Technicians can open the dialog with the automatic prompt off');
+        assert(await choice.evaluate(dialog => dialog === document.activeElement));
+        assert.equal(await choice.evaluate(dialog => getComputedStyle(dialog).outlineStyle), 'none');
         assert.equal(await choice.locator('[aria-pressed=true]').count(), 0);
         const beforeCancel = await state();
         await tap(page.locator('#btnCloseReopenedOpeningChoice'));

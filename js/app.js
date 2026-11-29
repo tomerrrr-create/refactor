@@ -16,7 +16,7 @@ import { createMacroEnding } from './macro-ending.js';
 import { DEFAULT_MAGNET_ANCHOR_LIMIT, DEFAULT_MAGNET_ANCHOR_PREFERENCE, MAGNET_ANCHOR_LIMITS, validateMagnetAnchorLimit, recordedMagnetAnchorLimit, recordedMagnetCombinedField, magnetRecordingRules } from './magnet-anchor-limit.js';
 import { GRAVITY_DIRECTIONS, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, loadGravityCycle, nextGravityMode, saveGravityCycle } from './gravity-cycle.js';
 import { createMacroPaletteContext } from './macro-palette-context.js';
-import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,VORTICES_RESONANCE_MAPS,RESONANCE_MAPS,vorticesModeFor,loadVorticesCycle,persistVorticesCycle,nextVorticesMode} from './vortices-modes.js';
+import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesModeFor,loadVorticesCycle,persistVorticesCycle,nextVorticesMode} from './vortices-modes.js';
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
 import { createMacroActivity } from './macro-activity.js';
@@ -38,7 +38,7 @@ import { createWindPainter, applyWindCell } from './wind-paint.js';
 import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, createWindReplay } from './wind-recording.js';
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SIMULATION_PLAYBACK_THEME, setSimulationRunning } from './simulation-theme.js';
-import { initializeOpeningChoice, takeOpeningUpdateMode } from './opening-choice.js';
+import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode } from './opening-choice.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { initializeQuickStart } from './quick-start.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
@@ -1972,13 +1972,11 @@ function getGravityRecordingRules() {
 function activeVorticesMode() {
     if (armedSimulation === 'gravitationalSort') return vorticesModeFor(armedSimulation, gsMode);
     if (armedSimulation === 'spiral') return vorticesModeFor(armedSimulation, spiralMode);
-    if (armedSimulation === 'cymatics') return vorticesModeFor(armedSimulation, getCymaticsRules().resonanceVersion);
     return vorticesModeFor(armedSimulation);
 }
 function activeEvolutionControl() {
     if (armedSimulation === 'fibonacci' && isPatternEvolution(fibonacciState?.mode)) return fibonacciState.mode;
-    if (armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel' ||
-        armedSimulation === 'spiral' && spiralMode === 'left') return 'spiral';
+    if (armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel') return 'spiral';
     return activeVorticesMode() ? 'ink' : armedSimulation;
 }
 function matchesEvolutionControl(simulation) {
@@ -2073,7 +2071,7 @@ function resetEvolutionCycle(simulation, {refresh=true} = {}) {
             if (refresh) refreshCycleIcons();
             return true;
         }
-        if (simulation === 'spiral' && (currentCycleMode(simulation) === 'pinwheel' || mode === 'pinwheel' || mode === 'left')) {
+        if (simulation === 'spiral' && (currentCycleMode(simulation) === 'pinwheel' || mode === 'pinwheel')) {
             selectGeometricFlowMode(mode);
             rememberCurrentCycle();
             if (refresh) refreshCycleIcons();
@@ -2507,7 +2505,7 @@ if (simulationName === 'magnet') {
         const { polygonFlowPhase: gravityPhase, lineStrength, ...gravityPreferences } = gravitationalSortRules;
         return {
             simulationPreferences: {
-                gravityCycleVersion: GRAVITY_CYCLE_VERSION, gravityCycle: [...gravityCycle], geometricFlowCycle: [...geometricFlowCycle],
+                cycleLayoutVersion: 1, gravityCycleVersion: GRAVITY_CYCLE_VERSION, gravityCycle: [...gravityCycle], geometricFlowCycle: [...geometricFlowCycle],
                 resonanceCycle: [...resonanceCycle], circularCycle: [...vorticesEnabledModes],
                 magnetAnchorLimit, wind: structuredClone(windSettings),
                 geometricFlowVisible: experimentalSimulations.visible('spiral'),
@@ -4271,11 +4269,10 @@ function selectVorticesMode(mode) {
     if (mode === 'off') {
         if (armedSimulation === 'spiral') window.logArtEvent('Spiral Mode Changed', 'off');
         else if (armedSimulation === 'gravitationalSort') window.logArtEvent('Gravitational Sort Mode', 'off');
-        else if (armedSimulation === 'cymatics') window.logArtEvent('Cymatics Mode Changed', JSON.stringify({mode:'off', ...getCymaticsSnapshot()}));
         else window.logArtEvent('Ink Mode Changed', JSON.stringify({mode:'off', ...getInkSnapshot()}));
         armSimulation(null);
     } else {
-        const {engine, map} = VORTICES_MODES[mode];
+        const {engine} = VORTICES_MODES[mode];
         if (armedSimulation !== engine) armSimulation(engine, {spiralEntry:mode, gravityEntry:mode});
         if (engine === 'gravitationalSort') {
             gsMode = mode;
@@ -4285,10 +4282,6 @@ function selectVorticesMode(mode) {
             spiralMode = mode;
             Object.assign(vorticesSpiralRules, {method:mode, tornadoVersion:3, tornadoFrame:0});
             updateSpiralButtonUI();
-        } else if (engine === 'cymatics') {
-            const selected = selectCymaticsMap(getCymaticsRules(), map, cymaticsFrequencies, cymaticsStrengths);
-            cymaticsState = createCymaticsState(n);
-            saveCymaticsSettings(selected.rules, selected.frequencies, selected.strengths);
         }
         window.logArtEvent('SIMULATION_RULES', getSimulationRecordingDetails());
     }
@@ -4355,8 +4348,12 @@ function restoreCymaticsSnapshot(value,{preservePreferences=false}={}){
             cymaticsRules=snapshot.rules;
             cymaticsFrequencies=rememberCymaticsFrequency(cymaticsFrequencies,cymaticsRules);
             cymaticsStrengths=rememberCymaticsStrength(cymaticsStrengths,cymaticsRules);
-        } else if (Boolean(vorticesModeFor('cymatics', cymaticsRules.resonanceVersion)) !== Boolean(vorticesModeFor('cymatics', snapshot.rules.resonanceVersion))) {
-            cymaticsRules=selectCymaticsMap(cymaticsRules,snapshot.rules.resonanceVersion,cymaticsFrequencies,cymaticsStrengths).rules;
+        } else {
+            // Retain Undo navigation between the two historically separate map groups.
+            const empathy = [CYMATICS_RESONANCE_MAPS.circular, CYMATICS_RESONANCE_MAPS.cosmic];
+            if (empathy.includes(cymaticsRules.resonanceVersion) !== empathy.includes(snapshot.rules.resonanceVersion)) {
+                cymaticsRules=selectCymaticsMap(cymaticsRules,snapshot.rules.resonanceVersion??CYMATICS_RESONANCE_MAPS.diagonal,cymaticsFrequencies,cymaticsStrengths).rules;
+            }
         }
     }
     updateCymaticsButtonUI();
@@ -4790,10 +4787,6 @@ function updateSpiralButtonUI() {
 
 
 function selectGeometricFlowMode(mode) {
-    if (mode === 'left') {
-        selectVorticesMode(mode);
-        return;
-    }
     const fromPinwheel = armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel';
     if (mode === 'off' && fromPinwheel) {
         selectVorticesMode('off');
@@ -6475,7 +6468,8 @@ else if (action.eventName === 'Invert Colors') {
         onLanguageChange(updateAllUIText);
         macroActivity = createMacroActivity({ board: dom.board, getText, getLang: getCurrentLang,
             readState: () => ({ loaded: isMacroLoaded, playing: isMacroPlaying, lifePlaying: isLifePlaying,
-                simulation: armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel' ? 'geometric-pinwheel' :
+                simulation: armedSimulation === 'fibonacci' ? activeEvolutionControl() :
+                    armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel' ? 'geometric-pinwheel' :
                     armedSimulation === 'ink' || !activeVorticesMode() ? armedSimulation : 'vortices-'+activeVorticesMode(), generation: currentGenerationCount, boardSize:n,
                 queue: macroQueue, index: currentMacroStep, fullscreen: isMacroFullscreen }) });
         onLanguageChange(updateNudgeButtonUI);
@@ -6756,7 +6750,7 @@ applySortMethod,
         modals = initializeModals(contextForModals);
         initializeQuickStart();
         const armOpeningChoice = initializeOpeningChoice({
-            onEvolve: () => initializeEvolutionBoard({ randomize: true, fromOpeningChoice: true }),
+            onEvolve: () => initializeEvolutionBoard({ randomize: true, immediate: true, fromOpeningChoice: true }),
             onCreate: () => { if (isSimModeActive) toggleSimMode({ immediate: true }); },
             getMode: () => isSimModeActive ? 'evolve' : 'create',
             canReopen: canInitializeEvolutionBoard
@@ -6846,6 +6840,8 @@ updateBrightnessEvoButtonUI();
                 persistVorticesCycle(enabledModes);
                 if (selectedMode && selectedMode !== activeVorticesMode()) selectVorticesMode(selectedMode);
                 updateInkButtonUI();
+                persistWorkspaceSettings(getWorkspaceSettings());
+                settingsProfiles?.scheduleCapture();
                 return true;
             },
             getText,getLang:getCurrentLang,onLanguageChange
@@ -6853,18 +6849,18 @@ updateBrightnessEvoButtonUI();
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
-            getCycle:()=>activeVorticesMode() ? null : resonanceCycle,
+            getCycle:()=>resonanceCycle,
             saveCycle:modes=>{
                 if(activeEvolutionControl()!=='cymatics'||isMacroLoaded||isMacroPlaying||isExecutingMacroCommand)return false;
                 const ordered=orderResonanceCycle(modes);
                 resonanceCycle=ordered;
                 persistResonanceCycle(ordered);
                 updateCymaticsButtonUI();
+                persistWorkspaceSettings(getWorkspaceSettings());
+                settingsProfiles?.scheduleCapture();
                 return true;
             },
             canEdit:()=>armedSimulation==='cymatics'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
-            getMaps:()=>activeVorticesMode() ? VORTICES_RESONANCE_MAPS : RESONANCE_MAPS,
-            getTrigger:()=>activeVorticesMode() ? dom.btnInk : dom.btnCymatics,
             getText,getLang:getCurrentLang,onLanguageChange});
         refreshExperimentalSimulationControls = initializeExperimentalSimulationControls({flags:experimentalSimulations,getText,onLanguageChange,
             canChange:()=>!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
@@ -7090,8 +7086,7 @@ dom.btnWind.addEventListener('keydown', event => {
             [dom.btnMagnetModes, 'magnet', cycleMagnetMode, modals.openMagnetSettingsModal],
             [dom.btnSandpile, 'sandpile', cycleChiFlowMode, modals.openChiFlowSettingsModal],
             [dom.btnInk,'ink',cycleInkMode,()=>{
-                if(armedSimulation==='cymatics')cymaticsSettingsUI.open();
-                else if(armedSimulation==='ink')inkSettingsUI.open();
+                if(armedSimulation==='ink')inkSettingsUI.open();
                 else vorticesCycleUI.open();
             }],
             [dom.btnNetwork,'network',cycleNetworkMode,()=>networkSettingsUI.open()],
@@ -7155,12 +7150,7 @@ dom.btnWind.addEventListener('keydown', event => {
         
         if (openingResumeMode) {
             if (openingResumeMode === 'evolve') initializeEvolutionBoard({ randomize: true, immediate: true });
-            const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            await splashScreen.animate([{ opacity: 1 }, { opacity: 0 }], {
-                duration: reducedMotion ? 0 : 540,
-                easing: 'ease-in-out',
-                fill: 'forwards'
-            }).finished;
+            await revealOpeningWorkspace(splashScreen);
             splashScreen.remove();
             resumedApp.inert = false;
             return;

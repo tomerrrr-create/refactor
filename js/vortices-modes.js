@@ -1,53 +1,42 @@
+import { loadToolbarCycle, persistToolbarCycle } from './toolbar-cycle-storage.js';
+
 // The toolbar groups existing engines without changing their recording IDs.
 export const VORTICES_MODES = Object.freeze({
     turbine2: {engine:'gravitationalSort', label:'spiral_turbine2'},
     flow: {engine:'ink', label:'help_ink'},
     left: {engine:'spiral', label:'spiral_left'},
-    cosmic: {engine:'cymatics', label:'cymatics_map_cosmic', map:6},
     black_hole: {engine:'gravitationalSort', label:'spiral_black_hole'},
     a: {engine:'spiral', label:'spiral_a'},
-    circular: {engine:'cymatics', label:'cymatics_map_circular', map:3},
     tornado: {engine:'spiral', label:'spiral_tornado'}
 });
-export const CIRCULAR_TOOLBAR_MODES = Object.freeze(['turbine2', 'flow', 'black_hole', 'a', 'tornado', 'circular', 'cosmic']);
+export const CIRCULAR_TOOLBAR_MODES = Object.freeze(['turbine2', 'flow', 'a', 'tornado', 'left', 'black_hole']);
 export const VORTICES_CYCLE = Object.freeze(['off', ...CIRCULAR_TOOLBAR_MODES]);
-export const VORTICES_RESONANCE_MAPS = Object.freeze(['cosmic', 'circular']);
-export const VORTICES_SETTINGS_ENTRY_MODES = Object.freeze(
-    CIRCULAR_TOOLBAR_MODES.filter(mode => mode !== 'flow' && !VORTICES_RESONANCE_MAPS.includes(mode))
-);
-export const RESONANCE_MAPS = Object.freeze(['interference', 'heart', 'grid', 'diagonal', 'clouds']);
+export const VORTICES_SETTINGS_ENTRY_MODES = Object.freeze(CIRCULAR_TOOLBAR_MODES.filter(mode => mode !== 'flow'));
+export const RESONANCE_MAPS = Object.freeze(['circular', 'grid', 'cosmic', 'interference', 'diagonal', 'clouds', 'heart']);
 
-const cycleStorageKey = 'colorGridVorticesCycleV2';
-const previousDefault = Object.keys(VORTICES_MODES).filter(mode => mode !== 'a' && mode !== 'tornado');
-export const DEFAULT_VORTICES_CYCLE = Object.freeze(['turbine2', 'flow', 'circular', 'cosmic']);
+const cycleStorageKey = 'colorGridVorticesCycleV3';
+export const LEGACY_CIRCULAR_TOOLBAR_MODES = ['turbine2', 'flow', 'black_hole', 'a', 'tornado', 'circular', 'cosmic', 'left'];
+const previousDefault = ['turbine2', 'flow', 'circular', 'cosmic'];
+export const DEFAULT_VORTICES_CYCLE = Object.freeze(['turbine2', 'flow', 'left', 'black_hole']);
 
 export function normalizeCircularToolbarCycle(modes, legacy = false) {
-    const enabled = CIRCULAR_TOOLBAR_MODES.filter(mode => modes.includes(mode));
-    if (!VORTICES_SETTINGS_ENTRY_MODES.some(mode => enabled.includes(mode)) ||
-        legacy && modes.length === previousDefault.length && previousDefault.every(mode => modes.includes(mode))) {
+    if (legacy && modes.length === previousDefault.length && previousDefault.every(mode => modes.includes(mode))) {
         return [...DEFAULT_VORTICES_CYCLE];
     }
-    return enabled;
+    const enabled = CIRCULAR_TOOLBAR_MODES.filter(mode => modes.includes(mode));
+    return VORTICES_SETTINGS_ENTRY_MODES.some(mode => enabled.includes(mode)) ? enabled : [...DEFAULT_VORTICES_CYCLE];
 }
 
-export function loadVorticesCycle() {
-    try {
-        const stored = JSON.parse(localStorage.getItem(cycleStorageKey));
-        if (Array.isArray(stored)) return normalizeCircularToolbarCycle(stored);
-        const previous = JSON.parse(localStorage.getItem('colorGridVorticesCycleV1'));
-        if (Array.isArray(previous)) return normalizeCircularToolbarCycle(previous, true);
-    } catch {
-        // Use the default cycle if browser storage is unavailable or invalid.
-    }
-    return [...DEFAULT_VORTICES_CYCLE];
+export function loadVorticesCycle(storage) {
+    const saved = loadToolbarCycle(cycleStorageKey, CIRCULAR_TOOLBAR_MODES, [], storage);
+    if (saved.length) return normalizeCircularToolbarCycle(saved);
+    const previous = loadToolbarCycle('colorGridVorticesCycleV2', LEGACY_CIRCULAR_TOOLBAR_MODES, [], storage);
+    const older = previous.length ? previous : loadToolbarCycle('colorGridVorticesCycleV1', LEGACY_CIRCULAR_TOOLBAR_MODES, [], storage);
+    return normalizeCircularToolbarCycle(older, true);
 }
 
-export function persistVorticesCycle(enabledModes) {
-    try {
-        localStorage.setItem(cycleStorageKey, JSON.stringify(enabledModes));
-    } catch {
-        // The selection remains active for this session.
-    }
+export function persistVorticesCycle(enabledModes, storage) {
+    persistToolbarCycle(cycleStorageKey, enabledModes, storage);
 }
 
 export function nextVorticesMode(current, enabledModes, playing) {
@@ -58,6 +47,5 @@ export function nextVorticesMode(current, enabledModes, playing) {
 
 export function vorticesModeFor(engine, mode) {
     if (engine === 'ink') return 'flow';
-    if (engine === 'cymatics') return VORTICES_RESONANCE_MAPS.find(name => VORTICES_MODES[name].map === mode);
     return Object.hasOwn(VORTICES_MODES, mode) && VORTICES_MODES[mode].engine === engine ? mode : undefined;
 }

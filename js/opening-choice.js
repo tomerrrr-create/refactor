@@ -15,6 +15,15 @@ export function takeOpeningUpdateMode() {
     }
 }
 
+export function revealOpeningWorkspace(cover) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    return cover.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 540,
+        easing: 'ease-in-out',
+        fill: 'forwards'
+    }).finished;
+}
+
 export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen }) {
     const app = document.getElementById('appContainer');
     const toggle = document.getElementById('openingChoiceToggle');
@@ -72,13 +81,27 @@ export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen
         if (canReopen()) openChoice();
     });
 
-    function finish(mode) {
+    function coverWorkspace(label) {
+        veil.setAttribute('aria-label', getText(label));
+        veil.showModal();
+        return Promise.all(veil.getAnimations().map(animation => animation.finished));
+    }
+
+    async function finish(mode) {
+        if (!mode || veil.open) return;
         const reopened = technicians.open;
-        app.inert = false;
-        dialog.close();
-        if (reopened) technicians.close();
-        if (mode === 'evolve') onEvolve();
-        else if (reopened) onCreate();
+        try {
+            await coverWorkspace('opening_choice_mine_details');
+            app.inert = true;
+            dialog.close();
+            if (reopened) technicians.close();
+            if (mode === 'evolve') onEvolve();
+            else if (reopened) onCreate();
+            await revealOpeningWorkspace(veil);
+        } finally {
+            veil.close();
+            if (!dialog.open) app.inert = false;
+        }
     }
 
     choices.forEach(button => {
@@ -93,18 +116,16 @@ export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen
             if (firstSelection) continueButton.focus({ preventScroll: true });
         });
     });
-    continueButton.addEventListener('click', () => {
-        if (selectedMode) finish(selectedMode);
+    continueButton.addEventListener('click', () => finish(selectedMode));
+    dialog.addEventListener('close', () => {
+        if (!veil.open) app.inert = false;
     });
-    dialog.addEventListener('close', () => { app.inert = false; });
     veil.addEventListener('cancel', event => event.preventDefault());
     async function resetApp(mode, errorMessage, options) {
         if (!mode || veil.open) return;
         errorMessage.hidden = true;
-        veil.setAttribute('aria-label', getText('opening_reset_label'));
-        veil.showModal();
         try {
-            await Promise.all(veil.getAnimations().map(animation => animation.finished));
+            await coverWorkspace('opening_reset_label');
             queueAppReset(mode, options);
             window.location.reload();
         } catch {
