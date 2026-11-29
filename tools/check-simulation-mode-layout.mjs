@@ -152,10 +152,10 @@ try {
         await swipeUp(hub);
         const nativeCircular = page.locator('#vorticesCycleDialog');
         await nativeCircular.waitFor({state:'visible'});
-        assert.equal(await nativeCircular.locator('input').count(), 7);
+        assert.equal(await nativeCircular.locator('input').count(), 6);
         await nativeCircular.locator('[data-cancel]').click();
         await visibleControl(geo);
-        for (let index = 0; index < 4; index++) await tap(geo);
+        for (let index = 0; index < 3; index++) await tap(geo);
         assert.equal((await state()).mode, 'pinwheel');
         await tap('#btnStepForward');
         const legacy = await state();
@@ -168,7 +168,7 @@ try {
         const shapeFamilyIcon = page.locator(familyPicker + ' [data-family=spiral] svg');
         const shapeGlyph = await shapeFamilyIcon.innerHTML();
         await family('spiral');
-        assert.deepEqual(await cycleOrder(), ['radial', 'left', 'down', 'pinwheel']);
+        assert.deepEqual(await cycleOrder(), ['radial', 'down', 'pinwheel']);
         if (!touch) {
             const moveButton = row('pinwheel').locator('[data-move]');
             await moveButton.press('Enter');
@@ -177,16 +177,13 @@ try {
             assert.equal(await moveButton.getAttribute('aria-expanded'), 'false');
             assert(await editor.isVisible());
         }
-        await move('left', 'ink');
-        assert.equal(await selectedFamily(), 'spiral');
-        assert.equal(await row('left').count(), 0);
         await family('gravitationalSort');
         await move('center_x', 'spiral');
         assert.equal(await selectedFamily(), 'gravitationalSort');
         assert.equal(await row('center_x').count(), 0);
-        await family('ink');
+        await family('cymatics');
         await move('circular', 'spiral');
-        assert.equal(await selectedFamily(), 'ink');
+        assert.equal(await selectedFamily(), 'cymatics');
         assert.equal(await row('circular').count(), 0);
         await family('spiral');
         await row('pinwheel').locator('[data-order=up]').click();
@@ -321,12 +318,13 @@ try {
         await assertMode(geo, 'radial', 'spiral');
         await openEditor();
         const oldLayout = structuredClone(exported);
+        oldLayout.families.ink.push(oldLayout.families.cymatics.find(({ id }) => id === 'cosmic'));
         delete oldLayout.families.cymatics;
         await file.setInputFiles({name:'three-families.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(oldLayout))});
         await family('spiral');
         await row('pinwheel').waitFor();
         await family('cymatics');
-        assert.deepEqual(await cycleOrder(), ['interference', 'heart', 'grid', 'diagonal']);
+        assert.deepEqual(await cycleOrder(), ['interference', 'diagonal', 'heart']);
         assert(await parkedMode('clouds').isVisible());
         await move('heart', 'gravitationalSort');
         assert.equal(await selectedFamily(), 'cymatics');
@@ -335,7 +333,7 @@ try {
         await move('cosmic', 'cymatics');
         await family('cymatics');
         await row('cosmic').locator('[data-order=up]').click();
-        assert.deepEqual(await cycleOrder(), ['interference', 'grid', 'cosmic', 'diagonal']);
+        assert.deepEqual(await cycleOrder(), ['interference', 'cosmic', 'diagonal']);
         await tap('#simulationModeEditor [data-mode=cosmic] input');
         assert(await parkedMode('cosmic').isVisible());
         const newDownload = page.waitForEvent('download');
@@ -355,7 +353,7 @@ try {
         await tap(play);
         await page.waitForFunction(() => modeLayoutTest.state().gen >= 3);
         await tap(resonanceControl);
-        await assertMode(resonanceControl, 'grid', 'cymatics');
+        await assertMode(resonanceControl, 'diagonal', 'cymatics');
         assert((await state()).playing);
         await tap(play);
         await swipeUp(resonanceControl);

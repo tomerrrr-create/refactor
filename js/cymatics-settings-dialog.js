@@ -1,6 +1,8 @@
+import { RESONANCE_MAPS } from './vortices-modes.js';
+import { DEFAULT_RESONANCE_CYCLE } from './resonance-cycle.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import {INITIAL_CYMATICS_RULES,CYMATICS_RESONANCE_MAPS,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
-export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),getStrengths=()=>({}),saveRules,canEdit,getCycle=()=>null,saveCycle,getMaps=()=>Object.keys(CYMATICS_RESONANCE_MAPS),getTrigger=()=>document.getElementById('btnCymatics'),getText,getLang,onLanguageChange}){
+export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),getStrengths=()=>({}),saveRules,canEdit,getCycle=()=>null,saveCycle,getMaps=()=>RESONANCE_MAPS,getTrigger=()=>document.getElementById('btnCymatics'),getText,getLang,onLanguageChange}){
     const dialog=document.createElement('dialog');dialog.id='cymaticsSettingsDialog';dialog.className='resonance-settings-dialog';dialog.setAttribute('aria-labelledby','cymaticsSettingsTitle');
     dialog.innerHTML=`<form>
       <header class="cracks-settings-header"><h2 id="cymaticsSettingsTitle"></h2><button type="button" data-close>×</button></header>
@@ -20,7 +22,7 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
     const frequency=dialog.querySelector('#cymaticsFrequency');
     const maps=dialog.querySelector('.resonance-map-grid');
     const mapOptions=[];
-    for(const name of ['interference', ...Object.keys(CYMATICS_RESONANCE_MAPS).filter(name=>name!=='interference')]){
+    for(const name of RESONANCE_MAPS){
         const version=CYMATICS_RESONANCE_MAPS[name];
         const card=document.createElement('div');card.className='resonance-map-option';
         const b=document.createElement('button');b.type='button';b.dataset.cymaticsMap=name;
@@ -57,7 +59,7 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
             b.setAttribute('aria-pressed',String(draft.resonanceVersion===version));
             input.setAttribute('aria-label',getText('geometric_flow_cycle_title')+' · '+text);
             input.checked=cycleDraft?.has(version)??false;
-            input.disabled=version===INITIAL_CYMATICS_RULES.resonanceVersion;
+            input.disabled=Boolean(input.checked && cycleDraft?.size === 1);
         }
         dialog.querySelector('label[for=cymaticsFrequency]').textContent=getText('cymatics_frequency');
         {frequency.value=Math.round(1000*Math.log(draft.frequency/20)/Math.log(1000));frequency.setAttribute('aria-valuetext',draft.frequency+' Hz');frequency.style.setProperty('--range-fill',Number(frequency.value)/10+'%');dialog.querySelector('output[for=cymaticsFrequency]').value=draft.frequency+' Hz';}
@@ -77,7 +79,9 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
             draftFrequencies[name]=frequencies[name];
             draftStrengths[name]=strengths[name];
         }
-        const version=allowedMaps.includes('interference') ? INITIAL_CYMATICS_RULES.resonanceVersion : draft.resonanceVersion;
+        if (cycleDraft) cycleDraft = new Set(DEFAULT_RESONANCE_CYCLE);
+        const first = DEFAULT_RESONANCE_CYCLE[0];
+        const version = allowedMaps.some(name => CYMATICS_RESONANCE_MAPS[name] === first) ? first : draft.resonanceVersion;
         const map = allowedMaps.find(name => CYMATICS_RESONANCE_MAPS[name] === version);
         const reset=selectCymaticsMap({...INITIAL_CYMATICS_RULES,resonanceVersion:version,
             frequency:frequencies[map], strength:strengths[map]},version,draftFrequencies,draftStrengths);
@@ -93,5 +97,5 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
     const outside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};let beganOutside=false;
     dialog.addEventListener('pointerdown',e=>{beganOutside=outside(e);});dialog.addEventListener('click',e=>{if(beganOutside&&outside(e))dialog.close();beganOutside=false;});
     dialog.addEventListener('close',()=>{draft=null;draftFrequencies=null;draftStrengths=null;trigger?.focus({preventScroll:true});trigger=null;});onLanguageChange(()=>{if(dialog.open)render();});
-    return {dialog,open(){if(!canEdit()||dialog.open)return;allowedMaps=getMaps();trigger=getTrigger();const rules=getRules(),enabled=getCycle();cycleDraft=enabled===null?null:new Set(enabled);rulesChanged=false;draft={...rules};delete draft.pattern;draftFrequencies=rememberCymaticsFrequency(getFrequencies(),draft);draftStrengths=rememberCymaticsStrength(getStrengths(),draft);render();dialog.showModal();focusSettingsHeading(dialog);}};
+    return {dialog,open(){if(!canEdit()||dialog.open)return;allowedMaps=getMaps();trigger=getTrigger();const rules=getRules(),enabled=getCycle();cycleDraft=enabled===null?null:new Set(enabled);rulesChanged=false;draft={...rules,resonanceVersion:rules.resonanceVersion??CYMATICS_RESONANCE_MAPS.diagonal};delete draft.pattern;draftFrequencies=rememberCymaticsFrequency(getFrequencies(),draft);draftStrengths=rememberCymaticsStrength(getStrengths(),draft);render();dialog.showModal();focusSettingsHeading(dialog);}};
 }

@@ -88,7 +88,7 @@ test('settings are optional and old V1 baselines remain byte-for-byte unchanged'
 });
 const source=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
 test('saved Cymatics preferences survive drawing history while project and macro overrides retain their recorded values',()=>{
- const c=vm.createContext({vorticesModeFor,RESONANCE_MAPS,n:21,cymaticsState:createCymaticsState(21),cymaticsRules:{mode:'resonance',frequency:800,resonanceVersion:4,strength:30},cymaticsFrequencies:{},cymaticsStrengths:{},replayCymaticsRules:null,isMacroPlaying:false,isExecutingMacroCommand:false,armedSimulation:'cymatics',createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,validateCymaticsStrengths,selectCymaticsMap,runCymaticsGeneration});c.armSimulation=sim=>c.armedSimulation=sim;
+ const c=vm.createContext({vorticesModeFor,RESONANCE_MAPS,CYMATICS_RESONANCE_MAPS,n:21,cymaticsState:createCymaticsState(21),cymaticsRules:{mode:'resonance',frequency:800,resonanceVersion:4,strength:30},cymaticsFrequencies:{},cymaticsStrengths:{},replayCymaticsRules:null,isMacroPlaying:false,isExecutingMacroCommand:false,armedSimulation:'cymatics',createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,validateCymaticsStrengths,selectCymaticsMap,runCymaticsGeneration});c.armSimulation=sim=>c.armedSimulation=sim;
  vm.runInContext(source.slice(source.indexOf('function updateCymaticsButtonUI('),source.indexOf('function getCracksBrush(')),c);
  const snapshot={cymaticsVersion:1,rules:{mode:'resonance',frequency:800,resonanceVersion:4,strength:95},state:createCymaticsState(21)};
  c.restoreCymaticsSnapshot(snapshot,{preservePreferences:true});assert.equal(c.getCymaticsRules().strength,30);
@@ -225,7 +225,7 @@ test('Resonance defaults to 35 percent and retired preferences migrate without a
  assert.deepEqual(validateCymaticsRules(old),old,'old resonance fields and explicit strength retain their meaning');
 });
 
-test('Resonance cycles Interference, Heart, Crosshatch and Diagonals by default and can include Clouds',()=>{
+test('Resonance starts with both Empathy maps and can include parked maps',()=>{
  const events=[],classes=new Set(),button={dataset:{},classList:{toggle(name,on){if(on)classes.add(name);else classes.delete(name);}},setAttribute(name,value){this[name]=value;}};
  const c=vm.createContext({vorticesModeFor,RESONANCE_MAPS,resonanceCycle:[...DEFAULT_RESONANCE_CYCLE],CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_RULES,cymaticsRules:{...INITIAL_CYMATICS_RULES},cymaticsFrequencies:createCymaticsFrequencies(),cymaticsStrengths:createCymaticsStrengths(),replayCymaticsRules:null,cymaticsState:null,n:21,
   armedSimulation:null,isLifePlaying:false,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,isBreathing:false,dom:{btnCymatics:button},getText:key=>key,
@@ -240,26 +240,27 @@ test('Resonance cycles Interference, Heart, Crosshatch and Diagonals by default 
  c.recordLiveSimulationRules=()=>{if(c.isLifePlaying)events.push({name:'SIMULATION_RULES',details:c.getSimulationRecordingDetails()});};
  vm.runInContext(source.slice(source.indexOf('function updateCymaticsButtonUI('),source.indexOf('function getCracksBrush(')),c);
  vm.runInContext(source.slice(source.indexOf('function nextEvolutionMode('),source.indexOf('function cycleBrightnessEvoMode(')),c);
- c.cycleCymaticsMode();assert.equal(c.armedSimulation,'cymatics');assert.equal(c.getCymaticsRules().resonanceVersion,4);
- for(const [map,active] of [[7,true],[2,true],[1,true],[4,false],[4,true]]){
+ c.cycleCymaticsMode();assert.equal(c.armedSimulation,'cymatics');assert.equal(c.getCymaticsRules().resonanceVersion,3);
+ for(const [map,active] of [[6,true],[4,true],[1,true],[7,true],[3,false],[3,true]]){
   c.cycleCymaticsMode();assert.equal(c.getCymaticsRules().resonanceVersion,map);assert.equal(c.armedSimulation==='cymatics',active);assert.equal(c.getCymaticsRules().frequency,INITIAL_CYMATICS_FREQUENCIES[Object.keys(CYMATICS_RESONANCE_MAPS).find(name=>CYMATICS_RESONANCE_MAPS[name]===map)]);assert.equal(c.getCymaticsRules().phaseMotion,true);
  }
  assert(events.some(e=>e.name==='Cymatics Mode Changed'&&JSON.parse(e.details).mode==='off'));
  c.isLifePlaying=true;c.cymaticsState={...createCymaticsState(21),steps:250,random:123456};const state=c.cymaticsState;
- for(const map of [7,2,1,4]){
+ for(const map of [6,4,1,7,3]){
   c.cycleCymaticsMode();assert.equal(c.getCymaticsRules().resonanceVersion,map);assert.equal(c.armedSimulation,'cymatics');assert.equal(c.isLifePlaying,true);assert.equal(button.dataset.cymaticsMap,Object.keys(CYMATICS_RESONANCE_MAPS).find(name=>CYMATICS_RESONANCE_MAPS[name]===map));
   if(map===7){
    assert.deepEqual({...c.cymaticsState},{...state,heartStartStep:250});
    c.saveCymaticsSettings({...c.getCymaticsRules(),frequency:450});
    assert.equal(c.cymaticsState.heartStartStep,250,'changing settings does not restart formation');
-  }else assert.deepEqual({...c.cymaticsState},{...state,heartStartStep:250});
+  }else assert.deepEqual({...c.cymaticsState},{...state,...(map===3?{heartStartStep:250}:{})});
  }
  assert.equal(button['aria-pressed'],'true');assert(classes.has('simulation-active'));
  c.isLifePlaying=false;const heartState=c.cymaticsState;assert.throws(()=>c.saveCymaticsSettings({pattern:'retired',strength:75}),/no longer supported/);assert.equal(c.cymaticsState,heartState);
  c.saveCymaticsSettings({...INITIAL_CYMATICS_RULES,resonanceVersion:5,phaseMotion:false});
  assert.equal(button.dataset.cymaticsMap,'clouds');
- c.cycleCymaticsMode();assert.equal(c.getCymaticsRules().resonanceVersion,4);
+ c.cycleCymaticsMode();assert.equal(c.getCymaticsRules().resonanceVersion,3);
  assert.equal(c.getCymaticsRules().phaseMotion,false);
+ c.saveCymaticsSettings({...INITIAL_CYMATICS_RULES,phaseMotion:false});
  c.resonanceCycle=[4,5];c.cycleCymaticsMode();assert.equal(c.getCymaticsRules().resonanceVersion,5);
  c.resonanceCycle=[4];c.cycleCymaticsMode();assert.equal(c.getCymaticsRules().resonanceVersion,4);
  c.isLifePlaying=true;const eventCount=events.length;c.cycleCymaticsMode();assert.equal(events.length,eventCount);
@@ -267,13 +268,16 @@ test('Resonance cycles Interference, Heart, Crosshatch and Diagonals by default 
  const off=events.find(e=>e.name==='Cymatics Mode Changed');assert.doesNotThrow(()=>validation.validateCymaticsMacroAction({eventName:off.name,details:off.details}));assert.throws(()=>validation.validateCymaticsMacroAction({eventName:off.name,details:off.details.replace('"mode":"off"','"mode":"bad"')}));
 });
 
-test('Resonance cycle preferences are browser-local and always start with Interference before the other enabled maps',()=>{
- let saved;
- const storage={getItem:()=>saved,setItem:(_,value)=>{saved=value;}};
- assert.deepEqual(loadResonanceCycle(storage),[4,7,2,1]);
- persistResonanceCycle([5,1,3,5],storage);
- assert.deepEqual(loadResonanceCycle(storage),[4,1,5]);
- saved='[]';assert.deepEqual(loadResonanceCycle(storage),[4,7,2,1]);
+test('Resonance cycle preferences migrate and retain current explicit membership',()=>{
+ const values=new Map();
+ const storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)};
+ assert.deepEqual(loadResonanceCycle(storage),[3,6,4,1,7]);
+ values.set('colorGridResonanceCycleV1','[4,7,2,1]');
+ assert.deepEqual(loadResonanceCycle(storage),[3,6,4,1,7]);
+ values.set('colorGridResonanceCycleV1','[4,2,5]');
+ assert.deepEqual(loadResonanceCycle(storage),[3,2,6,4,5]);
+ persistResonanceCycle([5,1,5],storage);
+ assert.deepEqual(loadResonanceCycle(storage),[1,5]);
 });
 
 test('per-map frequencies migrate legacy shared values and keep strength/phase shared',()=>{

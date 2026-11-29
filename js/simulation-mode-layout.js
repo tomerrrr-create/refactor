@@ -2,7 +2,7 @@ import { DEFAULT_GRAVITY_CYCLE, GRAVITY_MODES, GRAVITY_TOOLBAR_MODES } from './g
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_TOOLBAR_MODES } from './geometric-flow-cycle.js';
 import { CIRCULAR_TOOLBAR_MODES, DEFAULT_VORTICES_CYCLE, RESONANCE_MAPS, VORTICES_MODES } from './vortices-modes.js';
 import { CYMATICS_RESONANCE_MAPS } from './cymatics-settings.js';
-import { DEFAULT_RESONANCE_CYCLE } from './resonance-cycle.js';
+import { DEFAULT_RESONANCE_CYCLE, LEGACY_RESONANCE_CYCLE_VERSIONS } from './resonance-cycle.js';
 
 export const MODE_LAYOUT_KEY = 'colorGridSimulationModeLayoutV1';
 export const MODE_FAMILIES = {
@@ -42,6 +42,9 @@ export function validateModeLayout(value) {
     const legacy = !Object.hasOwn(value.families, 'cymatics');
     const familyIds = legacy ? MODE_FAMILY_IDS.filter(id => id !== 'cymatics') : MODE_FAMILY_IDS;
     if (Object.keys(value.families).length !== familyIds.length) return null;
+    const legacyResonanceMaps = legacy
+        ? RESONANCE_MAPS.filter(id => LEGACY_RESONANCE_CYCLE_VERSIONS.includes(CYMATICS_RESONANCE_MAPS[id]))
+        : [];
     const seen = new Set();
     const families = {};
     for (const family of familyIds) {
@@ -50,15 +53,15 @@ export function validateModeLayout(value) {
         const modes = [];
         for (const entry of entries) {
             const metadata = LAYOUT_MODES.get(entry?.id);
-            if (!metadata || (legacy && metadata.origin === 'cymatics') || typeof entry.inCycle !== 'boolean' || seen.has(entry.id)) return null;
+            if (!metadata || legacyResonanceMaps.includes(entry.id) || typeof entry.inCycle !== 'boolean' || seen.has(entry.id)) return null;
             seen.add(entry.id);
             modes.push({ id: entry.id, inCycle: entry.inCycle });
         }
         families[family] = modes;
     }
-    const expected = LAYOUT_MODES.size - (legacy ? RESONANCE_MAPS.length : 0);
-    if (seen.size !== expected) return null;
-    if (legacy) families.cymatics = createModeLayout().families.cymatics;
+    if (seen.size !== LAYOUT_MODES.size - legacyResonanceMaps.length) return null;
+    // Before Resonance was editable, the two Empathy modes could already be moved.
+    if (legacy) families.cymatics = createModeLayout().families.cymatics.filter(({ id }) => !seen.has(id));
     return { version: 1, families };
 }
 

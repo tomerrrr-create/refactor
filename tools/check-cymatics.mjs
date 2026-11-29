@@ -15,11 +15,11 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  let resonanceDragChecked=false;
  async function reveal(target){for(let i=0;i<3&&!(await target.isVisible());i++)await tap(trigger);await target.waitFor({state:'visible'});}
  async function openSettings(){
- const target=(await state()).control==='ink'?hub:button;
+ const target=button;
  await reveal(target);
  const r=await target.boundingBox();await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await page.mouse.move(r.x+r.width/2,r.y+r.height/2-35,{steps:5});await page.mouse.up();await dialog.waitFor({state:'visible'});
  const layout=await dialog.evaluate(d=>{const maps=d.querySelector('.cymatics-maps').getBoundingClientRect(),phase=d.querySelector('.cymatics-phase').getBoundingClientRect(),save=getComputedStyle(d.querySelector('[type=submit]'));return {focus:document.activeElement.id,below:maps.top>=phase.bottom,overflow:d.scrollWidth>d.clientWidth+1,maps:[...d.querySelectorAll('[data-cymatics-map]:not([hidden])')].map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {square:Math.abs(r.width-r.height)<1,icon:!!b.querySelector('svg'),label:b.getAttribute('aria-label'),title:b.title,nameAboveIcon:b.querySelector('.resonance-map-name').getBoundingClientRect().bottom<=b.querySelector('svg').getBoundingClientRect().top&&b.querySelector('.resonance-map-name').textContent===b.title,distinct:s.backgroundColor!==save.backgroundColor};})};});
- assert.equal(layout.focus,'cymaticsSettingsTitle');assert(layout.below&&!layout.overflow);assert.equal(layout.maps.length,(await state()).control==='ink'?2:5);assert(layout.maps.every(m=>m.square&&m.icon&&m.label&&m.title&&m.nameAboveIcon&&m.distinct),'map symbols below settings are distinct from save');
+ assert.equal(layout.focus,'cymaticsSettingsTitle');assert(layout.below&&!layout.overflow);assert.equal(layout.maps.length,7);assert(layout.maps.every(m=>m.square&&m.icon&&m.label&&m.title&&m.nameAboveIcon&&m.distinct),'map symbols below settings are distinct from save');
  if(!resonanceDragChecked){resonanceDragChecked=true;const input=dialog.locator('#cymaticsFrequency');await input.scrollIntoViewIfNeeded();const r=await input.boundingBox(),value=await input.inputValue(),saved=(await state()).rules,x=r.x+r.width*.85,y=r.y+r.height/2;
   if(config.width<600){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width*.6,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
   else {await page.mouse.move(r.x+r.width*.6,y);await page.mouse.down();await page.mouse.move(x,y,{steps:8});await page.mouse.up();}
@@ -29,16 +29,12 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  }
  async function save(strength,frequency){await openSettings();await dialog.locator('#cymaticsStrength').fill(String(strength));if(frequency)await dialog.locator('#cymaticsFrequency').fill(String(frequency));await tap(dialog.locator('[type=submit]'));}
  async function saveMap(name,motion){
-  const radial=['cosmic','circular'].includes(name);
-  if(radial&&((await state()).armed!=='cymatics'||(await state()).control!=='ink')){
-   await reveal(hub);
-   for(let i=0;i<9&&!((await state()).armed==='cymatics'&&(await state()).control==='ink');i++)await tap(hub);
-   assert.equal((await state()).control,'ink');
-  }else if(!radial&&(await state()).control!=='cymatics'){await reveal(button);await tap(button);}
-  await openSettings();await tap(dialog.locator('[data-cymatics-map="'+name+'"]'));if(motion!==undefined)await dialog.locator('#cymaticsPhaseMotion').setChecked(motion);await tap(dialog.locator('[type=submit]'));}
+  if((await state()).control!=='cymatics'){await reveal(button);await tap(button);}
+  await openSettings();await tap(dialog.locator('[data-cymatics-map="'+name+'"]'));if(motion!==undefined)await dialog.locator('#cymaticsPhaseMotion').setChecked(motion);await tap(dialog.locator('[type=submit]'));
+ }
  async function paint(col,row){const r=await canvas.boundingBox(),position={x:(col+.5)*r.width/41,y:(row+.5)*r.height/41};if(config.width<600)await canvas.tap({position});else await canvas.click({position});}
  await reveal(button);await page.evaluate(()=>cymaticsTest.drawer());await drawer.waitFor({state:'visible'});assert.equal(await drawer.locator('[data-drawer-evolution]').count(),await page.evaluate(async()=>{const {EVOLUTION_CATALOG}=await import('/js/evolution-drawer-settings.js');return EVOLUTION_CATALOG.length;}));assert.equal(await drawer.locator('[data-drawer-evolution=spiral]').count(),1);assert.equal(await drawer.locator('[data-drawer-slot="15"][data-drawer-evolution=cymatics]').count(),1);await tap(drawer.locator('[data-cancel]'));await drawer.waitFor({state:'hidden'});
- if(!process.env.CYMATICS_DEFAULT_ONLY)await assign('cymatics');
+ if(!Object.keys(process.env).some(key=>/^CYMATICS_.*_ONLY$/.test(key)))await assign('cymatics');
  await reveal(button);
  await page.evaluate(async()=>{
   const theme=await import('/js/simulation-theme.js'),stroke=id=>getComputedStyle(document.querySelector('#'+id+' > svg')).stroke;
@@ -48,12 +44,12 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   }
   theme.applySimulationTheme('blue');
  });
- assert.equal(await button.getAttribute('data-cymatics-map'),'interference');
+ assert.equal(await button.getAttribute('data-cymatics-map'),'circular');
  const interferenceIcon=button.locator('[data-cymatics-map-icon=interference]');
- assert(await interferenceIcon.isVisible());
+ assert(await button.locator('[data-cymatics-map-icon=circular]').isVisible());
  assert.equal(await interferenceIcon.locator('path').getAttribute('d'),'M3.5 9.5C7.5 5.5 9 9 12 12s4.5 6.5 8.5 2.5M3.5 14.5C7.5 18.5 9 15 12 12s4.5-6.5 8.5-2.5');
- const circularIcon=hub.locator('[data-vortices-icon=circular]');
- const cosmologicalIcon=hub.locator('[data-vortices-icon=cosmic]');
+ const circularIcon=button.locator('[data-cymatics-map-icon=circular]');
+ const cosmologicalIcon=button.locator('[data-cymatics-map-icon=cosmic]');
  const hz='M4 6v12M11 6v12M4 12h7M14 10h6l-6 8h6';
  assert.equal(await circularIcon.locator('path').getAttribute('d'),hz);
  assert.equal(await cosmologicalIcon.locator('path').getAttribute('d'),hz);
@@ -63,7 +59,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.equal(await dialog.locator('[data-cymatics-map="'+map+'"] svg').innerHTML(),await icon.innerHTML());
  }
  await tap(button);
- assert.equal((await state()).rules.resonanceVersion,4);
+ assert.equal((await state()).rules.resonanceVersion,3);
  assert.equal(await button.locator('svg:visible').evaluate(e=>getComputedStyle(e).strokeWidth),'2.5px');
  if(process.env.CYMATICS_THEME_ONLY){console.log(JSON.stringify({config,themePassed:true}));await context.close();continue;}
 const initial=await state();assert.equal(await button.getAttribute('aria-pressed'),'true');
@@ -83,7 +79,7 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
   assert.notDeepEqual(formed.board,forming.board);
   assert.deepEqual(histogram(formed.board),histogram(start.board));
   await canvas.screenshot({path:path.join(artifacts,config.lang+'-heart-formed.png')});
-  for(const map of [2,1,4,7]){
+  for(const map of [3,6,4,1,7]){
    await tap(button);assert.equal((await state()).rules.resonanceVersion,map);
   }
   const reentered=await state();
@@ -108,8 +104,8 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
   const checks=()=>dialog.locator('[data-resonance-cycle]:visible').evaluateAll(nodes=>nodes.filter(n=>n.checked).map(n=>n.dataset.resonanceCycle).sort());
   const apply=async()=>{await tap(dialog.locator('[type=submit]'));await dialog.waitFor({state:'hidden'});};
   await openSettings();
-  assert.deepEqual(await checks(),['diagonal','grid','heart','interference']);
-  assert(await mark('interference').isDisabled(),'Interference stays in the cycle');
+  assert.deepEqual(await checks(),['circular','cosmic','diagonal','heart','interference']);
+  assert(await mark('interference').isEnabled(),'Interference can be parked');
   assert(await dialog.locator('.resonance-cycle-toggle:visible').evaluateAll(labels=>labels.every(label=>{
    const box=label.getBoundingClientRect(),button=label.previousElementSibling.getBoundingClientRect();
    return box.width>=44&&box.height>=44&&box.top>=button.bottom;
@@ -118,11 +114,12 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
   await tap(page.locator('#btnPlayPauseLife'));await openSettings();
   assert(!(await mark('clouds').isChecked()),'Escape discards the membership draft');
   await mark('clouds').check();
-  for(const name of ['heart','grid','diagonal'])await mark(name).uncheck();
+  for(const name of ['circular','cosmic','heart','diagonal'])await mark(name).uncheck();
   assert(await mark('clouds').isEnabled(),'Interference allows all other maps to be unchecked');
   const before=await state();await apply();const after=await state();
   assert(after.playing&&after.gen>=before.gen);
   assert.deepEqual(after.rules,before.rules);assert.deepEqual(after.logs,before.logs);
+  await tap(button);assert.equal((await state()).rules.resonanceVersion,4);
   await tap(button);assert.equal((await state()).rules.resonanceVersion,5);
   const cloudRun=await state();await tap(button);
   const stillPlaying=await state();assert(stillPlaying.playing&&stillPlaying.gen>=cloudRun.gen);assert.equal(stillPlaying.rules.resonanceVersion,4);
@@ -154,9 +151,9 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
   await editStrengths();assert.deepEqual((await state()).strengths,initial.strengths);await page.keyboard.press('Escape');assert.deepEqual((await state()).strengths,initial.strengths);assert.deepEqual((await state()).rules,initial.rules);
   await editStrengths();await tap(dialog.locator('[type=submit]'));assert.deepEqual((await state()).strengths,strengths);assert.equal((await state()).rules.strength,65);assert.deepEqual((await state()).board,initial.board);assert.equal((await state()).history,initial.history);
   await openSettings();await tap(dialog.locator('[data-reset]'));for(const name of editable){await tap(dialog.locator('[data-cymatics-map='+name+']'));assert.equal(await dialog.locator('#cymaticsStrength').inputValue(),'35');}await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).strengths,strengths);
-  for(const [name,active] of [['heart',true],['grid',true],['diagonal',true],['interference',false],['interference',true]]){await tap(button);const current=await state();assert.equal(current.rules.strength,strengths[name]);assert.equal(current.armed==='cymatics',active);assert.deepEqual(current.frequencies,initial.frequencies);}
+  for(const [name,active] of [['diagonal',true],['heart',true],['circular',false],['circular',true]]){await tap(button);const current=await state();assert.equal(current.rules.strength,strengths[name]);assert.equal(current.armed==='cymatics',active);assert.deepEqual(current.frequencies,initial.frequencies);}
   await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>cymaticsTest.state().gen>=8);
-  for(const name of ['heart','grid','diagonal','interference']){const before=await state();await tap(button);const current=await state();assert.equal(current.rules.strength,strengths[name]);assert(current.playing);assert(current.gen>=before.gen);assert(current.runtime.steps>=before.runtime.steps);}
+  for(const name of ['cosmic','interference','diagonal','heart','circular','cosmic','interference']){const before=await state();await tap(button);const current=await state();assert.equal(current.rules.strength,strengths[name]);assert(current.playing);assert(current.gen>=before.gen);assert(current.runtime.steps>=before.runtime.steps);}
   await save(55);strengths.interference=55;assert((await state()).playing);await paint(12,12);await tap(page.locator('#btnPlayPauseLife'));const final=await state();assert.deepEqual(final.strengths,strengths);
   let count=0;for(let i=0;i<3&&(await state()).history>0;i++){await tap(page.locator('#btnUndo'));count++;assert.deepEqual((await state()).strengths,strengths);assert.equal((await state()).rules.strength,55);}for(let i=0;i<count;i++)await tap(page.locator('#btnRedo'));assert.deepEqual((await state()).board,final.board);assert.deepEqual((await state()).runtime,final.runtime);
   const recipe=await page.evaluate(()=>cymaticsTest.recipe());assert(!recipe.includes('cymaticsStrengths'));await writeFile(path.join(artifacts,config.lang+'-strength-recipe.txt'),recipe);await writeFile(path.join(artifacts,config.lang+'-strength-state.json'),JSON.stringify({board:final.board,runtime:final.runtime}));
@@ -165,7 +162,7 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
   await page.locator('#projectFileInput').setInputFiles({name:'strength.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});await page.waitForFunction(()=>cymaticsTest.state().loaded);await page.evaluate(()=>cymaticsTest.macro());await page.waitForFunction(()=>!cymaticsTest.state().loaded&&!cymaticsTest.state().macro,null,{timeout:30000});assert.deepEqual((await state()).board,final.board);assert.deepEqual((await state()).runtime,final.runtime);assert.deepEqual((await state()).strengths,strengths);assert.deepEqual((await state()).settings,preferences);
   await openSettings();await page.screenshot({path:path.join(artifacts,config.lang+'-strengths.png'),animations:'disabled'});await tap(dialog.locator('[data-cancel]'));
   await page.evaluate(()=>cymaticsTest.tech());await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await page.reload();await page.waitForFunction(()=>window.cymaticsTest?.ready);assert.deepEqual((await state()).strengths,strengths);
-  await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));if(!(await button.isVisible()))await tap(page.locator('#btnToggleSimMode'));await button.waitFor({state:'visible'});await tap(button);await openSettings();await tap(dialog.locator('[data-reset]'));await tap(dialog.locator('[type=submit]'));assert.deepEqual((await state()).strengths,initial.strengths);assert.equal((await state()).rules.strength,35);
+  await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));if(!(await page.locator('#controlsContainer').evaluate(el=>el.classList.contains('sim-mode-active'))))await tap(page.locator('#btnToggleSimMode'));await reveal(button);await tap(button);await openSettings();await tap(dialog.locator('[data-reset]'));await tap(dialog.locator('[type=submit]'));assert.deepEqual((await state()).strengths,initial.strengths);assert.equal((await state()).rules.strength,35);
   assert.deepEqual(errors,[]);console.log(JSON.stringify({config,strengthsPassed:true}));await context.close();continue;
  }
  if(process.env.CYMATICS_CIRCLE_ONLY){
@@ -186,7 +183,7 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
  if(process.env.CYMATICS_ORGANIC_ONLY){
   for(const [name,version] of [['clouds',5],['cosmic',6]]){
    await saveMap(name,true);await save(100);await openSettings();
-   assert.equal(await dialog.locator('[data-cymatics-map]:visible').count(),(await state()).control==='ink'?2:5);
+   assert.equal(await dialog.locator('[data-cymatics-map]:visible').count(),7);
    assert.equal(await dialog.locator('[data-cymatics-map='+name+']').getAttribute('aria-pressed'),'true');
    assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await tap(dialog.locator('[data-cancel]'));
    if(name==='cosmic')assert.equal(await hub.getAttribute('data-mode'),name);else assert.equal(await button.locator('[data-cymatics-map-icon]:visible').getAttribute('data-cymatics-map-icon'),name);
@@ -216,11 +213,11 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
   assert.deepEqual((await state()).frequencies,initialPreferences,'draft edits do not leak before Save');
   assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),frequencies.clouds+' Hz');
   await tap(dialog.locator('[data-cymatics-map=interference]'));await tap(dialog.locator('[type=submit]'));assert.deepEqual((await state()).frequencies,frequencies);assert.equal((await state()).history,initial.history);assert.deepEqual((await state()).board,initial.board);
-  await openSettings();await tap(dialog.locator('[data-reset]'));assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'123 Hz');await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).frequencies,frequencies,'cancelled Reset does not erase other maps');
-  await saveMap('diagonal');await tap(button);assert.equal((await state()).armed,null);assert.equal((await state()).rules.frequency,frequencies.heart);await tap(button);assert.equal((await state()).rules.frequency,frequencies.heart);
-  await saveMap('grid');assert.equal((await state()).rules.frequency,frequencies.grid);await tap(button);assert.equal((await state()).rules.frequency,frequencies.interference);await saveMap('clouds');assert.equal((await state()).rules.frequency,frequencies.clouds);await tap(button);assert.equal((await state()).rules.frequency,frequencies.heart);await saveMap('interference');
+  await openSettings();await tap(dialog.locator('[data-reset]'));assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'811 Hz');await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).frequencies,frequencies,'cancelled Reset does not erase other maps');
+  await saveMap('heart');await tap(button);assert.equal((await state()).armed,null);assert.equal((await state()).rules.frequency,frequencies.circular);await tap(button);assert.equal((await state()).rules.frequency,frequencies.circular);
+  await saveMap('grid');assert.equal((await state()).rules.frequency,frequencies.grid);await tap(button);assert.equal((await state()).rules.frequency,frequencies.circular);await saveMap('clouds');assert.equal((await state()).rules.frequency,frequencies.clouds);await tap(button);assert.equal((await state()).rules.frequency,frequencies.heart);await saveMap('interference');
   await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>cymaticsTest.state().gen>=8);
-  for(const name of ['diagonal','heart','grid','interference']){const before=await state();await tap(button);const current=await state();assert.equal(current.rules.frequency,frequencies[name]);assert(current.playing);assert(current.runtime.steps>=before.runtime.steps);assert.equal(current.rules.strength,75);assert.equal(current.rules.phaseMotion,false);}
+  for(const name of ['cosmic','interference','diagonal','heart','circular','cosmic','interference']){const before=await state();await tap(button);const current=await state();assert.equal(current.rules.frequency,frequencies[name]);assert(current.playing);assert(current.runtime.steps>=before.runtime.steps);assert.equal(current.rules.strength,name==='cosmic'?10:75);assert.equal(current.rules.phaseMotion,false);}
   await openSettings();await dialog.locator('#cymaticsFrequency').fill('800');await tap(dialog.locator('[type=submit]'));frequencies.interference=Math.round(20*Math.pow(1000,.8));assert.deepEqual((await state()).frequencies,frequencies);assert((await state()).playing);await paint(12,12);await tap(page.locator('#btnPlayPauseLife'));const final=await state();
   let undos=0;for(let i=0;i<3&&(await state()).history>0;i++){await tap(page.locator('#btnUndo'));undos++;assert.deepEqual((await state()).frequencies,frequencies);}for(let i=0;i<undos;i++)await tap(page.locator('#btnRedo'));assert.deepEqual((await state()).board,final.board);assert.deepEqual((await state()).runtime,final.runtime);
   const recipe=await page.evaluate(()=>cymaticsTest.recipe());assert(!recipe.includes('cymaticsFrequencies'));await writeFile(path.join(artifacts,config.lang+'-frequency-recipe.txt'),recipe);await writeFile(path.join(artifacts,config.lang+'-frequency-state.json'),JSON.stringify({board:final.board,runtime:final.runtime}));
@@ -231,7 +228,7 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
   await page.evaluate(()=>cymaticsTest.tech());await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await page.reload();await page.waitForFunction(()=>window.cymaticsTest?.ready);assert.deepEqual((await state()).frequencies,frequencies);assert.deepEqual(errors,[]);console.log(JSON.stringify({config,frequenciesPassed:true}));await context.close();continue;
  }
  if(process.env.CYMATICS_CYCLE_ONLY){
-  const order=[[7,true],[2,true],[1,true],[4,false],[4,true]],initialBoard=(await state()).board;
+  const order=[[6,true],[4,true],[1,true],[7,true],[3,false],[3,true]],initialBoard=(await state()).board;
   async function checkIcon(){
    const icon=button.locator('svg:visible');
    assert.equal(await icon.count(),1);
@@ -246,23 +243,23 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
    });
    assert.equal(captured,name);
   }
-  assert.equal(await button.getAttribute('data-cymatics-map'),'interference');
+  assert.equal(await button.getAttribute('data-cymatics-map'),'circular');
   await checkIcon();
-  for(const name of ['heart','diagonal','grid','clouds','interference']){await saveMap(name);await checkIcon();await page.screenshot({path:path.join(artifacts,config.lang+'-icon-'+name+'.png'),animations:'disabled'});}
-  await saveMap('clouds');await tap(button);assert.equal((await state()).rules.resonanceVersion,4,'Clouds exits to Interference when excluded');
+  for(const name of ['heart','diagonal','grid','clouds','interference','cosmic','circular']){await saveMap(name);await checkIcon();await page.screenshot({path:path.join(artifacts,config.lang+'-icon-'+name+'.png'),animations:'disabled'});}
+  await saveMap('clouds');await tap(button);assert.equal((await state()).rules.resonanceVersion,3,'Clouds exits to Circular Empathy when excluded');
   for(const [index,[map,active]] of order.entries()){if(config.lang==='en'&&index<2){await button.focus();await page.keyboard.press(index===0?'Enter':'Space');}else await tap(button);const current=await state();assert.equal(current.rules.resonanceVersion,map);assert.equal(current.armed==='cymatics',active);assert.equal(current.rules.frequency,({1:11831,2:20000,3:811,4:11000,5:20000,6:800,7:123})[map]);assert.equal(current.rules.phaseMotion,true);assert.deepEqual(current.board,initialBoard);assert.equal(current.history,initial.history);assert.equal(await page.locator('#btnPlayPauseLife').isDisabled(),!active);await checkIcon();}
-  await saveMap('diagonal');assert.equal(await button.getAttribute('data-cymatics-map'),'diagonal');await tap(button);assert.equal((await state()).armed,null);assert.equal((await state()).rules.resonanceVersion,4);await tap(button);await saveMap('interference');assert.deepEqual((await state()).board,initialBoard);const beforeRun=await state();await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>cymaticsTest.state().gen>=8);
-  for(const map of [7,2,1,4]){const previous=await state();await tap(button);const current=await state();assert.equal(current.rules.resonanceVersion,map);assert(current.playing);assert.equal(current.armed,'cymatics');assert(current.runtime.steps>=previous.runtime.steps);assert(current.gen>=previous.gen);assert.equal(current.rules.frequency,({1:11831,2:20000,3:811,4:11000,5:20000,6:800,7:123})[map]);assert.equal(current.rules.strength,beforeRun.rules.strength);assert.equal(current.rules.phaseMotion,beforeRun.rules.phaseMotion);await checkIcon();}
+  await saveMap('heart');assert.equal(await button.getAttribute('data-cymatics-map'),'heart');await tap(button);assert.equal((await state()).armed,null);assert.equal((await state()).rules.resonanceVersion,3);await tap(button);await saveMap('interference');assert.deepEqual((await state()).board,initialBoard);const beforeRun=await state();await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>cymaticsTest.state().gen>=8);
+  for(const map of [1,7,3,6,4]){const previous=await state();await tap(button);const current=await state();assert.equal(current.rules.resonanceVersion,map);assert(current.playing);assert.equal(current.armed,'cymatics');assert(current.runtime.steps>=previous.runtime.steps);assert(current.gen>=previous.gen);assert.equal(current.rules.frequency,({1:11831,2:20000,3:811,4:11000,5:20000,6:800,7:123})[map]);assert.equal(current.rules.strength,map===6?10:beforeRun.rules.strength);assert.equal(current.rules.phaseMotion,beforeRun.rules.phaseMotion);await checkIcon();}
   await tap(page.locator('#btnPlayPauseLife'));const stopped=await state();await tap(page.locator('#btnUndo'));assert.deepEqual((await state()).rules,stopped.rules);assert.deepEqual((await state()).board,beforeRun.board);await tap(page.locator('#btnRedo'));assert.deepEqual((await state()).board,stopped.board);assert.deepEqual((await state()).runtime,stopped.runtime);
-  for(let i=0;i<4;i++)await tap(button);const final=await state();assert.equal(final.armed,null);assert.equal(final.rules.resonanceVersion,4);assert(final.logs.some(line=>line.includes('Cymatics Mode Changed')));
+  for(let i=0;i<3;i++)await tap(button);const final=await state();assert.equal(final.armed,null);assert.equal(final.rules.resonanceVersion,3);assert(final.logs.some(line=>line.includes('Cymatics Mode Changed')));
   const recipe=await page.evaluate(()=>cymaticsTest.recipe());await writeFile(path.join(artifacts,config.lang+'-cycle-recipe.txt'),recipe);await writeFile(path.join(artifacts,config.lang+'-cycle-state.json'),JSON.stringify({board:final.board,runtime:final.runtime}));
   await tap(button);await saveMap('diagonal');const preferences=(await state()).settings;
   await page.locator('#projectFileInput').setInputFiles({name:'cycle.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});await page.waitForFunction(()=>cymaticsTest.state().loaded);await page.evaluate(()=>cymaticsTest.macro());await page.waitForFunction(()=>!cymaticsTest.state().loaded&&!cymaticsTest.state().macro,null,{timeout:30000});
-  const replayed=await state();assert.deepEqual(replayed.board,final.board);assert.deepEqual(replayed.runtime,final.runtime);assert.equal(replayed.armed,null);assert.deepEqual(replayed.settings,preferences);assert.equal(await button.getAttribute('data-cymatics-map'),'interference');await checkIcon();
-  await page.evaluate(()=>cymaticsTest.tech());await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await page.reload();await page.waitForFunction(()=>window.cymaticsTest?.ready);assert.equal((await state()).rules.resonanceVersion,1);assert.equal(await button.getAttribute('data-cymatics-map'),'interference');await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));if(!(await button.isVisible()))await tap(page.locator('#btnToggleSimMode'));await button.waitFor({state:'visible'});await tap(button);assert.equal((await state()).rules.resonanceVersion,4);assert.deepEqual(errors,[]);console.log(JSON.stringify({config,cyclePassed:true}));await context.close();continue;
+  const replayed=await state();assert.deepEqual(replayed.board,final.board);assert.deepEqual(replayed.runtime,final.runtime);assert.equal(replayed.armed,null);assert.deepEqual(replayed.settings,preferences);assert.equal(await button.getAttribute('data-cymatics-map'),'circular');await checkIcon();
+  await page.evaluate(()=>cymaticsTest.tech());await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await page.reload();await page.waitForFunction(()=>window.cymaticsTest?.ready);assert.equal((await state()).rules.resonanceVersion,1);assert.equal(await button.getAttribute('data-cymatics-map'),'circular');await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));if(!(await page.locator('#controlsContainer').evaluate(el=>el.classList.contains('sim-mode-active'))))await tap(page.locator('#btnToggleSimMode'));await reveal(button);await tap(button);assert.equal((await state()).rules.resonanceVersion,3);assert.deepEqual(errors,[]);console.log(JSON.stringify({config,cyclePassed:true}));await context.close();continue;
  }
 
- await openSettings();assert.equal(await dialog.getAttribute('dir'),config.lang==='he'?'rtl':'ltr');assert.equal(await dialog.locator('[data-cymatics-pattern], [data-source], [aria-describedby]').count(),0);assert.equal(await dialog.locator('p').count(),1);assert.equal(await dialog.locator('#cymaticsStrength').inputValue(),'35');assert.equal(await dialog.locator('[data-cymatics-map=interference]').getAttribute('aria-pressed'),'true');assert(await dialog.locator('#cymaticsPhaseMotion').isChecked());assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'11000 Hz');await dialog.locator('#cymaticsStrength').fill('85');await tap(dialog.locator('[data-reset]'));assert.equal(await dialog.locator('#cymaticsStrength').inputValue(),'35');assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'11000 Hz');assert.equal(await dialog.locator('[data-cymatics-map=interference]').getAttribute('aria-pressed'),'true');assert(await dialog.locator('#cymaticsPhaseMotion').isChecked());if(process.env.CYMATICS_DEFAULT_ONLY){for(const [name,frequency] of [['heart',123],['grid',20000],['clouds',20000]]){await tap(dialog.locator('[data-cymatics-map='+name+']'));assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),frequency+' Hz');}await tap(dialog.locator('[data-cymatics-map=diagonal]'));assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'11831 Hz');await tap(dialog.locator('[data-cymatics-map=interference]'));assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'11000 Hz');await tap(dialog.locator('[type=submit]'));await page.reload();await page.waitForFunction(()=>window.cymaticsTest?.ready);assert.deepEqual((await state()).rules,initial.rules);assert.deepEqual((await state()).frequencies,{heart:123,diagonal:11831,grid:20000,circular:811,interference:11000,clouds:20000,cosmic:800});assert.deepEqual(errors,[]);console.log(JSON.stringify({config,defaultsPassed:true}));await context.close();continue;}await page.keyboard.press('Escape');assert.deepEqual((await state()).rules,initial.rules);assert.deepEqual((await state()).board,initial.board);
+ await openSettings();assert.equal(await dialog.getAttribute('dir'),config.lang==='he'?'rtl':'ltr');assert.equal(await dialog.locator('[data-cymatics-pattern], [data-source], [aria-describedby]').count(),0);assert.equal(await dialog.locator('p').count(),1);assert.equal(await dialog.locator('#cymaticsStrength').inputValue(),'35');assert.equal(await dialog.locator('[data-cymatics-map=circular]').getAttribute('aria-pressed'),'true');assert(await dialog.locator('#cymaticsPhaseMotion').isChecked());assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'811 Hz');await dialog.locator('#cymaticsStrength').fill('85');await tap(dialog.locator('[data-reset]'));assert.equal(await dialog.locator('#cymaticsStrength').inputValue(),'35');assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'811 Hz');assert.equal(await dialog.locator('[data-cymatics-map=circular]').getAttribute('aria-pressed'),'true');assert(await dialog.locator('#cymaticsPhaseMotion').isChecked());if(process.env.CYMATICS_DEFAULT_ONLY){for(const [name,frequency] of [['heart',123],['grid',20000],['clouds',20000],['cosmic',800],['interference',11000]]){await tap(dialog.locator('[data-cymatics-map='+name+']'));assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),frequency+' Hz');}await tap(dialog.locator('[data-cymatics-map=diagonal]'));assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'11831 Hz');await tap(dialog.locator('[data-cymatics-map=circular]'));assert.equal(await dialog.locator('output[for=cymaticsFrequency]').textContent(),'811 Hz');await tap(dialog.locator('[type=submit]'));await page.reload();await page.waitForFunction(()=>window.cymaticsTest?.ready);await page.evaluate(()=>cymaticsTest.setup());await reveal(button);await tap(button);assert.deepEqual((await state()).rules,initial.rules);assert.deepEqual((await state()).frequencies,{heart:123,diagonal:11831,grid:20000,circular:811,interference:11000,clouds:20000,cosmic:800});assert.deepEqual(errors,[]);console.log(JSON.stringify({config,defaultsPassed:true}));await context.close();continue;}await page.keyboard.press('Escape');assert.deepEqual((await state()).rules,initial.rules);assert.deepEqual((await state()).board,initial.board);
  await openSettings();await tap(dialog.locator('[data-cymatics-map=interference]'));assert(await dialog.locator('#cymaticsPhaseMotion').isChecked());await dialog.locator('#cymaticsPhaseMotion').uncheck();await dialog.locator('#cymaticsFrequency').fill('800');await page.keyboard.press('Escape');assert.deepEqual((await state()).rules,initial.rules);
  await save(80);assert.deepEqual((await state()).rules,{...initial.rules,strength:80});assert.equal((await state()).history,initial.history);assert.deepEqual((await state()).board,initial.board);
  await openSettings();assert(await dialog.evaluate(e=>{const r=e.getBoundingClientRect();return e.scrollWidth<=e.clientWidth+1&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;}));await page.screenshot({path:path.join(artifacts,config.lang+'-settings.png')});await tap(dialog.locator('[data-cancel]'));
@@ -277,7 +274,7 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
  await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>cymaticsTest.state().gen>=8);const live=await page.evaluate(()=>cymaticsTest.live());await writeFile(path.join(artifacts,config.lang+'-live-recipe.txt'),live.text);assert(/\[GEN:\d+\] PAUSE/.test(live.text));await page.locator('#projectFileInput').setInputFiles({name:'live-cymatics.txt',mimeType:'text/plain',buffer:Buffer.from(live.text)});await page.waitForFunction(()=>cymaticsTest.state().loaded);await page.evaluate(()=>cymaticsTest.macro());await page.waitForFunction(()=>!cymaticsTest.state().loaded&&!cymaticsTest.state().macro,null,{timeout:30000}).catch(async error=>{console.error(JSON.stringify({replayTimeout:await page.evaluate(()=>cymaticsTest.debug()),errors}));throw error;});assert.deepEqual((await state()).board,live.snapshot.tiles.map(t=>t.k));
  // A Cymatics on the other page keeps running; navigation and its marker remain available.
  await assign('dla');assert(!(await button.isVisible()));await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>cymaticsTest.state().gen>=5);assert.equal(await trigger.getAttribute('data-parked-active'),'true');assert(await trigger.isEnabled());await tap(page.locator('#btnPlayPauseLife'));await assign('cymatics');
- await save(75,750);await saveMap('circular',true);await openSettings();assert.equal(await dialog.locator('[data-cymatics-map]:visible').count(),(await state()).control==='ink'?2:5);assert.equal(await dialog.locator('[data-cymatics-map=circular]').getAttribute('aria-pressed'),'true');assert(await dialog.locator('#cymaticsPhaseMotion').isChecked());assert(await dialog.locator('#cymaticsFrequency').isVisible());assert.equal(await dialog.locator('[data-cymatics-pattern], [data-source]').count(),0);assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.screenshot({path:path.join(artifacts,config.lang+'-resonance.png'),animations:'disabled'});await tap(dialog.locator('[data-cancel]'));
+ await save(75,750);await saveMap('circular',true);await openSettings();assert.equal(await dialog.locator('[data-cymatics-map]:visible').count(),7);assert.equal(await dialog.locator('[data-cymatics-map=circular]').getAttribute('aria-pressed'),'true');assert(await dialog.locator('#cymaticsPhaseMotion').isChecked());assert(await dialog.locator('#cymaticsFrequency').isVisible());assert.equal(await dialog.locator('[data-cymatics-pattern], [data-source]').count(),0);assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.screenshot({path:path.join(artifacts,config.lang+'-resonance.png'),animations:'disabled'});await tap(dialog.locator('[data-cancel]'));
  // Save the current profile explicitly, then reload the optional rules and layout.
  await page.evaluate(()=>cymaticsTest.tech());await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();const persisted=(await state()).settings;await page.reload();await page.waitForFunction(()=>window.cymaticsTest?.ready);assert.deepEqual((await state()).settings.rules.cymatics,persisted.rules.cymatics);assert.deepEqual((await state()).settings.evolutionSlots,persisted.evolutionSlots);assert.deepEqual(errors,[]);console.log(JSON.stringify({config,passed:true}));await context.close();
 }}finally{await browser.close();server.close();}

@@ -2,7 +2,7 @@ import { loadLegacyGeometricFlowCycle } from './gravity-cycle.js';
 import { loadToolbarCycle, orderToolbarCycle, persistToolbarCycle } from './toolbar-cycle-storage.js';
 
 export const GEOMETRIC_FLOW_MODES = Object.freeze(['radial', 'down']);
-export const GEOMETRIC_FLOW_TOOLBAR_MODES = Object.freeze(['radial', 'left', 'down', 'pinwheel']);
+export const GEOMETRIC_FLOW_TOOLBAR_MODES = Object.freeze(['radial', 'down', 'pinwheel']);
 export const DEFAULT_GEOMETRIC_FLOW_CYCLE = GEOMETRIC_FLOW_TOOLBAR_MODES;
 
 const STORAGE_KEY = 'colorGridGeometricFlowCycleV4';
