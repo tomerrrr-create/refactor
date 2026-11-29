@@ -234,12 +234,6 @@
               </svg>
           </button>
           <button id="btnWind" class="ctrl" aria-pressed="false"></button>
-          <button id="brushWindSelector" type="button" role="switch" aria-checked="false" hidden>
-            <span class="brush-wind-track" aria-hidden="true">
-              <svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="3"/></svg>
-              <svg viewBox="0 0 14 14"><path d="M2 9c2 0 2-4 5-4s3 4 5 4"/></svg>
-            </span>
-          </button>
           <button id="btnSymmetry" class="ctrl">
               <svg data-symmetry-icon viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                   <rect x="3" y="3" width="18" height="18" fill="none" stroke="#424242" />
@@ -805,10 +799,6 @@
         <label class="technician-option technician-switch-option">
           <span class="technician-effect-heading"><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-6a3 3 0 0 0-1-2.2L6 8m6 7a3 3 0 0 1 1-2.2L18 8M3 10V5h5m8 0h5v5"/></svg></span><span data-debug-text="opening_choice_setting">Create / Evolve on startup</span></span>
           <input id="openingChoiceToggle" class="technician-switch" type="checkbox" role="switch" checked>
-        </label>
-        <label class="technician-option technician-switch-option">
-          <span class="technician-effect-heading"><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="4" y="7" width="16" height="10" rx="5"/><circle cx="9" cy="12" r="2"/></svg></span><span data-debug-text="brush_wind_experiment">Brush / Wind Selector</span></span>
-          <input id="brushWindSelectorToggle" class="technician-switch" type="checkbox" role="switch">
         </label>
         <details id="technicianEvolutionDrawerEntry">
           <summary class="technician-option technician-switch-option">

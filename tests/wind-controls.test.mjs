@@ -2,18 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {selectWindMode,nextWindEffect,DEFAULT_WIND_SETTINGS,WIND_MODE_SEQUENCE,SELECTOR_WIND_MODE_SEQUENCE} from '../js/wind-settings.js';
+import {selectWindMode,nextWindEffect,DEFAULT_WIND_SETTINGS} from '../js/wind-settings.js';
 const source=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
-function initializeToolSelector(context) {
- Object.assign(context,{WIND_MODE_SEQUENCE,SELECTOR_WIND_MODE_SEQUENCE});
- vm.runInContext(source.slice(source.indexOf('let brushWindExperiment ='),source.indexOf('let windMode = false,')),context);
-}
 test('Wind disables Symmetry and keeps the brush control and running simulation available',()=>{
  const button={pressed:'false',inert:false,disabled:false,setAttribute(name,value){if(name==='aria-pressed')this.pressed=value;}},events=[];
  const c=vm.createContext({windSettings:{...DEFAULT_WIND_SETTINGS,mode:'paint'},selectWindMode,saveWindSettings(){},updateColorPickerButtonUI(){},windMode:false,isLifePlaying:true,isSimModeActive:false,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,
  pointerState:{id:null},windSettingsUI:null,windPointerId:null,windPainter:{stop:()=>events.push('commit')},pauseLife(){throw Error('tool changes must not pause the simulation');},
  document:{body:{classList:{toggle(){}}}},dom:{btnWind:button,btnColorPicker:{disabled:false},btnSymmetry:{disabled:false}}});
- initializeToolSelector(c);
  vm.runInContext(source.slice(source.indexOf('function setWindMode('),source.indexOf('let windPointerId =')),c);
  c.setWindMode(true);assert.equal(c.windMode,true);assert.equal(c.windSettings.mode,'ripple');assert.equal(button.inert,false);assert.equal(button.disabled,false);assert(!c.dom.btnColorPicker.disabled);assert(c.dom.btnSymmetry.disabled);
  c.setWindMode(false);assert.equal(c.windMode,false);assert(!c.dom.btnColorPicker.disabled);assert(!c.dom.btnSymmetry.disabled);assert.deepEqual(events,['commit']);
@@ -38,7 +33,6 @@ test('color control exits Wind on tap or before opening the picker and otherwise
  updateGlowEffect(){},updateColorPickerButtonUI(){},bindPickerGestures:(button,options)=>{gestures=options;}});
  const holdColor=source.indexOf('function brushHoldColorIndex(');
  vm.runInContext(source.slice(holdColor,source.indexOf('function prepareBoardForSimMode(',holdColor)),c);
- initializeToolSelector(c);
  const start=source.indexOf('bindPickerGestures(dom.btnColorPicker,');
  vm.runInContext(source.slice(start,source.indexOf('bindPickerGestures(dom.btnWind,',start)),c);
  assert.equal(typeof gestures.onSwipeDown,'function');gestures.onTap();gestures.onOpen();
@@ -52,7 +46,6 @@ test('color control exits Wind on tap or before opening the picker and otherwise
 test('dedicated Wind gestures use settings only while active and block macro interaction',()=>{
  let gestures;const events=[],c=vm.createContext({dom:{btnWind:{addEventListener(){}}},windMode:false,isSimModeActive:true,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,
  setWindMode:enabled=>{c.windMode=enabled;events.push('off');},cycleWindEffect:()=>events.push('cycle'),windSettingsUI:{open:()=>events.push('settings')},hideLongPressDisplay(){},bindPickerGestures:(button,options)=>{gestures=options;}});
- initializeToolSelector(c);
  const start=source.indexOf('bindPickerGestures(dom.btnWind,');
  vm.runInContext(source.slice(start,source.indexOf('bindPickerGestures(dom.btnDark,',start)),c);
  assert(gestures.canInteract());assert(!gestures.canOpen());gestures.onTap();c.windMode=true;assert(gestures.canOpen());gestures.onOpen();
@@ -87,7 +80,6 @@ test('Wind cycles through three effects then Off, retaining preferences and conc
  const c=vm.createContext({windMode:true,windSettings:settings,symmetryMode:'horizontal',isLifePlaying:true,
  windPainter:{stop:()=>events.push('commit')},selectWindMode,nextWindEffect,
  setWindMode(value){c.windMode=value;events.push(value);},saveWindSettings:()=>events.push('save'),updateColorPickerButtonUI:()=>events.push('ui'),updateWindButtonUI:()=>events.push('wind-ui'),pauseLife(){throw Error('must keep playing');}});
- initializeToolSelector(c);
  vm.runInContext(source.slice(source.indexOf('function cycleWindEffect('),source.indexOf('let windPointerId =')),c);
  c.cycleWindEffect();assert.equal(c.windSettings.mode,'paint');assert.equal(c.windSettings.colorSpan,2.5);
  c.cycleWindEffect();assert.equal(c.windSettings.mode,'displace');assert.equal(c.windSettings.strength,2);
@@ -102,7 +94,6 @@ test('down swipe uses the existing empty-brush reset, preserving size, symmetry,
  selectedColorIndex:3,selectedColor:'color3',isRainbowModeActive:false,brushSize:7,symmetryMode:'vertical',boardState:[{k:3}],
  C:{LONG_PRESS_SHOW_MS:600},hideLongPressDisplay(){},updateGlowEffect(){},updateColorPickerButtonUI(){},
  bindPickerGestures:(button,options)=>{gestures=options;}});
- initializeToolSelector(c);
  const start=source.indexOf('bindPickerGestures(dom.btnColorPicker,');
  vm.runInContext(source.slice(source.indexOf('      function resetSelectedColor()'),source.indexOf('      function resetToGoldAndDefaultPalette()'))+
  source.slice(start,source.indexOf('bindPickerGestures(dom.btnWind,',start)),c);

@@ -2,9 +2,8 @@ import { focusSettingsHeading } from './dialog-focus.js';
 export const WIND_SETTINGS_KEY = 'colorGridWindSettingsV1';
 export const DEFAULT_WIND_SETTINGS = Object.freeze({ mode: 'ripple', strength: 3, speed: 1, range: 1, colorSpan: 1.25, trail: true });
 export const WIND_MODE_SEQUENCE = Object.freeze(['ripple', 'paint', 'displace']);
-export const SELECTOR_WIND_MODE_SEQUENCE = Object.freeze(['paint', 'ripple', 'displace']);
-export function nextWindEffect(mode, sequence = WIND_MODE_SEQUENCE) {
-    return sequence[(sequence.indexOf(mode) + 1) % sequence.length];
+export function nextWindEffect(mode) {
+    return WIND_MODE_SEQUENCE[(WIND_MODE_SEQUENCE.indexOf(mode) + 1) % WIND_MODE_SEQUENCE.length];
 }
 const WIND_ICON_SHAPES = Object.freeze({
     ripple: `<path d="M12 3.8c-3.2 2.6-3.2 5.55-.7 8.2s2.5 5.6-.7 8.2"/>
@@ -68,7 +67,7 @@ export function saveWindSettings(settings, storage) {
     catch { return false; }
 }
 
-export function createWindSettingsDialog({ getText, getLang, onLanguageChange, getSettings, onSave, onOpen, trigger, getModeSequence = () => WIND_MODE_SEQUENCE }) {
+export function createWindSettingsDialog({ getText, getLang, onLanguageChange, getSettings, onSave, onOpen, trigger }) {
     const dialog = document.createElement('dialog');
     dialog.id = 'windSettingsDialog'; dialog.className = 'erosion-settings-dialog evolution-tuning-dialog wind-settings-dialog';
     dialog.setAttribute('aria-labelledby', 'windSettingsTitle');
@@ -78,14 +77,12 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
     document.body.append(dialog);
     let draft = null;
     const modeGroup = dialog.querySelector('#windModeButtons');
-    const modeButtons = new Map();
     for (const mode of WIND_MODE_SEQUENCE) {
         const button = document.createElement('button');
         button.type = 'button'; button.dataset.mode = mode;
         button.append(createWindModeIcon(mode));
         button.addEventListener('click', () => { if (draft) { draft = selectWindMode(draft, mode); render(); } });
         modeGroup.append(button);
-        modeButtons.set(mode, button);
     }
     const fields = new Map();
     for (const [field, min, max, step] of [['speed', .25, 3, .25], ['range', .15, 1, .05], ['colorSpan', .25, 3, .25], ['strength', .25, 3, .25], ['trail']]) {
@@ -139,5 +136,5 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
     dialog.addEventListener('pointerdown', event => { startedOutside = outside(event); });
     dialog.addEventListener('click', event => { if (startedOutside && outside(event)) close(); startedOutside = false; });
     onLanguageChange(render);
-    return { dialog, open() { if (dialog.open) return; onOpen(); draft = selectWindMode(getSettings()); modeGroup.append(...getModeSequence().map(mode => modeButtons.get(mode))); render(); dialog.showModal(); focusSettingsHeading(dialog); } };
+    return { dialog, open() { if (dialog.open) return; onOpen(); draft = selectWindMode(getSettings()); render(); dialog.showModal(); focusSettingsHeading(dialog); } };
 }
