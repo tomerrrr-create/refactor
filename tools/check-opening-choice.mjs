@@ -286,6 +286,11 @@ try {
         assert.equal(await choice.locator('[data-opening-choice=create]').getAttribute('aria-pressed'), 'true');
         assert.deepEqual((await cardStyles())[1], initialCards[1], 'only the clicked card receives the gold fill');
         await tap(continueButton);
+        if (!mobile) {
+            assert(await choice.isVisible(), 'Mine keeps the choices in place while the cover darkens');
+            assert(await veil.isVisible());
+        }
+        await veil.waitFor({ state: 'hidden' });
         await choice.waitFor({ state: 'hidden' });
         assert.deepEqual(await state(), initial, 'Create keeps the displayed board and its history');
         assert.equal(await gate.isVisible(), false);
@@ -377,10 +382,25 @@ try {
         assert(!(await state()).simulation, 'the opening tap does not activate the toolbar control');
         await tap(choice.locator('[data-opening-choice=evolve]'));
         await tap(continueButton);
-        await page.waitForFunction(() => {
-            const state = openingTest.state();
-            return state.simulation && state.size === state.settings.boardSize;
-        });
+        if (!mobile) {
+            await page.waitForFunction(() => {
+                const veil = document.getElementById('openingResetVeil');
+                const opacity = Number(getComputedStyle(veil).opacity);
+                return veil.open && opacity < .95 && opacity > .05 && !document.getElementById('openingChoiceDialog').open;
+            });
+            assert.deepEqual(await page.evaluate(() => {
+                const state = openingTest.state();
+                return {
+                    ready: state.simulation && state.size === state.settings.boardSize,
+                    controlsVisible: getComputedStyle(document.getElementById('controlsContainer')).opacity === '1',
+                    boardUncovered: getComputedStyle(document.getElementById('boardOverlay')).opacity === '0',
+                    locked: document.getElementById('appContainer').inert
+                };
+            }), { ready: true, controlsVisible: true, boardUncovered: true, locked: true },
+            'Mine reveals the prepared board and controls together, with input still locked');
+        }
+        await veil.waitFor({ state: 'hidden' });
+        assert.equal(await page.locator('#appContainer').evaluate(el => el.inert), false);
         const evolved = await state();
         assert.equal(evolved.size, 35);
         assert.equal(evolved.brushSize, 3);

@@ -38,7 +38,7 @@ import { createWindPainter, applyWindCell } from './wind-paint.js';
 import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, createWindReplay } from './wind-recording.js';
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SIMULATION_PLAYBACK_THEME, setSimulationRunning } from './simulation-theme.js';
-import { initializeOpeningChoice, takeOpeningUpdateMode } from './opening-choice.js';
+import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode } from './opening-choice.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { initializeQuickStart } from './quick-start.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
@@ -6750,7 +6750,7 @@ applySortMethod,
         modals = initializeModals(contextForModals);
         initializeQuickStart();
         const armOpeningChoice = initializeOpeningChoice({
-            onEvolve: () => initializeEvolutionBoard({ randomize: true, fromOpeningChoice: true }),
+            onEvolve: () => initializeEvolutionBoard({ randomize: true, immediate: true, fromOpeningChoice: true }),
             onCreate: () => { if (isSimModeActive) toggleSimMode({ immediate: true }); },
             getMode: () => isSimModeActive ? 'evolve' : 'create',
             canReopen: canInitializeEvolutionBoard
@@ -7150,12 +7150,7 @@ dom.btnWind.addEventListener('keydown', event => {
         
         if (openingResumeMode) {
             if (openingResumeMode === 'evolve') initializeEvolutionBoard({ randomize: true, immediate: true });
-            const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            await splashScreen.animate([{ opacity: 1 }, { opacity: 0 }], {
-                duration: reducedMotion ? 0 : 540,
-                easing: 'ease-in-out',
-                fill: 'forwards'
-            }).finished;
+            await revealOpeningWorkspace(splashScreen);
             splashScreen.remove();
             resumedApp.inert = false;
             return;

@@ -3245,6 +3245,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   margin: 0;
   padding: 0;
   border: 0;
+  outline: none;
   background: #000;
   animation: opening-reset-darken 460ms ease-in-out both;
 }
