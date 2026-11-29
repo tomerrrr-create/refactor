@@ -1702,6 +1702,7 @@ button, .ctrl {
 
 .technician-primary-actions { display: grid; gap: 12px; margin-block-end: 22px; }
 .technician-reset-section { text-align: center; }
+.technician-reset-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .technician-reset-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 9px 18px; border: 1px solid #b28b3659; border-radius: 999px; background: radial-gradient(ellipse at center, #b28b3619, #090a09); color: #d5aa48; font: inherit; font-size: 13px; cursor: pointer; transition: box-shadow .3s ease, color .3s ease; }
 .technician-reset-button svg { width: 23px; height: 23px; }
 .technician-reset-button:hover { color: #ffe7a0; box-shadow: 0 0 20px #b28b3626; }
@@ -2165,7 +2166,6 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 .tuning-modes.breathe-mode-icons button { display: grid; place-items: center; width: 48px; height: 48px; padding: 10px; border-radius: 50%; flex: 0 0 48px; }
 .breathe-mode-icons svg { width: 28px; height: 28px; }
 
-#brushMotionRecordingNote { display: block; margin-block-start: 2px; font-size: 12px; line-height: 1.5; color: #a9a398; }
 
 /* Opt-in display zoom. At 100% all existing layout rules remain untouched. */
 #appContainer[data-ui-zoom] {
@@ -2196,23 +2196,9 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 .technician-settings-card > .technician-display-settings { margin: 12px 0 0; padding: 0; border: 0; background: none; }
 .technician-settings-card > .technician-option svg { width: 17px; height: 17px; }
 .technician-display-settings .technician-option { min-height: 56px; margin: 0; padding: 10px 0; gap: 10px; justify-content: center; border:0; border-bottom: 1px solid #b28b3630; border-radius:0; background:transparent; }
-.technician-display-settings .xl-brush-option { flex-direction: row; align-items: center; justify-content: space-between; }
-#technicianSettingsScroll .xl-brush-option .technician-effect-heading { min-width: 0; flex-shrink: 1; white-space: normal; }
-#xlBrushWidth {
-    width: 78px;
-    min-height: 44px;
-    padding-inline: 10px;
-    border: 1px solid #b28b3660;
-    border-radius: 8px;
-    background: #14140f;
-    color: #eee7d5;
-    font-size: 16px;
-    direction: ltr;
-}
-#xlBrushWidth:focus-visible { outline: 1px solid #e3c677; outline-offset: 2px; }
 .technician-display-settings .technician-option:last-child { border-bottom: 0; }
 .technician-drawer-names { padding-block: 14px 10px; }
-.technician-display-settings .technician-drawer-names h3 { margin: 0 0 12px; font-size: 14px; }
+.technician-display-settings .technician-drawer-names h4 { margin: 0 0 12px; font-size: 14px; }
 .technician-drawer-names fieldset { min-inline-size: 0; margin: 0 0 12px; padding: 0; border: 0; }
 .technician-drawer-names legend { margin-block-end: 6px; padding: 0; color: #c0bcae; font-size: 12px; }
 .drawer-name-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -2926,6 +2912,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
     margin:10px 0 12px; color:#a89978; font-size:11px; font-weight:500;
     letter-spacing:.045em; line-height:1.5; text-align:start;
 }
+#abTestSettings { --ab-text: #eee7d5; color: var(--ab-text); }
+#technicianSettingsScroll #abTestSettings :is(.technician-option, .technician-effect-heading, legend, .drawer-name-options button) { color: var(--ab-text); }
+#technicianSettingsScroll #abTestSettings .technician-group-title { margin-block-end: 0; font-weight: 650; }
+#btnReopenOpeningChoice { width: 100%; text-align: start; }
+#btnReopenOpeningChoice:disabled { opacity: .6; cursor: default; }
 #technicianSettingsScroll .profile-controls > .technician-group-title {text-align:center;}
 #technicianSettingsScroll .technician-start-settings > .technician-group-title {margin-top:0;}
 
@@ -3149,6 +3140,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   animation: opening-choice-reveal 360ms cubic-bezier(.2,.7,.3,1) both;
 }
 #openingChoiceDialog::backdrop { background: #0009; }
+#btnCloseReopenedOpeningChoice[hidden] { display: none; }
 .opening-choice-mark {
   display: grid;
   place-items: center;

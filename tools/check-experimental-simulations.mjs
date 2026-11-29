@@ -63,12 +63,22 @@ try{for(const touch of [false,true]){
  assert(await page.locator('#displaySettings #interfaceZoom').isVisible());
  await page.locator('#btnConfigureAbTest').click();
  assert(!(await page.locator('#displaySettings').isVisible()));
- assert(await page.locator('#abTestSettings #brushMotionRecordingNote').isVisible());
- assert.deepEqual(await page.locator('#abTestSettings input').evaluateAll(inputs=>inputs.map(input=>input.id)),[
-  'compactColorsToggle','xlBrushWidth','keepSimulationDrawersToggle','keepPausedDrawerBorderToggle',
-  'keepPausedDrawerGridToggle','rememberEvolutionModesToggle',
-  'brushMotionRecordingToggle','openingChoiceToggle'
+ assert.equal(await page.locator('#xlBrushWidth, #brushMotionRecordingToggle, #abTestSettings h3').count(),0);
+ assert.deepEqual(await page.locator('#abTestSettings').evaluate(section=>Array.from(
+  section.querySelectorAll('input, #evolutionDrawerLayout, #technicianDrawerNames, #btnReopenOpeningChoice'),control=>control.id
+ )),[
+  'compactColorsToggle','keepSimulationDrawersToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle',
+  'evolutionDrawerLayout','technicianDrawerNames','rememberEvolutionModesToggle','luminanceAnchorToggle',
+  'openingChoiceToggle','btnReopenOpeningChoice'
  ]);
+ const abTextColors = () => page.locator('#abTestSettings').evaluate(section => Array.from(
+  section.querySelectorAll('h3, h4, legend, [data-debug-text], #technicianDrawerNames button, label[for]'),element=>getComputedStyle(element).color
+ ));
+ assert.deepEqual([...new Set(await abTextColors())],['rgb(238, 231, 213)']);
+ const border = page.locator('#keepPausedDrawerBorderToggle');
+ await border.uncheck();
+ assert.deepEqual([...new Set(await abTextColors())],['rgb(238, 231, 213)']);
+ await border.check();
  assert.deepEqual(await page.locator('#abTestSettings #evolutionDrawerLayout button').evaluateAll(buttons=>buttons.map(button=>button.value)),
   ['compact','tall','below-frame']);
  await page.locator('#btnConfigureFeatures').click();
@@ -99,8 +109,8 @@ try{for(const touch of [false,true]){
  assert.equal(await page.locator('#btnNetwork').getAttribute('data-evolution-slot'),'13');
  assert.equal(await geometric.getAttribute('data-evolution-slot'),'19');
  assert.equal(await geometric.getAttribute('aria-label'),touch?'זרימה גאומטרית':'Geometric Flow');
- for(const icon of ['Radial','Down']){
-  await geometric.click();assert.equal((await state()).armed,'spiral');assert(await page.locator('#iconSpiral'+icon).isVisible());
+ for(const [icon,engine] of [['Radial','spiral'],['Turbine','spiral'],['Down','spiral'],['B','gravitationalSort']]){
+  await geometric.click();assert.equal((await state()).armed,engine);assert(await page.locator('#iconSpiral'+icon).isVisible());
  }
  await geometric.click();assert.equal((await state()).armed,null);
  await page.evaluate(()=>flagsTest.start());await tech();await toggle('spiral',false);

@@ -15,7 +15,7 @@ export function takeOpeningUpdateMode() {
     }
 }
 
-export function initializeOpeningChoice(onEvolve) {
+export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen }) {
     const app = document.getElementById('appContainer');
     const toggle = document.getElementById('openingChoiceToggle');
     const gate = document.getElementById('openingChoiceGate');
@@ -26,6 +26,11 @@ export function initializeOpeningChoice(onEvolve) {
     const choices = dialog.querySelectorAll('[data-opening-choice]');
     const resetError = document.getElementById('openingEclipseError');
     const veil = document.getElementById('openingResetVeil');
+    const technicians = document.getElementById('technicianDialog');
+    const reopenButton = document.getElementById('btnReopenOpeningChoice');
+    const closeReopenedButton = document.getElementById('btnCloseReopenedOpeningChoice');
+    const technicianOrigin = document.getElementById('btnTechnicianOrigin');
+    const technicianResetError = document.getElementById('technicianOriginError');
     const switchIcon = document.querySelector('#btnToggleSimMode > svg').cloneNode(true);
     switchIcon.style.removeProperty('transform');
     dialog.querySelector('.opening-choice-mark').append(switchIcon);
@@ -40,18 +45,39 @@ export function initializeOpeningChoice(onEvolve) {
         try { localStorage.setItem(STORAGE_KEY, String(toggle.checked)); } catch {}
     });
 
-    gate.addEventListener('click', () => {
+    function openChoice() {
+        if (dialog.open) return;
         gate.hidden = true;
+        closeReopenedButton.hidden = !technicians.open;
+        selectedMode = null;
+        choices.forEach(choice => choice.setAttribute('aria-pressed', 'false'));
+        continueButton.disabled = true;
+        eclipse.disabled = true;
+        actions.inert = true;
+        resetError.hidden = true;
         dialog.dir = getCurrentLang() === 'he' ? 'rtl' : 'ltr';
-        veil.setAttribute('aria-label', getText('opening_reset_label'));
         dialog.showModal();
         dialog.focus({ preventScroll: true });
-    }, { once: true });
+    }
+
+    gate.addEventListener('click', openChoice, { once: true });
+    closeReopenedButton.addEventListener('click', () => dialog.close());
+    technicians.addEventListener('toggle', () => {
+        if (!technicians.open) return;
+        reopenButton.disabled = !canReopen();
+        technicianResetError.hidden = true;
+    });
+    reopenButton.addEventListener('click', () => {
+        if (canReopen()) openChoice();
+    });
 
     function finish(mode) {
+        const reopened = technicians.open;
         app.inert = false;
         dialog.close();
+        if (reopened) technicians.close();
         if (mode === 'evolve') onEvolve();
+        else if (reopened) onCreate();
     }
 
     choices.forEach(button => {
@@ -68,10 +94,10 @@ export function initializeOpeningChoice(onEvolve) {
     });
     dialog.addEventListener('close', () => { app.inert = false; });
     veil.addEventListener('cancel', event => event.preventDefault());
-    eclipse.addEventListener('click', async () => {
-        const mode = selectedMode;
+    async function resetApp(mode, errorMessage) {
         if (!mode || veil.open) return;
-        resetError.hidden = true;
+        errorMessage.hidden = true;
+        veil.setAttribute('aria-label', getText('opening_reset_label'));
         veil.showModal();
         try {
             await Promise.all(veil.getAnimations().map(animation => animation.finished));
@@ -79,9 +105,11 @@ export function initializeOpeningChoice(onEvolve) {
             window.location.reload();
         } catch {
             veil.close();
-            resetError.hidden = false;
+            errorMessage.hidden = false;
         }
-    });
+    }
+    eclipse.addEventListener('click', () => resetApp(selectedMode, resetError));
+    technicianOrigin.addEventListener('click', () => resetApp(getMode(), technicianResetError));
 
     return () => {
         if (!toggle.checked) return;

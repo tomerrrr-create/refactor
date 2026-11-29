@@ -5,13 +5,13 @@ import {readFileSync} from 'node:fs';
 import {getBrushTiles} from '../js/brush-footprint.js';
 const source=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
 const copy=value=>JSON.parse(JSON.stringify(value));
-function harness({live=true,continuous=false,brush=1,shape='circle',symmetry='off',progressive=false}={}){
+function harness({live=true,continuous=false,brush=1,shape='circle',symmetry='off'}={}){
  const logs=[],checkpoints=[],history=[],captures=new Set(),timers=new Map();let snapshots=0,serial=0,syncs=0;
  const rng=Object.create(Math);rng.random=()=>.75;
  const canvas={setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id),getBoundingClientRect:()=>({left:0,top:0,right:90,bottom:90})};
  const c=vm.createContext({clearPaletteColorTransition() {}, capturePaletteColors() { return null; }, showPaletteColorTransition() {}, dom: { board: {} }, n:9,boardState:Array.from({length:81},()=>({k:3,v:3,isGold:false})),isLifePlaying:live,
-  recordPausedBrushMotion:progressive,replayBrushBefore:null,simulationStartState:live?{}:null,simulationHasBrushInput:false,isBreathing:false,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,
-  windMode:false,windPainter:{down:()=>true,move(){},up(){}},windPointerId:null,canvas,brushSize:brush,brushShape:shape,getBrushTiles,getBrushWidth:size=>size,symmetryMode:symmetry,
+  replayBrushBefore:null,simulationStartState:live?{}:null,simulationHasBrushInput:false,isBreathing:false,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,
+  windMode:false,windPainter:{down:()=>true,move(){},up(){}},windPointerId:null,canvas,brushSize:brush,brushShape:shape,getBrushTiles,symmetryMode:symmetry,
   isBrushModeOn:true,isContinuousBrushOn:continuous,isRainbowModeActive:false,selectedColorIndex:0,selectedColor:'#000000',
   armedSimulation:'gravitationalSort',dlaState:null,performance:{now:()=>100},Math:rng,Map,Set,
   setTimeout:fn=>{timers.set(++serial,fn);return serial;},clearTimeout:id=>timers.delete(id),C:{LONG_PRESS_SHOW_MS:600},
@@ -48,17 +48,13 @@ test('live continuous brush fills a fast segment delivered only on pointerup, in
  const h=harness({continuous:true});h.c.isRainbowModeActive=true;h.down(15,15);h.up(75,15);
  const indices=h.logs.flatMap(e=>e.data.map(t=>t.i));assert.deepEqual(indices,[10,11,12,13,14,15,16]);assert(indices.every(i=>h.c.boardState[i].k>=0&&h.c.boardState[i].k<16));
 });
-test('paused drawing retains one history action and one packet for the whole gesture',()=>{
- const h=harness({live:false});h.down(15,15);h.move(35,15);h.move(55,15);assert.equal(h.logs.length,0);h.up(55,15);
- assert.equal(h.logs.length,1);assert.equal(h.history.length,1);assert.equal(h.snapshots,2);assert.equal(h.logs[0].generation,null);
-});
 test('unchanged-color strokes retain their intent and undo entry; changing gold alone is recorded',()=>{
- const h=harness({live:false});h.c.boardState[10].k=h.c.boardState[10].v=0;h.down(15,15);h.up(15,15);assert.equal(h.logs.length,1);assert.equal(h.history.length,1);
- h.c.boardState[10].isGold=true;h.down(15,15);h.up(15,15);assert.equal(h.logs.length,2);assert.equal(h.c.boardState[10].isGold,false);assert.equal(h.history.length,2);
+ const h=harness({live:false});h.c.boardState[10].k=h.c.boardState[10].v=0;h.down(15,15);h.up(15,15);assert.equal(h.logs.filter(e=>e.name==='DRAW_STROKE').length,1);assert.equal(h.history.length,1);
+ h.c.boardState[10].isGold=true;h.down(15,15);h.up(15,15);assert.equal(h.logs.filter(e=>e.name==='DRAW_STROKE').length,2);assert.equal(h.c.boardState[10].isGold,false);assert.equal(h.history.length,2);
 });
 test('copy brush records copied gold status as well as color',()=>{
  const h=harness({live:false});h.c.isBrushModeOn=false;h.c.boardState[10].isGold=true;h.down(15,15);h.move(35,15);h.up(35,15);
- assert.deepEqual(h.logs[0].data,[{i:12,k:3,isGold:true}]);assert.equal(h.c.boardState[12].isGold,true);
+ assert.deepEqual(h.logs.find(e=>e.name==='DRAW_STROKE').data,[{i:12,k:3,isGold:true}]);assert.equal(h.c.boardState[12].isGold,true);
 });
 test('cancellation commits only already-painted cells and releases pointer ownership without a stray tap',()=>{
  const h=harness();h.down(15,15);h.move(35,15);const count=h.logs.length;h.c.finishBrushGesture();h.up(75,15);
@@ -118,7 +114,8 @@ for (const live of [false,true]) test(`${live?'running':'paused'}: a thick mirro
  const footprint=new Set();
  for(const row of [0,2,6,8])for(let col=1;col<=7;col++)footprint.add(row*9+col);
  for(const row of [1,7])for(let col=0;col<=8;col++)footprint.add(row*9+col);
- const recorded=h.logs.flatMap(e=>e.data);
+ const packets=h.logs.filter(e=>e.name==='DRAW_STROKE');
+ const recorded=packets.flatMap(e=>e.data);
  assert.equal(recorded.length,46);assert.deepEqual(new Set(recorded.map(t=>t.i)),footprint);assert(recorded.every(t=>t.k===0));
  assert.equal(h.history.length,1);if(live)assert.equal(h.snapshots,1);
  // Replay real DRAW_STROKE handlers on colors that did not exist under the
@@ -128,7 +125,7 @@ for (const live of [false,true]) test(`${live?'running':'paused'}: a thick mirro
  h.c.renderToScreen=()=>{};h.c.console={error:(label,error)=>{throw error;}};
  vm.runInContext('function replay(action){'+source.slice(start,end).replace('else if','if')+'}',h.c);
  h.c.boardState.forEach(t=>{t.k=t.v=5;});
- for(const packet of h.logs)h.c.replay({eventName:'DRAW_STROKE',details:JSON.stringify(packet.data)});
+ for(const packet of packets)h.c.replay({eventName:'DRAW_STROKE',details:JSON.stringify(packet.data)});
  h.c.boardState.forEach((tile,i)=>assert.equal(tile.k,footprint.has(i)?0:5,`cell ${i}`));
 });
 
@@ -148,12 +145,12 @@ for(const tool of ['rainbow','copy'])test(`${tool} also records an unchanged-col
  h.c.boardState.forEach(t=>{t.k=t.v=color;});
  if(tool==='rainbow')h.c.isRainbowModeActive=true;else h.c.isBrushModeOn=false;
  h.down(15,15);if(tool==='copy')h.move(35,15);h.up(tool==='copy'?35:15,15);
- assert.equal(h.logs.length,1);assert.deepEqual(h.logs[0].data,[{i:tool==='copy'?12:10,k:color}]);
+ assert.equal(h.logs.length,3);assert.deepEqual(h.logs[1].data,[{i:tool==='copy'?12:10,k:color}]);
  assert(h.c.boardState.every(t=>t.k===color));assert.equal(h.history.length,1);
 });
 
 for (const cancelled of [false,true]) test('paused progressive stroke records motion with one undo, including cancellation='+cancelled,()=>{
- const h=harness({live:false,progressive:true,continuous:true});
+ const h=harness({live:false,continuous:true});
  h.c.boardState.forEach(t=>{t.k=t.v=0;});if(h.c.isLifePlaying)h.c.simulationStartState={n:9,tiles:copy(h.c.boardState)};
  h.down(15,15);h.move(35,15);h.move(55,15);
  assert.equal(h.history.length,0);assert.equal(h.logs[0].name,'BRUSH_START');
@@ -165,11 +162,11 @@ for (const cancelled of [false,true]) test('paused progressive stroke records mo
  assert(writes.every(t=>t.k===0));assert(writes.length>=5);assert.equal(h.c.pointer.id,null);
 });
 test('cancelled paused tap emits no empty motion group',()=>{
- const h=harness({live:false,progressive:true});h.down(15,15);h.up(15,15,1,'pointercancel');
+ const h=harness({live:false});h.down(15,15);h.up(15,15,1,'pointercancel');
  assert.equal(h.logs.length,0);assert.equal(h.history.length,0);
 });
 
-test('macro groups paused motion into one undo action, independently of the recording preference',()=>{
+test('macro groups paused motion into one undo action',()=>{
  const h=harness({live:false});h.c.renderToScreen=()=>{};
  const start=source.indexOf("        else if (action.eventName === 'BRUSH_START'");
  const end=source.indexOf('        isExecutingMacroCommand = false;',start);
@@ -254,9 +251,10 @@ for (const rainbow of [false, true]) {
   assert.equal(h.c.pointer.id,null);assert.equal(h.captures.size,0);
   if(gesture==='cancel'){assert.equal(h.logs.length,0);assert.equal(h.history.length,0);}
   else {
-   assert.equal(h.logs.length,1);assert.equal(h.history.length,1);
-   assert(h.logs[0].data.length>=(gesture==='drag'?5:1));
-   assert(h.logs[0].data.every(tile=>tile.k===(rainbow?12:0)));
+   const cells=h.logs.filter(e=>e.name==='DRAW_STROKE').flatMap(e=>e.data);
+   assert.equal(h.history.length,1);
+   assert(cells.length>=(gesture==='drag'?5:1));
+   assert(cells.every(tile=>tile.k===(rainbow?12:0)));
   }
  });
 }

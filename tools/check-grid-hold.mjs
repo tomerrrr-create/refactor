@@ -12,7 +12,11 @@ const base=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 try {for(const touch of [false,true]) {
  const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
- await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),touch?'he':'en');
+ await context.addInitScript(lang=>{
+  localStorage.setItem('userLanguage',lang);
+  localStorage.setItem('colorGridOpeningChoice','false');
+  localStorage.setItem('colorGridBrushMotionRecording','false');
+ },touch?'he':'en');
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  let source=await readFile(path.join(root,'dist/js/app.js'),'utf8');
  source=source.replace('      initializeApp();',`window.holdTest={
@@ -34,7 +38,13 @@ try {for(const touch of [false,true]) {
   await page.evaluate(()=>holdTest.setup());await page.evaluate(()=>holdTest.open());await page.waitForTimeout(350);
   const swatch=page.locator('#colorPickerSwatches button').nth(rainbow?0:64);if(touch)await swatch.tap();else await swatch.click();
   await page.locator('#btnColorPickerCloseTop').click();await page.waitForTimeout(350);
-  await page.evaluate(()=>holdTest.recordStart());const before=await state();
+  await page.evaluate(() => {
+   // Rainbow taps on the two-color fixture must choose the other color.
+   Math.random = () => .75;
+   holdTest.recordStart();
+  });
+  const before=await state();
+  assert.equal(before.rainbow,rainbow);
   const rect=await page.locator('#boardCanvas').boundingBox(),start={x:rect.x+rect.width*.3,y:rect.y+rect.height*.5};
   await down(start);
   if(gesture==='slow'){for(let i=1;i<=8;i++){await move({x:start.x+i*.5,y:start.y});await page.waitForTimeout(100);}}
@@ -42,7 +52,11 @@ try {for(const touch of [false,true]) {
   const held=await state();assert.equal(held.selected,before.selected);assert.equal(held.rainbow,before.rainbow);assert.deepEqual(held.dialogs,[]);
   if(gesture==='drag')for(let i=1;i<=8;i++)await move({x:start.x+i*5,y:start.y});
   await up();const after=await state();assert.equal(after.pointer,null);assert(after.tiles.some(t=>t.k!==0),'held stroke paints');
-  assert(after.logs.some(line=>line.includes('DRAW_STROKE')), 'stroke is recorded, including progressive packets');
+  const packets=after.logs.filter(line=>line.includes('DRAW_STROKE'));
+  assert(packets.length>=1,'the stroke is recorded');
+  if(gesture==='drag')assert(packets.length>1,'a formerly disabled preference still records progressive motion');
+  assert.equal(after.logs.filter(line=>line.includes('BRUSH_START')).length,1);
+  assert.equal(after.logs.filter(line=>line.includes('BRUSH_END')).length,1);
   const recipe=after.logs.join('\n');
   await page.locator('#btnUndo').click();assert.deepEqual((await state()).tiles,before.tiles);
   await page.locator('#btnRedo').click();assert.deepEqual((await state()).tiles,after.tiles);
