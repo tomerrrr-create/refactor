@@ -80,7 +80,8 @@ function persistDrawerColors() {
 
 function initializeDrawerVisibility() {
   const controls = [
-    ['keepSimulationDrawersToggle', 'data-keep-simulation-drawer-border'],
+    ['keepPlayingDrawerBorderToggle', 'data-keep-playing-drawer-border'],
+    ['keepPlayingDrawerGridToggle', 'data-keep-playing-drawer-grid'],
     ['keepPausedDrawerBorderToggle', 'data-keep-paused-drawer-border'],
     ['keepPausedDrawerGridToggle', 'data-keep-paused-drawer-grid']
   ];
