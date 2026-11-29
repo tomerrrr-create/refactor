@@ -234,6 +234,7 @@ test('Resonance cycles Interference, Heart, Crosshatch and Diagonals by default 
  c.armSimulation=sim=>{c.armedSimulation=sim;if(sim==='cymatics')c.cymaticsState=createCymaticsState(21);};
  c.activeEvolutionControl=()=>c.armedSimulation;
  c.updateInkButtonUI=()=>{};
+ c.refreshLayoutIcons=()=>false;
  c.cycleMemory={entry:()=>undefined};
  c.getSimulationRecordingDetails=()=>JSON.stringify(c.getCymaticsSnapshot());
  c.recordLiveSimulationRules=()=>{if(c.isLifePlaying)events.push({name:'SIMULATION_RULES',details:c.getSimulationRecordingDetails()});};

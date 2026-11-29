@@ -3263,10 +3263,10 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 
 /* The editor reuses the existing toolbar slots and each mode's original SVG. */
-:is(#btnGravitationalSort, #btnSpiral, #btnInk)[data-mode-layout] > svg:not([data-mode-layout-icon]) {
+:is(#btnGravitationalSort, #btnSpiral, #btnInk, #btnCymatics)[data-mode-layout] > svg:not([data-mode-layout-icon]) {
   display: none !important;
 }
-:is(#btnGravitationalSort, #btnSpiral, #btnInk)[data-mode-layout] > svg[data-mode-layout-icon] {
+:is(#btnGravitationalSort, #btnSpiral, #btnInk, #btnCymatics)[data-mode-layout] > svg[data-mode-layout-icon] {
   display: block !important;
 }
 [data-mode-layout="empty"]::after {
@@ -3311,7 +3311,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .mode-layout-rows { display: grid; gap: .4rem; max-height: 46dvh; overflow: auto; padding: .25rem; }
 .mode-layout-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem auto 2.5rem 2.5rem;
+  grid-template-columns: minmax(0, 1fr) max-content auto 2.5rem 2.5rem;
   gap: .4rem;
   align-items: center;
   border-bottom: 1px solid #3c342d;
@@ -3346,5 +3346,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   .mode-layout-row { grid-template-columns: minmax(0, 1fr) max-content 2.15rem 2.15rem; }
   .mode-layout-row label { gap: .25rem; }
   .mode-layout-mark { grid-column: 1 / -1; }
+  .mode-layout-transfer { flex-wrap: wrap; max-inline-size: 7rem; }
+  .mode-layout-transfer > span { flex-basis: 100%; }
 }
 #gravitationalSortSettingsModal[data-fixed-direction] [data-gravity-directions] { display: none; }

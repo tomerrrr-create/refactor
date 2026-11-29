@@ -119,7 +119,7 @@ try {
             const selector = '#simulationModeEditor [data-mode="' + mode + '"]';
             await tap(selector + ' [data-move]');
             const destinations = row(mode).locator('[data-destination]:visible');
-            assert.equal(await destinations.count(), 2);
+            assert.equal(await destinations.count(), 3);
             assert.equal(await row(mode).locator('[data-destination="' + from + '"]').count(), 0);
             assert(await editor.evaluate(el => el.scrollWidth === el.clientWidth));
             assert(await editor.locator('.mode-layout-rows').evaluate(el => el.scrollWidth === el.clientWidth));
@@ -135,7 +135,7 @@ try {
             assert.equal(await page.locator(button).getAttribute('aria-pressed'), 'true');
             assert.equal(await page.locator(button + ' > svg:visible').count(), 1);
             assert.equal(await page.locator(button + ' > [data-mode-layout-icon]').getAttribute('data-mode-layout-icon'), mode);
-            assert.equal(await page.locator(':is(#btnSpiral,#btnInk,#btnGravitationalSort)[aria-pressed=true]').count(), 1);
+            assert.equal(await page.locator(':is(#btnSpiral,#btnInk,#btnGravitationalSort,#btnCymatics)[aria-pressed=true]').count(), 1);
         };
         const replay = async (recording, name) => {
             await page.locator('#projectFileInput').setInputFiles({
@@ -164,7 +164,7 @@ try {
         await openEditor({ checkMenu: true });
         assert.equal(await browserLayout(), null);
         assert.equal(await editor.locator('select').count(), 0);
-        assert.equal(await page.locator(familyPicker + ' button > svg:visible').count(), 3);
+        assert.equal(await page.locator(familyPicker + ' button > svg:visible').count(), 4);
         const shapeFamilyIcon = page.locator(familyPicker + ' [data-family=spiral] svg');
         const shapeGlyph = await shapeFamilyIcon.innerHTML();
         await family('spiral');
@@ -218,7 +218,7 @@ try {
         await swipeUp(nav);
         const evolutionMap = page.locator('#evolutionDrawerDialog');
         await evolutionMap.waitFor({state:'visible'});
-        for (const label of ['gravitationalSort', 'spiral', 'ink']) {
+        for (const label of ['gravitationalSort', 'spiral', 'ink', 'cymatics']) {
             const slot = await page.locator('[data-evolution-id=' + label + ']').getAttribute('data-evolution-slot');
             assert.equal(await evolutionMap.locator('[data-drawer-slot="' + slot + '"] svg').count(), 1);
         }
@@ -303,7 +303,7 @@ try {
         await picker.waitFor({state:'visible'});
         assert.equal(await picker.locator('[data-mode=circular]').count(), 0);
         await picker.locator('.mode-layout-actions button').first().click();
-        assert.equal(await page.evaluate(() => ['btnGravitationalSort','btnSpiral','btnInk'].filter(id => document.querySelectorAll('#' + id).length === 1).length), 3);
+        assert.equal(await page.evaluate(() => ['btnGravitationalSort','btnSpiral','btnInk','btnCymatics'].filter(id => document.querySelectorAll('#' + id).length === 1).length), 4);
         await page.evaluate(() => modeLayoutTest.enterCreation());
         const creation = await state();
         await openEditor();
@@ -319,8 +319,76 @@ try {
         await picker.waitFor({state:'visible'});
         await picker.locator('[data-mode=radial]').click();
         await assertMode(geo, 'radial', 'spiral');
+        await openEditor();
+        const oldLayout = structuredClone(exported);
+        delete oldLayout.families.cymatics;
+        await file.setInputFiles({name:'three-families.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(oldLayout))});
+        await family('spiral');
+        await row('pinwheel').waitFor();
+        await family('cymatics');
+        assert.deepEqual(await cycleOrder(), ['interference', 'heart', 'grid', 'diagonal']);
+        assert(await parkedMode('clouds').isVisible());
+        await move('heart', 'gravitationalSort');
+        assert.equal(await selectedFamily(), 'cymatics');
+        assert.equal(await row('heart').count(), 0);
+        await family('ink');
+        await move('cosmic', 'cymatics');
+        await family('cymatics');
+        await row('cosmic').locator('[data-order=up]').click();
+        assert.deepEqual(await cycleOrder(), ['interference', 'grid', 'cosmic', 'diagonal']);
+        await tap('#simulationModeEditor [data-mode=cosmic] input');
+        assert(await parkedMode('cosmic').isVisible());
+        const newDownload = page.waitForEvent('download');
+        await editor.locator('[data-copy=export]').click();
+        const reassigned = JSON.parse(await readFile(await (await newDownload).path(), 'utf8'));
+        assert.deepEqual(reassigned.families.cymatics.find(mode => mode.id === 'cosmic'), {id:'cosmic',inCycle:false});
+        await apply();
+        await page.reload();
+        await page.waitForFunction(()=>window.modeLayoutTest?.ready);
+        await page.evaluate(()=>modeLayoutTest.enter());
+        assert.deepEqual(await browserLayout(), reassigned);
+
+        const resonanceControl = '#btnCymatics';
+        await visibleControl(resonanceControl);
+        await tap(resonanceControl);
+        await assertMode(resonanceControl, 'interference', 'cymatics');
+        await tap(play);
+        await page.waitForFunction(() => modeLayoutTest.state().gen >= 3);
+        await tap(resonanceControl);
+        await assertMode(resonanceControl, 'grid', 'cymatics');
+        assert((await state()).playing);
+        await tap(play);
+        await swipeUp(resonanceControl);
+        await picker.waitFor({state:'visible'});
+        assert.equal(await picker.locator('[data-mode=heart]').count(), 0);
+        await picker.locator('[data-mode=cosmic]').click();
+        await assertMode(resonanceControl, 'cosmic', 'cymatics');
+        await tap('#btnStepForward');
+        await visibleControl(gravity);
+        await swipeUp(gravity);
+        await picker.waitFor({state:'visible'});
+        await picker.locator('[data-mode=heart]').click();
+        await assertMode(gravity, 'heart', 'cymatics');
+        await swipeUp(gravity);
+        await picker.locator('.mode-layout-actions button').last().click();
+        await resonance.waitFor({state:'visible'});
+        assert.deepEqual(await resonance.locator('[data-cymatics-map]:visible').evaluateAll(nodes => nodes.map(node => node.dataset.cymaticsMap)), ['heart']);
+        assert.equal(await resonance.locator('[data-resonance-cycle]:visible').count(), 0);
+        await resonance.locator('#cymaticsStrength').fill('60');
+        await resonance.locator('[type=submit]').click();
+        await resonance.waitFor({state:'hidden'});
+        assert.equal((await state()).project.cymaticsState.rules.strength, 60);
+        assert(!(await state()).playing);
+        await tap('#btnStepForward');
+        await page.waitForFunction(() => modeLayoutTest.state().logs.some(line =>
+            line.includes('STEP FORWARD') && line.includes('Armed: cymatics') && line.includes('"strength":60')));
+        const resonanceRecording = await state();
+        assert(resonanceRecording.logs.some(line => line.includes('STEP FORWARD') && line.includes('Armed: cymatics') && line.includes('"strength":60') && line.includes('"resonanceVersion":7')));
+        await replay(resonanceRecording, 'reassigned-resonance.txt');
+        assert.deepEqual(await browserLayout(), reassigned);
+
         assert.deepEqual(errors, []);
-        console.log(lang + ': layout editing, drawers, native tuning and old/new recipe replay passed');
+        console.log(lang + ': four-family editing, native tuning and old/new recipe replay passed');
         await context.close();
     }
 } finally {

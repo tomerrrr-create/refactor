@@ -1,6 +1,6 @@
 import { createModeLayout, MODE_FAMILIES, MODE_FAMILY_IDS, LAYOUT_MODES, modeLayoutIcon, validateModeLayout } from './simulation-mode-layout.js';
 
-const FAMILY_ICONS = { gravitationalSort: 'up', spiral: 'radial', ink: 'turbine2' };
+const FAMILY_ICONS = { gravitationalSort: 'up', spiral: 'radial', ink: 'turbine2', cymatics: 'interference' };
 
 export function createSimulationModeEditor({ getLayout, apply, canUse, getText, getLang, activeMode, selectMode, openTuning }) {
     const trigger = document.getElementById('btnSimulationModeEditor');

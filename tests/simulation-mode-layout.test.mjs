@@ -20,8 +20,9 @@ test('a mode layout is a complete, unique partition with independent order and c
 });
 
 test('a draft starts from native cycle preferences and reset restores factory choices', () => {
-    const draft = createModeLayout({ gravitationalSort: ['right'], spiral: ['down'], ink: ['a'] });
+    const draft = createModeLayout({ gravitationalSort: ['right'], spiral: ['down'], ink: ['a'], cymatics: ['clouds'] });
     assert.deepEqual(draft.families.ink.filter(mode => mode.inCycle).map(mode => mode.id), ['a']);
+    assert.deepEqual(draft.families.cymatics.filter(mode => mode.inCycle).map(mode => mode.id), ['clouds']);
     const original = createModeLayout();
     const active = family => original.families[family].filter(mode => mode.inCycle).map(mode => mode.id);
     assert.deepEqual(active('gravitationalSort'), ['up', 'right', 'horizontal_gravity', 'triangle_gravity', 'center_x']);
@@ -30,7 +31,14 @@ test('a draft starts from native cycle preferences and reset restores factory ch
     const legacy = structuredClone(original);
     legacy.families.gravitationalSort.unshift(legacy.families.spiral.pop());
     legacy.families.ink.unshift(legacy.families.spiral.splice(1, 1)[0]);
-    assert.deepEqual(validateModeLayout(legacy), legacy, 'Older exports keep their assignments');
+    assert.deepEqual(active('cymatics'), ['interference', 'heart', 'grid', 'diagonal']);
+    delete legacy.families.cymatics;
+    const upgraded = { ...legacy, families: { ...legacy.families, cymatics: original.families.cymatics } };
+    assert.deepEqual(validateModeLayout(legacy), upgraded, 'Older exports keep their assignments');
+    assert.deepEqual(loadModeLayout({ getItem: () => JSON.stringify(legacy) }), upgraded);
+    legacy.families.ink.pop();
+    legacy.families.ink.push({ id: 'heart', inCycle: true });
+    assert.equal(validateModeLayout(legacy), null, 'Incomplete legacy layouts cannot smuggle in new modes');
     assert.equal(original.families.ink.filter(mode => mode.inCycle).some(mode => mode.id === 'a'), false);
     assert.equal(Object.values(original.families).flat().length, LAYOUT_MODES.size);
 });

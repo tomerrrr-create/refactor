@@ -1981,6 +1981,10 @@ function activeVorticesMode() {
 function activeLayoutMode() {
     const circular = activeVorticesMode();
     if (circular) return circular;
+    if (armedSimulation === 'cymatics') {
+        const version = getCymaticsRules().resonanceVersion ?? CYMATICS_RESONANCE_MAPS.diagonal;
+        return RESONANCE_MAPS.find(map => CYMATICS_RESONANCE_MAPS[map] === version);
+    }
     if (armedSimulation === 'gravitationalSort' && LAYOUT_MODES.get(gsMode)?.origin === 'gravitationalSort') return gsMode;
     if (armedSimulation === 'spiral' && GEOMETRIC_FLOW_MODES.includes(spiralMode)) return spiralMode;
 }
@@ -2003,8 +2007,8 @@ function activateLayoutMode(mode) {
         const resume = isLifePlaying && (armedSimulation !== origin || layoutOwner(activeLayoutMode()) !== layoutOwner(mode));
         if (resume) pauseLife();
         if (armedSimulation !== origin) armSimulation(origin, { gravityEntry: mode, spiralEntry: mode });
-        restoreCycleMode(origin, mode);
-        window.logArtEvent('SIMULATION_RULES', getSimulationRecordingDetails());
+        restoreCycleMode(origin, origin === 'cymatics' ? CYMATICS_RESONANCE_MAPS[mode] : mode);
+        if (origin !== 'cymatics' || !isLifePlaying) window.logArtEvent('SIMULATION_RULES', getSimulationRecordingDetails());
         if (resume) togglePlayPauseLife();
     }
     cycleMemoryAfterReplay = false;
@@ -4421,6 +4425,7 @@ function saveInkSettings(value){
 // Running evolutions cycle through active modes; paused cycles retain Off.
 function updateCymaticsButtonUI(){
     if(typeof dom==='undefined'||!dom.btnCymatics)return;
+    if (refreshLayoutIcons()) return;
     const button=dom.btnCymatics, active=activeEvolutionControl()==='cymatics';
     const remembered=cycleMemory.entry('cymatics', resonanceCycle[0]);
     const version=active ? getCymaticsRules().resonanceVersion??CYMATICS_RESONANCE_MAPS.diagonal : resonanceCycle.includes(remembered)?remembered:resonanceCycle[0];
@@ -6964,7 +6969,7 @@ updateBrightnessEvoButtonUI();
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
-            getCycle:()=>activeVorticesMode() ? null : resonanceCycle,
+            getCycle:()=>modeLayout || activeVorticesMode() ? null : resonanceCycle,
             saveCycle:modes=>{
                 if(activeEvolutionControl()!=='cymatics'||isMacroLoaded||isMacroPlaying||isExecutingMacroCommand)return false;
                 const ordered=orderResonanceCycle(modes);
@@ -6975,11 +6980,11 @@ updateBrightnessEvoButtonUI();
             },
             canEdit:()=>armedSimulation==='cymatics'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             getMaps:()=>{
-                const mode = activeVorticesMode();
-                return modeLayout && mode ? [mode] : mode ? VORTICES_RESONANCE_MAPS : RESONANCE_MAPS;
+                if (modeLayout) return [activeLayoutMode()];
+                return activeVorticesMode() ? VORTICES_RESONANCE_MAPS : RESONANCE_MAPS;
             },
             getTrigger:()=>{
-                const owner = layoutOwner(activeVorticesMode());
+                const owner = layoutOwner(activeLayoutMode());
                 return owner ? document.getElementById(MODE_FAMILIES[owner].button) : activeVorticesMode() ? dom.btnInk : dom.btnCymatics;
             },
             getText,getLang:getCurrentLang,onLanguageChange});
@@ -7200,7 +7205,10 @@ dom.btnWind.addEventListener('keydown', event => {
         // Tap actions stay independent of that restriction.
         const evolutionExplanation = createEvolutionExplanation(dom.boardCanvas.parentElement.parentElement, { onHelp: modals.openHelpModal });
         modeLayoutUI = createSimulationModeEditor({
-            getLayout: () => modeLayout ?? createModeLayout({ gravitationalSort: gravityCycle, spiral: geometricFlowCycle, ink: vorticesEnabledModes }),
+            getLayout: () => modeLayout ?? createModeLayout({
+                gravitationalSort: gravityCycle, spiral: geometricFlowCycle, ink: vorticesEnabledModes,
+                cymatics: RESONANCE_MAPS.filter(map => resonanceCycle.includes(CYMATICS_RESONANCE_MAPS[map]))
+            }),
             canUse: () => canUseModeLayout() && !isLifePlaying,
             apply: draft => {
                 const layout = validateModeLayout(draft);
@@ -7222,7 +7230,7 @@ dom.btnWind.addEventListener('keydown', event => {
             openTuning: (mode, open) => {
                 if (!mode || !canUseModeLayout()) return false;
                 const tune = mode === 'flow' ? () => inkSettingsUI.open() :
-                    VORTICES_RESONANCE_MAPS.includes(mode) ? () => cymaticsSettingsUI.open() :
+                    Object.hasOwn(CYMATICS_RESONANCE_MAPS, mode) ? () => cymaticsSettingsUI.open() :
                     LAYOUT_MODES.get(mode)?.origin === 'gravitationalSort' && mode !== 'pinwheel'
                         ? () => modals.openGravitationalSortSettingsModal({ direction: mode }) : null;
                 if (open) tune?.();
