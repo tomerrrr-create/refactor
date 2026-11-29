@@ -20,7 +20,7 @@ const simulations = {
     network: ['help_network','btnNetwork'],
     oil: ['help_oil','iconIslandsOil'],
     ink: ['help_ink','btnInk'],
-    ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,mode==='left'?'btnSpiral':'btnInk']])),
+    ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,'btnInk']])),
     'geometric-pinwheel': ['spiral_b', 'btnSpiral'],
     contour: ['help_contour', 'btnContour'], cymatics: ['help_cymatics', 'btnCymatics'],
     nudgeBrighter: ['help_nudge_forward', 'btnNudgeBrighter'], nudgeDarker: ['help_nudge_backward', 'btnNudgeBrighter']

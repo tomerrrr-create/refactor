@@ -19,8 +19,8 @@ import { CHI_REACH_PERCENTAGES } from './chi-reach.js';
 import { POLYGON_CIRCULATION_MODES } from './simulations/polygon-circulation.js';
 
 import { GEOMETRIC_FLOW_MODES, GEOMETRIC_FLOW_TOOLBAR_MODES, DEFAULT_GEOMETRIC_FLOW_CYCLE, normalizeGeometricFlowToolbarCycle } from './geometric-flow-cycle.js';
-import { RESONANCE_CYCLE_VERSIONS, DEFAULT_RESONANCE_CYCLE } from './resonance-cycle.js';
-import { DEFAULT_VORTICES_CYCLE, VORTICES_MODES, CIRCULAR_TOOLBAR_MODES, VORTICES_SETTINGS_ENTRY_MODES, normalizeCircularToolbarCycle } from './vortices-modes.js';
+import { RESONANCE_CYCLE_VERSIONS, LEGACY_RESONANCE_CYCLE_VERSIONS, DEFAULT_RESONANCE_CYCLE, migrateResonanceCycle } from './resonance-cycle.js';
+import { DEFAULT_VORTICES_CYCLE, LEGACY_CIRCULAR_TOOLBAR_MODES, CIRCULAR_TOOLBAR_MODES, VORTICES_SETTINGS_ENTRY_MODES, normalizeCircularToolbarCycle } from './vortices-modes.js';
 import { orderToolbarCycle } from './toolbar-cycle-storage.js';
 import { MAGNET_ANCHOR_LIMITS, DEFAULT_MAGNET_ANCHOR_PREFERENCE } from './magnet-anchor-limit.js';
 import { normalizeWindSettings } from './wind-settings.js';
@@ -32,7 +32,7 @@ import { FIBONACCI_MAPS, DEFAULT_MAP_PREFERENCES, validateMapSettings } from './
 
 export function defaultSimulationPreferences() {
     return {
-        gravityCycleVersion: GRAVITY_CYCLE_VERSION, gravityCycle: [...DEFAULT_GRAVITY_CYCLE], geometricFlowCycle: [...DEFAULT_GEOMETRIC_FLOW_CYCLE],
+        cycleLayoutVersion: 1, gravityCycleVersion: GRAVITY_CYCLE_VERSION, gravityCycle: [...DEFAULT_GRAVITY_CYCLE], geometricFlowCycle: [...DEFAULT_GEOMETRIC_FLOW_CYCLE],
         resonanceCycle: [...DEFAULT_RESONANCE_CYCLE], circularCycle: [...DEFAULT_VORTICES_CYCLE],
         magnetAnchorLimit: DEFAULT_MAGNET_ANCHOR_PREFERENCE, wind: normalizeWindSettings(),
         geometricFlowVisible: DEFAULT_EXPERIMENT_VISIBILITY.spiral, breatheVisible: DEFAULT_EXPERIMENT_VISIBILITY.breathe,
@@ -48,19 +48,26 @@ function validateSimulationPreferences(value) {
     const result = {};
     const legacyCycle = !Object.hasOwn(value, 'gravityCycleVersion');
     const previousLayout = value.gravityCycleVersion !== GRAVITY_CYCLE_VERSION;
+    const legacyFamilies = !Object.hasOwn(value, 'cycleLayoutVersion');
+    if (!legacyFamilies) {
+        if (value.cycleLayoutVersion !== 1) throw new Error('Invalid cycle layout version');
+        result.cycleLayoutVersion = value.cycleLayoutVersion;
+    }
+    const geometricModes = legacyFamilies ? [...GEOMETRIC_FLOW_TOOLBAR_MODES, 'left'] : GEOMETRIC_FLOW_TOOLBAR_MODES;
     if (!legacyCycle) {
         if (value.gravityCycleVersion !== 2 && previousLayout) throw new Error('Invalid gravity cycle version');
         result.gravityCycleVersion = value.gravityCycleVersion;
     }
     for (const [key, modes] of Object.entries({
         gravityCycle: previousLayout ? GRAVITY_MODES : GRAVITY_TOOLBAR_MODES,
-        geometricFlowCycle: legacyCycle ? [...GEOMETRIC_FLOW_TOOLBAR_MODES, ...LINE_GRAVITY_MODES] : GEOMETRIC_FLOW_TOOLBAR_MODES,
-        resonanceCycle: RESONANCE_CYCLE_VERSIONS, circularCycle: previousLayout ? Object.keys(VORTICES_MODES) : CIRCULAR_TOOLBAR_MODES
+        geometricFlowCycle: legacyCycle ? [...geometricModes, ...LINE_GRAVITY_MODES] : geometricModes,
+        resonanceCycle: legacyFamilies ? LEGACY_RESONANCE_CYCLE_VERSIONS : RESONANCE_CYCLE_VERSIONS,
+        circularCycle: legacyFamilies ? LEGACY_CIRCULAR_TOOLBAR_MODES : CIRCULAR_TOOLBAR_MODES
     })) {
         if (!Object.hasOwn(value, key)) continue;
         const ordered = orderToolbarCycle(value[key], modes);
         if (!ordered.length || ordered.length !== value[key].length ||
-            key === 'circularCycle' && !ordered.some(mode => VORTICES_SETTINGS_ENTRY_MODES.includes(mode) || previousLayout && mode === 'left')) {
+            key === 'circularCycle' && !ordered.some(mode => VORTICES_SETTINGS_ENTRY_MODES.includes(mode))) {
             throw new Error('Invalid simulation cycle: ' + key);
         }
         result[key] = ordered;
@@ -107,13 +114,15 @@ function validateSimulationPreferences(value) {
     }
     for (const [key, normalize] of Object.entries({
         gravityCycle: normalizeGravityToolbarCycle, geometricFlowCycle: normalizeGeometricFlowToolbarCycle,
-        circularCycle: normalizeCircularToolbarCycle
+        circularCycle: modes => normalizeCircularToolbarCycle(modes, legacyFamilies),
+        resonanceCycle: modes => legacyFamilies ? migrateResonanceCycle(modes) : modes
     })) {
         if (!result[key]) continue;
         const migrated = normalize(result[key], previousLayout);
         if (legacyCycle || migrated.join(',') !== result[key].join(',')) result.gravityCycleVersion = GRAVITY_CYCLE_VERSION;
         result[key] = migrated;
     }
+    if (legacyFamilies && (result.geometricFlowCycle || result.circularCycle || result.resonanceCycle)) result.cycleLayoutVersion = 1;
     return result;
 }
 

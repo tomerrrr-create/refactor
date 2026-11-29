@@ -75,6 +75,7 @@ test('portable simulation preferences preserve explicit defaults and reject unus
         { growthSpeed: 25, tileSize: 1, crystalEdges: 0, growthSpeedAuto: true });
     assert(Object.values(defaultSimulationPreferences().fibonacciMaps).every(settings => settings.growthSpeedAuto === true));
     const settings = { ...defaultWorkspaceSettings(), simulationPreferences: {
+        cycleLayoutVersion: 1,
         gravityCycleVersion: 2,
         gravityCycle: ['reverse_up'],
         geometricFlowCycle: ['radial'],
@@ -104,4 +105,31 @@ test('portable simulation preferences preserve explicit defaults and reject unus
         { fibonacciMaps: { voronoi: { growthSpeed: 25, seedDensity: 4, crystalEdges: 100 } } }]) {
         assert.throws(() => serializeWorkspaceSettings({ ...settings, simulationPreferences: invalid }));
     }
+});
+
+test('pre-regrouping profiles retain tuning and migrate simulation cycle ownership', () => {
+    const settings = defaultWorkspaceSettings();
+    const previous = {
+        gravityCycleVersion: 3,
+        geometricFlowCycle: ['radial', 'left', 'down', 'pinwheel'],
+        circularCycle: ['turbine2', 'flow', 'circular', 'cosmic'],
+        resonanceCycle: [4, 7, 2, 1]
+    };
+    const snapshot = preferences => 'FYI_SETTINGS_V1\n' + JSON.stringify({
+        version: 1, settings: { ...settings, cymaticsFrequencies: { circular: 900 }, simulationPreferences: preferences }
+    });
+    const migrated = deserializeWorkspaceSettings(snapshot(previous));
+    assert.deepEqual(migrated.simulationPreferences, {
+        cycleLayoutVersion: 1, gravityCycleVersion: 3, geometricFlowCycle: ['radial', 'down', 'pinwheel'],
+        circularCycle: ['turbine2', 'flow', 'left', 'black_hole'], resonanceCycle: [3, 6, 4, 1, 7]
+    });
+    assert.deepEqual(migrated.cymaticsFrequencies, { circular: 900 });
+
+    const custom = deserializeWorkspaceSettings(snapshot({
+        ...previous, circularCycle: ['tornado', 'cosmic'], resonanceCycle: [4, 2, 5]
+    }));
+    assert.deepEqual(custom.simulationPreferences.circularCycle, ['tornado']);
+    assert.deepEqual(custom.simulationPreferences.resonanceCycle, [3, 2, 6, 4, 5]);
+    custom.simulationPreferences.resonanceCycle = [4];
+    assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(custom)), custom);
 });

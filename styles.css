@@ -2758,6 +2758,8 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnCymatics[data-cymatics-map="interference"] > [data-cymatics-map-icon="interference"],
 #btnCymatics[data-cymatics-map="diagonal"] > [data-cymatics-map-icon="diagonal"],
 #btnCymatics[data-cymatics-map="grid"] > [data-cymatics-map-icon="grid"],
+#btnCymatics[data-cymatics-map="circular"] > [data-cymatics-map-icon="circular"],
+#btnCymatics[data-cymatics-map="cosmic"] > [data-cymatics-map-icon="cosmic"],
 #btnCymatics[data-cymatics-map="clouds"] > [data-cymatics-map-icon="clouds"] { display:block; }
 
 /* Legacy DOM identity retained for old integrations; Nudge has one control. */
@@ -3039,8 +3041,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnInk[data-mode="turbine2"] [data-vortices-icon="turbine2"],
 #btnInk[data-mode="left"] [data-vortices-icon="left"],
 #btnInk[data-mode="a"] [data-vortices-icon="a"],
-#btnInk[data-mode="cosmic"] [data-vortices-icon="cosmic"],
-#btnInk[data-mode="circular"] [data-vortices-icon="circular"],
 #btnInk[data-mode="black_hole"] [data-vortices-icon="black_hole"],
 #btnInk[data-mode="tornado"] [data-vortices-icon="flow"] { display:block; }
 .vortices-tornado-badge { display:none; }
