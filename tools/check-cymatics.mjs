@@ -38,7 +38,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await openSettings();await tap(dialog.locator('[data-cymatics-map="'+name+'"]'));if(motion!==undefined)await dialog.locator('#cymaticsPhaseMotion').setChecked(motion);await tap(dialog.locator('[type=submit]'));}
  async function paint(col,row){const r=await canvas.boundingBox(),position={x:(col+.5)*r.width/41,y:(row+.5)*r.height/41};if(config.width<600)await canvas.tap({position});else await canvas.click({position});}
  await reveal(button);await page.evaluate(()=>cymaticsTest.drawer());await drawer.waitFor({state:'visible'});assert.equal(await drawer.locator('[data-drawer-evolution]').count(),await page.evaluate(async()=>{const {EVOLUTION_CATALOG}=await import('/js/evolution-drawer-settings.js');return EVOLUTION_CATALOG.length;}));assert.equal(await drawer.locator('[data-drawer-evolution=spiral]').count(),1);assert.equal(await drawer.locator('[data-drawer-slot="15"][data-drawer-evolution=cymatics]').count(),1);await tap(drawer.locator('[data-cancel]'));await drawer.waitFor({state:'hidden'});
- await assign('cymatics');await reveal(button);
+ if(!process.env.CYMATICS_DEFAULT_ONLY)await assign('cymatics');
+ await reveal(button);
  await page.evaluate(async()=>{
   const theme=await import('/js/simulation-theme.js'),stroke=id=>getComputedStyle(document.querySelector('#'+id+' > svg')).stroke;
   for(const rest of ['blue','gold','teal']){
@@ -48,9 +49,19 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   theme.applySimulationTheme('blue');
  });
  assert.equal(await button.getAttribute('data-cymatics-map'),'interference');
- const hzIcon=button.locator('[data-cymatics-map-icon=interference]');
- assert(await hzIcon.isVisible());
- assert.equal(await hzIcon.locator('path').getAttribute('d'),'M4 6v12M11 6v12M4 12h7M14 10h6l-6 8h6');
+ const interferenceIcon=button.locator('[data-cymatics-map-icon=interference]');
+ assert(await interferenceIcon.isVisible());
+ assert.equal(await interferenceIcon.locator('path').getAttribute('d'),'M3.5 9.5C7.5 5.5 9 9 12 12s4.5 6.5 8.5 2.5M3.5 14.5C7.5 18.5 9 15 12 12s4.5-6.5 8.5-2.5');
+ const circularIcon=hub.locator('[data-vortices-icon=circular]');
+ const cosmologicalIcon=hub.locator('[data-vortices-icon=cosmic]');
+ const hz='M4 6v12M11 6v12M4 12h7M14 10h6l-6 8h6';
+ assert.equal(await circularIcon.locator('path').getAttribute('d'),hz);
+ assert.equal(await cosmologicalIcon.locator('path').getAttribute('d'),hz);
+ assert.match(await cosmologicalIcon.locator('path').getAttribute('transform'),/scale\(\.65\)/);
+ assert.equal(await cosmologicalIcon.locator('circle').count(),1);
+ for(const [map,icon] of [['interference',interferenceIcon],['circular',circularIcon],['cosmic',cosmologicalIcon]]){
+  assert.equal(await dialog.locator('[data-cymatics-map="'+map+'"] svg').innerHTML(),await icon.innerHTML());
+ }
  await tap(button);
  assert.equal((await state()).rules.resonanceVersion,4);
  assert.equal(await button.locator('svg:visible').evaluate(e=>getComputedStyle(e).strokeWidth),'2.5px');
