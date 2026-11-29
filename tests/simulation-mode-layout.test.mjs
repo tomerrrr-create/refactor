@@ -5,14 +5,14 @@ import { createModeLayout, validateModeLayout, loadModeLayout, nextLayoutMode, L
 test('a mode layout is a complete, unique partition with independent order and cycle membership', () => {
     const layout = createModeLayout();
     const { gravitationalSort, spiral, ink } = layout.families;
-    const pinwheel = gravitationalSort.pop();
-    assert.equal(pinwheel.id, 'reverse_right');
-    spiral.unshift(pinwheel);
+    const center = gravitationalSort.pop();
+    assert.equal(center.id, 'center_x');
+    spiral.unshift(center);
     assert.deepEqual(validateModeLayout(layout), layout);
     const stored = { getItem: key => key === MODE_LAYOUT_KEY ? JSON.stringify(layout) : null };
     assert.deepEqual(loadModeLayout(stored), layout);
     assert.equal(loadModeLayout({ getItem: () => '[invalid' }), null);
-    ink.push(pinwheel);
+    ink.push(center);
     assert.equal(validateModeLayout(layout), null);
     ink.pop();
     spiral.pop();
@@ -23,7 +23,14 @@ test('a draft starts from native cycle preferences and reset restores factory ch
     const draft = createModeLayout({ gravitationalSort: ['right'], spiral: ['down'], ink: ['a'] });
     assert.deepEqual(draft.families.ink.filter(mode => mode.inCycle).map(mode => mode.id), ['a']);
     const original = createModeLayout();
-    assert.equal(original.families.gravitationalSort.filter(mode => mode.inCycle).length, 8);
+    const active = family => original.families[family].filter(mode => mode.inCycle).map(mode => mode.id);
+    assert.deepEqual(active('gravitationalSort'), ['up', 'right', 'horizontal_gravity', 'triangle_gravity', 'center_x']);
+    assert.deepEqual(active('spiral'), ['radial', 'left', 'down', 'pinwheel']);
+    assert.deepEqual(active('ink'), ['turbine2', 'flow', 'circular', 'cosmic']);
+    const legacy = structuredClone(original);
+    legacy.families.gravitationalSort.unshift(legacy.families.spiral.pop());
+    legacy.families.ink.unshift(legacy.families.spiral.splice(1, 1)[0]);
+    assert.deepEqual(validateModeLayout(legacy), legacy, 'Older exports keep their assignments');
     assert.equal(original.families.ink.filter(mode => mode.inCycle).some(mode => mode.id === 'a'), false);
     assert.equal(Object.values(original.families).flat().length, LAYOUT_MODES.size);
 });

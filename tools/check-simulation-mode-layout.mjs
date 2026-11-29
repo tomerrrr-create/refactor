@@ -152,10 +152,10 @@ try {
         await swipeUp(hub);
         const nativeCircular = page.locator('#vorticesCycleDialog');
         await nativeCircular.waitFor({state:'visible'});
-        assert.equal(await nativeCircular.locator('input').count(), 8);
+        assert.equal(await nativeCircular.locator('input').count(), 7);
         await nativeCircular.locator('[data-cancel]').click();
-        await visibleControl(gravity);
-        for (let index = 0; index < 8; index++) await tap(gravity);
+        await visibleControl(geo);
+        for (let index = 0; index < 4; index++) await tap(geo);
         assert.equal((await state()).mode, 'pinwheel');
         await tap('#btnStepForward');
         const legacy = await state();
@@ -167,6 +167,8 @@ try {
         assert.equal(await page.locator(familyPicker + ' button > svg:visible').count(), 3);
         const shapeFamilyIcon = page.locator(familyPicker + ' [data-family=spiral] svg');
         const shapeGlyph = await shapeFamilyIcon.innerHTML();
+        await family('spiral');
+        assert.deepEqual(await cycleOrder(), ['radial', 'left', 'down', 'pinwheel']);
         if (!touch) {
             const moveButton = row('pinwheel').locator('[data-move]');
             await moveButton.press('Enter');
@@ -175,9 +177,10 @@ try {
             assert.equal(await moveButton.getAttribute('aria-expanded'), 'false');
             assert(await editor.isVisible());
         }
-        await move('pinwheel', 'spiral');
-        assert.equal(await selectedFamily(), 'gravitationalSort');
-        assert.equal(await row('pinwheel').count(), 0);
+        await move('left', 'ink');
+        assert.equal(await selectedFamily(), 'spiral');
+        assert.equal(await row('left').count(), 0);
+        await family('gravitationalSort');
         await move('center_x', 'spiral');
         assert.equal(await selectedFamily(), 'gravitationalSort');
         assert.equal(await row('center_x').count(), 0);

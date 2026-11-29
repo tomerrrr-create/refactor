@@ -1,12 +1,12 @@
-import { DEFAULT_GRAVITY_CYCLE, GRAVITY_MODES } from './gravity-cycle.js';
-import { DEFAULT_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_MODES } from './geometric-flow-cycle.js';
-import { DEFAULT_VORTICES_CYCLE, VORTICES_MODES } from './vortices-modes.js';
+import { DEFAULT_GRAVITY_CYCLE, GRAVITY_MODES, GRAVITY_TOOLBAR_MODES } from './gravity-cycle.js';
+import { DEFAULT_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_TOOLBAR_MODES } from './geometric-flow-cycle.js';
+import { CIRCULAR_TOOLBAR_MODES, DEFAULT_VORTICES_CYCLE, VORTICES_MODES } from './vortices-modes.js';
 
 export const MODE_LAYOUT_KEY = 'colorGridSimulationModeLayoutV1';
 export const MODE_FAMILIES = {
-    gravitationalSort: { label: 'gs_modal_title', button: 'btnGravitationalSort', modes: GRAVITY_MODES, cycle: DEFAULT_GRAVITY_CYCLE },
-    spiral: { label: 'spiral_modal_title', button: 'btnSpiral', modes: GEOMETRIC_FLOW_MODES, cycle: DEFAULT_GEOMETRIC_FLOW_CYCLE },
-    ink: { label: 'vortices_cycle_title', button: 'btnInk', modes: Object.keys(VORTICES_MODES), cycle: DEFAULT_VORTICES_CYCLE }
+    gravitationalSort: { label: 'gs_modal_title', button: 'btnGravitationalSort', modes: GRAVITY_TOOLBAR_MODES, cycle: DEFAULT_GRAVITY_CYCLE },
+    spiral: { label: 'spiral_modal_title', button: 'btnSpiral', modes: GEOMETRIC_FLOW_TOOLBAR_MODES, cycle: DEFAULT_GEOMETRIC_FLOW_CYCLE },
+    ink: { label: 'vortices_cycle_title', button: 'btnInk', modes: CIRCULAR_TOOLBAR_MODES, cycle: DEFAULT_VORTICES_CYCLE }
 };
 export const MODE_FAMILY_IDS = Object.keys(MODE_FAMILIES);
 const gravityIcons = ['Up', 'Right', 'Horizontal', 'Vertical', 'Diagonal', 'DiagonalMirror', 'CenterX', 'Pinwheel', 'ReverseUp', 'ReverseRight'];
@@ -16,11 +16,11 @@ const gravityLabels = {
     center_x: 'gs_direction_center_x', pinwheel: 'spiral_b'
 };
 export const LAYOUT_MODES = new Map([
-    ...GRAVITY_MODES.map((id, index) => [id, { origin: 'gravitationalSort', label: gravityLabels[id] ?? 'gs_direction_' + id, selector: '#iconGs' + gravityIcons[index] }]),
+    ...GRAVITY_MODES.map((id, index) => [id, { origin: 'gravitationalSort', label: gravityLabels[id] ?? 'gs_direction_' + id, selector: id === 'pinwheel' ? '#iconSpiralB' : '#iconGs' + gravityIcons[index] }]),
     ['radial', { origin: 'spiral', label: 'spiral_radial', selector: '#iconSpiralRadial' }],
     ['down', { origin: 'spiral', label: 'spiral_down', selector: '#iconSpiralDown' }],
     ...Object.entries(VORTICES_MODES).map(([id, { label }]) => [id, {
-        origin: 'ink', label, selector: '#btnInk [data-vortices-icon="' + (id === 'tornado' ? 'flow' : id) + '"]'
+        origin: 'ink', label, selector: id === 'left' ? '#iconSpiralTurbine' : '#btnInk [data-vortices-icon="' + (id === 'tornado' ? 'flow' : id) + '"]'
     }])
 ]);
 

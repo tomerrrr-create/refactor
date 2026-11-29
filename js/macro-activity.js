@@ -20,7 +20,8 @@ const simulations = {
     network: ['help_network','btnNetwork'],
     oil: ['help_oil','iconIslandsOil'],
     ink: ['help_ink','btnInk'],
-    ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,'btnInk']])),
+    ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,mode==='left'?'btnSpiral':'btnInk']])),
+    'geometric-pinwheel': ['spiral_b', 'btnSpiral'],
     contour: ['help_contour', 'btnContour'], cymatics: ['help_cymatics', 'btnCymatics'],
     nudgeBrighter: ['help_nudge_forward', 'btnNudgeBrighter'], nudgeDarker: ['help_nudge_backward', 'btnNudgeBrighter']
 };
@@ -46,7 +47,8 @@ export function describeMacroActivity(action, simulation) {
             try {
                 const rules=JSON.parse(String(action.details).split(' | Rules: ')[1]);
                 const mode=vorticesModeFor(simulation,rules.direction ?? rules.method ?? rules.rules?.resonanceVersion);
-                if(mode)simulation='vortices-'+mode;
+                if(simulation==='gravitationalSort' && rules.direction==='pinwheel')simulation='geometric-pinwheel';
+                else if(mode)simulation='vortices-'+mode;
             } catch { /* Old recordings may omit rules. */ }
         }
         const definition = simulations[simulation];

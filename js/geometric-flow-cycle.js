@@ -2,20 +2,29 @@ import { loadLegacyGeometricFlowCycle } from './gravity-cycle.js';
 import { loadToolbarCycle, orderToolbarCycle, persistToolbarCycle } from './toolbar-cycle-storage.js';
 
 export const GEOMETRIC_FLOW_MODES = Object.freeze(['radial', 'down']);
-export const DEFAULT_GEOMETRIC_FLOW_CYCLE = GEOMETRIC_FLOW_MODES;
+export const GEOMETRIC_FLOW_TOOLBAR_MODES = Object.freeze(['radial', 'left', 'down', 'pinwheel']);
+export const DEFAULT_GEOMETRIC_FLOW_CYCLE = GEOMETRIC_FLOW_TOOLBAR_MODES;
 
-const STORAGE_KEY = 'colorGridGeometricFlowCycleV3';
-const cycle = ['off', ...GEOMETRIC_FLOW_MODES];
+const STORAGE_KEY = 'colorGridGeometricFlowCycleV4';
+const cycle = ['off', ...GEOMETRIC_FLOW_TOOLBAR_MODES];
 
 export function orderGeometricFlowModes(modes) {
-    return orderToolbarCycle(modes, GEOMETRIC_FLOW_MODES);
+    return orderToolbarCycle(modes, GEOMETRIC_FLOW_TOOLBAR_MODES);
 }
 
 export function loadGeometricFlowCycle(storage) {
-    const saved = loadToolbarCycle(STORAGE_KEY, GEOMETRIC_FLOW_MODES, [], storage);
+    const saved = loadToolbarCycle(STORAGE_KEY, GEOMETRIC_FLOW_TOOLBAR_MODES, [], storage);
     if (saved.length) return saved;
-    const remaining = orderGeometricFlowModes(loadLegacyGeometricFlowCycle(storage));
-    return remaining.length ? remaining : [...DEFAULT_GEOMETRIC_FLOW_CYCLE];
+    const previous = loadToolbarCycle('colorGridGeometricFlowCycleV3', GEOMETRIC_FLOW_MODES, [], storage);
+    return normalizeGeometricFlowToolbarCycle(previous.length ? previous : loadLegacyGeometricFlowCycle(storage), true);
+}
+
+export function normalizeGeometricFlowToolbarCycle(modes, legacy = false) {
+    const enabled = orderGeometricFlowModes(modes);
+    if (!enabled.length || legacy && enabled.join(',') === GEOMETRIC_FLOW_MODES.join(',')) {
+        return [...DEFAULT_GEOMETRIC_FLOW_CYCLE];
+    }
+    return enabled;
 }
 
 export function persistGeometricFlowCycle(modes, storage) {

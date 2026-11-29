@@ -58,7 +58,7 @@ function harness() {
     vm.runInContext(section('function isTornadoSelected(', '// Remember a selection'), c);
     vm.runInContext(section('function handleEvolutionTap(', 'function setBrushMode('), c);
     vm.runInContext(section('function nextEvolutionMode(', 'function updateErosionButtonUI('), c);
-    for (const name of ['selectMagnetMode','cycleSpiralMode','cycleGravitationalSortMode','cycleMagnetMode','cycleErosionMode','cycleGameOfLifeMode','cycleChiFlowMode','cycleIslandsMode','cycleDlaMode']) {
+    for (const name of ['selectMagnetMode','selectGeometricFlowMode','cycleSpiralMode','cycleGravitationalSortMode','cycleMagnetMode','cycleErosionMode','cycleGameOfLifeMode','cycleChiFlowMode','cycleIslandsMode','cycleDlaMode']) {
         const fn=source.match(new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\\S]*?^\\}`, 'm'));
         vm.runInContext(fn[0], c);
     }
