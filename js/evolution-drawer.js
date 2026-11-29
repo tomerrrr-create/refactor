@@ -4,7 +4,7 @@ import { bindPickerGestures } from './picker-gestures.js';
 import { PALETTES } from './data/palettes.js';
 import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, evolutionSlotOrder, DRAWER_NAME_OPTIONS, loadDrawerNames, persistDrawerNames } from './evolution-drawer-settings.js';
 
-export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,canNavigate,canEdit,isVisible=()=>true,showPatterns=()=>false,onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
+export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
     const trigger=document.createElement('button');
     trigger.id='btnEvolutionDrawerInternal';trigger.type='button';trigger.className='evolution-drawer-internal';
     trigger.setAttribute('aria-controls','evolutionDrawerDialog');
@@ -132,6 +132,15 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             if(!canOpenMap())dialog.close();
             else if(dialog.hasAttribute('data-view-only')===canEdit())render();
         }
+    }
+    function followMacro() {
+        if (!canFollowMacro()) return;
+        const active = entry(getActive());
+        if (!active || !isVisible(active.id)) return;
+        const target = Number(document.getElementById(active.button).dataset.evolutionPage);
+        if (!(target >= 0 && target < pageCount()) || target === page) return;
+        page = target;
+        applyLayout();
     }
     const nextPage = step => (page + step + pageCount()) % pageCount();
 
@@ -473,5 +482,5 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     observer.observe(controls,{attributes:true,subtree:true,attributeFilter:['class']});
     onLanguageChange(()=>{refresh();if(dialog.open)render();});
     updatePresentation();
-    applyLayout();return {applyLayout,refresh,open,dialog,trigger,swipePage,previewSwipe,endSwipe,getDrawerName:pageLabel,setDrawerName};
+    applyLayout();return {applyLayout,followMacro,refresh,open,dialog,trigger,swipePage,previewSwipe,endSwipe,getDrawerName:pageLabel,setDrawerName};
 }
