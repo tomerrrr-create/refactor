@@ -64,10 +64,16 @@ try{for(const touch of [false,true]){
  await page.locator('#btnConfigureAbTest').click();
  assert(!(await page.locator('#displaySettings').isVisible()));
  assert(await page.locator('#abTestSettings #brushMotionRecordingNote').isVisible());
- assert.deepEqual(await page.locator('#abTestSettings input').evaluateAll(inputs=>inputs.map(input=>input.id)),[
-  'compactColorsToggle','xlBrushWidth','keepSimulationDrawersToggle','keepPausedDrawerBorderToggle',
-  'keepPausedDrawerGridToggle','rememberEvolutionModesToggle',
-  'brushMotionRecordingToggle','openingChoiceToggle'
+ const abGroups = page.locator('#abTestSettings > .technician-ab-group');
+ assert.deepEqual(await abGroups.locator('h3').allTextContents(), touch
+  ? ['ציור והקלטה', 'מגירות הסימולציות', 'פתיחה וסימולציה']
+  : ['Drawing & recording', 'Simulation drawers', 'Startup & simulation']);
+ assert.deepEqual(await abGroups.evaluateAll(groups=>groups.map(group=>Array.from(
+  group.querySelectorAll('input, #evolutionDrawerLayout, #technicianDrawerNames'),control=>control.id
+ ))),[
+  ['compactColorsToggle','xlBrushWidth','brushMotionRecordingToggle'],
+  ['keepSimulationDrawersToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle','evolutionDrawerLayout','technicianDrawerNames'],
+  ['openingChoiceToggle','rememberEvolutionModesToggle']
  ]);
  assert.deepEqual(await page.locator('#abTestSettings #evolutionDrawerLayout button').evaluateAll(buttons=>buttons.map(button=>button.value)),
   ['compact','tall','below-frame']);
@@ -99,8 +105,8 @@ try{for(const touch of [false,true]){
  assert.equal(await page.locator('#btnNetwork').getAttribute('data-evolution-slot'),'13');
  assert.equal(await geometric.getAttribute('data-evolution-slot'),'19');
  assert.equal(await geometric.getAttribute('aria-label'),touch?'זרימה גאומטרית':'Geometric Flow');
- for(const icon of ['Radial','Down']){
-  await geometric.click();assert.equal((await state()).armed,'spiral');assert(await page.locator('#iconSpiral'+icon).isVisible());
+ for(const [icon,engine] of [['Radial','spiral'],['Turbine','spiral'],['Down','spiral'],['B','gravitationalSort']]){
+  await geometric.click();assert.equal((await state()).armed,engine);assert(await page.locator('#iconSpiral'+icon).isVisible());
  }
  await geometric.click();assert.equal((await state()).armed,null);
  await page.evaluate(()=>flagsTest.start());await tech();await toggle('spiral',false);
