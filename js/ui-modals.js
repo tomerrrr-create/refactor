@@ -1745,6 +1745,7 @@ export function initializeModals(appContext) {
         }
         technicianUpdate.disabled = false;
     });
+    const evolutionDrawerEntry = document.getElementById('technicianEvolutionDrawerEntry');
     const drawerNamesControl = document.getElementById('technicianDrawerNames');
     const drawerNameButtons = DRAWER_NAME_OPTIONS.map((options, index) => {
         const fieldset = document.createElement('fieldset');
@@ -1791,6 +1792,7 @@ export function initializeModals(appContext) {
         hideWorkspaceResetConfirmation();
         workspaceResetStatus.textContent = '';
         delete workspaceResetStatus.dataset.debugText;
+        evolutionDrawerEntry.open = false;
         refreshDrawerNameChoices();
         rememberModesToggle.checked = app.getRememberEvolutionModes();
         macroActivityToggle.checked = app.getMacroActivity();

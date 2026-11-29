@@ -65,12 +65,26 @@ try{for(const touch of [false,true]){
  assert(!(await page.locator('#displaySettings').isVisible()));
  assert.equal(await page.locator('#xlBrushWidth, #brushMotionRecordingToggle, #abTestSettings h3').count(),0);
  assert.deepEqual(await page.locator('#abTestSettings').evaluate(section=>Array.from(
-  section.querySelectorAll('input, #evolutionDrawerLayout, #technicianDrawerNames, #btnReopenOpeningChoice'),control=>control.id
+  section.querySelectorAll(':scope > label input, :scope > details'),control=>control.id
  )),[
-  'compactColorsToggle','keepSimulationDrawersToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle',
-  'evolutionDrawerLayout','technicianDrawerNames','rememberEvolutionModesToggle','luminanceAnchorToggle',
-  'openingChoiceToggle','btnReopenOpeningChoice'
+  'compactColorsToggle','rememberEvolutionModesToggle','luminanceAnchorToggle',
+  'openingChoiceToggle','technicianEvolutionDrawerEntry'
  ]);
+ assert.equal(await page.locator('#abTestSettings .technician-effect-heading .technician-badge svg').count(),10);
+ const drawerEntry = page.locator('#technicianEvolutionDrawerEntry');
+ const drawerSummary = drawerEntry.locator('summary');
+ const drawerControls = drawerEntry.locator('.technician-evolution-drawer-settings');
+ const names = drawerEntry.locator('#technicianDrawerNames');
+ assert.equal(await drawerSummary.innerText(), touch?'מגירת האבולוציה':'Evolution Drawer');
+ assert(await drawerControls.isHidden());
+ if (touch) await drawerSummary.tap();
+ else await drawerSummary.press('Enter');
+ assert(await drawerControls.isVisible());
+ assert.deepEqual(await drawerControls.evaluate(section => Array.from(
+  section.querySelectorAll('input, #evolutionDrawerLayout, #technicianDrawerNames'),control=>control.id
+ )),['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle','evolutionDrawerLayout','technicianDrawerNames']);
+ assert.equal(await names.getByRole('group').count(),3);
+ assert.equal(await page.locator('.technician-reset-actions #btnReopenOpeningChoice').count(),1);
  const abTextColors = () => page.locator('#abTestSettings').evaluate(section => Array.from(
   section.querySelectorAll('h3, h4, legend, [data-debug-text], #technicianDrawerNames button, label[for]'),element=>getComputedStyle(element).color
  ));
@@ -81,6 +95,8 @@ try{for(const touch of [false,true]){
  await border.check();
  assert.deepEqual(await page.locator('#abTestSettings #evolutionDrawerLayout button').evaluateAll(buttons=>buttons.map(button=>button.value)),
   ['compact','tall','below-frame']);
+ await drawerSummary.click();
+ assert(await drawerControls.isHidden());
  await page.locator('#btnConfigureFeatures').click();
  assert(await page.locator('#spiralExperimentToggle').isChecked());
  assert(!(await page.locator('#breatheExperimentToggle').isChecked()));

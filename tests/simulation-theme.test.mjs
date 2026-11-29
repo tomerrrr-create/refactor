@@ -12,12 +12,12 @@ function harness(saved = {}, blocked = false) {
     const pulse = { handlers: {}, setAttribute() {}, addEventListener(type, fn) { this.handlers[type] = fn; } };
     const pulseValue = {};
     const makeSwitch = () => ({ checked: false, handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; } });
-    const keepDrawers = makeSwitch(), keepPausedBorder = makeSwitch(), keepPausedGrid = makeSwitch();
+    const keepPlayingBorder = makeSwitch(), keepPlayingGrid = makeSwitch(), keepPausedBorder = makeSwitch(), keepPausedGrid = makeSwitch();
     const styles = new Map();
     const root = { dataset: {}, hasAttribute: k => attributes.has(k),
         toggleAttribute(k, enabled) { if (enabled) attributes.add(k); else attributes.delete(k); },
         style: { setProperty: (name, value) => styles.set(name, value) } };
-    const controls = { glowPulse: pulse, glowPulseValue: pulseValue, keepSimulationDrawersToggle: keepDrawers,
+    const controls = { glowPulse: pulse, glowPulseValue: pulseValue, keepPlayingDrawerBorderToggle: keepPlayingBorder, keepPlayingDrawerGridToggle: keepPlayingGrid,
         keepPausedDrawerBorderToggle: keepPausedBorder, keepPausedDrawerGridToggle: keepPausedGrid };
     const context = vm.createContext({ document: { documentElement: root,
         getElementById: id => controls[id] },
@@ -25,14 +25,21 @@ function harness(saved = {}, blocked = false) {
             setItem(k, v) { if (blocked) throw Error(); storage.set(k, v); } },
         getCurrentLang: () => 'he', onLanguageChange() {} });
     vm.runInContext(source, context);
-    return { context, root, storage, pulse, keepDrawers, keepPausedBorder, keepPausedGrid, styles, run: code => vm.runInContext(code, context) };
+    return { context, root, storage, pulse, keepPlayingBorder, keepPlayingGrid, keepPausedBorder, keepPausedGrid, styles, run: code => vm.runInContext(code, context) };
 }
 
-test('drawer border starts on every load and colors survive independently', () => {
+test('drawer visibility starts on every load and colors survive independently', () => {
     const h = harness({ colorGridKeepSimulationDrawers: 'false' });h.run('initializeSimulationTheme()');
-    assert(h.keepDrawers.checked);assert(h.root.hasAttribute('data-keep-simulation-drawer-border'));
-    h.keepDrawers.checked = false;h.keepDrawers.handlers.change();
-    assert(!h.root.hasAttribute('data-keep-simulation-drawer-border'));
+    assert(h.keepPlayingBorder.checked && h.keepPlayingGrid.checked);
+    assert(h.root.hasAttribute('data-keep-playing-drawer-border'));
+    assert(h.root.hasAttribute('data-keep-playing-drawer-grid'));
+    h.keepPlayingBorder.checked = false;h.keepPlayingBorder.handlers.change();
+    assert(!h.root.hasAttribute('data-keep-playing-drawer-border'));
+    assert(h.root.hasAttribute('data-keep-playing-drawer-grid'));
+    h.keepPlayingBorder.checked = true;h.keepPlayingBorder.handlers.change();
+    h.keepPlayingGrid.checked = false;h.keepPlayingGrid.handlers.change();
+    assert(h.root.hasAttribute('data-keep-playing-drawer-border'));
+    assert(!h.root.hasAttribute('data-keep-playing-drawer-grid'));
     assert(h.keepPausedBorder.checked && h.keepPausedGrid.checked);
     h.keepPausedBorder.checked = false;h.keepPausedBorder.handlers.change();
     assert(!h.root.hasAttribute('data-keep-paused-drawer-border'));
@@ -41,7 +48,7 @@ test('drawer border starts on every load and colors survive independently', () =
     h.run("setDrawerColor(0, 'pine-green'); setDrawerColor(1, 'ink-violet'); setDrawerColor(2, 'warm-charcoal'); setDrawerColor(2, 'ivory'); setDrawerColor(3, 'blue')");
     assert.equal(h.run("['pine-green','ink-violet','warm-charcoal'].some(isSimulationTheme)"), false);
     const reopened = harness(Object.fromEntries(h.storage));reopened.run('initializeSimulationTheme()');
-    assert(reopened.keepDrawers.checked);assert(reopened.root.hasAttribute('data-keep-simulation-drawer-border'));
+    assert(reopened.keepPlayingBorder.checked && reopened.keepPlayingGrid.checked);
     assert(reopened.keepPausedBorder.checked && reopened.keepPausedGrid.checked);
     assert.equal(reopened.run('drawerColors.join()'), 'pine-green,ink-violet,warm-charcoal');
     reopened.run('resetDrawerColors()');
@@ -50,7 +57,7 @@ test('drawer border starts on every load and colors survive independently', () =
     const invalid = harness({colorGridSimulationDrawerColors:'["gold","invalid",null]'});
     invalid.run('initializeSimulationTheme()');
     assert.equal(invalid.run('drawerColors.join()'), 'gold,blue,burgundy');
-    const blocked = harness({},true);blocked.run('initializeSimulationTheme()');assert(blocked.keepDrawers.checked);
+    const blocked = harness({},true);blocked.run('initializeSimulationTheme()');assert(blocked.keepPlayingBorder.checked && blocked.keepPlayingGrid.checked);
 });
 
 test('Glow Pulse defaults to 3.2 seconds and saves the selected duration', () => {

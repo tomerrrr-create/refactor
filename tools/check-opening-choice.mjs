@@ -404,7 +404,8 @@ try {
 
         const reopen = page.locator('#btnReopenOpeningChoice');
         await page.evaluate(() => openingTest.openTechnicians());
-        await tap(abTest);
+        assert(await page.locator('.technician-reset-actions #btnReopenOpeningChoice').isVisible());
+        assert.equal(await page.locator('#abTestSettings #btnReopenOpeningChoice').count(), 0);
         await tap(reopen);
         assert(await choice.isVisible(), 'Technicians can open the dialog with the automatic prompt off');
         assert.equal(await choice.locator('[aria-pressed=true]').count(), 0);
