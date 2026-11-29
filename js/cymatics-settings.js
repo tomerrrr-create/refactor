@@ -95,8 +95,11 @@ export function validateCymaticsStrengths(value={}){
     return Object.fromEntries(Object.keys(CYMATICS_RESONANCE_MAPS).filter(name=>Object.hasOwn(value,name)).map(name=>[name,value[name]]));
 }
 export function createCymaticsStrengths(rules,saved={}){
-    const values=validateCymaticsStrengths(saved),fallback=rules===undefined?INITIAL_CYMATICS_RULES.strength:validateCymaticsRules(rules).strength;
-    return Object.fromEntries(Object.keys(CYMATICS_RESONANCE_MAPS).map(name=>[name,values[name]??fallback]));
+    const values = validateCymaticsStrengths(saved);
+    const sharedStrength = rules === undefined ? undefined : validateCymaticsRules(rules).strength;
+    return Object.fromEntries(Object.keys(CYMATICS_RESONANCE_MAPS).map(name => [
+        name, values[name] ?? sharedStrength ?? (name === 'cosmic' ? 10 : INITIAL_CYMATICS_RULES.strength)
+    ]));
 }
 export function rememberCymaticsStrength(strengths,rules){
     const result=createCymaticsStrengths(rules,strengths);

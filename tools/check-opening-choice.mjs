@@ -216,6 +216,8 @@ try {
         assert(await choice.locator('[data-opening-choice=create] .glyph-special-reset').isVisible());
         await page.screenshot({ path: '/tmp/fyi-start-choice-' + (mobile ? 'mobile' : 'desktop') + '.png', animations: 'disabled' });
         const dialogHeight = await choice.evaluate(el => el.offsetHeight);
+        assert.equal(await choice.locator('.opening-choice-options').evaluate(el =>
+            getComputedStyle(el).transitionDuration), mobile ? '0s' : '1.1s');
         await tap(choice.locator('[data-opening-choice=create]'));
         assert(await choice.isVisible(), 'selection keeps the modal open');
         assert(await continueButton.evaluate(button => document.activeElement === button));
@@ -223,7 +225,7 @@ try {
             const dialog = document.getElementById('openingChoiceDialog');
             return getComputedStyle(dialog.querySelector('.opening-choice-options')).opacity === '0.18'
                 && getComputedStyle(dialog.querySelector('.opening-choice-actions')).opacity === '1'
-                && getComputedStyle(dialog.querySelector('.opening-choice-mark')).color === 'rgb(201, 211, 223)';
+                && getComputedStyle(dialog.querySelector('.opening-choice-mark')).color === 'rgb(141, 121, 84)';
         });
         assert.equal(await choice.evaluate(el => el.offsetHeight), dialogHeight);
         assert(await eclipse.isVisible() && await eclipse.isEnabled());
@@ -244,7 +246,7 @@ try {
             const style = getComputedStyle(item);
             return [style.borderTopWidth, style.backgroundImage, style.backgroundColor,
                 style.textShadow, style.animationName, style.transitionDuration];
-        })), [mobile ? '0s' : '0.36s', '0s', '0s'].map(duration =>
+        })), [mobile ? '0s' : '0.75s', '0s', '0s'].map(duration =>
             ['0px', 'none', transparent, 'none', 'none', duration]));
         if (!mobile) {
             await continueButton.hover();
@@ -276,6 +278,7 @@ try {
                 localStorage.setItem('colorGridSimulationDrawerColors', '["gold","gold","gold"]');
                 localStorage.setItem('colorGridInterfaceZoom', '70');
                 localStorage.setItem('colorGridProfileDraftsV1', '{"version":1}');
+                localStorage.setItem('colorGridSimulationDrawerVisibility', '{"playBorder":false,"playGrid":false,"pauseBorder":false,"pauseGrid":false}');
                 localStorage.setItem('foreign-storage', 'keep');
             });
             assert(await eclipse.isEnabled());
@@ -300,6 +303,9 @@ try {
                 localStorage.getItem('colorGridSimulationDrawerColors') !== '["gold","gold","gold"]' &&
                 localStorage.getItem('colorGridProfileDraftsV1') !== '{"version":1}' &&
                 localStorage.getItem('userLanguage') === null &&
+                localStorage.getItem('colorGridSimulationDrawerVisibility') === null &&
+                ['playing', 'paused'].every(mode => ['border', 'grid'].every(decoration =>
+                    document.documentElement.hasAttribute('data-keep-' + mode + '-drawer-' + decoration))) &&
                 localStorage.getItem('foreign-storage') === 'keep' &&
                 sessionStorage.getItem('colorGridEclipseResume') === null));
         };

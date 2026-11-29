@@ -136,7 +136,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.equal(await gridOpacity(),'1');
  await tap('#btnPlayPauseLife');
  await boot(true);await page.evaluate(()=>themeTest.setup());
- assert((await state()).patterns);assert(await keepPlayingBorder.isChecked() && await keepPlayingGrid.isChecked());
+ assert((await state()).patterns);assert(!(await keepPlayingBorder.isChecked()) && await keepPlayingGrid.isChecked());
  assert.equal(await drawerBackdrop(),editedBackdrop);
  await map();
  for(const [drawer,color] of newDrawerColors.entries()){
@@ -227,7 +227,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await assertDecoration(false,false);
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.waitForTimeout(350);await boot(true);
- assert(await keepPausedBorder.isChecked() && await keepPausedGrid.isChecked(),'paused visibility resets on reload');
+ assert(!(await keepPausedBorder.isChecked()) && !(await keepPausedGrid.isChecked()),'paused visibility survives reload');
  let current=await state();assert.equal(current.settings.simulationTheme,rest);assert.equal(current.settings.simulationPlaybackTheme,'gold');
  // Saved legacy profiles normalize only the retired appearance fields.
  await page.evaluate(()=>{const key='colorGridProfileDraftsV1',saved=JSON.parse(localStorage.getItem(key));for(const p of saved.profiles)for(const kind of ['saved','draft']){p[kind].settings.simulationTheme='deep-blue';p[kind].settings.simulationPlaybackTheme='blue';p[kind].settings.brush.size=7;p[kind].settings.startup.boardSize=27;p[kind].settings.startup.brushSize=7;}localStorage.setItem(key,JSON.stringify(saved));localStorage.setItem('colorGridSimulationTheme','deep-blue');localStorage.setItem('colorGridSimulationPlaybackTheme','deep-blue');});
@@ -252,6 +252,6 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await page.locator('#btnSave').waitFor({state:'visible'});
  await page.locator('#btnToggleSimMode').waitFor({state:'visible'});
  await boot(true);
- assert(await keepPlayingBorder.isChecked() && await keepPlayingGrid.isChecked(),'drawer visibility resets on reload');
+ assert(await keepPlayingBorder.isChecked() && !(await keepPlayingGrid.isChecked()),'both playback settings retain their values after reload');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({config,passed:true}));await ctx.close();
 }}finally{await browser.close();server.close();}

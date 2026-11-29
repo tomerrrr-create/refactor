@@ -78,9 +78,9 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
             draftStrengths[name]=strengths[name];
         }
         const version=allowedMaps.includes('interference') ? INITIAL_CYMATICS_RULES.resonanceVersion : draft.resonanceVersion;
+        const map = allowedMaps.find(name => CYMATICS_RESONANCE_MAPS[name] === version);
         const reset=selectCymaticsMap({...INITIAL_CYMATICS_RULES,resonanceVersion:version,
-            frequency:frequencies[allowedMaps.find(name=>CYMATICS_RESONANCE_MAPS[name]===version)],
-            strength:INITIAL_CYMATICS_RULES.strength},version,draftFrequencies,draftStrengths);
+            frequency:frequencies[map], strength:strengths[map]},version,draftFrequencies,draftStrengths);
         draft=reset.rules;draftFrequencies=reset.frequencies;draftStrengths=reset.strengths;render();
     });
     dialog.querySelector('form').addEventListener('submit',e=>{

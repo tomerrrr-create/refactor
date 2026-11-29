@@ -146,7 +146,13 @@ try {
                     assert.equal(await frequency.textContent(), '811 Hz');
                 }
                 if(mode==='cosmic') {
-                    await menu.locator('#cymaticsStrength').fill('65');
+                    const strength = menu.locator('#cymaticsStrength');
+                    assert.equal(selected.project.cymaticsState.rules.strength, 10);
+                    assert.equal(await strength.inputValue(), '10');
+                    await strength.fill('65');
+                    await dialogAction('#cymaticsSettingsDialog [data-reset]');
+                    assert.equal(await strength.inputValue(), '10');
+                    await strength.fill('65');
                     await dialogAction('#cymaticsSettingsDialog [type=submit]');
                     await menu.waitFor({state:'hidden'});
                     assert.equal((await state()).project.cymaticsState.rules.strength,65);

@@ -334,7 +334,8 @@ test('Clouds and Cosmological empathy have distinct, frequency-sensitive, closed
 
 test('per-map strengths preserve legacy shared values and migrate without changing recorded rules',()=>{
  const names=Object.keys(CYMATICS_RESONANCE_MAPS),all=value=>Object.fromEntries(names.map(name=>[name,value]));
- assert.deepEqual(createCymaticsStrengths(),all(35));
+ assert.deepEqual(createCymaticsStrengths(),{...all(35),cosmic:10});
+ assert.deepEqual(createCymaticsStrengths(undefined,{cosmic:65}),{...all(35),cosmic:65});
  const old={pattern:'petals',strength:60,mode:'resonance',frequency:440};
  assert.deepEqual(createCymaticsStrengths(old),all(60));assert.deepEqual(validateCymaticsRules(old),old);
  const strengths={heart:50,diagonal:20,grid:30,circular:40,interference:50,clouds:60,cosmic:70},copy=structuredClone(strengths);

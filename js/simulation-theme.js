@@ -3,6 +3,7 @@ import { getCurrentLang, onLanguageChange } from './i18n.js';
 // Appearance preferences are independent of artwork and replay; profiles capture them.
 const STORAGE_KEY = 'colorGridSimulationTheme';
 const DRAWER_COLORS_STORAGE_KEY = 'colorGridSimulationDrawerColors';
+const DRAWER_VISIBILITY_STORAGE_KEY = 'colorGridSimulationDrawerVisibility';
 const DEFAULT_DRAWER_COLORS = Object.freeze(['pine-green', 'blue', 'burgundy']);
 export const SIMULATION_PLAYBACK_THEME = 'gold';
 export const SIMULATION_DRAWER_COLORS = Object.freeze(['blue', 'gold', 'burgundy', 'pine-green', 'ink-violet', 'warm-charcoal']);
@@ -80,17 +81,26 @@ function persistDrawerColors() {
 
 function initializeDrawerVisibility() {
   const controls = [
-    ['keepPlayingDrawerBorderToggle', 'data-keep-playing-drawer-border'],
-    ['keepPlayingDrawerGridToggle', 'data-keep-playing-drawer-grid'],
-    ['keepPausedDrawerBorderToggle', 'data-keep-paused-drawer-border'],
-    ['keepPausedDrawerGridToggle', 'data-keep-paused-drawer-grid']
+    ['playBorder', 'keepPlayingDrawerBorderToggle', 'data-keep-playing-drawer-border'],
+    ['playGrid', 'keepPlayingDrawerGridToggle', 'data-keep-playing-drawer-grid'],
+    ['pauseBorder', 'keepPausedDrawerBorderToggle', 'data-keep-paused-drawer-border'],
+    ['pauseGrid', 'keepPausedDrawerGridToggle', 'data-keep-paused-drawer-grid']
   ];
-  for (const [id, attribute] of controls) {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(DRAWER_VISIBILITY_STORAGE_KEY)); } catch {}
+  const preferences = {};
+  for (const [name, id, attribute] of controls) {
     const toggle = document.getElementById(id);
-    const apply = () => document.documentElement.toggleAttribute(attribute, toggle.checked);
-    toggle.checked = true;
+    const apply = () => {
+      preferences[name] = toggle.checked;
+      document.documentElement.toggleAttribute(attribute, toggle.checked);
+    };
+    toggle.checked = saved?.[name] !== false;
     apply();
-    toggle.addEventListener('change', apply);
+    toggle.addEventListener('change', () => {
+      apply();
+      try { localStorage.setItem(DRAWER_VISIBILITY_STORAGE_KEY, JSON.stringify(preferences)); } catch {}
+    });
   }
 }
 
