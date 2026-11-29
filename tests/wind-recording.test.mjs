@@ -99,6 +99,20 @@ test('new paint taps record the outermost reached color and both new and old ran
  }
 });
 
+test('Wind replay preserves exact recorded ranks and scales them to a replacement palette', () => {
+ const center = 4;
+ for (const [paletteLength, expected] of [[23, 13], [46, 26], [64, 36]]) {
+  let actual;
+  const replay = createWindReplay({
+   context: () => ({ n: 3, paletteLength }), paint: (index, rank) => { if (index === center) actual = rank; },
+   onFrame() {}, now: () => 0, requestFrame: () => 1, cancelFrame() {}, reducedMotion: () => true
+  });
+  replay.emit({ ...record(), base: 13, paletteLength: 23, index: center, n: 3, settings: { ...DEFAULT_WIND_SETTINGS, mode: 'paint' } });
+  replay.advance(0);
+  assert.equal(actual, expected);
+ }
+});
+
 test('replay evolves the current board over frames alongside simulation edits and honors explicit stop',()=>{
  const e=engine(),before=e.board.map(t=>t.k);
  e.replay.emit(record());assert.deepEqual(e.board.map(t=>t.k),before);
@@ -213,7 +227,7 @@ test('a reduced-motion recording cannot let later actions overtake its animated 
 });
 
 test('macro cancellation cancels pending wave frames, closes history once and clears timing anchors',()=>{
- let stopped=0,ended=0,paused=0;const c=vm.createContext({macroPaletteContext:createMacroPaletteContext(),replayBrightnessPreferences:null,isLifePlaying:true,pauseLife(){paused++;c.isLifePlaying=false;},replayBrushBefore:null,macroTimerId:1,clearTimeout(){},macroQueue:[{}],isMacroLoaded:true,isMacroPlaying:true,
+ let stopped=0,ended=0,paused=0;const c=vm.createContext({updateWindButtonUI(){},macroPaletteContext:createMacroPaletteContext(),replayBrightnessPreferences:null,isLifePlaying:true,pauseLife(){paused++;c.isLifePlaying=false;},replayBrushBefore:null,macroTimerId:1,clearTimeout(){},macroQueue:[{}],isMacroLoaded:true,isMacroPlaying:true,
   windReplay:{stop:()=>stopped++},finishWindReplay:reason=>{assert.equal(reason,'stop');ended++;},replayWindClocks:new Map([[1,123]]),
   replayNudgeTiming:null,currentMacroStep:1,pendingMacroPalette:null,isSelectingMacroPalette:false,isMacroFullscreen:false,
   dom:{macroOverlay:{classList:{remove(){}}},boardOverlay:{style:{}}},console});
@@ -223,7 +237,7 @@ test('macro cancellation cancels pending wave frames, closes history once and cl
 
 test('file import validates a replacement before cancelling the old macro, then installs only the new queue',()=>{
  const old=[{eventName:'OLD'}],replacement=[{eventName:'DRAW_STROKE',details:'[{"i":0,"k":1}]'}],order=[],alerts=[];
- const c=vm.createContext({macroPaletteContext:createMacroPaletteContext(),evolutionTuning:{brightnessEvo:{smoothing:.5,contrast:.1}},brightnessEvoMode:'brightness',isMacroLoaded:true,isMacroPlaying:true,isLifePlaying:true,windMode:false,macroQueue:old,
+ const c=vm.createContext({updateWindButtonUI(){},macroPaletteContext:createMacroPaletteContext(),evolutionTuning:{brightnessEvo:{smoothing:.5,contrast:.1}},brightnessEvoMode:'brightness',isMacroLoaded:true,isMacroPlaying:true,isLifePlaying:true,windMode:false,macroQueue:old,
   currentMacroStep:10,pendingMacroPalette:2,isSelectingMacroPalette:true,
   isWorkspaceSettingsText:()=>false,modals:{closeModal(){}},
   parseMacroText:text=>{order.push('parse');if(text==='bad')throw Error('bad file');return replacement;},

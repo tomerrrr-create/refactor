@@ -75,7 +75,7 @@ export function createWindReplay({ context, paint, onFrame, onIdle = () => {},
             const x = record.index % record.n, y = Math.floor(record.index / record.n);
             const scale = coordinate => record.n === 1 ? 0 : Math.round(coordinate / (record.n - 1) * (n - 1));
             const index = scale(y) * n + scale(x);
-            const base = Math.floor(record.base / record.paletteLength * paletteLength);
+            const base = Math.floor(record.base * paletteLength / record.paletteLength);
             if (waves.length === WIND_MAX_WAVES) waves.shift();
             waves.push(createWindWave(n, index, paletteLength, base, time, record.settings));
             if (frame === null) frame = requestFrame(tick);
