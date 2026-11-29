@@ -19,6 +19,27 @@ test('activity descriptions cover simulation and artwork actions, while hiding b
  assert.equal(describeMacroActivity({eventName:'DRAW_STROKE',details:'[]'}).label,'macro_activity_draw');
  assert.equal(describeMacroActivity({eventName:'SEPARATOR_CHANGE',details:'0'}).label,'macro_activity_separators');
 });
+test('Geometry patterns retain their own control identity in live and recorded macro activity',()=>{
+ const patterns = [
+  ['crystal','btnPenroseCrystal'], ['pinwheel-map','btnPinwheelTiles'],
+  ['octagonal','btnOctagonalCrystal'], ['apollonian','btnTangentCircles'], ['voronoi','btnVoronoiCells']
+ ];
+ for(const [mode,icon] of patterns){
+  const state={lifePlaying:true,simulation:mode};
+  const running=primaryMacroActivity(state,null);
+  assert.equal(running.icon,icon);
+  for(const eventName of ['PLAY','STEP FORWARD']){
+   const action={eventName,details:'Armed: fibonacci | Rules: '+JSON.stringify({mode})};
+   const recorded=describeMacroActivity(action);
+   assert.equal(recorded.icon,icon);
+   assert.equal(recorded.label,running.label);
+   assert.equal(latestMacroActivity([action],0,'fibonacci').icon,icon);
+  }
+ }
+ assert.equal(describeMacroActivity({eventName:'PLAY',details:'Armed: fibonacci | Rules: {"mode":"recursive"}'}).icon,'btnFibonacci');
+ assert.equal(describeMacroActivity({eventName:'PLAY',details:'Armed: fibonacci'}).icon,'btnFibonacci');
+});
+
 test('Pause and every settings-only event stay out of the display without changing their commands',()=>{
  const events=['PAUSE','SIMULATION_RULES','NUDGE_SPEED','EVOLUTION_TUNING','Nudge Mode Changed',
   'Game of Life Mode Changed','Chi Flow Mode Changed','Gravitational Sort Mode','Brightness Evo Mode Changed',

@@ -6468,7 +6468,8 @@ else if (action.eventName === 'Invert Colors') {
         onLanguageChange(updateAllUIText);
         macroActivity = createMacroActivity({ board: dom.board, getText, getLang: getCurrentLang,
             readState: () => ({ loaded: isMacroLoaded, playing: isMacroPlaying, lifePlaying: isLifePlaying,
-                simulation: armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel' ? 'geometric-pinwheel' :
+                simulation: armedSimulation === 'fibonacci' ? activeEvolutionControl() :
+                    armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel' ? 'geometric-pinwheel' :
                     armedSimulation === 'ink' || !activeVorticesMode() ? armedSimulation : 'vortices-'+activeVorticesMode(), generation: currentGenerationCount, boardSize:n,
                 queue: macroQueue, index: currentMacroStep, fullscreen: isMacroFullscreen }) });
         onLanguageChange(updateNudgeButtonUI);

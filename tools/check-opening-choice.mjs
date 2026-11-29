@@ -195,6 +195,7 @@ try {
         const initialCards = [[transparent, transparent, 'rgb(203, 196, 181)'], [transparent, transparent, 'rgb(203, 196, 181)']];
         assert.deepEqual(await cardStyles(), initialCards);
         assert(await choice.evaluate(dialog => dialog === document.activeElement));
+        assert.equal(await choice.evaluate(dialog => getComputedStyle(dialog).outlineStyle), 'none');
         assert.equal(await choice.locator('.glyph-special-reset').evaluate(dot =>
             getComputedStyle(dot).backgroundColor), initialCards[0][2]);
         const openingMark = choice.locator('.opening-choice-mark svg');
@@ -452,6 +453,8 @@ try {
         assert.equal(await page.locator('#abTestSettings #btnReopenOpeningChoice').count(), 0);
         await tap(reopen);
         assert(await choice.isVisible(), 'Technicians can open the dialog with the automatic prompt off');
+        assert(await choice.evaluate(dialog => dialog === document.activeElement));
+        assert.equal(await choice.evaluate(dialog => getComputedStyle(dialog).outlineStyle), 'none');
         assert.equal(await choice.locator('[aria-pressed=true]').count(), 0);
         const beforeCancel = await state();
         await tap(page.locator('#btnCloseReopenedOpeningChoice'));
