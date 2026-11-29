@@ -870,7 +870,7 @@ The technician menu's **Branches** section links to the public Vercel versions o
 
 Install FYI from Safari on iPhone (Share → Add to Home Screen) or Chrome on Android (Install app / Add to home screen), subject to browser support. Open it online once and allow offline resources to finish downloading before disconnecting. Service-worker registration requires a secure context such as HTTPS or a suitable local development origin. No store or application backend is required.
 
-The checked-in manifest uses FYI eclipse icon assets. A Vercel build with `VERCEL_GIT_COMMIT_REF=work` produces **FYI Work** and substitutes the social-preview icon; social sharing metadata remains separate. Merely selecting a local Git branch does not choose the Work build variant.
+The checked-in manifest uses FYI eclipse icon assets. A Vercel build with `VERCEL_GIT_COMMIT_REF=work` produces **FYI Work** and substitutes the social-preview icon; social sharing metadata remains separate. A Vercel build for `experiment/simulation-layout` produces **FYI Sandbox** with a lilac orbit for the browser tab and home screen. Set `VERCEL_GIT_COMMIT_REF` explicitly to preview either variant locally.
 
 Updates are offered through an **Update** control and wait for explicit acceptance before reloading. Export artwork first. Technicians also has an **Update** action at the top. It reports the result in the menu and reloads through ordinary startup only when an update installs. Preferences remain stored; browser and installed-app storage may be separate on iOS, so use settings TXT and project exports for transfers. Offline cache stores app assets, not a backup of the current drawing.
 
