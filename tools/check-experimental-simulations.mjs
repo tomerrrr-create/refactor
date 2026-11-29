@@ -65,12 +65,23 @@ try{for(const touch of [false,true]){
  assert(!(await page.locator('#displaySettings').isVisible()));
  assert.equal(await page.locator('#xlBrushWidth, #brushMotionRecordingToggle, #abTestSettings h3').count(),0);
  assert.deepEqual(await page.locator('#abTestSettings').evaluate(section=>Array.from(
-  section.querySelectorAll('input, #evolutionDrawerLayout, #technicianDrawerNames, #btnReopenOpeningChoice'),control=>control.id
+  section.querySelectorAll('input, #evolutionDrawerLayout, #technicianDrawerNamesEntry'),control=>control.id
  )),[
   'compactColorsToggle','keepSimulationDrawersToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle',
-  'evolutionDrawerLayout','technicianDrawerNames','rememberEvolutionModesToggle','luminanceAnchorToggle',
-  'openingChoiceToggle','btnReopenOpeningChoice'
+  'evolutionDrawerLayout','technicianDrawerNamesEntry','rememberEvolutionModesToggle','luminanceAnchorToggle',
+  'openingChoiceToggle'
  ]);
+ assert.equal(await page.locator('#abTestSettings .technician-effect-heading .technician-badge svg').count(),9);
+ const namesEntry = page.locator('#technicianDrawerNamesEntry > summary');
+ const names = page.locator('#technicianDrawerNames');
+ assert(await names.isHidden());
+ if (touch) await namesEntry.tap();
+ else await namesEntry.press('Enter');
+ assert(await names.isVisible());
+ assert.equal(await names.getByRole('group').count(),3);
+ await namesEntry.click();
+ assert(await names.isHidden());
+ assert.equal(await page.locator('.technician-reset-actions #btnReopenOpeningChoice').count(),1);
  const abTextColors = () => page.locator('#abTestSettings').evaluate(section => Array.from(
   section.querySelectorAll('h3, h4, legend, [data-debug-text], #technicianDrawerNames button, label[for]'),element=>getComputedStyle(element).color
  ));
