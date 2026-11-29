@@ -12,16 +12,25 @@ app = app.replace('      initializeApp();', `window.openingTest = {
         playing: isLifePlaying, selected: selectedColorIndex, lastColor: palette().length - 1,
         brushColor: selectedColor, firstColor: palette()[0],
         sort: currentSortMethod, paletteIndex: activePaletteIndex,
+        paletteGroup: C.PALETTE_GROUPS.find(group => group.indexes.includes(activePaletteIndex)).id,
         brushSize, separator: separatorPx, settings: {...simulationInitSettings}
     }),
     openTechnicians: () => modals.openTechnicianMenu(),
     initSnapshot: () => JSON.parse(artRecipeLog.find(line => line.includes(' INIT_STATE -> ')).split(' INIT_STATE -> ')[1]),
+    selectPalette: (groupId, colorCount) => {
+        switchToPalette(C.PALETTE_GROUPS.find(group => group.id === groupId).indexes
+            .find(index => !colorCount || C.PALETTES[index].colors.length === colorCount));
+    },
     customiseEvolution: () => {
-        switchToPalette(C.PALETTE_GROUPS.find(group => group.id === 'extended').indexes[0]);
+        openingTest.selectPalette('extended');
         applySortMethod('reversed');
         simulationInitSettings = { ...simulationInitSettings, boardSize: 35, brushSize: 3, brushColor: 'last' };
     }
 }; initializeApp().then(() => openingTest.ready = true);`);
+// Palette zero is a small, non-archived palette. Make the factory draw
+// deterministic to exercise the Origin fallback on both browser profiles.
+app = app.replace('resolveStartupPaletteIndex(startupSettings.paletteName)',
+    'resolveStartupPaletteIndex(startupSettings.paletteName, { random: () => 0 })');
 if (!process.env.REAL_SPLASH) {
     for (const ms of [5000, 1500, 2000]) {
         app = app.replace('await new Promise(r => setTimeout(r, ' + ms + '));', '');
@@ -209,6 +218,13 @@ try {
         const dialogHeight = await choice.evaluate(el => el.offsetHeight);
         await tap(choice.locator('[data-opening-choice=create]'));
         assert(await choice.isVisible(), 'selection keeps the modal open');
+        assert(await continueButton.evaluate(button => document.activeElement === button));
+        await page.waitForFunction(() => {
+            const dialog = document.getElementById('openingChoiceDialog');
+            return getComputedStyle(dialog.querySelector('.opening-choice-options')).opacity === '0.18'
+                && getComputedStyle(dialog.querySelector('.opening-choice-actions')).opacity === '1'
+                && getComputedStyle(dialog.querySelector('.opening-choice-mark')).color === 'rgb(201, 211, 223)';
+        });
         assert.equal(await choice.evaluate(el => el.offsetHeight), dialogHeight);
         assert(await eclipse.isVisible() && await eclipse.isEnabled());
         assert(await continueButton.isVisible() && await continueButton.isEnabled());
@@ -228,7 +244,8 @@ try {
             const style = getComputedStyle(item);
             return [style.borderTopWidth, style.backgroundImage, style.backgroundColor,
                 style.textShadow, style.animationName, style.transitionDuration];
-        })), Array.from({length: 3}, () => ['0px', 'none', transparent, 'none', 'none', '0s']));
+        })), [mobile ? '0s' : '0.36s', '0s', '0s'].map(duration =>
+            ['0px', 'none', transparent, 'none', 'none', duration]));
         if (!mobile) {
             await continueButton.hover();
             assert.equal(await continueButton.evaluate(el => getComputedStyle(el).textDecorationLine), 'underline');
@@ -292,6 +309,7 @@ try {
         assert(await eclipse.isHidden() && await eclipse.isDisabled());
         await tap(choice.locator('[data-opening-choice=create]'));
         await resetThroughOrigin('create', initial.size);
+        assert.equal((await state()).paletteGroup, 'classic');
 
         await boot(true);
         await tap(gate);
@@ -304,6 +322,7 @@ try {
         await page.screenshot({ path: '/tmp/fyi-start-selected-' + (mobile ? 'mobile' : 'desktop') + '.png', animations: 'disabled' });
         assert.equal(await choice.locator('[data-opening-choice=evolve]').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(215, 179, 110)');
         await resetThroughOrigin('evolve', 249);
+        assert(['extended', 'continuous'].includes((await state()).paletteGroup));
         const checkEvolutionBoard = async () => {
             const evolved = await state();
             assert.equal(evolved.selected, 0);
@@ -380,6 +399,7 @@ try {
         await page.waitForFunction(() => openingTest.state().simulation);
         assert.equal(await choice.isVisible(), false);
         assert.equal((await state()).size, beforeSwitch.size, 'ordinary mode switch still retains the board');
+        assert.equal((await state()).paletteIndex, beforeSwitch.paletteIndex);
         const boardControl = await control.boundingBox();
         const holdAt = { x: boardControl.x + boardControl.width / 2, y: boardControl.y + boardControl.height / 2 };
         if (mobile) {
@@ -423,10 +443,35 @@ try {
         assert.deepEqual(mine.pixels, beforeCancel.pixels);
         assert.equal(await page.locator('#openingChoiceToggle').isChecked(), false);
 
-        for (const mode of ['create', 'evolve']) {
-            if (mode === 'evolve') {
+        // Archived palettes with 64 colors must still be replaced. Reopening
+        // from Technicians also uses the same entry rule as automatic startup.
+        for (const [group, count] of [['classic', 23], ['archive', 64], ['continuous', 264]]) {
+            await page.evaluate(([group, count]) => {
+                openingTest.selectPalette(group, count);
+                openingTest.openTechnicians();
+            }, [group, count]);
+            const beforeMine = await state();
+            assert.equal(beforeMine.paletteGroup, group);
+            await tap(reopen);
+            await tap(choice.locator('[data-opening-choice=evolve]'));
+            await tap(continueButton);
+            await page.waitForFunction(history => openingTest.state().history > history, beforeMine.history);
+            const afterMine = await state();
+            assert(['extended', 'continuous'].includes(afterMine.paletteGroup));
+            if (group === 'continuous') assert.equal(afterMine.paletteIndex, beforeMine.paletteIndex);
+            await checkEvolutionBoard();
+            await tap(page.locator('#btnUndo'));
+            assert.equal((await state()).paletteIndex, beforeMine.paletteIndex);
+            assert.deepEqual((await state()).pixels, beforeMine.pixels);
+            await tap(page.locator('#btnRedo'));
+            assert.equal((await state()).paletteIndex, afterMine.paletteIndex);
+            assert.deepEqual((await state()).pixels, afterMine.pixels);
+        }
+
+        for (const mode of ['evolve', 'create']) {
+            if ((await state()).simulation !== (mode === 'evolve')) {
                 await tap(control);
-                await page.waitForFunction(() => openingTest.state().simulation);
+                await page.waitForFunction(mode => openingTest.state().simulation === (mode === 'evolve'), mode);
             }
             await page.evaluate(() => {
                 localStorage.setItem('colorGridEvolutionDrawerLayout', 'tall');
@@ -441,6 +486,7 @@ try {
             await page.waitForFunction(() => window.openingTest?.ready);
             assert(await gate.isHidden());
             assert.equal((await state()).simulation, mode === 'evolve');
+            assert.equal((await state()).paletteGroup, 'classic', 'direct Technicians Origin uses the factory palette');
             assert(await page.locator('#openingChoiceToggle').isChecked());
             assert.deepEqual(await page.evaluate(() => [
                 'colorGridEvolutionDrawerLayout', 'colorGridEvolutionDrawerNamesV1', 'colorGridTestProfileOverride'

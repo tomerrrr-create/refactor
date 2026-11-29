@@ -1,24 +1,26 @@
 const RESET_KEY = 'colorGridEclipseResume';
-const isOpeningMode = mode => mode === 'create' || mode === 'evolve';
+const OPENING_EVOLUTION_RESET = 'opening-evolve';
 
-export function queueAppReset(mode) {
-    sessionStorage.setItem(RESET_KEY, mode);
+export function queueAppReset(mode, { fromOpeningChoice = false } = {}) {
+    sessionStorage.setItem(RESET_KEY, fromOpeningChoice && mode === 'evolve' ? OPENING_EVOLUTION_RESET : mode);
 }
 
 function resetOnLaunch() {
     try {
-        const mode = sessionStorage.getItem(RESET_KEY);
-        if (!isOpeningMode(mode)) return null;
+        const resume = sessionStorage.getItem(RESET_KEY);
+        const resetFromOpeningEvolution = resume === OPENING_EVOLUTION_RESET;
+        const resetOpeningMode = resetFromOpeningEvolution ? 'evolve' : resume;
+        if (resetOpeningMode !== 'create' && resetOpeningMode !== 'evolve') return {};
         sessionStorage.removeItem(RESET_KEY);
         // Clear on the new page before any app modules load saved settings.
         for (let i = localStorage.length - 1; i >= 0; i--) {
             const key = localStorage.key(i);
             if (key?.startsWith('colorGrid') || key === 'userLanguage') localStorage.removeItem(key);
         }
-        return mode;
+        return { resetOpeningMode, resetFromOpeningEvolution };
     } catch {
-        return null;
+        return {};
     }
 }
 
-export const resetOpeningMode = resetOnLaunch();
+export const { resetOpeningMode, resetFromOpeningEvolution } = resetOnLaunch();

@@ -3149,12 +3149,19 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   place-items: center;
   margin: 1px auto 20px;
   color: #8d7954;
+  transition: color 360ms ease 140ms;
 }
+#openingChoiceDialog[data-board-selected] .opening-choice-mark { color: #c9d3df; }
 .opening-choice-mark svg { width: 44px; height: 44px; stroke-width: .95; }
 .opening-choice-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
+  transition: opacity 360ms ease;
+}
+#openingChoiceDialog[data-board-selected] .opening-choice-options {
+  opacity: .18;
+  transition-delay: 140ms;
 }
 .opening-choice-options button {
   display: grid;
@@ -3191,9 +3198,13 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   gap: 10px;
   margin-top: 8px;
   padding-block: 9px 3px;
+  opacity: 1;
+  transition: opacity 360ms ease 140ms;
 }
 .opening-choice-actions[inert] {
   visibility: hidden;
+  opacity: 0;
+  transition: none;
 }
 .opening-choice-action {
   min-height: 44px;
@@ -3247,6 +3258,9 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 @media (prefers-reduced-motion: reduce) {
   #openingChoiceDialog[open] { animation: none; }
-  .opening-choice-options button { transition: none; }
+  #openingChoiceDialog .opening-choice-mark,
+  #openingChoiceDialog .opening-choice-options,
+  .opening-choice-options button,
+  .opening-choice-actions { transition: none; }
   #openingResetVeil[open] { animation: none; }
 }

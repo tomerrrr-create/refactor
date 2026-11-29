@@ -50,6 +50,7 @@ export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen
         gate.hidden = true;
         closeReopenedButton.hidden = !technicians.open;
         selectedMode = null;
+        dialog.removeAttribute('data-board-selected');
         choices.forEach(choice => choice.setAttribute('aria-pressed', 'false'));
         continueButton.disabled = true;
         eclipse.disabled = true;
@@ -82,11 +83,14 @@ export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen
 
     choices.forEach(button => {
         button.addEventListener('click', () => {
+            const firstSelection = selectedMode === null;
             selectedMode = button.dataset.openingChoice;
             choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
             continueButton.disabled = false;
             eclipse.disabled = false;
             actions.inert = false;
+            dialog.setAttribute('data-board-selected', '');
+            if (firstSelection) continueButton.focus({ preventScroll: true });
         });
     });
     continueButton.addEventListener('click', () => {
@@ -94,21 +98,21 @@ export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen
     });
     dialog.addEventListener('close', () => { app.inert = false; });
     veil.addEventListener('cancel', event => event.preventDefault());
-    async function resetApp(mode, errorMessage) {
+    async function resetApp(mode, errorMessage, options) {
         if (!mode || veil.open) return;
         errorMessage.hidden = true;
         veil.setAttribute('aria-label', getText('opening_reset_label'));
         veil.showModal();
         try {
             await Promise.all(veil.getAnimations().map(animation => animation.finished));
-            queueAppReset(mode);
+            queueAppReset(mode, options);
             window.location.reload();
         } catch {
             veil.close();
             errorMessage.hidden = false;
         }
     }
-    eclipse.addEventListener('click', () => resetApp(selectedMode, resetError));
+    eclipse.addEventListener('click', () => resetApp(selectedMode, resetError, { fromOpeningChoice: true }));
     technicianOrigin.addEventListener('click', () => resetApp(getMode(), technicianResetError));
 
     return () => {
