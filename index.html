@@ -410,6 +410,10 @@
     <svg id="iconSpiralBlackHole" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="display: none;">
         <path d="M4 7 Q5.5 5.5 8 6 H20 M9 6 C9 11 8.5 16 6.5 19 M16 6 V16 Q16 20 20 18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
+    <svg id="iconSpiralTurbine" style="display: none;" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3 C 7 3, 3 7, 3 12 C 3 17, 7 21, 12 21 C 17 21, 21 17, 21 12"/>
+        <path d="M12 8 C 9.5 8, 8 9.5, 8 12 C 8 14.5, 9.5 16, 12 16"/>
+    </svg>
 </button>
 
 
@@ -1233,6 +1237,19 @@
           </div>
 
           <div class="geometric-shape">
+            <button class="spiral-method-btn gol-preset-btn flex flex-col items-center justify-center gap-1 p-2 h-auto" type="button" data-method="left" aria-pressed="false">
+                <svg class="w-6 h-6" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3 C 7 3, 3 7, 3 12 C 3 17, 7 21, 12 21 C 17 21, 21 17, 21 12"/>
+        <path d="M12 8 C 9.5 8, 8 9.5, 8 12 C 8 14.5, 9.5 16, 12 16"/>
+    </svg>
+                <span class="text-xs" id="geometricShape-left" data-debug-text="spiral_left">Turbine</span>
+            </button>
+            <label class="toolbar-cycle-toggle">
+              <input type="checkbox" value="left" aria-labelledby="geometricFlowCycleLabel geometricShape-left" checked>
+            </label>
+          </div>
+
+          <div class="geometric-shape">
             <button class="spiral-method-btn gol-preset-btn flex flex-col items-center justify-center gap-1 p-2 h-auto" type="button" data-method="down" aria-pressed="false">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <polygon points="4,12 9,5 15,5 20,12 15,19 9,19"/>
@@ -1245,6 +1262,20 @@
               <input type="checkbox" value="down" aria-labelledby="geometricFlowCycleLabel geometricShape-down" checked>
             </label>
           </div>
+
+          <div class="geometric-shape">
+            <button class="spiral-method-btn gol-preset-btn flex flex-col items-center justify-center gap-1 p-2 h-auto" type="button" data-method="pinwheel" aria-pressed="false">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
+        <path stroke-width="1.0" d="M 12 10.5 Q 15 7 12 3 M 13.06 10.94 Q 17.5 8.5 18.36 5.64 M 13.5 12 Q 17 15 21 12 M 13.06 13.06 Q 15.5 17.5 18.36 18.36 M 12 13.5 Q 9 17 12 21 M 10.94 13.06 Q 6.5 15.5 5.64 18.36 M 10.5 12 Q 7 9 3 12 M 10.94 10.94 Q 8.5 6.5 5.64 5.64"></path>
+    </svg>
+                <span class="text-xs" id="geometricShape-pinwheel" data-debug-text="spiral_b">Pinwheel</span>
+            </button>
+            <label class="toolbar-cycle-toggle">
+              <input type="checkbox" value="pinwheel" aria-labelledby="geometricFlowCycleLabel geometricShape-pinwheel" checked>
+            </label>
+          </div>
+
 
         </div>
 
@@ -1307,58 +1338,6 @@
             </label>
           </div>
           <div class="gravity-direction">
-            <button type="button" id="gravityDirection-vertical_gravity" class="gs-direction-btn" data-direction="vertical_gravity" data-i18n-title="spiral_vertical" title="Vertical Gravity" aria-pressed="false">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-                    <path d="M12 5v14"/>
-                </svg>
-            </button>
-            <label class="toolbar-cycle-toggle">
-              <input type="checkbox" value="vertical_gravity" aria-labelledby="gravityCycleLabel gravityDirection-vertical_gravity" checked>
-            </label>
-          </div>
-          <div class="gravity-direction">
-            <button type="button" id="gravityDirection-triangle_gravity" class="gs-direction-btn" data-direction="triangle_gravity" data-i18n-title="spiral_diagonal" title="Diagonal Gravity ↘" aria-pressed="false">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-                    <path d="M5 5l14 14"/>
-                </svg>
-            </button>
-            <label class="toolbar-cycle-toggle">
-              <input type="checkbox" value="triangle_gravity" aria-labelledby="gravityCycleLabel gravityDirection-triangle_gravity" checked>
-            </label>
-          </div>
-          <div class="gravity-direction">
-            <button type="button" id="gravityDirection-triangle_gravity_mirror" class="gs-direction-btn" data-direction="triangle_gravity_mirror" data-i18n-title="spiral_diagonal_mirror" title="Diagonal Gravity ↙" aria-pressed="false">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-                    <path d="M19 5l-14 14"/>
-                </svg>
-            </button>
-            <label class="toolbar-cycle-toggle">
-              <input type="checkbox" value="triangle_gravity_mirror" aria-labelledby="gravityCycleLabel gravityDirection-triangle_gravity_mirror" checked>
-            </label>
-          </div>
-          <div class="gravity-direction">
-            <button type="button" id="gravityDirection-center_x" class="gs-direction-btn" data-direction="center_x" data-i18n-title="gs_direction_center_x" title="Center-X" aria-pressed="false">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="4" y1="4" x2="20" y2="20"/>
-                <line x1="4" y1="20" x2="20" y2="4"/>
-                </svg>
-            </button>
-            <label class="toolbar-cycle-toggle">
-              <input type="checkbox" value="center_x" aria-labelledby="gravityCycleLabel gravityDirection-center_x" checked>
-            </label>
-          </div>
-          <div class="gravity-direction">
-            <button type="button" id="gravityDirection-pinwheel" class="gs-direction-btn" data-direction="pinwheel" data-i18n-title="spiral_b" title="Pinwheel" aria-pressed="false">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
-                <path stroke-width="1.0" d="M 12 10.5 Q 15 7 12 3 M 13.06 10.94 Q 17.5 8.5 18.36 5.64 M 13.5 12 Q 17 15 21 12 M 13.06 13.06 Q 15.5 17.5 18.36 18.36 M 12 13.5 Q 9 17 12 21 M 10.94 13.06 Q 6.5 15.5 5.64 18.36 M 10.5 12 Q 7 9 3 12 M 10.94 10.94 Q 8.5 6.5 5.64 5.64"></path>
-                </svg>
-            </button>
-            <label class="toolbar-cycle-toggle">
-              <input type="checkbox" value="pinwheel" aria-labelledby="gravityCycleLabel gravityDirection-pinwheel" checked>
-            </label>
-          </div>
-          <div class="gravity-direction">
             <button type="button" id="gravityDirection-reverse_up" class="gs-direction-btn" data-direction="reverse_up" data-i18n-title="gs_direction_reverse_up" title="Reverse Up" aria-pressed="false">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 8h16M6 13h12M8 18h8"></path>
@@ -1376,6 +1355,47 @@
             </button>
             <label class="toolbar-cycle-toggle">
               <input type="checkbox" value="reverse_right" aria-labelledby="gravityCycleLabel gravityDirection-reverse_right">
+            </label>
+          </div>
+          <div class="gravity-direction">
+            <button type="button" id="gravityDirection-triangle_gravity" class="gs-direction-btn" data-direction="triangle_gravity" data-i18n-title="spiral_diagonal" title="Diagonal Gravity ↘" aria-pressed="false">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                    <path d="M5 5l14 14"/>
+                </svg>
+            </button>
+            <label class="toolbar-cycle-toggle">
+              <input type="checkbox" value="triangle_gravity" aria-labelledby="gravityCycleLabel gravityDirection-triangle_gravity" checked>
+            </label>
+          </div>
+          <div class="gravity-direction">
+            <button type="button" id="gravityDirection-vertical_gravity" class="gs-direction-btn" data-direction="vertical_gravity" data-i18n-title="spiral_vertical" title="Vertical Gravity" aria-pressed="false">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                    <path d="M12 5v14"/>
+                </svg>
+            </button>
+            <label class="toolbar-cycle-toggle">
+              <input type="checkbox" value="vertical_gravity" aria-labelledby="gravityCycleLabel gravityDirection-vertical_gravity">
+            </label>
+          </div>
+          <div class="gravity-direction">
+            <button type="button" id="gravityDirection-triangle_gravity_mirror" class="gs-direction-btn" data-direction="triangle_gravity_mirror" data-i18n-title="spiral_diagonal_mirror" title="Diagonal Gravity ↙" aria-pressed="false">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                    <path d="M19 5l-14 14"/>
+                </svg>
+            </button>
+            <label class="toolbar-cycle-toggle">
+              <input type="checkbox" value="triangle_gravity_mirror" aria-labelledby="gravityCycleLabel gravityDirection-triangle_gravity_mirror">
+            </label>
+          </div>
+          <div class="gravity-direction">
+            <button type="button" id="gravityDirection-center_x" class="gs-direction-btn" data-direction="center_x" data-i18n-title="gs_direction_center_x" title="Center-X" aria-pressed="false">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="4" x2="20" y2="20"/>
+                <line x1="4" y1="20" x2="20" y2="4"/>
+                </svg>
+            </button>
+            <label class="toolbar-cycle-toggle">
+              <input type="checkbox" value="center_x" aria-labelledby="gravityCycleLabel gravityDirection-center_x" checked>
             </label>
           </div>
         </div>

@@ -1359,6 +1359,11 @@ body {
 
 #btnSpiral.mode-b #iconSpiralB { display: block !important; }
 #btnSpiral.mode-b svg:not(#iconSpiralB) { display: none !important; }
+#btnSpiral.mode-pinwheel #iconSpiralB,
+#btnSpiral.mode-left #iconSpiralTurbine { display: block !important; }
+#btnSpiral.mode-pinwheel svg:not(#iconSpiralB),
+#btnSpiral.mode-left svg:not(#iconSpiralTurbine) { display: none !important; }
+
 
 #btnSpiral.mode-vortex #iconSpiralVortex { display: block !important; }
 #btnSpiral.mode-vortex svg:not(#iconSpiralVortex) { display: none !important; }
@@ -2985,7 +2990,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   display: grid;
   gap: 4px;
 }
-.vortices-cycle-dialog .vortices-cycle-options label {
+.vortices-cycle-dialog .vortices-cycle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2996,18 +3001,18 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   background: #ffffff08;
   color: #dcded7;
   text-align: start;
-  cursor: pointer;
 }
+.vortices-cycle-row button { flex: 1; border-color: transparent; background: transparent; text-align: start; }
+.vortices-cycle-row button[aria-pressed="true"] { color: var(--gold); }
 .vortices-cycle-options input {
   flex: none;
   width: 18px;
   height: 18px;
   margin: 0;
   accent-color: #d5b45d;
-  cursor: inherit;
+  cursor: pointer;
 }
 .vortices-cycle-options input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.vortices-cycle-options label:has(input:disabled) { cursor: default; }
 #geometricFlowCycleHint, .cycle-membership-hint { color:#b3b8af; font-size:13px; text-align:center; }
 #geometricFlowCycleOptions { row-gap:2px; }
 .geometric-shape { min-width:0; display:grid; grid-template-rows:1fr 44px; }

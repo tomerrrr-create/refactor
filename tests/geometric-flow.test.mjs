@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { POLYGON_CIRCULATION_MODES, POLYGON_FLOW_PERIOD, restorePolygonFlowPhase } from '../js/simulations/polygon-circulation.js';
-import { DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, loadGravityCycle, saveGravityCycle } from '../js/gravity-cycle.js';
+import { DEFAULT_GRAVITY_CYCLE, GRAVITY_CYCLE_VERSION, LINE_GRAVITY_MODES, loadGravityCycle, saveGravityCycle } from '../js/gravity-cycle.js';
+import { DEFAULT_VORTICES_CYCLE, nextVorticesMode } from '../js/vortices-modes.js';
 import { runGravitationalSortGeneration } from '../js/simulations/gravitational_sort.js';
 import { runSpiralGeneration } from '../js/simulations/spiral.js';
 import { defaultWorkspaceSettings, deserializeWorkspaceSettings, serializeWorkspaceSettings } from '../js/workspace-settings.js';
@@ -35,26 +36,52 @@ function counts(tiles) {
 test('Geometric Flow restores cycle membership in toolbar order and skips excluded modes', () => {
     const stored = new Map();
     const storage = { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) };
-    const defaults = ['radial', 'down'];
+    const defaults = ['radial', 'left', 'down', 'pinwheel'];
     assert.deepEqual(loadGeometricFlowCycle(storage), defaults);
     assert.deepEqual(DEFAULT_GEOMETRIC_FLOW_CYCLE, defaults);
     assert.deepEqual(loadGravityCycle(storage), DEFAULT_GRAVITY_CYCLE);
     assert.equal(nextGeometricFlowMode('off', defaults, false), 'radial');
-    assert.equal(nextGeometricFlowMode('radial', defaults, false), 'down');
-    assert.equal(nextGeometricFlowMode('down', defaults, false), 'off');
-    assert.equal(nextGeometricFlowMode('down', defaults, true), 'radial');
+    assert.equal(nextGeometricFlowMode('radial', defaults, false), 'left');
+    assert.equal(nextGeometricFlowMode('left', defaults, false), 'down');
+    assert.equal(nextGeometricFlowMode('down', defaults, false), 'pinwheel');
+    assert.equal(nextGeometricFlowMode('pinwheel', defaults, false), 'off');
+    assert.equal(nextGeometricFlowMode('pinwheel', defaults, true), 'radial');
     assert.equal(nextGeometricFlowMode('triangle_gravity', defaults, false), 'radial');
     stored.set('colorGridGravityCycleV1', JSON.stringify(['reverse_right', 'up']));
     stored.set('colorGridGeometricFlowCycleV1', JSON.stringify(['radial', 'triangle_flow']));
-    assert.deepEqual(loadGravityCycle(storage), ['up', 'horizontal_gravity', 'vertical_gravity', 'triangle_gravity', 'reverse_right']);
+    assert.deepEqual(loadGravityCycle(storage), ['up', 'horizontal_gravity', 'reverse_right', 'triangle_gravity', 'vertical_gravity']);
     assert.deepEqual(loadGeometricFlowCycle(storage), ['radial']);
     stored.set('colorGridGeometricFlowCycleV2', JSON.stringify(['triangle_gravity_mirror', 'down']));
-    assert.deepEqual(loadGravityCycle(storage), ['up', 'triangle_gravity_mirror', 'reverse_right']);
+    assert.deepEqual(loadGravityCycle(storage), ['up', 'reverse_right', 'triangle_gravity_mirror']);
     assert.deepEqual(loadGeometricFlowCycle(storage), ['down']);
     persistGeometricFlowCycle(['down', 'radial', 'triangle_gravity_mirror', 'down'], storage);
     assert.deepEqual(loadGeometricFlowCycle(storage), GEOMETRIC_FLOW_MODES);
     saveGravityCycle(['right'], storage);
     assert.deepEqual(loadGravityCycle(storage), ['right']);
+});
+
+test('the three defaults migrate together while explicit current cycle membership round-trips', () => {
+    const settings = defaultWorkspaceSettings();
+    const previous = {
+        gravityCycleVersion: 2,
+        gravityCycle: ['up', 'right', ...LINE_GRAVITY_MODES, 'center_x', 'pinwheel'],
+        geometricFlowCycle: ['radial', 'down'],
+        circularCycle: ['turbine2', 'flow', 'left', 'cosmic', 'black_hole', 'circular']
+    };
+    const text = 'FYI_SETTINGS_V1\n' + JSON.stringify({ version: 1, settings: {...settings, simulationPreferences: previous} });
+    const migrated = deserializeWorkspaceSettings(text).simulationPreferences;
+    assert.deepEqual(migrated, {
+        gravityCycleVersion: GRAVITY_CYCLE_VERSION,
+        gravityCycle: ['up', 'right', 'horizontal_gravity', 'triangle_gravity', 'center_x'],
+        geometricFlowCycle: ['radial', 'left', 'down', 'pinwheel'],
+        circularCycle: ['turbine2', 'flow', 'circular', 'cosmic']
+    });
+    const custom = { ...settings, simulationPreferences: {
+        ...migrated, gravityCycle: ['vertical_gravity'], geometricFlowCycle: ['radial', 'down'], circularCycle: ['black_hole']
+    }};
+    assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(custom)), custom);
+    assert.equal(nextVorticesMode('flow', DEFAULT_VORTICES_CYCLE, false), 'circular');
+    assert.equal(nextVorticesMode('cosmic', DEFAULT_VORTICES_CYCLE, true), 'turbine2');
 });
 
 test('moved modes produce exactly the same board as Spiral and resume from a Gravity checkpoint', () => {
@@ -134,9 +161,9 @@ test('new Geometric Flow modes round-trip through settings files and profiles', 
     settings.simulationPreferences = { geometricFlowCycle: ['vertical_gravity', 'triangle_gravity', 'radial'] };
     const snapshot = 'FYI_SETTINGS_V1\n' + JSON.stringify({ version: 1, settings });
     const expected = {
-        gravityCycleVersion: 2,
+        gravityCycleVersion: GRAVITY_CYCLE_VERSION,
         geometricFlowCycle: ['radial'],
-        gravityCycle: ['up', 'right', 'vertical_gravity', 'triangle_gravity', 'center_x', 'pinwheel']
+        gravityCycle: ['up', 'right', 'triangle_gravity', 'vertical_gravity', 'center_x']
     };
     assert.deepEqual(deserializeWorkspaceSettings(snapshot).simulationPreferences, expected);
     assert.deepEqual(validateProfileSnapshot({ settings }).settings.simulationPreferences, expected);

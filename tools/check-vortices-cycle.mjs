@@ -3,7 +3,9 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import { DEFAULT_GRAVITY_CYCLE, GRAVITY_MODES } from '../js/gravity-cycle.js';
+import { DEFAULT_GRAVITY_CYCLE, GRAVITY_TOOLBAR_MODES } from '../js/gravity-cycle.js';
+import { CIRCULAR_TOOLBAR_MODES, DEFAULT_VORTICES_CYCLE } from '../js/vortices-modes.js';
+import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from '../js/geometric-flow-cycle.js';
 import { CYMATICS_RESONANCE_MAPS } from '../js/cymatics-settings.js';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -11,7 +13,7 @@ const root = fileURLToPath(new URL('../dist/', import.meta.url));
 let app = await readFile(root+'js/app.js', 'utf8');
 app = app.replace('      initializeApp();', `window.circularTest = {
     enter() {
-        stopMacro(); pauseLife(); resetArmedState();
+        stopMacro(); pauseLife(); resetArmedState(); cycleMemory.clear();
         isSimModeActive=true; dom.controlsContainer.classList.add('sim-mode-active');
         dom.btnPlayPauseLife.classList.remove('control-hidden'); updateSimulationUtilityControl();
         n=31; initializeBoardAndCanvas(true);
@@ -41,7 +43,7 @@ try {
         if (process.env.VORTICES_LANG && process.env.VORTICES_LANG!==lang) continue;
         const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},
             hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
-        await context.addInitScript(()=>localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({spiral:true})));
+        await context.addInitScript(()=>{localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({spiral:true}));localStorage.setItem('colorGridOpeningChoice','false');});
         await context.addInitScript(language=>localStorage.setItem('userLanguage',language),lang);
         const page=await context.newPage(),errors=[];
         page.on('pageerror',e=>errors.push(e.message));
@@ -53,6 +55,11 @@ try {
         const dialogAction=id=>page.locator(id).click();
         const state=()=>page.evaluate(()=>circularTest.state());
         const hub='#btnInk', nav='#btnEvolutionDrawerInternal', play='#btnPlayPauseLife';
+        async function showDrawerOf(id){
+            const button=page.locator(id);
+            for(let turns=0;turns<3 && !(await button.isVisible());turns++)await tap(nav);
+            assert(await button.isVisible(),id+' is on a simulation drawer');
+        }
         const menu=page.locator('#cymaticsSettingsDialog');
         const cycleDialog='#vorticesCycleDialog';
         const cycleMenu=page.locator(cycleDialog);
@@ -69,9 +76,10 @@ try {
             }
         }
         const visibleMaps=()=>menu.locator('[data-cymatics-map]:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.cymaticsMap).sort());
-        const order=['turbine2','flow','left','cosmic','black_hole','a','circular','tornado'];
-        const defaultOrder=order.filter(mode=>mode!=='a'&&mode!=='tornado');
+        const order=CIRCULAR_TOOLBAR_MODES;
+        const defaultOrder=DEFAULT_VORTICES_CYCLE;
         const circularName=lang==='he'?'אמפתיה מעגלית':'Circular Empathy';
+        await showDrawerOf(hub);
         assert(await page.locator(hub).isVisible());
         await page.evaluate(()=>circularTest.openTech());
         assert.equal(await page.locator('#inkExperimentToggle').count(),0);
@@ -83,8 +91,14 @@ try {
         await tap(hub);await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
         assert.deepEqual(await cycleMenu.locator('input').evaluateAll(nodes=>nodes.map(input=>input.value)),order);
         assert.deepEqual(await cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value)),defaultOrder);
-        assert.equal(await cycleMenu.getByRole('checkbox',{name:circularName,exact:true}).inputValue(),'circular');
-        await checkbox('a').check();await checkbox('tornado').check();
+        assert.equal(await cycleMenu.getByRole('button',{name:circularName,exact:true}).getAttribute('data-mode'),'circular');
+        await dialogAction(cycleDialog+' button[data-mode="black_hole"]');
+        await dialogAction(cycleDialog+' [type=submit]');
+        await cycleMenu.waitFor({state:'hidden'});
+        assert.equal((await state()).mode,'black_hole','a parked mode can be selected without adding it to the cycle');
+        await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
+        assert(!(await checkbox('black_hole').isChecked()));
+        await checkbox('black_hole').check();await checkbox('a').check();await checkbox('tornado').check();
         await dialogAction(cycleDialog+' [type=submit]');
         await cycleMenu.waitFor({state:'hidden'});
         await page.evaluate(()=>circularTest.enter());
@@ -137,28 +151,50 @@ try {
             }
         }
         await tap(hub);assert.equal((await state()).control,null);
-        await tap(nav);
-        await tap('#btnSpiral');assert.equal((await state()).project.spiralMethod,'radial');
-        await swipeUp('#btnSpiral');
-        await page.locator("#spiralSettingsModal").waitFor({state:"visible"});
-        assert.deepEqual(await page.locator('.spiral-method-btn').evaluateAll(ns=>ns.map(n=>n.dataset.method)),['radial','down']);
-        await dialogAction('#btnSpiralSettingsCancel');await page.locator('#spiralSettingsModal').waitFor({state:'hidden'});
-        await tap(nav);
-        await tap('#btnGravitationalSort');await swipeUp('#btnGravitationalSort');
-        await page.locator("#gravitationalSortSettingsModal").waitFor({state:"visible"});
-        assert.deepEqual(await page.locator('.gs-direction-btn[data-direction]').evaluateAll(ns=>ns.map(n=>n.dataset.direction)),GRAVITY_MODES);
-        await dialogAction('.gs-direction-btn[data-direction=pinwheel]');
-        assert(await page.locator('#gsStrength').isDisabled());
-        await dialogAction('#btnGsSettingsSave');
-        await page.locator('#gravitationalSortSettingsModal').waitFor({state:'hidden'});
-        assert.equal((await state()).project.gravityRules.direction,'pinwheel');
-        assert(await page.locator('#iconGsPinwheel').isVisible());
-        await tap('#btnGravitationalSort');assert.equal((await state()).control,null);
+        const geometric = '#btnSpiral';
+        const gravity = '#btnGravitationalSort';
+        const geometricMenu = page.locator('#spiralSettingsModal');
+        await tap(geometric);
+        assert.equal((await state()).project.spiralMethod,'radial');
+        await swipeUp(geometric);await geometricMenu.waitFor({state:'visible'});
+        assert.deepEqual(await geometricMenu.locator('.spiral-method-btn').evaluateAll(ns=>ns.map(n=>n.dataset.method)),DEFAULT_GEOMETRIC_FLOW_CYCLE);
+        assert.deepEqual(await geometricMenu.locator('input:checked').evaluateAll(ns=>ns.map(n=>n.value)),DEFAULT_GEOMETRIC_FLOW_CYCLE);
+        await dialogAction('#btnSpiralSettingsCancel');await geometricMenu.waitFor({state:'hidden'});
+        for(const mode of ['left','down','pinwheel']){
+            await tap(geometric);
+            const selected=await state();
+            assert.equal(selected.control,'spiral');
+            assert.equal(mode==='pinwheel'?selected.project.gravityRules.direction:selected.project.spiralMethod,mode);
+            assert(!(await page.locator(hub).getAttribute('class')).includes('simulation-active'));
+            assert(await page.locator(mode==='pinwheel'?'#iconSpiralB':mode==='left'?'#iconSpiralTurbine':'#iconSpiralDown').isVisible());
+            await tap('#btnStepForward');
+        }
+        const geometricRecording=await state();
+        await page.locator('#projectFileInput').setInputFiles({name:'geometric.txt',mimeType:'text/plain',
+            buffer:Buffer.from(geometricRecording.logs.join('\n'))});
+        await page.waitForFunction(()=>circularTest.state().loaded);
+        await tap('#btnMacroPlay');
+        await page.waitForFunction(()=>!circularTest.state().loaded&&!circularTest.state().animated,null,{timeout:30000});
+        assert.deepEqual((await state()).project.tiles,geometricRecording.project.tiles);
+        assert.equal((await state()).control,'spiral','the Gravity Pinwheel recording highlights its new button');
+        await swipeUp(geometric);await geometricMenu.waitFor({state:'visible'});
+        assert.equal(await geometricMenu.locator('[data-method="pinwheel"]').getAttribute('aria-pressed'),'true');
+        await dialogAction('#btnSpiralSettingsCancel');await geometricMenu.waitFor({state:'hidden'});
+        await tap(geometric);assert.equal((await state()).control,null);
+        await showDrawerOf(gravity);
+        await tap(gravity);await swipeUp(gravity);
+        const gravityMenu = page.locator('#gravitationalSortSettingsModal');
+        await gravityMenu.waitFor({state:'visible'});
+        assert.deepEqual(await gravityMenu.locator('.gs-direction-btn[data-direction]').evaluateAll(ns=>ns.map(n=>n.dataset.direction)),GRAVITY_TOOLBAR_MODES);
+        await dialogAction('#btnGsSettingsCancel');await gravityMenu.waitFor({state:'hidden'});
+        for(let i=1;i<DEFAULT_GRAVITY_CYCLE.length;i++)await tap(gravity);
+        await tap(gravity);assert.equal((await state()).control,null);
         for (const direction of DEFAULT_GRAVITY_CYCLE) {
             await tap('#btnGravitationalSort');assert.equal((await state()).project.gravityRules.direction,direction);
         }
         await tap('#btnGravitationalSort');assert.equal((await state()).control,null);
-        await tap(nav);await tap('#btnCymatics');
+        await showDrawerOf('#btnCymatics');
+        await tap('#btnCymatics');
         assert.equal((await state()).project.cymaticsState.rules.resonanceVersion,CYMATICS_RESONANCE_MAPS.interference);
         await swipeUp('#btnCymatics');await menu.waitFor({state:'visible'});
         await page.waitForTimeout(350);
@@ -166,12 +202,11 @@ try {
         await dialogAction('#cymaticsSettingsDialog [data-reset]');await dialogAction('#cymaticsSettingsDialog [type=submit]');await menu.waitFor({state:'hidden'});
         assert.equal((await state()).settings.cymaticsStrengths.cosmic,65,'Reset only resets the maps in the open dialog');
         // Handoff to the source button must not disarm the same shared engine.
-        await tap(nav);
         await page.evaluate(()=>circularTest.memory(true));
-        await tap('#btnGravitationalSort');
-        await tap(hub);
+        await showDrawerOf(gravity);await tap(gravity);
+        await showDrawerOf(hub);await tap(hub);
         assert.equal((await state()).mode,'turbine2');
-        await tap('#btnGravitationalSort');
+        await showDrawerOf(gravity);await tap(gravity);
         assert.equal((await state()).control,'gravitationalSort');
         await page.evaluate(()=>circularTest.memory(false));
         await page.evaluate(()=>circularTest.enter());
@@ -180,7 +215,7 @@ try {
             assert.equal((await state()).project.gravityRules.direction,mode);
         }
         await tap('#btnStepForward');
-        await tap(hub);await tap(play);
+        await showDrawerOf(hub);await tap(hub);await tap(play);
         for (const mode of [...order.slice(1),order[0]]) {
             await page.waitForFunction(()=>circularTest.state().gen>=3);
             await tap(hub);
@@ -202,12 +237,12 @@ try {
         await dialogAction(cycleDialog+' [data-cancel]');
         await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
         assert(await checkbox('turbine2').isChecked(),'Cancel discards the draft');
-        for (const mode of order.filter(mode=>mode!=='left')) await checkbox(mode).uncheck();
-        assert(await checkbox('left').isDisabled(),'The last mode that can open the list stays selected');
+        for (const mode of order.filter(mode=>mode!=='black_hole')) await checkbox(mode).uncheck();
+        assert(await checkbox('black_hole').isDisabled(),'The last mode that can open the list stays selected');
         await dialogAction(cycleDialog+' [type=submit]');
         await cycleMenu.waitFor({state:'hidden'});
         assert.equal((await state()).mode,'turbine2','Saving does not interrupt the current mode');
-        await tap(hub);assert.equal((await state()).mode,'left','Cycle continues forward from an excluded active mode');
+        await tap(hub);assert.equal((await state()).mode,'black_hole','Cycle continues forward from an excluded active mode');
         await tap(play);
         await page.waitForFunction(()=>circularTest.state().gen>=3);
         await tap(hub);
@@ -218,33 +253,32 @@ try {
         await page.reload();
         await page.waitForFunction(()=>window.circularTest?.ready);
         await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());circularTest.enter();});
-        if (!(await page.locator(hub).isVisible())) await tap(nav);
-        await tap(hub);assert.equal((await state()).mode,'left','The enabled selection survives reload');
+        await showDrawerOf(hub);
+        await tap(hub);assert.equal((await state()).mode,'black_hole','The enabled selection survives reload');
         await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
-        assert.deepEqual(await cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value)),['left']);
+        assert.deepEqual(await cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value)),['black_hole']);
         const checkedModes=()=>cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value));
         await dialogAction(cycleDialog+' [data-reset]');
         assert.deepEqual(await checkedModes(),defaultOrder);
         await dialogAction(cycleDialog+' [data-cancel]');
         await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
-        assert.deepEqual(await checkedModes(),['left'],'Cancel discards the reset');
+        assert.deepEqual(await checkedModes(),['black_hole'],'Cancel discards the reset');
         await dialogAction(cycleDialog+' [data-reset]');
         await dialogAction(cycleDialog+' [type=submit]');
         await cycleMenu.waitFor({state:'hidden'});
-        assert.equal((await state()).mode,'left','Reset and Save only change cycle membership');
+        assert.equal((await state()).mode,'black_hole','Reset and Save only change cycle membership');
         await page.reload();await page.waitForFunction(()=>window.circularTest?.ready);
         await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());circularTest.enter();});
-        if (!(await page.locator(hub).isVisible())) await tap(nav);
+        await showDrawerOf(hub);
         await tap(hub);assert.equal((await state()).mode,'turbine2');
         await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
         assert.deepEqual(await checkedModes(),defaultOrder,'saved defaults survive reload');
         await dialogAction(cycleDialog+' [data-cancel]');
 
-        const gravity='#btnGravitationalSort', gravityMenu=page.locator('#gravitationalSortSettingsModal');
         const gravityChecks=()=>gravityMenu.locator('input[type=checkbox]:checked').evaluateAll(nodes=>nodes.map(input=>input.value));
         const readDirection=async()=>(await state()).project.gravityRules.direction;
         const openGravity=async()=>{await swipeUp(gravity);await gravityMenu.waitFor({state:'visible'});};
-        if (!(await page.locator(gravity).isVisible())) await tap(nav);
+        await showDrawerOf(gravity);
         await tap(gravity);await openGravity();
         assert.deepEqual(await gravityChecks(),DEFAULT_GRAVITY_CYCLE);
         await dialogAction('#gravityDirection-reverse_up');
@@ -281,7 +315,7 @@ try {
         assert.equal(await readDirection(),beforeMembership.project.gravityRules.direction);
         await page.reload();await page.waitForFunction(()=>window.circularTest?.ready);
         await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());circularTest.enter();});
-        if (!(await page.locator(gravity).isVisible())) await tap(nav);
+        await showDrawerOf(gravity);
         assert(await page.locator('#iconGsReverseUp').isVisible(),'inactive preview shows the first enabled direction');
         await tap(gravity);assert.equal(await readDirection(),'reverse_up');
         await openGravity();assert.deepEqual(await gravityChecks(),['reverse_up','reverse_right']);
