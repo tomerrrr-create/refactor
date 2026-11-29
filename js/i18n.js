@@ -19,7 +19,7 @@ export const translations = {
   evolution_drawer_tall: {en:"Tall",he:"גבוהה",ru:"Высокая",nl:"Hoog"},
   evolution_drawer_below_frame: {en:"Below frame",he:"מתחת למסגרת",ru:"Под рамкой",nl:"Onder kader"},
   technician_drawer_blank: {en:"Blank",he:"ריק",ru:"Без названия",nl:"Leeg"},
-  technician_drawer_names: {en:"Drawer names",he:"שמות המגירות",ru:"Названия панелей",nl:"Ladenamen"},
+  technician_evolution_drawer: {en:"Evolution Drawer",he:"מגירת האבולוציה",ru:"Панель эволюции",nl:"Evolutielade"},
   technician_drawer: {en:"Drawer",he:"מגירה",ru:"Панель",nl:"Lade"},
   glow_pulse: {en:"Glow Pulse",he:"פעימת ההילה",ru:"Пульсация ореола",nl:"Gloedpuls"},
   keep_simulation_drawers: {en:'Keep Drawer Border and Grid During Playback',he:'השארת מסגרת המגירה והרשת בזמן ניגון',ru:'Сохранять рамку и сетку панели при воспроизведении',nl:'Rand en raster van de lade behouden tijdens afspelen'},

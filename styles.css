@@ -2198,10 +2198,11 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 .technician-display-settings .technician-option { min-height: 56px; margin: 0; padding: 10px 0; gap: 10px; justify-content: center; border:0; border-bottom: 1px solid #b28b3630; border-radius:0; background:transparent; }
 .technician-display-settings .technician-option:last-child { border-bottom: 0; }
 .technician-drawer-names { padding-block: 14px 10px; }
-#technicianDrawerNamesEntry > summary { list-style: none; }
-#technicianDrawerNamesEntry > summary::-webkit-details-marker { display: none; }
-#technicianDrawerNamesEntry > summary .drawer-names-chevron { flex: 0 0 16px; width: 16px; height: 16px; }
-#technicianDrawerNamesEntry[open] > summary .drawer-names-chevron { transform: rotate(180deg); }
+#technicianEvolutionDrawerEntry > summary { list-style: none; }
+#technicianEvolutionDrawerEntry > summary::-webkit-details-marker { display: none; }
+#technicianEvolutionDrawerEntry > summary .evolution-drawer-chevron { flex: 0 0 16px; width: 16px; height: 16px; }
+#technicianEvolutionDrawerEntry[open] > summary .evolution-drawer-chevron { transform: rotate(180deg); }
+.technician-evolution-drawer-settings { padding-inline-start: 8px; }
 .technician-drawer-names fieldset { min-inline-size: 0; margin: 0 0 12px; padding: 0; border: 0; }
 .technician-drawer-names legend { margin-block-end: 6px; padding: 0; color: #c0bcae; font-size: 12px; }
 .drawer-name-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

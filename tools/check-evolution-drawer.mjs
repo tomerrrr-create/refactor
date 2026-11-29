@@ -414,7 +414,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await tap(page.locator('#btnConfigureAbTest'));
   const options=page.locator('#abTestSettings #technicianDrawerNames');
   assert(await options.isHidden());
-  await tap(page.locator('#technicianDrawerNamesEntry > summary'));
+  await tap(page.locator('#technicianEvolutionDrawerEntry > summary'));
   await options.waitFor({state:'visible'});
   return options;
  }

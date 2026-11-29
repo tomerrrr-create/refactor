@@ -111,6 +111,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap('#btnPlayPauseLife');
  await tech();
  if(await page.locator('#btnConfigureAbTest').getAttribute('aria-expanded')==='false')await tap('#btnConfigureAbTest');
+ if(await page.locator('#technicianEvolutionDrawerEntry').getAttribute('open')===null)await tap('#technicianEvolutionDrawerEntry > summary');
  await keepDrawers.uncheck();
  assert(await keepDrawers.isVisible());
  assert.equal(await page.locator('#individualDrawerColorsToggle,#goldPlaybackHierarchyToggle,#goldTransitionDuration,#goldExcludeSortToggle').count(),0);
@@ -150,6 +151,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.equal((await state()).settings.simulationPlaybackTheme,beforeReset.settings.simulationPlaybackTheme);
  await tap('#evolutionDrawerDialog [data-close]');await tech();
  if(await page.locator('#btnConfigureAbTest').getAttribute('aria-expanded')==='false')await tap('#btnConfigureAbTest');
+ if(await page.locator('#technicianEvolutionDrawerEntry').getAttribute('open')===null)await tap('#technicianEvolutionDrawerEntry > summary');
  await keepDrawers.uncheck();await tap('#btnTechnicianCloseTop');await map();
  assert.equal(await page.locator('#simModeBackground .sim-theme-layer').count(),0);
  const rest=fresh.settings.simulationTheme;
@@ -193,6 +195,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const openVisibilitySwitches=async()=>{
   await tech();
   if(await page.locator('#btnConfigureAbTest').getAttribute('aria-expanded')==='false')await tap('#btnConfigureAbTest');
+  if(await page.locator('#technicianEvolutionDrawerEntry').getAttribute('open')===null)await tap('#technicianEvolutionDrawerEntry > summary');
  };
  const assertDecoration=async(border,grid)=>{
   assert.equal(await borderColor(),border?restingBorder:transparent);
