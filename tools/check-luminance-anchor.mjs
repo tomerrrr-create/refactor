@@ -48,7 +48,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  };
  const tapPicker=()=>config.width<600?picker.tap():picker.click();
  const closeTech=()=>page.locator('#btnTechnicianCloseTop').click();
- const tech=async()=>{await page.evaluate(()=>anchorTest.tech());await page.locator('#btnConfigureFeatures').click();return page.locator('#luminanceAnchorToggle');};
+ const tech=async()=>{await page.evaluate(()=>anchorTest.tech());await page.locator('#btnConfigureAbTest').click();return page.locator('#luminanceAnchorToggle');};
  const allOn=async()=>{const s=await state();return s.magnet&&s.life&&s.lineColor==='luminance';};
  const birdShape=selector=>page.locator(selector+' svg path').getAttribute('d');
  const contour=async (color,save=true)=>{

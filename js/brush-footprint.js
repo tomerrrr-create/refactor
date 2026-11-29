@@ -1,24 +1,10 @@
 import { SIZES } from './constants.js';
 
 export const DEFAULT_XL_BRUSH_WIDTH = 23;
-export const MAX_XL_BRUSH_WIDTH = Math.max(...SIZES);
+const MAX_XL_BRUSH_WIDTH = Math.max(...SIZES);
 export const BRUSH_SIZES = Object.freeze([1, 3, 5, 7, 9, 11, 13, 15, DEFAULT_XL_BRUSH_WIDTH]);
-export const MIN_XL_BRUSH_WIDTH = BRUSH_SIZES.at(-2) + 1;
-const XL_WIDTH_KEY = 'colorGridXlBrushWidth';
-
+const MIN_XL_BRUSH_WIDTH = BRUSH_SIZES.at(-2) + 1;
 const isXlBrushWidth = width => Number.isInteger(width) && width >= MIN_XL_BRUSH_WIDTH && width <= MAX_XL_BRUSH_WIDTH;
-export function loadXlBrushWidth(storage = globalThis.localStorage) {
-    try {
-        const width = Number(storage.getItem(XL_WIDTH_KEY));
-        if (isXlBrushWidth(width)) return width;
-    } catch { /* Use the default when storage is unavailable. */ }
-    return DEFAULT_XL_BRUSH_WIDTH;
-}
-export function saveXlBrushWidth(width, storage = globalThis.localStorage) {
-    if (!isXlBrushWidth(width)) throw new RangeError('Invalid XL brush width');
-    try { storage.setItem(XL_WIDTH_KEY, String(width)); } catch { /* Keep the session preference. */ }
-    return width;
-}
 export const BRUSH_SHAPES = Object.freeze(['circle', 'square', 'diamond', 'ring', 'line']);
 export const brushSizeLabel = size => size === DEFAULT_XL_BRUSH_WIDTH ? 'XL' : String(size);
 // Preserve existing XL preferences when its width changes from 21 to 23.
