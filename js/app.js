@@ -28,7 +28,7 @@ import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,valid
 import {createEvolutionDrawer} from './evolution-drawer.js';
 import { CONTOUR_LINE_COLORS, CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, validateCracksBrush, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { createCracksState, createCracksSession, restoreCracksState, runCracksGeneration, queueCracksGrowth, prepareCracksResume } from './simulations/cracks.js';
-import { getBrushTiles, BRUSH_SIZES, BRUSH_SHAPES, brushSizeLabel, DEFAULT_XL_BRUSH_WIDTH, loadXlBrushWidth, saveXlBrushWidth } from './brush-footprint.js';
+import { getBrushTiles, BRUSH_SIZES, BRUSH_SHAPES, brushSizeLabel } from './brush-footprint.js';
 import { capturePaletteColors, showPaletteColorTransition, clearPaletteColorTransition } from './palette-color-transition.js';
 import { loadStartupProfile, saveStartupProfile } from './startup-profile.js';
 import { loadInterfaceZoom, saveInterfaceZoom } from './interface-zoom.js';
@@ -54,7 +54,6 @@ import { createSoftBloom, compositeSoftBloom, DEFAULT_SOFT_BLOOM, DEFAULT_BLOOM_
 import { restoreErosionRules, recordErosionRules } from './erosion-settings.js';
 import { initializeProfileControls } from './profile-controls.js';
 import { loadProfileStartup, readProfileFile, serializeProfileFile } from './profile-state.js';
-import { loadBrushMotionRecording, persistBrushMotionRecording } from './brush-recording-settings.js';
 import { DEFAULT_SMOOTH_RENDERING, loadSmoothRendering, persistSmoothRendering, isSmoothDisplayAvailable } from './smooth-rendering-settings.js';
 import { getPaletteDisplayName } from './palette-display-names.js';
 import { showSettingsImportTransition } from './settings-import-transition.js';
@@ -85,7 +84,6 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let boardState = []; 
       let simulationStartState = null; // For saving simulation history
       let simulationHasBrushInput = false;
-      let recordPausedBrushMotion = loadBrushMotionRecording();
       let replayBrushBefore = null;
       let islandsSession = null;
       let inkState=null,inkRules={...DEFAULT_INK_PREFERENCES},replayInkRules=null,inkSettingsUI=null;
@@ -425,9 +423,6 @@ chiFlowRules = cloneChiFlowRules(chiFlowCycle[0]);
       let startupSettings = loadProfileStartup(loadStartup());
       let simulationInitSettings = loadSimInit();
       let brushSize = 1;
-      let xlBrushWidth = loadXlBrushWidth();
-      // Profiles store the XL slot; its physical width is a browser preference.
-      const getBrushWidth = size => size === DEFAULT_XL_BRUSH_WIDTH ? xlBrushWidth : size;
       let paletteBrushFeedbackTimer = null;
       let colorBrushFeedbackTimer = null;
       let brushShape = 'circle';
@@ -972,7 +967,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         const restore = button === dom.btnPalette ? updatePaletteHeader : updateColorPickerButtonUI;
         restore();
         button.textContent = brushSizeLabel(brushSize);
-        button.title = `${getText('init_brush_size')}: ${getBrushWidth(brushSize)}`;
+        button.title = `${getText('init_brush_size')}: ${brushSize}`;
         button.setAttribute('aria-label', button.title);
         button.classList.add('palette-brush-size-feedback');
         if (button === dom.btnPalette) paletteBrushFeedbackTimer = setTimeout(restore, 900);
@@ -3406,7 +3401,7 @@ function initializeWindMode() {
     });
 }
 
-const pointerState = { id: null, downIndex: -1, downX: 0, downY: 0, longPressTimer: null, suppressClick: false, isDragging: false, dragSourceIndex: null, lastPaintedIndex: -1, lineAnchorIndex: -1, lineRestartPending: false, beforeState: null, changes: null, liveRecording: false, pausedMotion: false, motionStarted: false, liveCheckpoint: false };
+const pointerState = { id: null, downIndex: -1, downX: 0, downY: 0, longPressTimer: null, suppressClick: false, isDragging: false, dragSourceIndex: null, lastPaintedIndex: -1, lineAnchorIndex: -1, lineRestartPending: false, beforeState: null, changes: null, pausedMotion: false, motionStarted: false, liveCheckpoint: false };
 
 // Reuse the recorded brush boundary for live Wind, so Undo/Redo keeps the
 // generations before the input and replay resumes at the same generation.
@@ -3464,7 +3459,7 @@ function flushLiveBrushChanges() {
         cracksState = queueCracksGrowth({ n, currentBoardState: boardState, currentPalette: palette(), originalPalette:C.PALETTES[activePaletteIndex].originalColors, cracksBrush:getCracksBrush(), contourRules: { ...contourRules, lineColor:'brush', material: getCracksMaterial(), growth:getCracksGrowth() } },
             cracksState, pointerState.changes.values());
     }
-    if (!pointerState.liveRecording || !pointerState.changes?.size) return;
+    if (!pointerState.changes?.size) return;
     if (isLifePlaying && simulationStartState) simulationHasBrushInput = true;
     if (pointerState.pausedMotion && !pointerState.motionStarted) {
         window.logArtEvent('BRUSH_START', '{"version":1}');
@@ -3508,8 +3503,7 @@ function onPointerDown(e) {
     e.target.setPointerCapture(e.pointerId);
     Object.assign(pointerState, { id: e.pointerId, downIndex: index, downX: e.clientX, downY: e.clientY, suppressClick: false, isDragging: false, dragSourceIndex: null, lastPaintedIndex: -1, lineAnchorIndex: -1, lineRestartPending: false,
         beforeState: isLifePlaying && simulationStartState ? null : getCurrentState(),
-        changes: new Map(), liveRecording: isLifePlaying || recordPausedBrushMotion,
-        pausedMotion: !isLifePlaying && recordPausedBrushMotion, motionStarted: false, liveCheckpoint: false });
+        changes: new Map(), pausedMotion: !isLifePlaying, motionStarted: false, liveCheckpoint: false });
     pointerState.longPressTimer = isLifePlaying ? null : setTimeout(() => {
         // Holding selected ink must not cancel a slow drawing gesture.
         if (pointerState.isDragging || selectedColor || isRainbowModeActive) return;
@@ -3603,25 +3597,19 @@ function onPointerUp(e) {
     // A running segment starts at the latest brush checkpoint; Pause commits it.
     // A standalone brush stroke still creates exactly one Undo entry.
     if (pointerState.beforeState) {
-        if (armedSimulation === 'fibonacci' && !pointerState.liveRecording && pointerState.changes.size) {
-            seedFibonacciMap(getFibonacciState(), pointerState.changes.values());
-        }
         const afterState = getCurrentState();
-        if (pointerState.motionStarted || pointerState.changes.size || !areStatesEqual(pointerState.beforeState, afterState)) {
-            if (!pointerState.liveRecording && pointerState.changes.size) {
-                window.logArtEvent('DRAW_STROKE', JSON.stringify([...pointerState.changes.values()]));
-            }
+        if (pointerState.motionStarted || !areStatesEqual(pointerState.beforeState, afterState)) {
             if (pointerState.motionStarted) window.logArtEvent('BRUSH_END', '{"version":1}');
             pushHistory({ before: pointerState.beforeState, after: afterState });
             hasPerformedInitialAutofill = true;
         }
-    } else if (pointerState.liveRecording) {
+    } else {
         hasPerformedInitialAutofill = true;
     }
     const pointerId = pointerState.id;
     Object.assign(pointerState, { id: null, downIndex: -1, isDragging: false, dragSourceIndex: null,
         lastPaintedIndex: -1, lineAnchorIndex: -1, lineRestartPending: false, beforeState: null,
-        changes: null, liveRecording: false, pausedMotion: false, motionStarted: false, liveCheckpoint: false });
+        changes: null, pausedMotion: false, motionStarted: false, liveCheckpoint: false });
     if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
 }
 
@@ -3798,7 +3786,7 @@ function updateWindButtonUI() {
     }
 
 function getTilesInRadius(centerIndex, size) {
-    return getBrushTiles(centerIndex, n, getBrushWidth(size), brushShape);
+    return getBrushTiles(centerIndex, n, size, brushShape);
 }
 
     function getSymmetricIndices(index) {
@@ -6594,12 +6582,6 @@ else if (action.eventName === 'Invert Colors') {
             },
             getMacroActivity: () => macroActivity.enabled(),
             setMacroActivity: value => macroActivity.setEnabled(value),
-            getBrushMotionRecording: () => recordPausedBrushMotion,
-            setBrushMotionRecording: value => {
-                finishBrushGesture();
-                recordPausedBrushMotion = Boolean(value);
-                persistBrushMotionRecording(recordPausedBrushMotion);
-            },
             getSmoothRendering: () => isSmoothRendering,
             isSmoothDisplayAvailable: () => isSmoothDisplayAvailable(n, separatorPx),
             setSmoothRendering: value => {
@@ -6627,11 +6609,8 @@ else if (action.eventName === 'Invert Colors') {
             updateGlowEffect, updateColorPickerButtonUI,
             paletteLen, getSelectedColorIndex: () => selectedColorIndex,
             getBrush: () => ({ size: brushSize, shape: brushShape }),
-            getBrushWidth,
-            getXlBrushWidth: () => xlBrushWidth,
             getDrawerName: index => evolutionDrawer.getDrawerName(index),
             setDrawerName: (index, name) => evolutionDrawer.setDrawerName(index, name),
-            setXlBrushWidth: width => { xlBrushWidth = saveXlBrushWidth(width); },
             setBrush: ({ size, shape }) => {
                 if (!BRUSH_SIZES.includes(size) || !BRUSH_SHAPES.includes(shape)) throw new RangeError('Invalid brush');
                 brushSize = size; brushShape = shape; settingsProfiles?.scheduleCapture();

@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '0b89d90374784f1044d0';
+const VERSION = '0c69491e205863300caf';
 const ASSETS = [
     "./",
     "./index.html",
@@ -10,7 +10,6 @@ const ASSETS = [
     "./js/brush-footprint.js",
     "./js/brush-picker-navigation.js",
     "./js/brush-picker.js",
-    "./js/brush-recording-settings.js",
     "./js/chi-reach.js",
     "./js/color-page-swipe.js",
     "./js/colors.js",
