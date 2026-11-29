@@ -2029,11 +2029,11 @@ button, .ctrl {
   mask: var(--sim-drawer-texture) center / 100% 100% no-repeat;
 }
 :root:is(
-  [data-simulation-running]:not([data-keep-simulation-drawer-border]),
+  [data-simulation-running]:not([data-keep-playing-drawer-border]),
   :not([data-simulation-running], [data-keep-paused-drawer-border])
 ) #controlsContainer.sim-mode-active #simModeBackground { border-color: transparent; }
 :root:is(
-  [data-simulation-running]:not([data-keep-simulation-drawer-border]),
+  [data-simulation-running]:not([data-keep-playing-drawer-grid]),
   :not([data-simulation-running], [data-keep-paused-drawer-grid])
 ) #controlsContainer.sim-mode-active #simModeBackground::before { opacity: 0; }
 :where(:root[data-simulation-running]) #controlsContainer.sim-mode-active { --sim-drawer-ink: var(--sim-gold-muted); }

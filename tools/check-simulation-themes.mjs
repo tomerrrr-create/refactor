@@ -77,7 +77,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.equal(await swatches.nth(drawer).locator('[aria-pressed=true]').getAttribute('data-drawer-color'),color);
  }
  const chooseColor=async(drawer,color)=>tap('.drawer-pages section:nth-child('+drawer+') [data-drawer-color='+color+']');
- const keepDrawers=page.locator('#keepSimulationDrawersToggle');
+ const keepPlayingBorder=page.locator('#keepPlayingDrawerBorderToggle');
+ const keepPlayingGrid=page.locator('#keepPlayingDrawerGridToggle');
  const keepPausedBorder=page.locator('#keepPausedDrawerBorderToggle');
  const keepPausedGrid=page.locator('#keepPausedDrawerGridToggle');
  const drawerBackdrop=()=>backdrop.evaluate(e=>getComputedStyle(e).backgroundImage);
@@ -85,7 +86,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.match(initialBackdrop,/rgb\(20, 41, 31\)/);
  assert.equal((await texture()).color,'rgba(166, 198, 163, 0.08)');
  assert.match((await texture()).mask,/drawer-life-contours\.png/);
- assert(await keepDrawers.isChecked());
+ assert(await keepPlayingBorder.isChecked() && await keepPlayingGrid.isChecked());
  await chooseColor(1,'gold');
  const goldBackdrop=await drawerBackdrop();
  await chooseColor(1,'warm-charcoal');
@@ -112,8 +113,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tech();
  if(await page.locator('#btnConfigureAbTest').getAttribute('aria-expanded')==='false')await tap('#btnConfigureAbTest');
  if(await page.locator('#technicianEvolutionDrawerEntry').getAttribute('open')===null)await tap('#technicianEvolutionDrawerEntry > summary');
- await keepDrawers.uncheck();
- assert(await keepDrawers.isVisible());
+ await keepPlayingBorder.uncheck();
+ assert(await keepPlayingBorder.isVisible() && await keepPlayingGrid.isVisible());
  assert.equal(await page.locator('#individualDrawerColorsToggle,#goldPlaybackHierarchyToggle,#goldTransitionDuration,#goldExcludeSortToggle').count(),0);
  if(await page.locator('#btnConfigureFeatures').getAttribute('aria-expanded')==='false')await tap('#btnConfigureFeatures');
  await tap('#patternsExperimentToggle');
@@ -124,18 +125,18 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap('#evolutionDrawerDialog [data-close]');
  await tap('#btnPlayPauseLife');await page.waitForTimeout(450);
  assert.equal(await borderColor(),transparent);assert.equal(await opacity(),'1');
- assert.equal(await gridOpacity(),'0');
+ assert.equal(await gridOpacity(),'1');
  await tap('#btnEvolutionDrawerInternal');
  assert.match(await drawerBackdrop(),/rgb\(41, 27, 56\)/);
  assert.equal(await borderColor(),transparent);
- assert.equal(await gridOpacity(),'0');
+ assert.equal(await gridOpacity(),'1');
  await tap('#btnEvolutionDrawerInternal');
  assert.equal(await drawerBackdrop(),editedBackdrop);
  assert.equal(await borderColor(),transparent);
- assert.equal(await gridOpacity(),'0');
+ assert.equal(await gridOpacity(),'1');
  await tap('#btnPlayPauseLife');
  await boot(true);await page.evaluate(()=>themeTest.setup());
- assert((await state()).patterns);assert(await keepDrawers.isChecked());
+ assert((await state()).patterns);assert(await keepPlayingBorder.isChecked() && await keepPlayingGrid.isChecked());
  assert.equal(await drawerBackdrop(),editedBackdrop);
  await map();
  for(const [drawer,color] of newDrawerColors.entries()){
@@ -152,7 +153,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap('#evolutionDrawerDialog [data-close]');await tech();
  if(await page.locator('#btnConfigureAbTest').getAttribute('aria-expanded')==='false')await tap('#btnConfigureAbTest');
  if(await page.locator('#technicianEvolutionDrawerEntry').getAttribute('open')===null)await tap('#technicianEvolutionDrawerEntry > summary');
- await keepDrawers.uncheck();await tap('#btnTechnicianCloseTop');await map();
+ await keepPlayingBorder.uncheck();await keepPlayingGrid.uncheck();await tap('#btnTechnicianCloseTop');await map();
  assert.equal(await page.locator('#simModeBackground .sim-theme-layer').count(),0);
  const rest=fresh.settings.simulationTheme;
  await tap('#evolutionDrawerDialog [data-close]');
@@ -217,11 +218,11 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap('#btnPlayPauseLife');
  await assertDecoration(true,false);
  await openVisibilitySwitches();
- await keepDrawers.check();
+ await keepPlayingBorder.check();
  await keepPausedBorder.uncheck();
  await tap('#btnTechnicianCloseTop');
  await tap('#btnPlayPauseLife');
- await assertDecoration(true,true);
+ await assertDecoration(true,false);
  await tap('#btnPlayPauseLife');
  await assertDecoration(false,false);
  await page.emulateMedia({reducedMotion:'no-preference'});
@@ -251,6 +252,6 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await page.locator('#btnSave').waitFor({state:'visible'});
  await page.locator('#btnToggleSimMode').waitFor({state:'visible'});
  await boot(true);
- assert(await keepDrawers.isChecked(),'drawer visibility resets on reload');
+ assert(await keepPlayingBorder.isChecked() && await keepPlayingGrid.isChecked(),'drawer visibility resets on reload');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({config,passed:true}));await ctx.close();
 }}finally{await browser.close();server.close();}
