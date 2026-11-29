@@ -6758,7 +6758,12 @@ applySortMethod,
         };
         modals = initializeModals(contextForModals);
         initializeQuickStart();
-        const armOpeningChoice = initializeOpeningChoice(() => initializeEvolutionBoard({ randomize: true }));
+        const armOpeningChoice = initializeOpeningChoice({
+            onEvolve: () => initializeEvolutionBoard({ randomize: true }),
+            onCreate: () => { if (isSimModeActive) toggleSimMode({ immediate: true }); },
+            getMode: () => isSimModeActive ? 'evolve' : 'create',
+            canReopen: canInitializeEvolutionBoard
+        });
         initializeSimulationTheme();
         
         activePaletteIndex = resolveStartupPaletteIndex(startupSettings.paletteName);

@@ -402,6 +402,50 @@ try {
         assert.equal(held.brushSize, held.settings.brushSize);
         assert.equal(held.separator, 0);
 
+        const reopen = page.locator('#btnReopenOpeningChoice');
+        await page.evaluate(() => openingTest.openTechnicians());
+        await tap(abTest);
+        await tap(reopen);
+        assert(await choice.isVisible(), 'Technicians can open the dialog with the automatic prompt off');
+        assert.equal(await choice.locator('[aria-pressed=true]').count(), 0);
+        const beforeCancel = await state();
+        await tap(page.locator('#btnCloseReopenedOpeningChoice'));
+        await choice.waitFor({state:'hidden'});
+        assert(await tech.isVisible());
+        assert.deepEqual(await state(), beforeCancel);
+        await tap(reopen);
+        await tap(choice.locator('[data-opening-choice=create]'));
+        await tap(continueButton);
+        await tech.waitFor({state:'hidden'});
+        const mine = await state();
+        assert.equal(mine.simulation, false);
+        assert.deepEqual(mine.pixels, beforeCancel.pixels);
+        assert.equal(await page.locator('#openingChoiceToggle').isChecked(), false);
+
+        for (const mode of ['create', 'evolve']) {
+            if (mode === 'evolve') {
+                await tap(control);
+                await page.waitForFunction(() => openingTest.state().simulation);
+            }
+            await page.evaluate(() => {
+                localStorage.setItem('colorGridEvolutionDrawerLayout', 'tall');
+                localStorage.setItem('colorGridEvolutionDrawerNamesV1', JSON.stringify(['Life','Orb','Geometry']));
+                localStorage.setItem('colorGridOpeningChoice', 'false');
+                localStorage.setItem('colorGridTestProfileOverride', 'custom');
+            });
+            await page.evaluate(() => openingTest.openTechnicians());
+            const reloaded = page.waitForEvent('framenavigated', frame => frame === page.mainFrame());
+            await tap(page.locator('#btnTechnicianOrigin'));
+            await reloaded;
+            await page.waitForFunction(() => window.openingTest?.ready);
+            assert(await gate.isHidden());
+            assert.equal((await state()).simulation, mode === 'evolve');
+            assert(await page.locator('#openingChoiceToggle').isChecked());
+            assert.deepEqual(await page.evaluate(() => [
+                'colorGridEvolutionDrawerLayout', 'colorGridEvolutionDrawerNamesV1', 'colorGridTestProfileOverride'
+            ].map(key => localStorage.getItem(key))), [null, null, null]);
+        }
+
         assert.deepEqual(errors, []);
         console.log(JSON.stringify({ mobile, passed: true }));
         await context.close();

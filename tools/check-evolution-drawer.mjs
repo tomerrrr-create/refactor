@@ -420,11 +420,11 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const options=await openDrawerNames();
  const groups=options.getByRole('group');
  assert.deepEqual(await groups.nth(0).getByRole('button').allTextContents(),['I','1','Life','Nature','Genesis',blank]);
- assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Space','Quantum','Moon','Core','Orb',blank]);
+ assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Space','Orb',blank]);
  assert.deepEqual(await groups.nth(2).getByRole('button').allTextContents(),['III','3','Geometry','Pattern',blank]);
  assert.deepEqual(await options.locator('[aria-pressed="true"]').allTextContents(),['I','II','III']);
  const secondGroup=groups.nth(1);
- for(const label of ['Moon','Core','Orb']){
+ for(const label of ['Space','Orb']){
   const choice=secondGroup.getByRole('button',{name:label,exact:true});
   await tap(choice);
   assert.equal(await choice.getAttribute('aria-pressed'),'true');
@@ -437,8 +437,6 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert(buttons.every(button=>button.top===buttons[0].top && button.fits));
  }
  assert.equal(await groups.nth(0).getByRole('button',{name:'Genesis',exact:true}).innerText(),'Genesis');
- assert.equal(await secondGroup.getByRole('button',{name:'Quantum',exact:true}).innerText(),'Quantum');
- if(config.width<600)assert(await secondGroup.locator('.drawer-name-options').evaluate(row=>row.scrollWidth>row.clientWidth));
  for(let drawer=0;drawer<choiceLabels.length;drawer++){
   await tap(groups.nth(drawer).getByRole('button',{name:choiceLabels[drawer],exact:true}));
  }

@@ -66,15 +66,23 @@ try{for(const touch of [false,true]){
  assert(await page.locator('#abTestSettings #brushMotionRecordingNote').isVisible());
  const abGroups = page.locator('#abTestSettings > .technician-ab-group');
  assert.deepEqual(await abGroups.locator('h3').allTextContents(), touch
-  ? ['ציור והקלטה', 'מגירות הסימולציות', 'פתיחה וסימולציה']
-  : ['Drawing & recording', 'Simulation drawers', 'Startup & simulation']);
+  ? ['ציור והקלטה', 'סימולציות', 'פתיחה']
+  : ['Drawing & recording', 'Simulations', 'Startup']);
  assert.deepEqual(await abGroups.evaluateAll(groups=>groups.map(group=>Array.from(
   group.querySelectorAll('input, #evolutionDrawerLayout, #technicianDrawerNames'),control=>control.id
  ))),[
   ['compactColorsToggle','xlBrushWidth','brushMotionRecordingToggle'],
-  ['keepSimulationDrawersToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle','evolutionDrawerLayout','technicianDrawerNames'],
-  ['openingChoiceToggle','rememberEvolutionModesToggle']
+  ['keepSimulationDrawersToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle','evolutionDrawerLayout','technicianDrawerNames','rememberEvolutionModesToggle','luminanceAnchorToggle'],
+  ['openingChoiceToggle']
  ]);
+ const abTextColors = () => page.locator('#abTestSettings').evaluate(section => Array.from(
+  section.querySelectorAll('h3, h4, legend, [data-debug-text], #technicianDrawerNames button, label[for]'),element=>getComputedStyle(element).color
+ ));
+ assert.deepEqual([...new Set(await abTextColors())],['rgb(238, 231, 213)']);
+ const border = page.locator('#keepPausedDrawerBorderToggle');
+ await border.uncheck();
+ assert.deepEqual([...new Set(await abTextColors())],['rgb(238, 231, 213)']);
+ await border.check();
  assert.deepEqual(await page.locator('#abTestSettings #evolutionDrawerLayout button').evaluateAll(buttons=>buttons.map(button=>button.value)),
   ['compact','tall','below-frame']);
  await page.locator('#btnConfigureFeatures').click();
