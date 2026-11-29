@@ -28,7 +28,7 @@ function harness(saved = {}, blocked = false) {
     return { context, root, storage, pulse, keepPlayingBorder, keepPlayingGrid, keepPausedBorder, keepPausedGrid, styles, run: code => vm.runInContext(code, context) };
 }
 
-test('drawer visibility starts on every load and colors survive independently', () => {
+test('drawer visibility defaults to on and persists independently of colors', () => {
     const h = harness({ colorGridKeepSimulationDrawers: 'false' });h.run('initializeSimulationTheme()');
     assert(h.keepPlayingBorder.checked && h.keepPlayingGrid.checked);
     assert(h.root.hasAttribute('data-keep-playing-drawer-border'));
@@ -48,8 +48,10 @@ test('drawer visibility starts on every load and colors survive independently', 
     h.run("setDrawerColor(0, 'pine-green'); setDrawerColor(1, 'ink-violet'); setDrawerColor(2, 'warm-charcoal'); setDrawerColor(2, 'ivory'); setDrawerColor(3, 'blue')");
     assert.equal(h.run("['pine-green','ink-violet','warm-charcoal'].some(isSimulationTheme)"), false);
     const reopened = harness(Object.fromEntries(h.storage));reopened.run('initializeSimulationTheme()');
-    assert(reopened.keepPlayingBorder.checked && reopened.keepPlayingGrid.checked);
-    assert(reopened.keepPausedBorder.checked && reopened.keepPausedGrid.checked);
+    assert(reopened.keepPlayingBorder.checked && !reopened.keepPlayingGrid.checked);
+    assert(!reopened.keepPausedBorder.checked && reopened.keepPausedGrid.checked);
+    assert(!reopened.root.hasAttribute('data-keep-playing-drawer-grid'));
+    assert(!reopened.root.hasAttribute('data-keep-paused-drawer-border'));
     assert.equal(reopened.run('drawerColors.join()'), 'pine-green,ink-violet,warm-charcoal');
     reopened.run('resetDrawerColors()');
     assert.equal(reopened.run('drawerColors.join()'), 'pine-green,blue,burgundy');
