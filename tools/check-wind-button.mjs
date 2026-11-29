@@ -14,6 +14,8 @@ source=source.replace('      initializeApp();',`window.windTest={
  recipe:async()=>await createArtRecipeFile().text(),
  replay:text=>{pauseLife();setWindMode(false);macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;isMacroLoaded=true;playMacro();},
  restingTheme:()=>applySimulationTheme('blue'),
+ openTechnicians:()=>modals.openTechnicianMenu(),
+ selectBrushRank:rank=>{selectedColorIndex=rank;selectedColor=palette()[rank];isRainbowModeActive=false;updateColorPickerButtonUI();},
  remember:value=>{cycleMemory.setEnabled(value);refreshCycleIcons();},
  live:()=>{armSimulation('nudgeBrighter');togglePlayPauseLife();},pause:pauseLife
  };initializeApp().then(()=>windTest.ready=true);`);
@@ -21,7 +23,8 @@ for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => s
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(file==='js/app.js'?source:await readFile(root+file));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox'],headless:true});
-try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
+const selectorOnly=process.env.BRUSH_WIND_SELECTOR_ONLY==='1';
+try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const touch of [false,true]){
  const ctx=await browser.newContext({viewport:{width:touch?390:1280,height:touch?844:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
  await ctx.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');},lang);
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -31,6 +34,118 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
  if(touch){const cdp=await ctx.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+dy*i/5}]});await page.waitForTimeout(25);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+dy,{steps:5});await page.mouse.up();}await page.waitForTimeout(80);}
  assert.deepEqual(await page.locator('#btnWind').evaluate(e=>[getComputedStyle(e).gridRowStart,getComputedStyle(e).gridColumnStart]),['2','1']);
+ if(selectorOnly){
+  const selector=page.locator('#brushWindSelector'), wind=page.locator('#btnWind');
+  const brush=page.locator('#btnColorPicker'), board=page.locator('#boardCanvas');
+  const toggle=page.locator('#brushWindSelectorToggle'), tech=page.locator('#technicianDialog');
+  const chooseExperiment=async enabled=>{
+   await page.evaluate(()=>windTest.openTechnicians());
+   const section=page.locator('#btnConfigureAbTest');
+   if(await section.getAttribute('aria-expanded')==='false')await section.click();
+   await toggle.setChecked(enabled);
+   await page.keyboard.press('Escape');
+   await tech.waitFor({state:'hidden'});
+  };
+  const drawCenter=async()=>{
+   const {x,y,width,height}=await board.boundingBox();
+   if(touch)await page.touchscreen.tap(x+width/2,y+height/2);
+   else await page.mouse.click(x+width/2,y+height/2);
+  };
+  const recordRings=async rank=>{
+   await page.evaluate(rank=>windTest.selectBrushRank(rank),rank);
+   await drawCenter();
+   await page.waitForFunction(()=>windTest.state().logs.some(line=>line.includes(' WIND_END -> ')));
+   return {board:(await state()).board,text:await page.evaluate(()=>windTest.recipe())};
+  };
+  const replay=async (recording,name)=>{
+   await page.locator('#projectFileInput').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(recording.text)});
+   await page.locator('#btnMacroPlay').waitFor({state:'visible'});
+   assert(await selector.isDisabled());
+   await tap('#btnMacroPlay');
+   await page.waitForFunction(()=>!windTest.state().macro && !document.getElementById('macroOverlay').classList.contains('active'));
+   assert.deepEqual((await state()).board,recording.board,name + ' preserves the recorded board');
+   assert(await selector.isEnabled());
+  };
+  assert(await selector.isHidden());
+  assert.equal(await toggle.isChecked(),false);
+  const [upper,lower,artwork]=await Promise.all([brush,wind,board].map(item=>item.boundingBox()));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await tap('#btnWind');
+  await tap('#btnWind');
+  const legacy=await recordRings(6);
+  await chooseExperiment(true);
+  assert(await wind.isHidden());
+  assert.equal(await selector.getAttribute('aria-checked'),'false');
+  assert.deepEqual(await selector.boundingBox(),lower);
+  assert.deepEqual(await brush.boundingBox(),upper);
+  assert.deepEqual(await board.boundingBox(),artwork);
+  await page.evaluate(()=>windTest.setup());
+  await tap('#brushWindSelector');
+  assert.equal(await selector.getAttribute('aria-checked'),'true');
+  assert(await brush.isHidden());
+  assert.deepEqual(await wind.boundingBox(),upper);
+  assert.deepEqual(await selector.boundingBox(),lower);
+  assert.deepEqual(await board.boundingBox(),artwork);
+  assert.equal(await wind.getAttribute('data-wind-mode'),'ripple');
+  for(const mode of ['paint','displace','ripple','paint']){
+   await tap('#btnWind');
+   assert.equal(await wind.getAttribute('data-wind-mode'),mode);
+   assert.equal(await selector.getAttribute('aria-checked'),'true');
+  }
+  await swipe('#btnWind',-35);
+  const settings=page.locator('#windSettingsDialog');
+  await settings.waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'btnWind');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'brushWindSelector');
+  assert.equal(await selector.getAttribute('aria-checked'),'false');
+  assert(await brush.isVisible());
+  await tap('#brushWindSelector');
+  assert.equal(await wind.getAttribute('data-wind-mode'),'paint');
+  const experimental=await recordRings(5);
+  await tap('#brushWindSelector');
+  await tap('#btnUndo');assert.notDeepEqual((await state()).board,experimental.board);
+  await tap('#btnRedo');assert.deepEqual((await state()).board,experimental.board);
+  await replay(legacy,'older-wind.txt');
+  await replay(experimental,'selector-wind.txt');
+
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{windTest.setup();windTest.live();});
+  await page.waitForFunction(()=>windTest.state().gen>=3);
+  await tap('#brushWindSelector');
+  await drawCenter();
+  const boundary=await page.evaluate(()=>windTest.windBoundary());
+  assert(boundary);
+  await tap('#brushWindSelector');
+  const switched=await state();
+  assert(switched.playing && !switched.wind);
+  assert(switched.logs.some(line=>line.includes(' WIND_END -> ') && line.includes('"reason":"stop"')));
+  await tap('#btnUndo');
+  assert.deepEqual((await state()).board.map(tile=>tile.k),boundary);
+
+  await page.reload();
+  await page.waitForFunction(()=>window.windTest?.ready);
+  assert(await toggle.isChecked());
+  await page.evaluate(()=>windTest.setup());
+  assert.equal(await selector.getAttribute('aria-checked'),'false');
+  if(touch){
+   await page.setViewportSize({width:320,height:680});
+   const narrowUpper=await brush.boundingBox();
+   await tap('#brushWindSelector');
+   assert((await state()).wind);
+   assert.deepEqual(await wind.boundingBox(),narrowUpper);
+  }
+  await chooseExperiment(false);
+  assert(await selector.isHidden());
+  assert(!(await state()).wind);
+  assert(await brush.isVisible());
+  assert(await wind.isVisible());
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({lang,touch,selector:true}));
+  await ctx.close();
+  continue;
+ }
  const initial=await state();
  await swipe('#btnColorPicker',35);assert.equal((await state()).wind,false);const colorIcon=await page.locator('#btnColorPicker').innerHTML();
  await page.locator('#btnColorPicker').focus();await page.keyboard.press('Alt+ArrowDown');assert.equal((await state()).wind,false);

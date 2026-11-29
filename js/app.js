@@ -2816,6 +2816,7 @@ function updateMacroPaletteButtonUI(paletteIndex) {
                 settingsProfiles?.beginReplay();
                 replayBrightnessPreferences={rules:{...evolutionTuning.brightnessEvo},mode:brightnessEvoMode};
                 isMacroLoaded = true;
+                updateBrushWindSelector();
                 currentMacroStep = 0;
                 pendingMacroPalette = null; // איפוס בחירה קודמת בטעינת קובץ חדש
                 isSelectingMacroPalette = false;
@@ -3307,6 +3308,9 @@ function handleContinuousDrag(targetIndex, e) {
     pointerState.lineRestartPending = false;
 }
 
+const BRUSH_WIND_SELECTOR_KEY = 'colorGridBrushWindSlotSelector';
+let brushWindSelector;
+let brushWindExperiment = false;
 let windMode = false, windPainter = null, windBefore = null, windSettingsUI = null;
 let windBatch = null, windBatchSerial = 0;
 let windReplay = null, replayWindBatch = null;
@@ -3346,29 +3350,60 @@ function setWindMode(enabled) {
         windPointerId = null;
     }
     if(!enabled&&windMode&&typeof cycleMemory!=='undefined')cycleMemory.remember('wind',windSettings.mode);
+    const restoreToolFocus = !enabled && brushWindExperiment && document.activeElement === dom.btnWind;
     windMode = enabled;
     dom.btnSymmetry.disabled = enabled;
     document.body.classList.toggle('wind-mode', enabled);
     updateColorPickerButtonUI();
+    if (restoreToolFocus) brushWindSelector.focus({ preventScroll: true });
 }
 function getWindEntryMode() {
     return (typeof cycleMemory !== 'undefined' ? cycleMemory.entry('wind') : undefined) ?? 'ripple';
 }
 function cycleWindEffect() {
     if (!windMode) { setWindMode(true); return; }
-    if (nextWindEffect(windSettings.mode) === 'ripple') {
+    const next = nextWindEffect(windSettings.mode);
+    if (!brushWindExperiment && next === 'ripple') {
         setWindMode(false);
         if(typeof cycleMemory!=='undefined')cycleMemory.finishCycle('wind');
         updateWindButtonUI();
         return;
     }
     windPainter?.stop();
-    windSettings = selectWindMode(windSettings, nextWindEffect(windSettings.mode));
+    windSettings = selectWindMode(windSettings, next);
     saveWindSettings(windSettings);
     updateColorPickerButtonUI();
 }
 let windPointerId = null;
+function updateBrushWindSelector() {
+    if (!brushWindSelector) return;
+    brushWindSelector.disabled = isMacroLoaded || isMacroPlaying;
+    brushWindSelector.setAttribute('aria-checked', String(windMode));
+    brushWindSelector.setAttribute('aria-label', getText('wind_tool'));
+    brushWindSelector.title = getText(windMode ? 'activate_brush_tool' : 'activate_wind_tool');
+}
+
 function initializeWindMode() {
+    brushWindSelector = document.getElementById('brushWindSelector');
+    const experimentToggle = document.getElementById('brushWindSelectorToggle');
+    const showSelector = () => {
+        dom.controlsContainer.toggleAttribute('data-brush-wind-selector', brushWindExperiment);
+        brushWindSelector.hidden = !brushWindExperiment;
+        updateWindButtonUI();
+    };
+    try { brushWindExperiment = localStorage.getItem(BRUSH_WIND_SELECTOR_KEY) === 'true'; } catch {}
+    experimentToggle.checked = brushWindExperiment;
+    showSelector();
+    experimentToggle.addEventListener('change', () => {
+        setWindMode(false);
+        brushWindExperiment = experimentToggle.checked;
+        try { localStorage.setItem(BRUSH_WIND_SELECTOR_KEY, String(brushWindExperiment)); } catch {}
+        showSelector();
+    });
+    brushWindSelector.addEventListener('click', () => {
+        if (brushWindExperiment && isSimModeActive && !brushWindSelector.disabled) setWindMode(!windMode);
+    });
+    onLanguageChange(updateBrushWindSelector);
     // Commit the current ripple batch before other controls edit/replace the board.
     // No event is prevented and no control is disabled by Wind.
     const finishPainting = () => {
@@ -3737,8 +3772,10 @@ function updateLayout() {
     }
 
 function updateWindButtonUI() {
+        updateBrushWindSelector();
         dom.btnWind.classList.toggle('wind-active', windMode);
-        dom.btnWind.setAttribute('aria-pressed', String(windMode));
+        if (brushWindExperiment) dom.btnWind.removeAttribute('aria-pressed');
+        else dom.btnWind.setAttribute('aria-pressed', String(windMode));
         dom.btnWind.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp');
         dom.btnWind.replaceChildren(createWindModeIcon(windMode ? windSettings.mode : getWindEntryMode()));
         dom.btnWind.dataset.windMode = windMode ? windSettings.mode : 'off';
@@ -5759,6 +5796,7 @@ function stopMacro({ preserveFullscreen = false, preserveActivity = false } = {}
     macroPaletteContext.reset();
     isMacroLoaded = false;
     isMacroPlaying = false;
+    updateBrushWindSelector();
     windReplay?.stop();
     finishWindReplay('stop');
     if (isLifePlaying) pauseLife();
@@ -7049,7 +7087,7 @@ bindPickerGestures(dom.btnColorPicker, {
 bindPickerGestures(dom.btnWind, {
     onTap: cycleWindEffect,
     onSwipeDown: () => setWindMode(false),
-    canSwipeDown: () => windMode,
+    canSwipeDown: () => windMode && !brushWindExperiment,
     onOpen: () => windSettingsUI.open(),
     canOpen: () => windMode,
     canInteract: () => isSimModeActive && !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,

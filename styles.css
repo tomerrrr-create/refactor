@@ -2159,6 +2159,55 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 #btnColorPicker { border-radius: 50%; }
 #btnWind { color: #424242; }
 #btnWind.wind-active { color: var(--gold); }
+#brushWindSelector { display: none; }
+.sim-mode-active[data-brush-wind-selector] #brushWindSelector:not([hidden]) {
+  display: inline-flex;
+  grid-area: 2 / 1;
+}
+.sim-mode-active[data-brush-wind-selector] #btnWind { display: none; }
+body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnColorPicker { display: none; }
+body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
+  display: inline-flex;
+  grid-area: 1 / 1;
+}
+#brushWindSelector:focus-visible { outline: 1px solid #e3c677; outline-offset: -4px; border-radius: 50%; }
+.brush-wind-track {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #b29a684d;
+  border-radius: 12px;
+  background: #15140f;
+}
+#brushWindSelector .brush-wind-track svg {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  padding: 1px;
+  border-radius: 50%;
+  color: #a09885;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+#brushWindSelector[aria-checked="false"] svg:first-child,
+#brushWindSelector[aria-checked="true"] svg:last-child {
+  color: #f4dc9e;
+  background: #6a552f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sim-mode-active[data-brush-wind-selector] :is(#btnColorPicker, #btnWind) {
+    animation: tool-slot-reveal 180ms ease-out;
+  }
+}
+@keyframes tool-slot-reveal { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #brushWindSelector .brush-wind-track svg { transition: none; }
+}
+
 .wind-mode-field p { margin-top: 10px; color: #b7b2a8; font-size: 12px; line-height: 1.6; }
 
 /* Breathing mode pickers reuse the control panel's four original symbols. */
