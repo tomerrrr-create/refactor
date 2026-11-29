@@ -5758,6 +5758,7 @@ function toggleMacroFullScreen() {
     }
     } else {
         dom.appContainer.classList.remove('macro-fullscreen'); // החזרת הממשק
+        evolutionDrawer?.followMacro();
         
         // יציאה ממסך מלא של הדפדפן
         if (document.fullscreenElement) {
@@ -5773,6 +5774,7 @@ document.addEventListener('fullscreenchange', () => {
         macroEnding?.cancel();
         isMacroFullscreen = false;
         dom.appContainer.classList.remove('macro-fullscreen');
+        evolutionDrawer?.followMacro();
         updateLayout();
     }
 });
@@ -6556,6 +6558,7 @@ else if (action.eventName === 'Invert Colors') {
 
 
         isExecutingMacroCommand = false; // מכבים את הדגל
+        if (typeof evolutionDrawer !== 'undefined') evolutionDrawer?.followMacro();
     }
 
 
@@ -7005,6 +7008,7 @@ updateBrightnessEvoButtonUI();
             showPatterns:()=>experimentalSimulations.visible('patterns'),
             controls:dom.controlsContainer,getSlots:()=>evolutionSlots,getActive:activeEvolutionControl,isRunning:()=>isLifePlaying,onResetCycles:resetAllEvolutionCycles,
             canNavigate:()=>isSimModeActive&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
+            canFollowMacro: () => isSimModeActive && isMacroPlaying && !isMacroFullscreen,
             canEdit:()=>isSimModeActive&&!isLifePlaying&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             getText,getLang:getCurrentLang,onLanguageChange,
             onPresentationChange: () => { if (isSimModeActive) updateLayout(); },

@@ -829,6 +829,8 @@ Save the journey through the save modal, using `exportArtRecipeLog()`. Current T
 
 `onProjectFileSelected` recognizes settings TXT by its `FYI_SETTINGS_V1` header, routes other TXT to `parseMacroText`, and JSON to artwork restoration. Loading a macro exposes a play overlay and optional initial-palette override. The **Dimming** slider in Technicians’ **Macro** section controls the black overlay over the toolbar after playback begins: 0–100%, default 80%. It updates on input and saves the committed choice in browser-local storage (`colorGridMacroControlDimming`), independently of profiles and recipes. Freshly loaded macros still use the existing 95% waiting overlay. At zero dimming the overlay retains its existing input interception; changing appearance does not enable the covered controls. Invalid or unavailable storage uses 80%.
 
+During macro playback with the Evolution controls visible, the drawer follows the active simulation’s button in the viewer’s current layout. It changes pages immediately, updates the pagination, and skips hidden controls. Returning from fullscreen shows the active simulation’s drawer.
+
 Natural completion in macro fullscreen pauses and cleans up playback immediately, while retaining the final artwork fullscreen for **1,500 ms**. The activity indicator fades over 400 ms, followed by a 400 ms controls-return fade; the artwork is never covered by the black transition overlay for this natural ending. This presentation-only tail is cancellable and does not add recipe/logger events or simulation generations. Manual Stop, a board tap, artwork action, new file/playback or a native fullscreen exit cancels pending work so it cannot exit a later playback. Reduced motion skips fades while retaining the final-frame hold. Completion outside fullscreen keeps its immediate behavior. Wind fronts still settle before completion, as before. The browser controls its own native fullscreen transition.
 
 - `parseHistoryMacro` handles `recipeVersion: 2`, using history action IDs/ranges to resolve Undo/Redo and restore the relevant settings.
@@ -858,7 +860,7 @@ Manual canvas painting is blocked while a macro is loaded or playing. Board clic
 
 Stopping or completing a macro releases its control-panel overlay independently of fullscreen animations. If a board transition is already running, fullscreen exits immediately; otherwise the usual exit animation remains. A pending fullscreen-entry callback does nothing after playback has stopped, and an exit callback never re-enters fullscreen after Escape.
 
-`tools/check-macro-overlay.mjs` checks real TXT loading, completion before/during/after fullscreen entry, manual Stop and Escape during exit on desktop and mobile, plus Undo/Redo and the first Random click after cleanup.
+`tools/check-macro-overlay.mjs` checks real TXT loading, completion before/during/after fullscreen entry, manual Stop and Escape during exit on desktop and mobile, plus drawer following for legacy and version-2 recipes, Undo/Redo and the first Random click after cleanup.
 
 `armSimulation` can cancel a loaded macro when the user manually arms an evolution while paused. Playback sets `isExecutingMacroCommand` to bypass that kill switch and suppress duplicate logging. Do not assume every possible button interaction cancels a running macro; check the handler and its playback guards.
 
