@@ -136,6 +136,15 @@ try {
                 assert.deepEqual(await visibleMaps(),['circular','cosmic']);
                 assert.equal(await menu.locator('[data-resonance-cycle]:visible').count(),0);
                 assert.equal(await menu.locator('[data-cymatics-map='+mode+']').getAttribute('aria-pressed'),'true');
+                if (mode === 'circular') {
+                    const frequency = menu.locator('output[for=cymaticsFrequency]');
+                    assert.equal(selected.project.cymaticsState.rules.frequency, 811);
+                    assert.equal(await frequency.textContent(), '811 Hz');
+                    await menu.locator('#cymaticsFrequency').press('ArrowRight');
+                    assert.notEqual(await frequency.textContent(), '811 Hz');
+                    await dialogAction('#cymaticsSettingsDialog [data-reset]');
+                    assert.equal(await frequency.textContent(), '811 Hz');
+                }
                 if(mode==='cosmic') {
                     await menu.locator('#cymaticsStrength').fill('65');
                     await dialogAction('#cymaticsSettingsDialog [type=submit]');

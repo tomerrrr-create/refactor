@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '7ba475811855082c73cc';
+const VERSION = '623674aadf311f6bcaa4';
 const ASSETS = [
     "./",
     "./index.html",
