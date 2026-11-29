@@ -3155,9 +3155,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
+}
+#openingChoiceDialog :is(.opening-choice-mark, .opening-choice-options) {
   transition: opacity 1100ms ease;
 }
-#openingChoiceDialog[data-board-selected] .opening-choice-options {
+#openingChoiceDialog[data-board-selected] :is(.opening-choice-mark, .opening-choice-options) {
   opacity: .18;
   transition-delay: 180ms;
 }
@@ -3256,7 +3258,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 @media (prefers-reduced-motion: reduce) {
   #openingChoiceDialog[open] { animation: none; }
-  #openingChoiceDialog .opening-choice-options,
+  #openingChoiceDialog :is(.opening-choice-mark, .opening-choice-options),
   .opening-choice-options button,
   .opening-choice-actions { transition: none; }
   #openingResetVeil[open] { animation: none; }

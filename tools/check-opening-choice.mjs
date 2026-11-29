@@ -216,14 +216,32 @@ try {
         assert(await choice.locator('[data-opening-choice=create] .glyph-special-reset').isVisible());
         await page.screenshot({ path: '/tmp/fyi-start-choice-' + (mobile ? 'mobile' : 'desktop') + '.png', animations: 'disabled' });
         const dialogHeight = await choice.evaluate(el => el.offsetHeight);
-        assert.equal(await choice.locator('.opening-choice-options').evaluate(el =>
-            getComputedStyle(el).transitionDuration), mobile ? '0s' : '1.1s');
+        const fadeStyles = () => choice.locator('.opening-choice-mark, .opening-choice-options').evaluateAll(elements =>
+            elements.map(element => {
+                const { opacity, transitionDuration, transitionDelay, transitionTimingFunction } = getComputedStyle(element);
+                return { opacity, transitionDuration, transitionDelay, transitionTimingFunction };
+            }));
+        const [markBefore, optionsBefore] = await fadeStyles();
+        assert.deepEqual(markBefore, optionsBefore);
+        assert.equal(markBefore.opacity, '1');
+        assert.equal(markBefore.transitionDuration, mobile ? '0s' : '1.1s');
         await tap(choice.locator('[data-opening-choice=create]'));
         assert(await choice.isVisible(), 'selection keeps the modal open');
         assert(await continueButton.evaluate(button => document.activeElement === button));
+        if (!mobile) {
+            await page.waitForFunction(() => {
+                const choices = document.querySelector('.opening-choice-options');
+                const opacity = Number(getComputedStyle(choices).opacity);
+                return opacity < .95 && opacity > .2;
+            });
+            const [markDuring, optionsDuring] = await fadeStyles();
+            assert.deepEqual(markDuring, optionsDuring, 'the mark and choices dim together');
+            assert.equal(markDuring.transitionDelay, '0.18s');
+        }
         await page.waitForFunction(() => {
             const dialog = document.getElementById('openingChoiceDialog');
-            return getComputedStyle(dialog.querySelector('.opening-choice-options')).opacity === '0.18'
+            return getComputedStyle(dialog.querySelector('.opening-choice-mark')).opacity === '0.18'
+                && getComputedStyle(dialog.querySelector('.opening-choice-options')).opacity === '0.18'
                 && getComputedStyle(dialog.querySelector('.opening-choice-actions')).opacity === '1'
                 && getComputedStyle(dialog.querySelector('.opening-choice-mark')).color === 'rgb(141, 121, 84)';
         });
