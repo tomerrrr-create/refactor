@@ -39,7 +39,7 @@ import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, c
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SIMULATION_PLAYBACK_THEME, setSimulationRunning } from './simulation-theme.js';
 import { initializeOpeningChoice, takeOpeningUpdateMode } from './opening-choice.js';
-import { resetOpeningMode } from './app-reset.js';
+import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { initializeQuickStart } from './quick-start.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
 import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, restoreIslandsBoard, ISLANDS_OIL_RULES } from './simulations/islands.js';
@@ -2520,7 +2520,7 @@ if (simulationName === 'magnet') {
                 rememberSimulationModes: cycleMemory.enabled()
             },
             ...(Object.entries(INITIAL_CYMATICS_FREQUENCIES).every(([name,value])=>cymaticsFrequencies[name]===value)?{}:{cymaticsFrequencies:{...cymaticsFrequencies}}),
-            ...(Object.values(cymaticsStrengths).every(value=>value===INITIAL_CYMATICS_RULES.strength)?{}:{cymaticsStrengths:{...cymaticsStrengths}}),
+            ...(Object.entries(createCymaticsStrengths()).every(([name,value])=>cymaticsStrengths[name]===value)?{}:{cymaticsStrengths:{...cymaticsStrengths}}),
             ...(evolutionSlots.join() === DEFAULT_EVOLUTION_LAYOUT.join() ? {} : {evolutionSlots:[...evolutionSlots]}),
             ...(contourActionRules.sensitivity === contourRules.sensitivity && contourActionRules.lineColor === 'darkest' ? {} : { contourAction: { ...contourActionRules } }),
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
@@ -2875,6 +2875,14 @@ function updateMacroPaletteButtonUI(paletteIndex) {
         return !isLifePlaying && !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand;
       }
 
+      function resolveOpeningEvolutionPalette(index) {
+        const eligibleIndexes = C.PALETTE_GROUPS
+            .filter(group => group.id === 'extended' || group.id === 'continuous')
+            .flatMap(group => group.indexes);
+        if (eligibleIndexes.includes(index) || eligibleIndexes.length === 0) return index;
+        return eligibleIndexes[Math.floor(Math.random() * eligibleIndexes.length)];
+      }
+
       function initializeEvolutionBoard(options = {}) {
         if (!canInitializeEvolutionBoard()) return;
         if (!isSimModeActive) toggleSimMode({ immediate: options.immediate });
@@ -2887,12 +2895,19 @@ function updateMacroPaletteButtonUI(paletteIndex) {
             : 0;
       }
 
-      function prepareBoardForSimMode({ randomize = false, immediate = false, boardSize = simulationInitSettings.boardSize, useBrushAnchor = false } = {}) {
+      function prepareBoardForSimMode({
+        randomize = false, immediate = false, boardSize = simulationInitSettings.boardSize,
+        useBrushAnchor = false, fromOpeningChoice = false
+      } = {}) {
         const prepare = () => {
             if (!canInitializeEvolutionBoard()) return;
             finishBrushGesture();
             windPainter?.stop();
             performAction(() => {
+                if (fromOpeningChoice) {
+                    activePaletteIndex = resolveOpeningEvolutionPalette(activePaletteIndex);
+                    updatePaletteHeader();
+                }
                 if (n !== boardSize) _performResize(boardSize);
                 separatorPx = 0; selectedRelativeSeparator = 0; separatorIsSnapshot = false;
                 applySeparator();
@@ -6738,7 +6753,7 @@ applySortMethod,
         modals = initializeModals(contextForModals);
         initializeQuickStart();
         const armOpeningChoice = initializeOpeningChoice({
-            onEvolve: () => initializeEvolutionBoard({ randomize: true }),
+            onEvolve: () => initializeEvolutionBoard({ randomize: true, fromOpeningChoice: true }),
             onCreate: () => { if (isSimModeActive) toggleSimMode({ immediate: true }); },
             getMode: () => isSimModeActive ? 'evolve' : 'create',
             canReopen: canInitializeEvolutionBoard
@@ -6746,6 +6761,7 @@ applySortMethod,
         initializeSimulationTheme();
         
         activePaletteIndex = resolveStartupPaletteIndex(startupSettings.paletteName);
+        if (resetFromOpeningEvolution) activePaletteIndex = resolveOpeningEvolutionPalette(activePaletteIndex);
         n = startupSettings.boardSize;
         updateLayout();
         separatorPx = fitStartupSeparator(n, startupSettings.separatorPx, dom.boardCanvas.clientWidth);
