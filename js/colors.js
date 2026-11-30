@@ -58,6 +58,18 @@ export function hexToRgb(hex) {
     ];
 }
 
+// Relative sRGB luminance is used for UI contrast, independently of the palette sort.
+export function getRelativeLuminance(hex) {
+    const fullHex = /^#[0-9a-f]{3}$/i.test(hex)
+        ? '#' + [...hex.slice(1)].map(digit => digit.repeat(2)).join('')
+        : hex;
+    const [r, g, b] = hexToRgb(fullHex).map(channel => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 export function lerp(start, end, amt) {
     return (1 - amt) * start + amt * end;
 }

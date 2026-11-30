@@ -1,16 +1,27 @@
 import { focusSettingsHeading } from './dialog-focus.js';
 export const WIND_SETTINGS_KEY = 'colorGridWindSettingsV1';
-export const DEFAULT_WIND_SETTINGS = Object.freeze({ mode: 'ripple', strength: 3, speed: 1, range: 1, colorSpan: 1.25, trail: true });
-export const WIND_MODE_SEQUENCE = Object.freeze(['ripple', 'paint', 'displace']);
+export const WIND_MODE_SEQUENCE = Object.freeze(['paint', 'ripple', 'displace']);
+export const DEFAULT_WIND_SETTINGS = Object.freeze({ mode: WIND_MODE_SEQUENCE[0], strength: 1, speed: 1, range: 1, colorSpan: 1.25, trail: true });
 export function nextWindEffect(mode) {
     return WIND_MODE_SEQUENCE[(WIND_MODE_SEQUENCE.indexOf(mode) + 1) % WIND_MODE_SEQUENCE.length];
 }
+const WIND_BOARD_FRAME = '<rect x="2.45" y="2.45" width="19.1" height="19.1" stroke="#93979e" stroke-width=".85"/>';
 const WIND_ICON_SHAPES = Object.freeze({
-    ripple: `<path d="M12 3.8c-3.2 2.6-3.2 5.55-.7 8.2s2.5 5.6-.7 8.2"/>
-        <rect x="4.2" y="13.3" width="2.55" height="2.55" rx=".5" fill="currentColor" stroke="none"/>
-        <rect x="16.6" y="8.1" width="2.55" height="2.55" rx=".5" fill="currentColor" stroke="none"/>`,
-    paint: `<ellipse cx="12" cy="12" rx="9" ry="5.4"/>
-        <ellipse cx="12" cy="12" rx="5" ry="2.65"/>`,
+    paint: `<g class="wind-board-preview">
+        <path d="M2.85 6.02A12.15 12.15 0 0 1 20.22 21.15" stroke="#62b7aa" stroke-width="1.1"/>
+        <path d="M2.85 12.03A7.6 7.6 0 1 1 15.01 21.15" stroke="#df756a" stroke-width="1.1"/>
+        <circle cx="9" cy="16.5" r="4" stroke="#efad47" stroke-width="1.1"/>
+        <circle cx="9" cy="16.5" r=".7" fill="#d3d5d8" stroke="none"/>
+        ${WIND_BOARD_FRAME}
+    </g>`,
+    ripple: `<g class="wind-board-preview">
+        <circle cx="12" cy="12" r="6.35" stroke="#c9cdd2" stroke-width="1.15"/>
+        <path d="M2.45 10.15H4.3c.66 0 1.04-.4 1.7-.4.98 0 1.44.84 2.53.84h6.94c1.09 0 1.55-.84 2.53-.84.66 0 1.04.4 1.7.4h1.85
+            M2.45 12H4.3c.66 0 1.04-.4 1.7-.4.98 0 1.44.84 2.53.84h6.94c1.09 0 1.55-.84 2.53-.84.66 0 1.04.4 1.7.4h1.85
+            M2.45 13.85H4.3c.66 0 1.04-.4 1.7-.4.98 0 1.44.84 2.53.84h6.94c1.09 0 1.55-.84 2.53-.84.66 0 1.04.4 1.7.4h1.85"
+            stroke="#8d96a0" stroke-width=".85"/>
+        ${WIND_BOARD_FRAME}
+    </g>`,
     displace: `<circle cx="7.1" cy="12" r="1.07" fill="currentColor" stroke="none"/>
         <path d="M4 16.1C7.7 15.9 8.8 17.8 12.1 16.1c3.1-1.6 3.45-6.4 7.75-7.6"/>`
 });

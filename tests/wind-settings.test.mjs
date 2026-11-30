@@ -23,11 +23,11 @@ test('disabling trails paints the initial ripple without emitting more while dra
  p.down(1,100);time=200;p.move(1,300);assert.equal(p.activeWaves,1);p.up(1);fn(3000);assert.equal(p.activeWaves,0);
 });
 
-test('new wind settings default to Local ripple while explicit legacy mode choices survive reopening',()=>{
- assert.equal(normalizeWindSettings().mode,'ripple');
- assert.equal(normalizeWindSettings({speed:2,trail:false}).mode,'ripple');
+test('new wind settings default to color rings while explicit legacy mode choices survive reopening',()=>{
+ assert.equal(normalizeWindSettings().mode,'paint');
+ assert.equal(normalizeWindSettings({speed:2,trail:false}).mode,'paint');
  assert.equal(normalizeWindSettings({mode:'paint'}).mode,'paint');
- assert.equal(normalizeWindSettings({mode:'invalid',strength:Infinity}).mode,'ripple');
+ assert.equal(normalizeWindSettings({mode:'invalid',strength:Infinity}).mode,'paint');
  assert.equal(normalizeWindSettings({strength:3}).strength,3);
 });
 
@@ -36,7 +36,7 @@ test('local ripple preference round-trips without changing old modes or defaults
  assert(saveWindSettings({...DEFAULT_WIND_SETTINGS,mode:'ripple',strength:2},storage));
  assert.equal(loadWindSettings(storage).mode,'ripple');assert.equal(loadWindSettings(storage).strength,2);
  for(const mode of ['displace','paint'])assert.equal(normalizeWindSettings({mode}).mode,mode);
- assert.equal(normalizeWindSettings().mode,'ripple');
+ assert.equal(normalizeWindSettings().mode,'paint');
 });
 
 test('each Wind mode retains independent settings, with legacy settings preserved for the original two',async()=>{
@@ -75,10 +75,10 @@ test('only Local ripple accepts 1000% strength and defaults to 300%, preserving 
  assert.equal(selectWindMode(restored,'ripple').strength,10);
 });
 
-test('fresh Wind starts in Local ripple at 300% without carrying those defaults to other modes',async()=>{
+test('fresh Wind starts with color rings while local ripple retains its own strength',async()=>{
  const {selectWindMode}=await import('../js/wind-settings.js');
- const fresh=loadWindSettings({getItem:()=>null});assert.equal(fresh.mode,'ripple');assert.equal(fresh.strength,3);
- assert.equal(createWindWave(249,31000,264,0,0,fresh).mode,'ripple');
+ const fresh=loadWindSettings({getItem:()=>null});assert.equal(fresh.mode,'paint');assert.equal(fresh.strength,1);
+ assert.equal(createWindWave(249,31000,264,0,0,fresh).mode,'paint');
  for(const mode of ['displace','paint'])assert.equal(selectWindMode(fresh,mode).strength,1);
  assert.equal(loadWindSettings({getItem:()=>JSON.stringify({mode:'displace',strength:2})}).mode,'displace');
  const fallback=normalizeWindSettings({mode:'ripple',modes:{ripple:{strength:10}}});
