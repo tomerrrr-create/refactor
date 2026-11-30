@@ -2188,9 +2188,17 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
   stroke-linejoin: round;
 }
 .brush-wind-glyph .brush-wind-frame { stroke: #66696f; stroke-width: 1; }
+.brush-wind-glyph .brush-wind-half {
+  fill: #d6b669;
+  stroke: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+#brushWindSelector[aria-checked="false"] .brush-half,
+#brushWindSelector[aria-checked="true"] .wind-half { opacity: 1; }
 .brush-wind-glyph .brush-wind-mark { transition: color 180ms ease; }
 #brushWindSelector[aria-checked="false"] .brush-mark,
-#brushWindSelector[aria-checked="true"] .wind-mark { color: #d6b669; }
+#brushWindSelector[aria-checked="true"] .wind-mark { color: #17130c; }
 @media (prefers-reduced-motion: no-preference) {
   .sim-mode-active[data-brush-wind-selector] :is(#btnColorPicker, #btnWind) {
     animation: tool-slot-reveal 180ms ease-out;
@@ -2198,7 +2206,7 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 }
 @keyframes tool-slot-reveal { from { opacity: .35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .brush-wind-glyph .brush-wind-mark { transition: none; }
+  .brush-wind-glyph :is(.brush-wind-half, .brush-wind-mark) { transition: none; }
 }
 
 .wind-mode-field p { margin-top: 10px; color: #b7b2a8; font-size: 12px; line-height: 1.6; }

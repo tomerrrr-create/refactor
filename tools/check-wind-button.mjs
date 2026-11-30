@@ -106,10 +106,15 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   const switchStyle=()=>glyph.evaluate(el=>({
    frame:getComputedStyle(el.querySelector('.brush-wind-frame')).stroke,
    dot:getComputedStyle(el.querySelector('.brush-mark')).fill,
-   wave:getComputedStyle(el.querySelector('.wind-mark')).stroke
+   wave:getComputedStyle(el.querySelector('.wind-mark')).stroke,
+   halves:[...el.querySelectorAll('.brush-wind-half')].map(half=>{
+    const style=getComputedStyle(half);
+    return [style.fill,style.opacity];
+   })
   }));
   assert.deepEqual(await switchStyle(),{
-   frame:'rgb(102, 105, 111)',dot:'rgb(214, 182, 105)',wave:'rgb(164, 165, 168)'
+   frame:'rgb(102, 105, 111)',dot:'rgb(23, 19, 12)',wave:'rgb(164, 165, 168)',
+   halves:[['rgb(214, 182, 105)','1'],['rgb(214, 182, 105)','0']]
   });
   if(!touch){
    await selector.hover();
@@ -122,7 +127,8 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await tap('#brushWindSelector');
   assert.equal(await selector.getAttribute('aria-checked'),'true');
   assert.deepEqual(await switchStyle(),{
-   frame:'rgb(102, 105, 111)',dot:'rgb(164, 165, 168)',wave:'rgb(214, 182, 105)'
+   frame:'rgb(102, 105, 111)',dot:'rgb(164, 165, 168)',wave:'rgb(23, 19, 12)',
+   halves:[['rgb(214, 182, 105)','0'],['rgb(214, 182, 105)','1']]
   });
   assert(await brush.isHidden());
   assert.deepEqual(await wind.boundingBox(),upper);
