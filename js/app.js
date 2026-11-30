@@ -33,7 +33,7 @@ import { capturePaletteColors, showPaletteColorTransition, clearPaletteColorTran
 import { loadStartupProfile, saveStartupProfile } from './startup-profile.js';
 import { loadInterfaceZoom, saveInterfaceZoom } from './interface-zoom.js';
 import { openStudio } from './studio-link.js';
-import { createWindSettingsDialog, loadWindSettings, saveWindSettings, selectWindMode, nextWindEffect, createWindModeIcon } from './wind-settings.js';
+import { createWindSettingsDialog, loadWindSettings, saveWindSettings, selectWindMode, nextWindEffect, createWindModeIcon, DEFAULT_WIND_SETTINGS } from './wind-settings.js';
 import { createWindPainter, applyWindCell } from './wind-paint.js';
 import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, createWindReplay } from './wind-recording.js';
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
@@ -3358,12 +3358,12 @@ function setWindMode(enabled) {
     if (restoreToolFocus) brushWindSelector.focus({ preventScroll: true });
 }
 function getWindEntryMode() {
-    return (typeof cycleMemory !== 'undefined' ? cycleMemory.entry('wind') : undefined) ?? 'ripple';
+    return (typeof cycleMemory !== 'undefined' ? cycleMemory.entry('wind') : undefined) ?? DEFAULT_WIND_SETTINGS.mode;
 }
 function cycleWindEffect() {
     if (!windMode) { setWindMode(true); return; }
     const next = nextWindEffect(windSettings.mode);
-    if (!brushWindExperiment && next === 'ripple') {
+    if (!brushWindExperiment && next === DEFAULT_WIND_SETTINGS.mode) {
         setWindMode(false);
         if(typeof cycleMemory!=='undefined')cycleMemory.finishCycle('wind');
         updateWindButtonUI();

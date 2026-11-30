@@ -71,23 +71,32 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   const [upper,lower,artwork]=await Promise.all([brush,wind,board].map(item=>item.boundingBox()));
   await page.emulateMedia({reducedMotion:'reduce'});
   await tap('#btnWind');
-  await tap('#btnWind');
   const legacy=await recordRings(6);
   await chooseExperiment(true);
   assert(await wind.isHidden());
   assert.equal(await selector.getAttribute('aria-checked'),'false');
+  const switchGlyph=selector.locator('.brush-wind-glyph');
+  assert.equal(await switchGlyph.evaluate(svg=>getComputedStyle(svg).stroke),'rgb(176, 176, 176)');
+  assert.equal(await selector.evaluate(button=>getComputedStyle(button).backgroundColor),'rgba(0, 0, 0, 0)');
+  const arrowOpacities=()=>switchGlyph.locator('path').evaluateAll(paths=>paths.map(path=>Number(getComputedStyle(path).opacity)));
+  assert.deepEqual(await arrowOpacities(),[1,.55]);
+  if(!touch){
+   await selector.hover();
+   assert.equal(await switchGlyph.evaluate(svg=>getComputedStyle(svg).filter),'none');
+  }
   assert.deepEqual(await selector.boundingBox(),lower);
   assert.deepEqual(await brush.boundingBox(),upper);
   assert.deepEqual(await board.boundingBox(),artwork);
   await page.evaluate(()=>windTest.setup());
   await tap('#brushWindSelector');
   assert.equal(await selector.getAttribute('aria-checked'),'true');
+  assert.deepEqual(await arrowOpacities(),[.55,1]);
   assert(await brush.isHidden());
   assert.deepEqual(await wind.boundingBox(),upper);
   assert.deepEqual(await selector.boundingBox(),lower);
   assert.deepEqual(await board.boundingBox(),artwork);
-  assert.equal(await wind.getAttribute('data-wind-mode'),'ripple');
-  for(const mode of ['paint','displace','ripple','paint']){
+  assert.equal(await wind.getAttribute('data-wind-mode'),'paint');
+  for(const mode of ['ripple','displace','paint']){
    await tap('#btnWind');
    assert.equal(await wind.getAttribute('data-wind-mode'),mode);
    assert.equal(await selector.getAttribute('aria-checked'),'true');
@@ -95,6 +104,7 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await swipe('#btnWind',-35);
   const settings=page.locator('#windSettingsDialog');
   await settings.waitFor({state:'visible'});
+  assert.deepEqual(await settings.locator('#windModeButtons button').evaluateAll(buttons=>buttons.map(button=>button.dataset.mode)),['paint','ripple','displace']);
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'btnWind');
   await page.keyboard.press('Escape');
@@ -153,7 +163,7 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
  const toolbarIcon = () => wind.locator('svg').innerHTML();
  const inactiveIcon = await toolbarIcon();
  const activeIcons = new Map();
- for(const mode of ['ripple','paint','displace','off']){
+ for(const mode of ['paint','ripple','displace','off']){
   await tap('#btnWind');
   if(mode==='off')assert.equal(await toolbarIcon(),inactiveIcon);
   else activeIcons.set(mode,await toolbarIcon());
@@ -170,15 +180,15 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
  assert.match(activeIcons.get('ripple'),/<rect /);
  assert.match(activeIcons.get('paint'),/<ellipse /);
  assert.match(activeIcons.get('displace'),/<circle /);
- assert.equal(inactiveIcon,activeIcons.get('ripple'));
+ assert.equal(inactiveIcon,activeIcons.get('paint'));
  await tap('#btnWind');await swipe('#btnWind',-35);await page.locator('#windSettingsDialog').waitFor({state:'visible'});
  for(const [mode,icon] of activeIcons) {
   assert.equal(await page.locator(`#windModeButtons [data-mode="${mode}"] svg`).innerHTML(),icon);
  }
- await tap('#windSettingsDialog [data-cancel]');assert.equal(await page.evaluate(()=>document.activeElement.id),'btnWind');assert.equal((await state()).mode,'ripple');
+ await tap('#windSettingsDialog [data-cancel]');assert.equal(await page.evaluate(()=>document.activeElement.id),'btnWind');assert.equal((await state()).mode,'paint');
  await page.locator('#btnWind').focus();await page.keyboard.press('Alt+ArrowUp');await page.locator('#windSettingsDialog').waitFor({state:'visible'});await page.keyboard.press('Escape');assert((await state()).wind);
  // A swipe remembers the mode and previews it in gray before re-entry.
- for(const mode of ['paint','displace']){
+ for(const mode of ['ripple','displace']){
   await tap('#btnWind');
   assert.equal((await state()).mode,mode);
   await swipe('#btnWind',35);
@@ -192,28 +202,28 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
  await tap('#btnWind');
  assert.equal(await toolbarIcon(),inactiveIcon);
  await tap('#btnWind');
- assert.equal((await state()).mode,'ripple');
+ assert.equal((await state()).mode,'paint');
 
  await page.evaluate(()=>windTest.remember(false));
  await tap('#btnWind');
- assert.equal((await state()).mode,'paint');
+ assert.equal((await state()).mode,'ripple');
  await swipe('#btnWind',35);
  assert.equal(await toolbarIcon(),inactiveIcon);
  await tap('#btnWind');
- assert.equal((await state()).mode,'ripple');
+ assert.equal((await state()).mode,'paint');
  await page.evaluate(()=>windTest.remember(true));
 
  // Saving settings changes only the current mode and survives an Off/on cycle.
  await swipe('#btnWind',-35);await page.locator('#windSettingsDialog').waitFor({state:'visible'});
  await page.locator('#wind_speed').fill('1.25');await page.locator('#wind_speed').dispatchEvent('input');await tap('#windSettingsDialog [type=submit]');assert.equal((await state()).settings.speed,1.25);
- for(let i=0;i<4;i++)await tap('#btnWind');assert.equal((await state()).mode,'ripple');assert.equal((await state()).settings.speed,1.25);
+ for(let i=0;i<4;i++)await tap('#btnWind');assert.equal((await state()).mode,'paint');assert.equal((await state()).settings.speed,1.25);
  const windTap=async(x,y)=>{
   const bounds=await page.locator('#boardCanvas').boundingBox();
   const point=[bounds.x+bounds.width*x,bounds.y+bounds.height*y];
   if(touch)await page.touchscreen.tap(...point);else await page.mouse.click(...point);
  };
  // A painted wave is recorded and remains a single artwork action on stop.
- await tap('#btnWind');assert.equal((await state()).mode,'paint');const before=(await state()).board;
+ assert.equal((await state()).mode,'paint');const before=(await state()).board;
  const board=await page.locator('#boardCanvas').boundingBox();if(touch)await page.touchscreen.tap(board.x+board.width*.5,board.y+board.height*.5);else await page.mouse.click(board.x+board.width*.5,board.y+board.height*.5);
  await page.waitForTimeout(220);await swipe('#btnWind',35);const after=await state();assert(after.history>0);assert.notDeepEqual(after.board,before);assert(after.logs.some(x=>x.includes('WIND_WAVE')));assert(after.logs.some(x=>x.includes('WIND_END')));
  assert(!(await state()).wind);assert(await page.locator('#btnColorPicker').isEnabled());await tap('#btnUndo');assert.deepEqual((await state()).board,before);await tap('#btnRedo');assert.deepEqual((await state()).board,after.board);
@@ -222,7 +232,7 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
  // The actual logger writes the resolved start for successive rings, and replay honors it.
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.evaluate(()=>windTest.setup());
- await tap('#btnWind');await tap('#btnWind');
+ await tap('#btnWind');
  let firstRings;
  for(const [count,point] of [[1,[.45,.43]],[2,[.7,.61]]]){
   await windTap(...point);
@@ -253,7 +263,7 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
  // Each separate live Wind batch gets the same Undo boundary as a brush stroke.
  await page.evaluate(()=>{windTest.setup();windTest.live();});
  await page.waitForFunction(()=>windTest.state().gen>=3);
- await tap('#btnWind');await tap('#btnWind');
+ await tap('#btnWind');
  await windTap(.28,.37);
  const firstBoundary=await page.evaluate(()=>windTest.windBoundary());
  assert(firstBoundary);
@@ -286,7 +296,7 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
  const windStroke=()=>page.locator('#btnWind svg').evaluate(e=>getComputedStyle(e).stroke);
  assert.equal(await windStroke(),'rgb(66, 66, 66)');
  const gen=(await state()).gen;
- for(const mode of ['ripple','paint','displace','off']){
+ for(const mode of ['paint','ripple','displace','off']){
   await tap('#btnWind');
   assert.equal(await page.locator('#btnWind').getAttribute('data-wind-mode'),mode);
   assert.equal(await windStroke(),mode==='off'?'rgb(66, 66, 66)':'rgb(255, 215, 0)');

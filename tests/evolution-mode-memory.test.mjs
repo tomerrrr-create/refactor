@@ -37,7 +37,7 @@ test('explicit Off restarts the cycle while leaving for another simulation recal
  assert.equal(memory.entry('gravitationalSort'),'up','reading the entry does not consume it');
  memory.enterCycle('gravitationalSort');memory.remember('gravitationalSort','right');assert.equal(memory.entry('gravitationalSort'),'right');
  memory.remember('nudgeDarker','nudgeDarker');memory.finishCycle('nudgeDarker');assert.equal(memory.entry('nudgeBrighter'),'nudgeBrighter');
- memory.remember('wind','displace');memory.finishCycle('wind');assert.equal(memory.entry('wind'),'ripple');
+ memory.remember('wind','displace');memory.finishCycle('wind');assert.equal(memory.entry('wind'),'paint');
  memory.remember('cymatics',4);assert.equal(memory.entry('cymatics',2),4);
  memory.finishCycle('cymatics');assert.equal(memory.entry('cymatics',2),2);
  assert.equal(memory.entry('cymatics',5),5,'Off previews the current first enabled map');

@@ -1,7 +1,7 @@
 import { focusSettingsHeading } from './dialog-focus.js';
 export const WIND_SETTINGS_KEY = 'colorGridWindSettingsV1';
-export const DEFAULT_WIND_SETTINGS = Object.freeze({ mode: 'ripple', strength: 3, speed: 1, range: 1, colorSpan: 1.25, trail: true });
-export const WIND_MODE_SEQUENCE = Object.freeze(['ripple', 'paint', 'displace']);
+export const WIND_MODE_SEQUENCE = Object.freeze(['paint', 'ripple', 'displace']);
+export const DEFAULT_WIND_SETTINGS = Object.freeze({ mode: WIND_MODE_SEQUENCE[0], strength: 1, speed: 1, range: 1, colorSpan: 1.25, trail: true });
 export function nextWindEffect(mode) {
     return WIND_MODE_SEQUENCE[(WIND_MODE_SEQUENCE.indexOf(mode) + 1) % WIND_MODE_SEQUENCE.length];
 }
