@@ -104,12 +104,14 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   const switchStyle=()=>track.evaluate(el=>{
    const highlight=getComputedStyle(el,'::before');
    return {
-    width:el.offsetWidth,height:el.offsetHeight,fill:highlight.backgroundColor,transform:highlight.transform,
+    width:el.offsetWidth,height:el.offsetHeight,background:getComputedStyle(el).backgroundColor,
+    border:getComputedStyle(el).borderTopWidth,underline:[highlight.width,highlight.height,highlight.left,highlight.backgroundColor],
     icons:[...el.querySelectorAll('svg')].map(icon=>getComputedStyle(icon).color)
    };
   });
   assert.deepEqual(await switchStyle(),{
-   width:38,height:24,fill:'rgb(214, 182, 105)',transform:'none',icons:['rgb(23, 19, 12)','rgb(197, 196, 198)']
+   width:26,height:22,background:'rgba(0, 0, 0, 0)',border:'0px',
+   underline:['6px','1px','6.5px','rgb(214, 182, 105)'],icons:['rgb(214, 182, 105)','rgb(197, 196, 198)']
   });
   if(!touch){
    await selector.hover();
@@ -122,7 +124,8 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await tap('#brushWindSelector');
   assert.equal(await selector.getAttribute('aria-checked'),'true');
   assert.deepEqual(await switchStyle(),{
-   width:38,height:24,fill:'rgb(214, 182, 105)',transform:'matrix(1, 0, 0, 1, 18, 0)',icons:['rgb(197, 196, 198)','rgb(23, 19, 12)']
+   width:26,height:22,background:'rgba(0, 0, 0, 0)',border:'0px',
+   underline:['6px','1px','19.5px','rgb(214, 182, 105)'],icons:['rgb(197, 196, 198)','rgb(214, 182, 105)']
   });
   assert(await brush.isHidden());
   assert.deepEqual(await wind.boundingBox(),upper);

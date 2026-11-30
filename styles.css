@@ -2183,34 +2183,33 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
   align-items: center;
   justify-items: center;
   direction: ltr;
-  width: 38px;
+  width: var(--icon-size);
   max-width: 100%;
-  height: 24px;
+  height: 22px;
   box-sizing: border-box;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid #a6a4a0;
-  border-radius: 999px;
-  background: #000;
+  padding-bottom: 3px;
 }
 .brush-wind-track::before {
   content: '';
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 50%;
+  bottom: 2px;
+  left: 25%;
+  width: 6px;
+  height: 1px;
+  border-radius: 1px;
   background: #d6b669;
-  z-index: -1;
-  transition: transform 180ms ease;
+  transform: translateX(-50%);
+  transition: left 180ms ease;
 }
-#brushWindSelector[aria-checked="true"] .brush-wind-track::before { transform: translateX(100%); }
+#brushWindSelector[aria-checked="true"] .brush-wind-track::before { left: 75%; }
 #brushWindSelector .brush-wind-track svg {
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
   color: #c5c4c6;
   transition: color 180ms ease;
 }
 #brushWindSelector[aria-checked="false"] .brush-mark,
-#brushWindSelector[aria-checked="true"] .wind-mark { color: #17130c; }
+#brushWindSelector[aria-checked="true"] .wind-mark { color: #d6b669; }
 @media (prefers-reduced-motion: no-preference) {
   .sim-mode-active[data-brush-wind-selector] :is(#btnColorPicker, #btnWind) {
     animation: tool-slot-reveal 180ms ease-out;
