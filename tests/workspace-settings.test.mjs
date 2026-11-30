@@ -121,7 +121,7 @@ test('pre-regrouping profiles retain tuning and migrate simulation cycle ownersh
     const migrated = deserializeWorkspaceSettings(snapshot(previous));
     assert.deepEqual(migrated.simulationPreferences, {
         cycleLayoutVersion: 1, gravityCycleVersion: 3, geometricFlowCycle: ['radial', 'down', 'pinwheel'],
-        circularCycle: ['turbine2', 'flow', 'left', 'black_hole'], resonanceCycle: [3, 6, 4, 1, 7]
+        circularCycle: ['turbine2', 'flow', 'left', 'black_hole'], resonanceCycle: [3, 4, 1, 7, 6]
     });
     assert.deepEqual(migrated.cymaticsFrequencies, { circular: 900 });
 
@@ -129,7 +129,7 @@ test('pre-regrouping profiles retain tuning and migrate simulation cycle ownersh
         ...previous, circularCycle: ['tornado', 'cosmic'], resonanceCycle: [4, 2, 5]
     }));
     assert.deepEqual(custom.simulationPreferences.circularCycle, ['tornado']);
-    assert.deepEqual(custom.simulationPreferences.resonanceCycle, [3, 2, 6, 4, 5]);
+    assert.deepEqual(custom.simulationPreferences.resonanceCycle, [3, 2, 4, 5, 6]);
     custom.simulationPreferences.resonanceCycle = [4];
     assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(custom)), custom);
 });
