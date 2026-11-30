@@ -70,6 +70,7 @@ import { SORT_MODES, normalizeSortMethod, adjustBrightness, hexToRgb, lerp, sort
 import { getText, setCurrentLang, initializeLanguage, getCurrentLang, getAvailableLangs, translations, onLanguageChange } from './i18n.js';
 import * as C from './constants.js';
 import * as Simulations from './simulations.js';
+import { magnetAnchorIndex } from './magnet-anchor.js';
 import { dom } from './dom-elements.js';
 import { initializeModals } from './ui-modals.js';
 import { initializeBrushPickerNavigation } from './brush-picker-navigation.js';
@@ -429,6 +430,7 @@ chiFlowRules = cloneChiFlowRules(chiFlowCycle[0]);
       let isLifePlaying = false;
       let animationFrameId = null;
       let armedSimulation = null;
+      let showContourBrushAnchor = false;
       let symmetryMode = 'off';
 let brightnessEvoMode = 'off'; // ישמור את המצב הנבחר: 'off', 'brightness', או 'contrast'
 let dlaMode = 'off'; // 'off', 'genetics', or 'no-genetics'
@@ -2308,6 +2310,8 @@ if (simulationName === 'magnet') {
     if(typeof updateInkButtonUI==='function')updateInkButtonUI();
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
+    showContourBrushAnchor = false;
+    updateBrushAnchorIndicator();
 }
 
       
@@ -2708,6 +2712,7 @@ if (simulationName === 'magnet') {
         const storedSmooth = persistSmoothRendering(settings.smoothing.display);
         modals.refreshLocalizedModalText();
         luminanceAnchorPreference?.sync();
+        updateBrushAnchorIndicator();
         modals.refreshTechnicianSettings();
         return storedStartup && storedInit && storedSort && storedWorkspace && storedSmooth;
       }
@@ -3176,7 +3181,8 @@ gsMode = 'off';
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
     if(typeof cycleMemory!=='undefined'&&cycleMemory.active())refreshCycleIcons();
-
+    showContourBrushAnchor = false;
+    updateBrushAnchorIndicator();
       }
 
       function resetWasLongPress() {
@@ -3784,6 +3790,33 @@ function updateWindButtonUI() {
         dom.btnWind.setAttribute('aria-label', `${title} — ${getText(windMode ? 'wind_mode_' + windSettings.mode : 'erosion_off')}`);
 }
 
+    function brushAnchorColorIndex(colors) {
+        const originalColors = C.PALETTES[activePaletteIndex].originalColors;
+        if (armedSimulation === 'magnet') return Math.max(0, magnetAnchorIndex(colors, magnetRules, originalColors));
+        if (armedSimulation === 'gameOfLife') return Simulations.gameOfLifeDeadIndex(colors, gameOfLifeRules, originalColors);
+        if (armedSimulation === 'contour' && contourMode === 'contours') {
+            return Simulations.contourLineIndex(colors, contourRules, originalColors);
+        }
+        if (!armedSimulation && showContourBrushAnchor) {
+            return Simulations.contourLineIndex(colors, contourActionRules, originalColors);
+        }
+        return 0;
+    }
+
+    function updateBrushAnchorIndicator() {
+        const icon = dom.btnColorPicker.querySelector('.brush-color-icon');
+        let matches = false;
+        if (icon && selectedColor && !isRainbowModeActive) {
+            const colors = palette();
+            const anchorIndex = brushAnchorColorIndex(colors);
+            matches = selectedColorIndex === anchorIndex && selectedColor === colors[anchorIndex];
+        }
+        icon?.toggleAttribute('data-anchor-match', matches);
+        const title = getText('tooltip_colorPicker');
+        dom.btnColorPicker.title = matches ? `${title} · ${getText('brush_anchor_match')}` : title;
+        dom.btnColorPicker.setAttribute('aria-label', dom.btnColorPicker.title);
+    }
+
     function updateColorPickerButtonUI() {
         clearTimeout(colorBrushFeedbackTimer);
         colorBrushFeedbackTimer = null;
@@ -3795,14 +3828,14 @@ function updateWindButtonUI() {
         }
         lastCracksBrushKey=brushKey;
         updateWindButtonUI();
-        dom.btnColorPicker.title = getText('tooltip_colorPicker');
-        dom.btnColorPicker.setAttribute('aria-label', dom.btnColorPicker.title);
         if (isRainbowModeActive) {
             dom.btnColorPicker.innerHTML = createRainbowIconSVG(null, true);
+            updateBrushAnchorIndicator();
             return;
         }
 
         dom.btnColorPicker.innerHTML = originalColorPickerIconHTML;
+        updateBrushAnchorIndicator();
         if (!selectedColor) return;
 
         const icon = dom.btnColorPicker.querySelector('.brush-color-icon');
@@ -6515,7 +6548,10 @@ else if (action.eventName === 'Invert Colors') {
                 !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
             refreshProfiles: () => settingsProfiles?.refresh(),
             refreshLuminanceAnchor: () => luminanceAnchorPreference?.refresh(),
-            syncLuminanceAnchor: () => luminanceAnchorPreference?.sync(),
+            syncLuminanceAnchor: () => {
+                luminanceAnchorPreference?.sync();
+                updateBrushAnchorIndicator();
+            },
             isSimulationMode: () => isSimModeActive,
             SORT_MODES,
             getRelativeSeparatorMode: () => isRelativeSeparatorMode,
@@ -6727,7 +6763,9 @@ else if (action.eventName === 'Invert Colors') {
             setContourRules: rules => {
                 if(isMacroLoaded)return;
                 contourActionRules=validateContourActionRules(rules);
+                showContourBrushAnchor = isSimModeActive && !armedSimulation;
                 luminanceAnchorPreference?.sync();
+                updateBrushAnchorIndicator();
                 persistWorkspaceSettings(getWorkspaceSettings());
                 settingsProfiles?.scheduleCapture();
             },
@@ -6852,6 +6890,7 @@ updateBrightnessEvoButtonUI();
                 if(enabled){magnetRules.anchorColor='luminance';gameOfLifeRules.deadColor='luminance';}
                 else{delete magnetRules.anchorColor;magnetRules.anchorColorIndex=-1;delete gameOfLifeRules.deadColor;}
                 contourActionRules={...contourActionRules,lineColor:enabled?'luminance':'darkest'};
+                updateBrushAnchorIndicator();
                 if(!startup){
                     recordLiveSimulationRules('magnet');recordLiveSimulationRules('gameOfLife');
                     persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();
@@ -7134,7 +7173,12 @@ dom.btnWind.addEventListener('keydown', event => {
             [dom.btnDla, 'dla', cycleDlaMode, modals.openDlaSettingsModal]
         ].filter(([button]) => button);
         bindPickerGestures(dom.btnContoursAction, {
-            onTap: () => applyContoursOnce(), onOpen: modals.openContourSettingsModal,
+            onTap: () => {
+                applyContoursOnce();
+                showContourBrushAnchor = !armedSimulation;
+                updateBrushAnchorIndicator();
+            },
+            onOpen: modals.openContourSettingsModal,
             onSwipeDown: swapSimulationUtilityControl, canSwipeDown: () => isSimModeActive,
             onExtendedHold: () => evolutionExplanation.show(dom.btnContoursAction, 'contourAction'),
             canInteract: () => !isBreathing && !isMacroLoaded,

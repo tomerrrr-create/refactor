@@ -1,16 +1,19 @@
 import { firstLuminanceIndex } from '../colors.js';
 
+export function contourLineIndex(palette, rules, originalPalette = palette) {
+    if (rules.lineColor === 'luminance') return firstLuminanceIndex(palette, originalPalette);
+    return rules.lineColor === 'lightest' ? palette.length - 1 : 0;
+}
+
 export function runContourGeneration({ n, currentBoardState, currentPalette, originalPalette, contourRules }) {
     // 1. Create a copy to write to. We will only read from currentBoardState.
     const nextBoardState = currentBoardState.map(tile => ({ ...tile }));
     
     // 2. Define contour settings based on rules
     const pLen = currentPalette.length;
-    const maxIndex = pLen - 1;
 
     // Use selected line color from rules
-    const contourIndex = contourRules.lineColor === 'luminance' ? firstLuminanceIndex(currentPalette, originalPalette)
-        : contourRules.lineColor === 'lightest' ? maxIndex : 0;
+    const contourIndex = contourLineIndex(currentPalette, contourRules, originalPalette);
 
     // Calculate threshold based on sensitivity (0-100)
     // 0 = Low Sensitivity -> High Threshold (50%)
