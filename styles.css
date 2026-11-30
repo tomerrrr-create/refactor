@@ -2158,11 +2158,12 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 .tuning-modes.wind-mode-buttons button { display: grid; place-items: center; width: 52px; height: 52px; padding: 10px; border-radius: 50%; flex-shrink: 0; }
 .wind-mode-buttons svg { width: 28px; height: 28px; }
 #btnColorPicker { border-radius: 50%; }
-.brush-color-icon:not([data-anchor-match]) .brush-anchor-outline,
-.brush-color-icon[data-anchor-match] .brush-dark-outline,
+.brush-color-icon:not([data-anchor-match]) .brush-anchor-orbit,
+.brush-color-icon:not([data-color-state="color"]) .brush-anchor-orbit-edge,
 .brush-color-icon:not([data-color-state="dark"]) .brush-dark-outline,
 .brush-color-icon:not([data-color-state="empty"]) .brush-empty-outline,
 .brush-color-icon[data-color-state="empty"] .brush-color-swatch { display: none; }
+.brush-color-icon[data-anchor-match] .brush-dark-outline { stroke: #6f7176; stroke-width: 1; }
 #btnWind { color: #424242; }
 #btnWind.wind-active { color: var(--gold); }
 #btnWind:not(.wind-active) .wind-board-preview [stroke]:not([stroke="none"]) { stroke: currentColor; }

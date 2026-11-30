@@ -231,8 +231,11 @@
           <button id="btnColorPicker" class="ctrl">
               <svg class="brush-color-icon" viewBox="0 0 24 24" data-color-state="empty" aria-hidden="true">
                   <circle class="brush-color-swatch" cx="12" cy="12" r="8" stroke-width="2"/>
-                  <circle class="brush-anchor-outline" cx="12" cy="12" r="10.5" fill="none" stroke="var(--gold)" stroke-width="1.4"/>
                   <circle class="brush-dark-outline" cx="12" cy="12" r="9" fill="none" stroke="#a4a5a8" stroke-width="1.35"/>
+                  <g class="brush-anchor-orbit" transform="rotate(-19 12 12)" fill="none" stroke-linecap="round">
+                      <path class="brush-anchor-orbit-edge" d="M3.15 9.81 A11.35 3.5 0 1 0 20.85 9.81" stroke="#251b11" stroke-width="2"/>
+                      <path class="brush-anchor-orbit-line" d="M3.15 9.81 A11.35 3.5 0 1 0 20.85 9.81" stroke="#c5a568" stroke-width="1.05"/>
+                  </g>
                   <path class="brush-empty-outline" d="M15.3 4.7a8 8 0 1 1-6.6 0" fill="none" stroke="#e1e2e5" stroke-width="1.35" stroke-linecap="round"/>
               </svg>
           </button>
