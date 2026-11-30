@@ -2222,14 +2222,14 @@ app.dom.btnChiPresetElectric.addEventListener('click', (e) => applyChiPreset('El
 // ====================== MAGNET SETTINGS MODAL ======================
 let tempMagnetRules = { method: 'magnet', anchorColorIndex: -1 };
 let tempMagnetAnchorLimit = 300;
-// Fixed tile colors from the 23-color Journey palette.
+// Fixed tile colors from the 23-color Hearts palette.
 const magnetMethodStyles = {
-    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#66BB6A'},
-    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#9C27B0'},
-    magnet: {iconId: 'iconModeMagnet', color: '#42A5F5'},
-    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#0097A7'},
-    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#FF5722'},
-    expand: {iconId: 'iconModeExpand', color: '#FFA726'}
+    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#D6684C'},
+    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#522339'},
+    magnet: {iconId: 'iconModeMagnet', color: '#B5363B'},
+    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#852238'},
+    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#EDA165'},
+    expand: {iconId: 'iconModeExpand', color: '#F9DA8A'}
 };
 
 function closeMagnetSettingsModal() {
@@ -2407,16 +2407,14 @@ currentPalette.forEach((color, index) => {
         const swatch = document.createElement('button');
         swatch.type = 'button';
         swatch.setAttribute('aria-label', String(index));
-        swatch.className = `w-9 h-9 rounded-2xl cursor-pointer border-2 transition-all flex-shrink-0 ${
-            selectedAnchor === index
-            ? 'border-gold-400 scale-110 shadow-[0_0_0_3px_rgba(255,215,0,0.3)]' 
-            : 'border-transparent hover:border-gray-400'
-        }`;
+        swatch.className = 'magnet-anchor-swatch';
+        swatch.setAttribute('aria-pressed', String(selectedAnchor === index));
         swatch.style.backgroundColor = color;
         
         swatch.addEventListener('click', () => {
             tempMagnetRules.anchorColorIndex = index;
             renderMagnetAnchorSwatches();
+            container.children[index].focus({ preventScroll: true });
         });
         
         container.appendChild(swatch);

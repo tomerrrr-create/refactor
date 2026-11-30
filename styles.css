@@ -2955,16 +2955,17 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #technicianSettingsScroll .profile-controls > .technician-group-title {text-align:center;}
 #technicianSettingsScroll .technician-start-settings > .technician-group-title {margin-top:0;}
 
-/* Magnet settings: Journey tiles and compact anchor-point choices. */
+/* Magnet settings: Hearts tiles and a single scrollable body. */
 #magnetSettingsModal { padding: 16px; }
-.magnet-settings-panel { position: relative; display: flex; flex-direction: column; gap: 20px; width: min(100%, 400px); max-height: calc(100dvh - 32px); padding: 24px 20px 20px; border: 1px solid #c2a14a30; border-radius: 20px; background: #1b1c1b; box-shadow: 0 20px 70px #0009; }
+.magnet-settings-panel { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(100%, 400px); max-height: calc(100dvh - 32px); padding: 22px 20px 16px; border: 1px solid #c2a14a30; border-radius: 20px; background: #1b1c1b; box-shadow: 0 20px 70px #0009; }
 .magnet-settings-panel h2 { margin: 0; font-size: 18px; }
-.magnet-settings-body { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 3px 3px 6px; scrollbar-width: thin; }
+.magnet-settings-body { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 3px 3px 6px; scrollbar-width: thin; }
+.magnet-settings-body > * { flex-shrink: 0; }
 .magnet-settings-body h3 { margin: 0; text-align: center; color: #b9bbb5; font-size: 12px; font-weight: 500; }
 #magnetMethodContainer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; direction: ltr; }
 .magnet-method-button { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 0; padding: 2px 0; border: none; border-radius: 9px; background: transparent; cursor: pointer; }
-.magnet-method-tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9px; transition: transform 160ms ease, box-shadow 160ms ease; }
-.magnet-method-tile svg { width: 26px; height: 26px; }
+.magnet-method-tile { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 10px; transition: transform 160ms ease, box-shadow 160ms ease; }
+.magnet-method-tile svg { width: 28px; height: 28px; }
 .magnet-method-label { max-width: 100%; color: #d5d1c9; font-size: 10px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .magnet-method-button[aria-pressed="true"] .magnet-method-tile { box-shadow: 0 0 0 2px #1b1c1b, 0 0 0 3px #e3c677; }
 .magnet-method-button[aria-pressed="true"] .magnet-method-label { color: #f0d796; }
@@ -2977,13 +2978,16 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   .magnet-method-button:hover .magnet-method-tile { transform: translateY(-2px); }
   .magnet-limit-button:hover:not(:disabled) { border-color: var(--magnet-accent); }
 }
-.magnet-settings-footer { flex: 0 0 auto; display: flex; justify-content: flex-end; padding-top: 16px; border-top: 1px solid #c2a14a26; }
+.magnet-settings-footer { flex: 0 0 auto; display: flex; justify-content: flex-end; padding-top: 10px; border-top: 1px solid #c2a14a26; }
 .magnet-settings-footer > div { gap: 10px; }
-#magnetManualAnchor:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
-#magnetRootWrapper { margin-bottom: 6px; }
-#magnetRootWrapper > button { min-height: 48px; padding: 8px; border: 1px solid #525a53; border-radius: 12px; background: #191c1b; box-shadow: none; font-size: 15px; font-weight: 500; }
+#magnetManualAnchor:not([hidden]) { display: flex; flex-direction: column; gap: 6px; }
+#magnetRootWrapper > button { min-height: 36px; padding: 4px 8px; border: 1px solid #525a53; border-radius: 9px; background: #191c1b; box-shadow: none; font-size: 13px; font-weight: 500; }
 #magnetRootWrapper > button[aria-pressed="true"] { border-color: #c2a14a; color: #e3ce9a; }
-#magnetRootWrapper > div { width: 48px; height: 48px; border-width: 1px; border-radius: 12px; box-shadow: none; transform: none; }
+#magnetRootWrapper > div { width: 36px; height: 36px; border-width: 1px; border-radius: 9px; box-shadow: none; transform: none; font-size: 13px; }
+#magnetAnchorSwatches { display: grid; grid-template-columns: repeat(auto-fit, 24px); justify-content: center; gap: 4px; padding: 4px; }
+.magnet-anchor-swatch { width: 24px; height: 24px; padding: 0; border: 1px solid #ffffff30; border-radius: 5px; cursor: pointer; }
+.magnet-anchor-swatch[aria-pressed="true"] { border-color: #17140b; outline: 1px solid #f0d796; outline-offset: 1px; }
+.magnet-anchor-swatch:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 #btnMagnetSettingsSave, #btnMagnetSettingsCancel { min-height: 44px; border-radius: 10px; font-size: 14px; }
 #btnMagnetSettingsSave { background: #e3c677; color: #211b0e; }
 #btnMagnetSettingsCancel { border: 1px solid #454b44; background: #292e2b; color: #ddd; }
@@ -3193,7 +3197,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   transition: opacity 1100ms ease;
 }
 #openingChoiceDialog[data-board-selected] :is(.opening-choice-mark, .opening-choice-options) {
-  opacity: .18;
+  opacity: .4;
   transition-delay: 180ms;
 }
 .opening-choice-options button {

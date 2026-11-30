@@ -37,8 +37,8 @@ try{for(const touch of [false,true]){
  assert.deepEqual(await page.locator('#magnetMethodContainer .magnet-method-label').allTextContents(),names);
  const tileLayout=await page.locator('#magnetMethodContainer').evaluate(async container=>{
   const {PALETTES}=await import('/js/data/palettes.js');
-  const journey=PALETTES.find(palette=>palette.originalName==='Journey').colors;
-  const colors=new Set(journey.map(color=>{
+  const hearts=PALETTES.find(palette=>palette.originalName==='Hearts').colors;
+  const colors=new Set(hearts.map(color=>{
    const sample=document.createElement('span');
    sample.style.backgroundColor=color;
    return sample.style.backgroundColor;
@@ -47,11 +47,11 @@ try{for(const touch of [false,true]){
    const tile=button.querySelector('.magnet-method-tile');
    const rect=tile.getBoundingClientRect();
    const label=button.querySelector('bdi').getBoundingClientRect();
-   return {square:rect.width===44&&rect.height===44, labelBelow:label.top>=rect.bottom,
-    journey:colors.has(tile.style.backgroundColor), color:tile.style.backgroundColor};
+   return {square:rect.width===50&&rect.height===50, labelBelow:label.top>=rect.bottom,
+    hearts:colors.has(tile.style.backgroundColor), color:tile.style.backgroundColor};
   });
  });
- assert(tileLayout.every(tile=>tile.square&&tile.labelBelow&&tile.journey));
+ assert(tileLayout.every(tile=>tile.square&&tile.labelBelow&&tile.hearts));
  assert.equal(new Set(tileLayout.map(tile=>tile.color)).size,6);
  const limits=await page.locator('#magnetAnchorLimit button').evaluateAll(buttons=>buttons.map(button=>[button.offsetWidth,button.offsetHeight]));
  assert.deepEqual(limits,[[44,44],[44,44],[44,44]]);

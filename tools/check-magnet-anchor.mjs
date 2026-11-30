@@ -23,6 +23,7 @@ try {for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390
  state:()=>({rules:{...magnetRules},tiles:boardState.map(t=>[t.k,t.v,!!t.isGold]),loaded:isMacroLoaded,playing:isLifePlaying,gen:currentGenerationCount,logs:[...artRecipeLog]}),
  colors:()=>[...palette()],
  nextPalette:()=>switchToPalette((activePaletteIndex+1)%C.PALETTES.length),
+ largePalette:()=>switchToPalette(C.PALETTES.findIndex(p=>p.originalColors.length===264)),
  sort:()=>applySortMethod('luminance'),record:()=>artRecipeLog.join(String.fromCharCode(10)),
  force:()=>{magnetRules.anchorColor='luminance';},
  };initializeApp().then(()=>magnetTest.ready=true);`);
@@ -43,7 +44,7 @@ try {for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390
  assert.equal(await page.locator('#magnetManualAnchor button').count(),0);
  assert.equal(await page.locator('#magnetManualAnchor').boundingBox(),null);
  assert(await toggle.isVisible());
- await toggle.click();assert.equal(await page.locator('#magnetAnchorSwatches button').nth(3).evaluate(e=>e.classList.contains('border-gold-400')),true,'manual selection restored');
+ await toggle.click();assert.equal(await page.locator('#magnetAnchorSwatches button').nth(3).getAttribute('aria-pressed'),'true','manual selection restored');
  await close();await open();assert.equal(await toggle.getAttribute('aria-checked'),'false');
  await toggle.focus();await page.keyboard.press('Space');await close(true);assert.equal((await state()).rules.anchorColor,'luminance');
  await page.locator('#btnStepForward').click();const stepped=await state();
@@ -66,5 +67,27 @@ try {for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390
  await page.locator('#btnPlayPauseLife').click();const live=await state(),liveRecipe=await page.evaluate(()=>magnetTest.record());
  assert(live.logs.some(line=>line.includes('SIMULATION_RULES')&&line.includes('\"anchorColor\":\"luminance\"')),'live change is recorded');
  await load(liveRecipe);assert.deepEqual((await state()).tiles,live.tiles,'live anchor switch replays exactly');
- assert.deepEqual(errors,[]);console.log('PASS',config.lang,'modal, keyboard, sort, profile, Undo/Redo, new and legacy macro');await context.close();
+ await page.setViewportSize({width:320,height:568});
+ await page.evaluate(()=>magnetTest.largePalette());
+ await open();
+ if(await toggle.getAttribute('aria-checked')==='true')await toggle.click();
+ const manualSwatches=page.locator('#magnetAnchorSwatches button');
+ assert.equal(await manualSwatches.count(),264);
+ const layout=await page.locator('.magnet-settings-panel').evaluate(panel=>{
+  const button=panel.querySelector('#btnMagnetSettingsSave').getBoundingClientRect();
+  const scrolling=[...panel.querySelectorAll('*')].filter(element=>
+   /^(auto|scroll)$/.test(getComputedStyle(element).overflowY)&&element.scrollHeight>element.clientHeight+1);
+  return {
+   footerVisible:button.top>=0&&button.bottom<=innerHeight,
+   fitsWidth:panel.scrollWidth<=panel.clientWidth+1,
+   oneScroll:scrolling.length===1&&scrolling[0].classList.contains('magnet-settings-body')
+  };
+ });
+ assert.deepEqual(layout,{footerVisible:true,fitsWidth:true,oneScroll:true});
+ await manualSwatches.last().click();
+ assert.equal(await manualSwatches.last().getAttribute('aria-pressed'),'true');
+ assert(await manualSwatches.last().evaluate(button=>document.activeElement===button));
+ await close(true);
+ assert.equal((await state()).rules.anchorColorIndex,263);
+ assert.deepEqual(errors,[]);console.log('PASS',config.lang,'modal, keyboard, sort, profile, Undo/Redo, new and legacy macro, single-scroll palette');await context.close();
 }} finally {await browser.close();server.close();}
