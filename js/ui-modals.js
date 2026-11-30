@@ -1,5 +1,5 @@
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
-import { LUMINANCE_SORT_ICON } from './colors.js';
+import { LUMINANCE_SORT_ICON, getRelativeLuminance } from './colors.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from './geometric-flow-cycle.js';
 import { initializeMacroOverlaySettings } from './macro-overlay-settings.js';
@@ -2222,13 +2222,14 @@ app.dom.btnChiPresetElectric.addEventListener('click', (e) => applyChiPreset('El
 // ====================== MAGNET SETTINGS MODAL ======================
 let tempMagnetRules = { method: 'magnet', anchorColorIndex: -1 };
 let tempMagnetAnchorLimit = 300;
+// Fixed tile colors from the 23-color Journey palette.
 const magnetMethodStyles = {
-    field_magnet: {iconId: 'iconModeFieldMagnet', accent: '#CD853F'},
-    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', accent: '#607D8B'},
-    magnet: {iconId: 'iconModeMagnet', accent: '#C2A14A'},
-    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', accent: '#FF7F50'},
-    time_magnet: {iconId: 'iconModeTimeMagnet', accent: '#CD853F'},
-    expand: {iconId: 'iconModeExpand', accent: '#607D8B'}
+    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#66BB6A'},
+    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#9C27B0'},
+    magnet: {iconId: 'iconModeMagnet', color: '#42A5F5'},
+    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#0097A7'},
+    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#FF5722'},
+    expand: {iconId: 'iconModeExpand', color: '#FFA726'}
 };
 
 function closeMagnetSettingsModal() {
@@ -2241,29 +2242,32 @@ function renderMagnetMethodButtons() {
     container.innerHTML = '';
 
     MAGNET_METHODS.forEach(method => {
-        const {iconId, accent} = magnetMethodStyles[method];
+        const {iconId, color} = magnetMethodStyles[method];
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'magnet-method-button';
-        btn.style.setProperty('--magnet-accent', accent);
         btn.setAttribute('aria-pressed', String(tempMagnetRules.method === method));
         btn.dataset.method = method;
 
+        const tile = document.createElement('span');
+        tile.className = 'magnet-method-tile';
+        tile.style.backgroundColor = color;
+        tile.style.color = getRelativeLuminance(color) < 0.179 ? '#fff' : '#000';
+        tile.setAttribute('aria-hidden', 'true');
         const originalIcon = document.getElementById(iconId);
         if (originalIcon) {
             const iconClone = originalIcon.cloneNode(true);
             iconClone.style.display = 'block';
             iconClone.removeAttribute('id');
-            iconClone.setAttribute('aria-hidden', 'true');
-            btn.appendChild(iconClone);
+            tile.append(iconClone);
         } else {
-            btn.innerHTML = `<span aria-hidden="true" class="text-4xl">⬡</span>`;
+            tile.textContent = '⬡';
         }
 
         const label = document.createElement('bdi');
         label.className = 'magnet-method-label';
         label.textContent = app.getText('magnet_method_' + method);
-        btn.append(label);
+        btn.append(tile, label);
 
         btn.addEventListener('click', () => {
             tempMagnetRules.method = method;

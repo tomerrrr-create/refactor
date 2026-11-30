@@ -2955,26 +2955,28 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #technicianSettingsScroll .profile-controls > .technician-group-title {text-align:center;}
 #technicianSettingsScroll .technician-start-settings > .technician-group-title {margin-top:0;}
 
-/* Magnet settings: compact autumn-tinted methods and anchor-point choices. */
+/* Magnet settings: Journey tiles and compact anchor-point choices. */
 #magnetSettingsModal { padding: 16px; }
 .magnet-settings-panel { position: relative; display: flex; flex-direction: column; gap: 20px; width: min(100%, 400px); max-height: calc(100dvh - 32px); padding: 24px 20px 20px; border: 1px solid #c2a14a30; border-radius: 20px; background: #1b1c1b; box-shadow: 0 20px 70px #0009; }
 .magnet-settings-panel h2 { margin: 0; font-size: 18px; }
 .magnet-settings-body { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 3px 3px 6px; scrollbar-width: thin; }
 .magnet-settings-body h3 { margin: 0; text-align: center; color: #b9bbb5; font-size: 12px; font-weight: 500; }
-#magnetMethodContainer { display: flex; justify-content: center; gap: 14px; direction: ltr; }
-.magnet-method-button, .magnet-limit-button { position: relative; display: inline-flex; align-items: center; justify-content: center; border: 1px solid color-mix(in srgb, var(--magnet-accent) 38%, transparent); background: color-mix(in srgb, var(--magnet-accent) 9%, #171a19); color: var(--magnet-accent); transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease; cursor: pointer; }
-.magnet-method-button { flex-direction: column; gap: 3px; min-width: 0; min-height: 66px; padding: 5px 4px 10px; border-radius: 15px; }
-.magnet-method-button > svg { flex: none; width: 28px; height: 28px; }
-.magnet-method-label { max-width: 100%; color: #e6ddc8; font-size: 11px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
-.magnet-method-button[aria-pressed="true"], .magnet-limit-button[aria-pressed="true"] { border-color: var(--magnet-accent); background: color-mix(in srgb, var(--magnet-accent) 23%, #171a19); box-shadow: 0 0 0 2px color-mix(in srgb, var(--magnet-accent) 14%, transparent); }
-.magnet-method-button[aria-pressed="true"]::after { content: ''; position: absolute; bottom: 4px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+#magnetMethodContainer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; direction: ltr; }
+.magnet-method-button { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 0; padding: 2px 0; border: none; border-radius: 9px; background: transparent; cursor: pointer; }
+.magnet-method-tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9px; transition: transform 160ms ease, box-shadow 160ms ease; }
+.magnet-method-tile svg { width: 26px; height: 26px; }
+.magnet-method-label { max-width: 100%; color: #d5d1c9; font-size: 10px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.magnet-method-button[aria-pressed="true"] .magnet-method-tile { box-shadow: 0 0 0 2px #1b1c1b, 0 0 0 3px #e3c677; }
+.magnet-method-button[aria-pressed="true"] .magnet-method-label { color: #f0d796; }
 .magnet-limit-section { display: flex; flex-direction: column; gap: 10px; }
-#magnetAnchorLimit { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; direction: ltr; padding: 2px; }
-.magnet-limit-button { min-height: 44px; min-width: 0; padding: 6px 2px; border-radius: 10px; font-size: 12px; font-variant-numeric: tabular-nums; color: #aaa99f; }
-.magnet-limit-button[aria-pressed="true"] { color: #f3e8cf; font-weight: 600; }
-.magnet-limit-button[aria-pressed="true"]::after { content: ''; position: absolute; bottom: 5px; width: 12px; height: 2px; border-radius: 2px; background: var(--magnet-accent); }
+#magnetAnchorLimit { display: flex; justify-content: center; gap: 10px; direction: ltr; padding: 2px; }
+.magnet-limit-button { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 1px solid color-mix(in srgb, var(--magnet-accent) 38%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--magnet-accent) 9%, #171a19); color: #c8c5bc; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.magnet-limit-button[aria-pressed="true"] { border-color: var(--magnet-accent); background: color-mix(in srgb, var(--magnet-accent) 23%, #171a19); box-shadow: 0 0 0 2px color-mix(in srgb, var(--magnet-accent) 14%, transparent); color: #f3e8cf; font-weight: 600; }
 .magnet-method-button:focus-visible, .magnet-limit-button:focus-visible { outline: 2px solid #e3c677; outline-offset: 3px; }
-@media (hover: hover) { .magnet-method-button:hover, .magnet-limit-button:hover { border-color: var(--magnet-accent); background: color-mix(in srgb, var(--magnet-accent) 18%, #171a19); } }
+@media (hover: hover) {
+  .magnet-method-button:hover .magnet-method-tile { transform: translateY(-2px); }
+  .magnet-limit-button:hover:not(:disabled) { border-color: var(--magnet-accent); }
+}
 .magnet-settings-footer { flex: 0 0 auto; display: flex; justify-content: flex-end; padding-top: 16px; border-top: 1px solid #c2a14a26; }
 .magnet-settings-footer > div { gap: 10px; }
 #magnetManualAnchor:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
@@ -2985,7 +2987,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnMagnetSettingsSave, #btnMagnetSettingsCancel { min-height: 44px; border-radius: 10px; font-size: 14px; }
 #btnMagnetSettingsSave { background: #e3c677; color: #211b0e; }
 #btnMagnetSettingsCancel { border: 1px solid #454b44; background: #292e2b; color: #ddd; }
-@media (prefers-reduced-motion: reduce) { .magnet-method-button, .magnet-limit-button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .magnet-method-tile, .magnet-limit-button { transition: none; } .magnet-method-button:hover .magnet-method-tile { transform: none; } }
 
 /* Session-only combined Magnet field experiment. */
 #magnetCombinedFieldNote { font-size: .75rem; line-height: 1.5; color: #a8aa9f; margin-top: 8px; }
@@ -3126,7 +3128,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #controlsContainer.sim-mode-active [data-evolution-feature-hidden] { display:none !important; }
 #evolutionDrawerDialog .drawer-feature-hidden { visibility:hidden; }
 
-#magnetMethodContainer { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 #btnMagnetModes.mode-field_magnet #iconModeFieldMagnet,
 #btnMagnetModes.mode-field_cosmic_magnet #iconModeFieldCosmicMagnet { display:block !important; }
 #btnMagnetModes.mode-field_magnet svg:not(#iconModeFieldMagnet),
