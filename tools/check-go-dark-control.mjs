@@ -30,7 +30,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for(const sim of [false,true]){
   await page.evaluate(sim=>darkTest.setup(sim),sim);assert(await dark.isVisible());
   const look=await dark.evaluate(b=>({color:getComputedStyle(b).color,glyph:getComputedStyle(b.querySelector('span'),'::after').backgroundColor}));
-  if(!sim)creationLook=look;else {assert.deepEqual(look,creationLook);const boxes=await page.locator('#btnWind,#btnDark,#btnRedo').evaluateAll(es=>Object.fromEntries(es.map(e=>{const r=e.getBoundingClientRect();return[e.id,{x:r.x,y:r.y}];})));assert.equal(boxes.btnWind.x,boxes.btnDark.x);assert.equal(boxes.btnDark.x,boxes.btnRedo.x);assert(boxes.btnWind.y<boxes.btnDark.y&&boxes.btnDark.y<boxes.btnRedo.y);}
+  if(!sim)creationLook=look;else {assert.deepEqual(look,creationLook);const boxes=await page.locator('#brushWindSelector,#btnDark,#btnRedo').evaluateAll(es=>Object.fromEntries(es.map(e=>{const r=e.getBoundingClientRect();return[e.id,{x:r.x,y:r.y}];})));assert.equal(boxes.brushWindSelector.x,boxes.btnDark.x);assert.equal(boxes.btnDark.x,boxes.btnRedo.x);assert(boxes.brushWindSelector.y<boxes.btnDark.y&&boxes.btnDark.y<boxes.btnRedo.y);}
   const before=await state();await tap('#btnDark');await page.waitForFunction(()=>!darkTest.state().animating);const after=await state();assert(after.board.every(t=>t[0]===0&&t[1]===0&&!t[2]));assert.equal(after.n,9);assert.equal(after.sim,sim);assert.equal(after.logs.filter(l=>l.includes('GO_DARK ->')).length,1);
   await tap('#btnUndo');assert.deepEqual((await state()).board,before.board);await tap('#btnRedo');assert.deepEqual((await state()).board,after.board);
  }

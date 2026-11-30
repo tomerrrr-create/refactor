@@ -27,7 +27,11 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 const selectorOnly=process.env.BRUSH_WIND_SELECTOR_ONLY==='1';
 try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const touch of [false,true]){
  const ctx=await browser.newContext({viewport:{width:touch?390:1280,height:touch?844:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
- await ctx.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');},lang);
+ await ctx.addInitScript(({lang,selectorOnly})=>{
+  localStorage.setItem('userLanguage',lang);
+  localStorage.setItem('colorGridOpeningChoice','false');
+  if(!selectorOnly)localStorage.setItem('colorGridBrushWindSlotSelector','false');
+ },{lang,selectorOnly});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.windTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await page.evaluate(()=>windTest.setup());
  const state=()=>page.evaluate(()=>windTest.state()),tap=async selector=>touch?page.locator(selector).tap():page.locator(selector).click();
@@ -67,6 +71,15 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
    assert.deepEqual((await state()).board,recording.board,name + ' preserves the recorded board');
    assert(await selector.isEnabled());
   };
+  assert(await selector.isVisible());
+  assert(await toggle.isChecked());
+  assert.equal(await selector.locator('text:visible').textContent(),'DRW');
+  assert(await wind.isHidden());
+  assert.equal(await page.evaluate(()=>localStorage.getItem('colorGridBrushWindSlotSelector')),null);
+  await chooseExperiment(false);
+  await page.reload();
+  await page.waitForFunction(()=>window.windTest?.ready);
+  await page.evaluate(()=>windTest.setup());
   assert(await selector.isHidden());
   assert.equal(await toggle.isChecked(),false);
   const [upper,lower,artwork]=await Promise.all([brush,wind,board].map(item=>item.boundingBox()));
