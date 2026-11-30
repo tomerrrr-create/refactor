@@ -241,8 +241,8 @@ try {
         }
         await page.waitForFunction(() => {
             const dialog = document.getElementById('openingChoiceDialog');
-            return getComputedStyle(dialog.querySelector('.opening-choice-mark')).opacity === '0.18'
-                && getComputedStyle(dialog.querySelector('.opening-choice-options')).opacity === '0.18'
+            return getComputedStyle(dialog.querySelector('.opening-choice-mark')).opacity === '0.4'
+                && getComputedStyle(dialog.querySelector('.opening-choice-options')).opacity === '0.4'
                 && getComputedStyle(dialog.querySelector('.opening-choice-actions')).opacity === '1'
                 && getComputedStyle(dialog.querySelector('.opening-choice-mark')).color === 'rgb(141, 121, 84)';
         });

@@ -50,7 +50,7 @@ function harness() {
         restoreIslandsSession: r => ({...r}), syncDlaCrystalState() {}, initializeDla() {} });
     for (const name of ['updateUndoRedoButtons','updateBrightnessEvoButtonUI','updateDlaButtonUI','updateErosionButtonUI',
         'updateBreatheEvoButtonUI','updateGravitationalSortButtonUI','updateSpiralButtonUI','updateMagnetButtonUI',
-        'updateGameOfLifeButtonUI','updateChiFlowButtonUI','updateIslandsButtonUI','updateNudgeButtonUI']) c[name] = () => {};
+        'updateBrushAnchorIndicator','updateGameOfLifeButtonUI','updateChiFlowButtonUI','updateIslandsButtonUI','updateNudgeButtonUI']) c[name] = () => {};
     c.gameLoop = () => { c.currentGenerationCount++; c.animationFrameId = c.requestAnimationFrame(c.gameLoop); };
     vm.runInContext(section('let replayMagnetCombinedField =', 'let chiFlowRules ='), c);
     vm.runInContext(section('window.logArtEvent = function', '// ------------------------------------------'), c);

@@ -108,6 +108,13 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await page.evaluate(()=>windTest.previewBrush(null,true));
   assert.equal(await brush.locator('svg rect').count(),9);
   assert.equal(await silverRing.count(),0);
+  await page.evaluate(()=>windTest.selectBrushRank(0));
+  const orbit=brush.locator('.brush-anchor-orbit');
+  assert(await orbit.isVisible());
+  assert.equal(await orbit.getAttribute('transform'),'rotate(-19 12 12)');
+  assert.equal(await orbit.locator('.brush-anchor-orbit-line').evaluate(path=>getComputedStyle(path).stroke),'rgb(197, 165, 104)');
+  await page.evaluate(()=>windTest.selectBrushRank(1));
+  assert(await orbit.isHidden());
   await tap('#btnWind');
   const legacy=await recordRings(6);
   await chooseExperiment(true);

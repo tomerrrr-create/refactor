@@ -5,7 +5,7 @@ const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http:
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 try{for(const touch of [false,true]){
  const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
- await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);Math.random=()=>.25;},touch?'he':'en');
+ await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');Math.random=()=>.25;},touch?'he':'en');
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let source=await readFile(path.join(root,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.fieldTest={
  setup:()=>{stopMacro();pauseLife();resetArmedState();n=31;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%11===0?0:i%paletteLen();t.isGold=i%139===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();},
@@ -35,6 +35,26 @@ try{for(const touch of [false,true]){
  const names=touch?['קוסמי משולב','קוסמי','רגיל','רגיל משולב','מגנט זמן','התרחבות']:
   ['Combined Cosmic','Cosmic','Regular','Combined Regular','Time Magnet','Expand'];
  assert.deepEqual(await page.locator('#magnetMethodContainer .magnet-method-label').allTextContents(),names);
+ const tileLayout=await page.locator('#magnetMethodContainer').evaluate(async container=>{
+  const {PALETTES}=await import('/js/data/palettes.js');
+  const hearts=PALETTES.find(palette=>palette.originalName==='Hearts').colors;
+  const colors=new Set(hearts.map(color=>{
+   const sample=document.createElement('span');
+   sample.style.backgroundColor=color;
+   return sample.style.backgroundColor;
+  }));
+  return [...container.querySelectorAll('button')].map(button=>{
+   const tile=button.querySelector('.magnet-method-tile');
+   const rect=tile.getBoundingClientRect();
+   const label=button.querySelector('bdi').getBoundingClientRect();
+   return {square:rect.width===50&&rect.height===50, labelBelow:label.top>=rect.bottom,
+    hearts:colors.has(tile.style.backgroundColor), color:tile.style.backgroundColor};
+  });
+ });
+ assert(tileLayout.every(tile=>tile.square&&tile.labelBelow&&tile.hearts));
+ assert.equal(new Set(tileLayout.map(tile=>tile.color)).size,6);
+ const limits=await page.locator('#magnetAnchorLimit button').evaluateAll(buttons=>buttons.map(button=>[button.offsetWidth,button.offsetHeight]));
+ assert.deepEqual(limits,[[44,44],[44,44],[44,44]]);
  assert.equal(await page.locator('#magnetMethodContainer').getByRole('button',{name:names[0],exact:true}).getAttribute('aria-pressed'),'true');
  const toolbarIcons=['iconModeFieldCosmicMagnet','iconModeCosmicMagnet','iconModeMagnet','iconModeFieldMagnet','iconModeTimeMagnet','iconModeExpand'];
  for(const [index,method] of [...cycle,'time_magnet','expand'].entries()){
@@ -65,7 +85,9 @@ try{for(const touch of [false,true]){
   const bounds=container.getBoundingClientRect();
   return [...container.querySelectorAll('button')].every(button=>{
    const rect=button.getBoundingClientRect(),label=button.querySelector('bdi');
-   return rect.left>=bounds.left&&rect.right<=bounds.right+1&&rect.height>=44&&label.scrollWidth<=label.clientWidth+1;
+   const tile=button.querySelector('.magnet-method-tile').getBoundingClientRect();
+   return rect.left>=bounds.left&&rect.right<=bounds.right+1&&rect.height>=44&&
+    tile.left>=bounds.left&&tile.right<=bounds.right+1&&label.scrollWidth<=label.clientWidth+1;
   });
  }));
  await cancel();

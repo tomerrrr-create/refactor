@@ -607,6 +607,7 @@ export const translations = {
   tooltip_invert: { en: "Invert Colors", he: "היפוך צבעים", ru: "Инвертировать цвета", nl: "Kleuren omkeren" },
   tooltip_palette: { en: "Switch palette", he: "עבור לפלטת הצבעים הבאה", ru: "Сменить палитру", nl: "Wissel palet" },
   tooltip_random: { en: "Explore Mood", he: "ערבוב כל פלטת הצבעים", ru: "Исследовать настроение", nl: "Ontdek sfeer" },
+  brush_anchor_match: {en:'Anchor color',he:'צבע האוגן',ru:'Цвет привязки',nl:'Ankerkleur'},
   tooltip_colorPicker: {"en": "Change brush color", "he": "החלפת צבע המברשת", "ru": "Сменить цвет кисти", "nl": "Wijzig de penseelkleur"},
   tooltip_symmetry: {"en": "Cycle symmetry modes", "he": "מעבר בין מצבי סימטריה", "ru": "Переключить режим симметрии", "nl": "Wissel van symmetriemodus"},
   tooltip_brushMode: { en: "Mode: Drag to Copy", he: "גרירה והעתקה", ru: "Режим: Перетащить для копирования", nl: "Modus: Sleep om te kopiëren" },
