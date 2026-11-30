@@ -16,6 +16,7 @@ source=source.replace('      initializeApp();',`window.windTest={
  restingTheme:()=>applySimulationTheme('blue'),
  openTechnicians:()=>modals.openTechnicianMenu(),
  selectBrushRank:rank=>{selectedColorIndex=rank;selectedColor=palette()[rank];isRainbowModeActive=false;updateColorPickerButtonUI();},
+ previewBrush:(color,rainbow)=>{selectedColor=color;isRainbowModeActive=rainbow;updateColorPickerButtonUI();},
  remember:value=>{cycleMemory.setEnabled(value);refreshCycleIcons();},
  live:()=>{armSimulation('nudgeBrighter');togglePlayPauseLife();},pause:pauseLife
  };initializeApp().then(()=>windTest.ready=true);`);
@@ -70,16 +71,41 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   assert.equal(await toggle.isChecked(),false);
   const [upper,lower,artwork]=await Promise.all([brush,wind,board].map(item=>item.boundingBox()));
   await page.emulateMedia({reducedMotion:'reduce'});
+  const colorIcon=brush.locator('.brush-color-icon');
+  const swatch=brush.locator('.brush-color-swatch');
+  const silverRing=brush.locator('.brush-dark-outline');
+  const openRing=brush.locator('.brush-empty-outline');
+  for(const [color,rgb,expected] of [
+   ['#050311','rgb(5, 3, 17)','dark'],
+   ['#000000','rgb(0, 0, 0)','dark'],
+   ['#000','rgb(0, 0, 0)','dark'],
+   ['#76a4c0','rgb(118, 164, 192)','color']
+  ]){
+   await page.evaluate(color=>windTest.previewBrush(color,false),color);
+   assert.equal(await colorIcon.getAttribute('data-color-state'),expected);
+   assert.equal(await swatch.evaluate(el=>getComputedStyle(el).fill),rgb);
+   assert.equal(await silverRing.isVisible(),expected==='dark');
+   assert(await openRing.isHidden());
+   if(expected==='dark')assert.equal(await silverRing.evaluate(el=>getComputedStyle(el).stroke),'rgb(164, 165, 168)');
+  }
+  await page.evaluate(()=>windTest.previewBrush(null,false));
+  assert(await openRing.isVisible());
+  assert(await swatch.isHidden());
+  assert(await silverRing.isHidden());
+  await page.evaluate(()=>windTest.previewBrush(null,true));
+  assert.equal(await brush.locator('svg rect').count(),9);
+  assert.equal(await silverRing.count(),0);
   await tap('#btnWind');
   const legacy=await recordRings(6);
   await chooseExperiment(true);
   assert(await wind.isHidden());
   assert.equal(await selector.getAttribute('aria-checked'),'false');
   const switchGlyph=selector.locator('.brush-wind-glyph');
-  assert.equal(await switchGlyph.evaluate(svg=>getComputedStyle(svg).stroke),'rgb(176, 176, 176)');
+  assert.equal(await switchGlyph.evaluate(svg=>getComputedStyle(svg).stroke),'rgb(164, 165, 168)');
+  assert.equal(await switchGlyph.locator('.brush-wind-frame').getAttribute('d'),'M12 3.5 21.5 12 12 20.5 2.5 12Z M12 5.3v13.4');
   assert.equal(await selector.evaluate(button=>getComputedStyle(button).backgroundColor),'rgba(0, 0, 0, 0)');
-  const arrowOpacities=()=>switchGlyph.locator('path').evaluateAll(paths=>paths.map(path=>Number(getComputedStyle(path).opacity)));
-  assert.deepEqual(await arrowOpacities(),[1,.55]);
+  const markOpacities=()=>switchGlyph.locator('.brush-wind-mark').evaluateAll(paths=>paths.map(path=>Number(getComputedStyle(path).opacity)));
+  assert.deepEqual(await markOpacities(),[1,.55]);
   if(!touch){
    await selector.hover();
    assert.equal(await switchGlyph.evaluate(svg=>getComputedStyle(svg).filter),'none');
@@ -90,7 +116,7 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await page.evaluate(()=>windTest.setup());
   await tap('#brushWindSelector');
   assert.equal(await selector.getAttribute('aria-checked'),'true');
-  assert.deepEqual(await arrowOpacities(),[.55,1]);
+  assert.deepEqual(await markOpacities(),[.55,1]);
   assert(await brush.isHidden());
   assert.deepEqual(await wind.boundingBox(),upper);
   assert.deepEqual(await selector.boundingBox(),lower);

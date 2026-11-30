@@ -66,7 +66,7 @@ import { loadEvolutionCycle, persistEvolutionCycle, normalizeEvolutionCycle, nor
 import { bindPickerGestures } from './picker-gestures.js';
 import { createEvolutionExplanation } from './evolution-explanation.js';
 import { capturePaletteGroupBoard, showPaletteGroupTransition } from './palette-group-transition.js';
-import { SORT_MODES, normalizeSortMethod, adjustBrightness, hexToRgb, lerp, sortColorsArray, firstLuminanceIndex } from './colors.js';
+import { SORT_MODES, normalizeSortMethod, adjustBrightness, hexToRgb, lerp, sortColorsArray, firstLuminanceIndex, getRelativeLuminance } from './colors.js';
 import { getText, setCurrentLang, initializeLanguage, getCurrentLang, getAvailableLangs, translations, onLanguageChange } from './i18n.js';
 import * as C from './constants.js';
 import * as Simulations from './simulations.js';
@@ -3797,31 +3797,22 @@ function updateWindButtonUI() {
         updateWindButtonUI();
         dom.btnColorPicker.title = getText('tooltip_colorPicker');
         dom.btnColorPicker.setAttribute('aria-label', dom.btnColorPicker.title);
-        // 1. האם אנחנו במצב קשת?
         if (isRainbowModeActive) {
-            // מציירים את אייקון הפסיפס החתוך שלנו
             dom.btnColorPicker.innerHTML = createRainbowIconSVG(null, true);
-        } 
-        // 2. אם אנחנו לא במצב קשת (צבע רגיל או מברשת ריקה)
-        else {
-            // קודם כל, דורסים הכל ומחזירים את ה-HTML של האייקון המקורי והנקי
-            dom.btnColorPicker.innerHTML = originalColorPickerIconHTML;
-            
-            // עכשיו אפשר למצוא את העיגול בבטחה ולצבוע אותו
-            const circle = dom.btnColorPicker.querySelector('svg circle');
-            
-            if (circle) {
-                if (selectedColor) {
-                    // יש צבע ספציפי שנבחר - צובעים את העיגול
-                    circle.style.fill = selectedColor;
-                    circle.style.stroke = selectedColor === '#000000' ? '#424242' : selectedColor;
-                } else {
-                    // שום צבע לא נבחר (מצב דגימה/גרירה מהלוח) - צובעים בשחור עם מסגרת לבנה
-                    circle.style.fill = '#000';
-                    circle.style.stroke = '#fff';
-                }
-            }
+            return;
         }
+
+        dom.btnColorPicker.innerHTML = originalColorPickerIconHTML;
+        if (!selectedColor) return;
+
+        const icon = dom.btnColorPicker.querySelector('.brush-color-icon');
+        const swatch = icon.querySelector('.brush-color-swatch');
+        const contrastAgainstBlack = (getRelativeLuminance(selectedColor) + 0.05) / 0.05;
+        const needsOutline = contrastAgainstBlack < 3;
+        icon.dataset.colorState = needsOutline ? 'dark' : 'color';
+        swatch.style.fill = selectedColor;
+        swatch.style.stroke = needsOutline ? 'none' : selectedColor;
+        if (needsOutline) swatch.setAttribute('r', '7.2');
     }
     
 
