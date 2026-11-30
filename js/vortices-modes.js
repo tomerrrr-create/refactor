@@ -12,7 +12,7 @@ export const VORTICES_MODES = Object.freeze({
 export const CIRCULAR_TOOLBAR_MODES = Object.freeze(['turbine2', 'flow', 'a', 'tornado', 'left', 'black_hole']);
 export const VORTICES_CYCLE = Object.freeze(['off', ...CIRCULAR_TOOLBAR_MODES]);
 export const VORTICES_SETTINGS_ENTRY_MODES = Object.freeze(CIRCULAR_TOOLBAR_MODES.filter(mode => mode !== 'flow'));
-export const RESONANCE_MAPS = Object.freeze(['circular', 'grid', 'cosmic', 'interference', 'diagonal', 'clouds', 'heart']);
+export const RESONANCE_MAPS = Object.freeze(['circular', 'grid', 'interference', 'diagonal', 'clouds', 'heart', 'cosmic']);
 
 const cycleStorageKey = 'colorGridVorticesCycleV3';
 export const LEGACY_CIRCULAR_TOOLBAR_MODES = ['turbine2', 'flow', 'black_hole', 'a', 'tornado', 'circular', 'cosmic', 'left'];

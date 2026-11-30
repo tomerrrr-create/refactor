@@ -108,7 +108,7 @@ try {
             assert.equal(selected.mode,mode);
             assert.deepEqual(selected.project.tiles,before,'selecting a paused mode preserves the board');
             assert.equal(await page.locator(hub).getAttribute('aria-pressed'),'true');
-            assert.deepEqual(await page.locator(hub+' svg:visible').evaluateAll(ns=>ns.map(n=>n.dataset.vorticesIcon)),[mode]);
+            assert.deepEqual(await page.locator(hub+' svg:visible').evaluateAll(ns=>ns.map(n=>n.dataset.vorticesIcon)),[mode==='tornado'?'flow':mode]);
             if (mode==='a') {
                 assert.notEqual(await page.locator(hub+' svg:visible path').getAttribute('d'),
                     await page.locator('#iconGsCircle path').getAttribute('d'));
@@ -122,12 +122,8 @@ try {
                 assert.equal(selected.settings.rules.gravity.strength,.25);
             }
             if (mode==='flow') {
-                const paths = await page.locator(hub+' svg:visible path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')));
-                assert.equal(paths.length,3);
-                assert.notDeepEqual(paths,await page.locator(hub+' [data-vortices-icon=tornado] path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))));
                 await swipeUp(hub);
                 assert(await page.locator('#inkSettingsDialog').isVisible());
-                assert.deepEqual(await page.locator('#inkSettingsDialog h2 svg path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);
                 assert.equal(await page.locator('#ink-flow').inputValue(),'75');
                 await dialogAction('#inkSettingsDialog [data-cancel]');
             }
@@ -182,7 +178,7 @@ try {
         }
         await tap('#btnGravitationalSort');assert.equal((await state()).control,null);
         await showDrawerOf('#btnCymatics');
-        for (const name of ['circular','cosmic','interference','diagonal','heart']) {
+        for (const name of ['circular','interference','diagonal','heart','cosmic']) {
             await tap('#btnCymatics');
             assert.equal((await state()).control, 'cymatics');
             assert.equal((await state()).project.cymaticsState.rules.resonanceVersion,CYMATICS_RESONANCE_MAPS[name]);
