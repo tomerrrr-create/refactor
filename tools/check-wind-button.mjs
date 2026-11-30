@@ -100,22 +100,20 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await chooseExperiment(true);
   assert(await wind.isHidden());
   assert.equal(await selector.getAttribute('aria-checked'),'false');
-  const track=selector.locator('.brush-wind-track');
-  const switchStyle=()=>track.evaluate(el=>{
-   const highlight=getComputedStyle(el,'::before');
-   return {
-    width:el.offsetWidth,height:el.offsetHeight,background:getComputedStyle(el).backgroundColor,
-    border:getComputedStyle(el).borderTopWidth,underline:[highlight.width,highlight.height,highlight.left,highlight.backgroundColor],
-    icons:[...el.querySelectorAll('svg')].map(icon=>getComputedStyle(icon).color)
-   };
-  });
+  const glyph=selector.locator('.brush-wind-glyph');
+  const frame=glyph.locator('.brush-wind-frame');
+  assert.equal(await frame.getAttribute('d'),'M12 3.5 21.5 12 12 20.5 2.5 12Z M12 5.3v13.4');
+  const switchStyle=()=>glyph.evaluate(el=>({
+   frame:getComputedStyle(el.querySelector('.brush-wind-frame')).stroke,
+   dot:getComputedStyle(el.querySelector('.brush-mark')).fill,
+   wave:getComputedStyle(el.querySelector('.wind-mark')).stroke
+  }));
   assert.deepEqual(await switchStyle(),{
-   width:26,height:22,background:'rgba(0, 0, 0, 0)',border:'0px',
-   underline:['6px','1px','6.5px','rgb(214, 182, 105)'],icons:['rgb(214, 182, 105)','rgb(197, 196, 198)']
+   frame:'rgb(102, 105, 111)',dot:'rgb(214, 182, 105)',wave:'rgb(164, 165, 168)'
   });
   if(!touch){
    await selector.hover();
-   assert.equal(await track.locator('.brush-mark').evaluate(svg=>getComputedStyle(svg).filter),'none');
+   assert.equal(await glyph.evaluate(svg=>getComputedStyle(svg).filter),'none');
   }
   assert.deepEqual(await selector.boundingBox(),lower);
   assert.deepEqual(await brush.boundingBox(),upper);
@@ -124,8 +122,7 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await tap('#brushWindSelector');
   assert.equal(await selector.getAttribute('aria-checked'),'true');
   assert.deepEqual(await switchStyle(),{
-   width:26,height:22,background:'rgba(0, 0, 0, 0)',border:'0px',
-   underline:['6px','1px','19.5px','rgb(214, 182, 105)'],icons:['rgb(197, 196, 198)','rgb(214, 182, 105)']
+   frame:'rgb(102, 105, 111)',dot:'rgb(164, 165, 168)',wave:'rgb(214, 182, 105)'
   });
   assert(await brush.isHidden());
   assert.deepEqual(await wind.boundingBox(),upper);

@@ -2176,38 +2176,19 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
   grid-area: 1 / 1;
 }
 #brushWindSelector:focus-visible { outline: 1px solid #b0b0b0; outline-offset: -4px; border-radius: 50%; box-shadow: none; }
-#brushWindSelector .brush-wind-track {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  justify-items: center;
-  direction: ltr;
+#brushWindSelector .brush-wind-glyph {
   width: var(--icon-size);
-  max-width: 100%;
-  height: 22px;
-  box-sizing: border-box;
-  padding-bottom: 3px;
+  height: var(--icon-size);
+  color: #a4a5a8;
+  filter: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.18;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.brush-wind-track::before {
-  content: '';
-  position: absolute;
-  bottom: 2px;
-  left: 25%;
-  width: 6px;
-  height: 1px;
-  border-radius: 1px;
-  background: #d6b669;
-  transform: translateX(-50%);
-  transition: left 180ms ease;
-}
-#brushWindSelector[aria-checked="true"] .brush-wind-track::before { left: 75%; }
-#brushWindSelector .brush-wind-track svg {
-  width: 11px;
-  height: 11px;
-  color: #c5c4c6;
-  transition: color 180ms ease;
-}
+.brush-wind-glyph .brush-wind-frame { stroke: #66696f; stroke-width: 1; }
+.brush-wind-glyph .brush-wind-mark { transition: color 180ms ease; }
 #brushWindSelector[aria-checked="false"] .brush-mark,
 #brushWindSelector[aria-checked="true"] .wind-mark { color: #d6b669; }
 @media (prefers-reduced-motion: no-preference) {
@@ -2217,8 +2198,7 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 }
 @keyframes tool-slot-reveal { from { opacity: .35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  #brushWindSelector .brush-wind-track svg,
-  .brush-wind-track::before { transition: none; }
+  .brush-wind-glyph .brush-wind-mark { transition: none; }
 }
 
 .wind-mode-field p { margin-top: 10px; color: #b7b2a8; font-size: 12px; line-height: 1.6; }
