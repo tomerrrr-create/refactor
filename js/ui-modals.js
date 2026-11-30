@@ -1,5 +1,4 @@
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
-import { magnetAnchorIndex } from './magnet-anchor.js';
 import { LUMINANCE_SORT_ICON } from './colors.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from './geometric-flow-cycle.js';
@@ -2300,12 +2299,7 @@ function renderMagnetLimitButtons() {
 }
 
 function renderMagnetAnchorSwatches() {
-    const container = app.dom.magnetAnchorSwatches;
-    container.innerHTML = '';
-    const activePalette = app.C.PALETTES[app.getActivePaletteIndex()];
-    const currentPalette = activePalette.colors;
     const anchored = tempMagnetRules.anchorColor === 'luminance';
-    const selectedAnchor = magnetAnchorIndex(currentPalette, tempMagnetRules, activePalette.originalColors);
     let toggle = document.getElementById('btnMagnetAnchorColor');
     if (!toggle) {
         toggle = document.createElement('button');
@@ -2327,18 +2321,16 @@ function renderMagnetAnchorSwatches() {
     toggle.title = app.getText(anchored ? 'magnet_anchor_luminance' : 'magnet_anchor_current');
     toggle.setAttribute('aria-label', toggle.title);
 
-    // 1. יצירת עטיפה (Wrapper) לכפתור ה-ROOT ולאינדיקטור הצבע
-    let rootWrapper = document.getElementById('magnetRootWrapper');
-    if (!rootWrapper) {
-        rootWrapper = document.createElement('div');
-        rootWrapper.id = 'magnetRootWrapper';
-        // Flex מחזיק את הכפתור והאינדיקטור זה לצד זה
-        rootWrapper.className = 'flex items-center gap-3 w-full mb-4';
-        container.parentNode.insertBefore(rootWrapper, container);
-    }
+    const manualAnchor = document.getElementById('magnetManualAnchor');
+    const rootWrapper = document.getElementById('magnetRootWrapper');
+    const container = app.dom.magnetAnchorSwatches;
+    manualAnchor.hidden = anchored;
+    rootWrapper.replaceChildren();
+    container.replaceChildren();
+    if (anchored) return;
 
-    // מרוקנים את העטיפה כדי לעדכן אותה בכל לחיצה
-    rootWrapper.innerHTML = '';
+    const currentPalette = app.C.PALETTES[app.getActivePaletteIndex()].colors;
+    const selectedAnchor = tempMagnetRules.anchorColorIndex ?? -1;
 
     // איור ליקוי חמה (SVG) לכפתור הגדול (עם שוליים מימין)
     const eclipseIcon = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-right: 12px;">
@@ -2356,9 +2348,9 @@ function renderMagnetAnchorSwatches() {
     let displayColor = '';
     let displayContent = '';
     
-    if (anchored || tempMagnetRules.anchorColorIndex === -1) {
+    if (selectedAnchor === -1) {
         // מצב Root: מציגים את הצבע הכהה (אינדקס 0) ואת אייקון ליקוי החמה המרוכז
-        displayColor = currentPalette[anchored ? selectedAnchor : 0];
+        displayColor = currentPalette[0];
         displayContent = indicatorEclipseIcon; 
     } else {
         // נבחר עוגן: מציגים את הצבע והאינדקס שלו
@@ -2369,14 +2361,12 @@ function renderMagnetAnchorSwatches() {
     // יצירת כפתור ה-Root 
     const rootBtn = document.createElement('button');
     rootBtn.className = `flex-1 flex items-center justify-center p-3 rounded-2xl border-2 transition-all font-bold text-lg tracking-widest ${
-        !anchored && tempMagnetRules.anchorColorIndex === -1
+        selectedAnchor === -1
         ? 'border-gold-400 text-gold-400 bg-gray-900 shadow-[0_0_0_3px_rgba(255,215,0,0.3)]' 
         : 'border-gray-600 hover:border-gray-400 text-gray-400'
     }`;
     rootBtn.innerHTML = `${eclipseIcon} <span data-debug-text="magnet_root">${app.getText('magnet_root')}</span>`;
-    rootBtn.setAttribute('aria-pressed', String(!anchored && tempMagnetRules.anchorColorIndex === -1));
-    rootBtn.disabled = anchored;
-    rootBtn.style.opacity = anchored ? '0.45' : '1';
+    rootBtn.setAttribute('aria-pressed', String(selectedAnchor === -1));
     rootBtn.onclick = () => {
         tempMagnetRules.anchorColorIndex = -1;
         renderMagnetAnchorSwatches();
@@ -2412,9 +2402,7 @@ currentPalette.forEach((color, index) => {
 
         const swatch = document.createElement('button');
         swatch.type = 'button';
-        swatch.disabled = anchored;
         swatch.setAttribute('aria-label', String(index));
-        swatch.style.opacity = anchored ? '0.45' : '1';
         swatch.className = `w-9 h-9 rounded-2xl cursor-pointer border-2 transition-all flex-shrink-0 ${
             selectedAnchor === index
             ? 'border-gold-400 scale-110 shadow-[0_0_0_3px_rgba(255,215,0,0.3)]' 

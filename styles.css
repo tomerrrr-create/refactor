@@ -2977,6 +2977,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 @media (hover: hover) { .magnet-method-button:hover, .magnet-limit-button:hover { border-color: var(--magnet-accent); background: color-mix(in srgb, var(--magnet-accent) 18%, #171a19); } }
 .magnet-settings-footer { flex: 0 0 auto; display: flex; justify-content: flex-end; padding-top: 16px; border-top: 1px solid #c2a14a26; }
 .magnet-settings-footer > div { gap: 10px; }
+#magnetManualAnchor:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
 #magnetRootWrapper { margin-bottom: 6px; }
 #magnetRootWrapper > button { min-height: 48px; padding: 8px; border: 1px solid #525a53; border-radius: 12px; background: #191c1b; box-shadow: none; font-size: 15px; font-weight: 500; }
 #magnetRootWrapper > button[aria-pressed="true"] { border-color: #c2a14a; color: #e3ce9a; }
