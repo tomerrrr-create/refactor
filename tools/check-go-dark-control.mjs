@@ -17,6 +17,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 await mkdir('/tmp/go-dark-control',{recursive:true});
 try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,height:844},{lang:'ru',width:375,height:667},{lang:'nl',width:1024,height:768}]){
  const touch=config.width<600,ctx=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
+ await ctx.addInitScript(()=>localStorage.setItem('colorGridOpeningChoice','false'));
  await ctx.addInitScript(lang=>localStorage.setItem('userLanguage',lang),config.lang);
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.darkTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));

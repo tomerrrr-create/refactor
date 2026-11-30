@@ -30,6 +30,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:config.width<600,hasTouch:config.width<600,serviceWorkers:'block'});
  await context.addInitScript(()=>localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({spiral:true,breathe:true})));
  await context.addInitScript(()=>localStorage.setItem('colorGridBrushWindSlotSelector','false'));
+ await context.addInitScript(()=>localStorage.setItem('colorGridOpeningChoice','false'));
  await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),config.lang);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.memoryTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));

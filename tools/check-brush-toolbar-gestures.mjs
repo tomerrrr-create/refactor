@@ -22,6 +22,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
  const ctx=await browser.newContext({viewport:{width:touch?390:1280,height:touch?844:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
  await ctx.addInitScript(()=>localStorage.setItem('colorGridBrushWindSlotSelector','false'));
+ await ctx.addInitScript(()=>localStorage.setItem('colorGridOpeningChoice','false'));
  await ctx.addInitScript(lang=>localStorage.setItem('userLanguage',lang),lang);
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.windTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await page.evaluate(()=>windTest.setup());
