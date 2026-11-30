@@ -101,21 +101,16 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   assert(await wind.isHidden());
   assert.equal(await selector.getAttribute('aria-checked'),'false');
   const glyph=selector.locator('.brush-wind-glyph');
-  const frame=glyph.locator('.brush-wind-frame');
-  assert.equal(await frame.getAttribute('d'),'M12 3.5 21.5 12 12 20.5 2.5 12Z M12 5.3v13.4');
-  const switchStyle=()=>glyph.evaluate(el=>({
-   frame:getComputedStyle(el.querySelector('.brush-wind-frame')).stroke,
-   dot:getComputedStyle(el.querySelector('.brush-mark')).fill,
-   wave:getComputedStyle(el.querySelector('.wind-mark')).stroke,
-   halves:[...el.querySelectorAll('.brush-wind-half')].map(half=>{
-    const style=getComputedStyle(half);
-    return [style.fill,style.opacity];
-   })
-  }));
-  assert.deepEqual(await switchStyle(),{
-   frame:'rgb(102, 105, 111)',dot:'rgb(23, 19, 12)',wave:'rgb(164, 165, 168)',
-   halves:[['rgb(214, 182, 105)','1'],['rgb(214, 182, 105)','0']]
+  const visibleLabel=glyph.locator('text:visible');
+  assert.equal(await visibleLabel.count(),1);
+  assert.equal(await visibleLabel.textContent(),'DRW');
+  const labelStyle=label=>label.evaluate(el=>{
+   const {fill,fontFamily,fontSize,fontWeight}=getComputedStyle(el);
+   return {fill,fontFamily,fontSize,fontWeight};
   });
+  const brushLabelStyle=await labelStyle(visibleLabel);
+  const {fontFamily,fontSize,fontWeight}=await labelStyle(page.locator('#btnTutorial text'));
+  assert.deepEqual(brushLabelStyle,{fill:'rgb(225, 226, 229)',fontFamily,fontSize,fontWeight});
   if(!touch){
    await selector.hover();
    assert.equal(await glyph.evaluate(svg=>getComputedStyle(svg).filter),'none');
@@ -126,10 +121,9 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await page.evaluate(()=>windTest.setup());
   await tap('#brushWindSelector');
   assert.equal(await selector.getAttribute('aria-checked'),'true');
-  assert.deepEqual(await switchStyle(),{
-   frame:'rgb(102, 105, 111)',dot:'rgb(164, 165, 168)',wave:'rgb(23, 19, 12)',
-   halves:[['rgb(214, 182, 105)','0'],['rgb(214, 182, 105)','1']]
-  });
+  assert.equal(await visibleLabel.count(),1);
+  assert.equal(await visibleLabel.textContent(),'WAV');
+  assert.deepEqual(await labelStyle(visibleLabel),brushLabelStyle);
   assert(await brush.isHidden());
   assert.deepEqual(await wind.boundingBox(),upper);
   assert.deepEqual(await selector.boundingBox(),lower);
@@ -157,6 +151,7 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'brushWindSelector');
   assert.equal(await selector.getAttribute('aria-checked'),'false');
+  assert.equal(await visibleLabel.textContent(),'DRW');
   assert(await brush.isVisible());
   await tap('#brushWindSelector');
   assert.equal(await wind.getAttribute('data-wind-mode'),'paint');
