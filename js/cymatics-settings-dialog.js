@@ -22,7 +22,8 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
     const frequency=dialog.querySelector('#cymaticsFrequency');
     const maps=dialog.querySelector('.resonance-map-grid');
     const mapOptions=[];
-    for(const name of RESONANCE_MAPS){
+    const mapDisplayOrder = RESONANCE_MAPS.filter(name => name !== 'cosmic').concat('cosmic');
+    for(const name of mapDisplayOrder){
         const version=CYMATICS_RESONANCE_MAPS[name];
         const card=document.createElement('div');card.className='resonance-map-option';
         const b=document.createElement('button');b.type='button';b.dataset.cymaticsMap=name;

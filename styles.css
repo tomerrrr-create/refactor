@@ -3079,9 +3079,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnInk[data-mode="left"] [data-vortices-icon="left"],
 #btnInk[data-mode="a"] [data-vortices-icon="a"],
 #btnInk[data-mode="black_hole"] [data-vortices-icon="black_hole"],
-#btnInk[data-mode="tornado"] [data-vortices-icon="flow"] { display:block; }
-.vortices-tornado-badge { display:none; }
-#btnInk[data-mode="tornado"] .vortices-tornado-badge { display:inline; }
+#btnInk[data-mode="tornado"] [data-vortices-icon="tornado"] { display:block; }
 #btnInk.simulation-active svg { stroke:var(--gold); stroke-width:1.85; }
 
 
