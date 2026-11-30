@@ -17,6 +17,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 await mkdir('/tmp/go-dark-control',{recursive:true});
 try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,height:844},{lang:'ru',width:375,height:667},{lang:'nl',width:1024,height:768}]){
  const touch=config.width<600,ctx=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
+ await ctx.addInitScript(()=>localStorage.setItem('colorGridOpeningChoice','false'));
  await ctx.addInitScript(lang=>localStorage.setItem('userLanguage',lang),config.lang);
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.darkTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
@@ -30,7 +31,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for(const sim of [false,true]){
   await page.evaluate(sim=>darkTest.setup(sim),sim);assert(await dark.isVisible());
   const look=await dark.evaluate(b=>({color:getComputedStyle(b).color,glyph:getComputedStyle(b.querySelector('span'),'::after').backgroundColor}));
-  if(!sim)creationLook=look;else {assert.deepEqual(look,creationLook);const boxes=await page.locator('#btnWind,#btnDark,#btnRedo').evaluateAll(es=>Object.fromEntries(es.map(e=>{const r=e.getBoundingClientRect();return[e.id,{x:r.x,y:r.y}];})));assert.equal(boxes.btnWind.x,boxes.btnDark.x);assert.equal(boxes.btnDark.x,boxes.btnRedo.x);assert(boxes.btnWind.y<boxes.btnDark.y&&boxes.btnDark.y<boxes.btnRedo.y);}
+  if(!sim)creationLook=look;else {assert.deepEqual(look,creationLook);const boxes=await page.locator('#brushWindSelector,#btnDark,#btnRedo').evaluateAll(es=>Object.fromEntries(es.map(e=>{const r=e.getBoundingClientRect();return[e.id,{x:r.x,y:r.y}];})));assert.equal(boxes.brushWindSelector.x,boxes.btnDark.x);assert.equal(boxes.btnDark.x,boxes.btnRedo.x);assert(boxes.brushWindSelector.y<boxes.btnDark.y&&boxes.btnDark.y<boxes.btnRedo.y);}
   const before=await state();await tap('#btnDark');await page.waitForFunction(()=>!darkTest.state().animating);const after=await state();assert(after.board.every(t=>t[0]===0&&t[1]===0&&!t[2]));assert.equal(after.n,9);assert.equal(after.sim,sim);assert.equal(after.logs.filter(l=>l.includes('GO_DARK ->')).length,1);
   await tap('#btnUndo');assert.deepEqual((await state()).board,before.board);await tap('#btnRedo');assert.deepEqual((await state()).board,after.board);
  }

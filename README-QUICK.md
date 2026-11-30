@@ -28,7 +28,7 @@ Brightness smoothing starts at 10%. Cracks defaults to whole-board growth; its b
 
 **Resonance** starts in the second drawer. Its default cycle is Circular Empathy → Cosmological Empathy → Interference → Diagonals → Heart. Crosshatch and Clouds are available in the same settings dialog. Each map remembers its own Frequency and Strength, and Phase motion is shared.
 
-Wind sits below Color/brush in the simulation panel. Tap to cycle Paint color rings → Local ripple → Move existing colors → Off. Swipe up while active for settings or swipe down to return to the brush. Under Technicians → A/B Test, **Brush / Wind Selector** replaces that lower button with a split silver diamond. The upper button then controls the active tool.
+The simulation panel shows **DRW** for drawing or **WAV** for Wind effects. Tap this switch to select the tool. In **WAV**, tap the upper button to cycle Paint color rings → Local ripple → Move existing colors, or swipe up for settings. To use separate Color/brush and Wind buttons, turn off **Brush / Wind Selector** under Technicians → A/B Test.
 
 ## Simulation drawers
 

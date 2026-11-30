@@ -3310,7 +3310,7 @@ function handleContinuousDrag(targetIndex, e) {
 
 const BRUSH_WIND_SELECTOR_KEY = 'colorGridBrushWindSlotSelector';
 let brushWindSelector;
-let brushWindExperiment = false;
+let brushWindExperiment = true;
 let windMode = false, windPainter = null, windBefore = null, windSettingsUI = null;
 let windBatch = null, windBatchSerial = 0;
 let windReplay = null, replayWindBatch = null;
@@ -3391,7 +3391,7 @@ function initializeWindMode() {
         brushWindSelector.hidden = !brushWindExperiment;
         updateWindButtonUI();
     };
-    try { brushWindExperiment = localStorage.getItem(BRUSH_WIND_SELECTOR_KEY) === 'true'; } catch {}
+    try { brushWindExperiment = localStorage.getItem(BRUSH_WIND_SELECTOR_KEY) !== 'false'; } catch {}
     experimentToggle.checked = brushWindExperiment;
     showSelector();
     experimentToggle.addEventListener('change', () => {
