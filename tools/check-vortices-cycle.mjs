@@ -178,7 +178,7 @@ try {
         }
         await tap('#btnGravitationalSort');assert.equal((await state()).control,null);
         await showDrawerOf('#btnCymatics');
-        for (const name of ['circular','cosmic','interference','diagonal','heart']) {
+        for (const name of ['circular','interference','diagonal','heart','cosmic']) {
             await tap('#btnCymatics');
             assert.equal((await state()).control, 'cymatics');
             assert.equal((await state()).project.cymaticsState.rules.resonanceVersion,CYMATICS_RESONANCE_MAPS[name]);
@@ -190,9 +190,9 @@ try {
         await swipeUp('#btnCymatics');await menu.waitFor({state:'visible'});
         assert.deepEqual(await visibleMaps(),['circular','clouds','cosmic','diagonal','grid','heart','interference']);
         assert.deepEqual(await menu.locator('[data-cymatics-map]:visible').evaluateAll(nodes=>nodes.map(node=>node.dataset.cymaticsMap)),
-            ['circular','grid','cosmic','interference','diagonal','clouds','heart']);
+            ['circular','grid','interference','diagonal','clouds','heart','cosmic']);
         const checkedMaps = () => menu.locator('[data-resonance-cycle]:checked').evaluateAll(nodes=>nodes.map(node=>node.dataset.resonanceCycle));
-        assert.deepEqual(await checkedMaps(),['circular','cosmic','interference','diagonal','heart']);
+        assert.deepEqual(await checkedMaps(),['circular','interference','diagonal','heart','cosmic']);
         const frequency = menu.locator('output[for=cymaticsFrequency]');
         assert.equal(await frequency.textContent(),'811 Hz');
         await menu.locator('#cymaticsFrequency').press('ArrowRight');
@@ -209,7 +209,7 @@ try {
         await swipeUp('#btnCymatics');await menu.waitFor({state:'visible'});
         assert(await menu.locator('[data-resonance-cycle=grid]').isChecked());
         await dialogAction('#cymaticsSettingsDialog [data-reset]');
-        assert.deepEqual(await checkedMaps(),['circular','cosmic','interference','diagonal','heart']);
+        assert.deepEqual(await checkedMaps(),['circular','interference','diagonal','heart','cosmic']);
         assert.equal(await frequency.textContent(),'811 Hz');
         await dialogAction('#cymaticsSettingsDialog [data-cymatics-map=cosmic]');
         assert.equal(await strength.inputValue(),'10');

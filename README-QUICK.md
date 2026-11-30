@@ -27,7 +27,7 @@ The default **Gravity** cycle is Up → Right → Horizontal Gravity → Diagona
 
 Brightness smoothing starts at 10%. Cracks defaults to whole-board growth; its button cycles between whole-board and dead-cell growth, with Off available while paused. Cracks always uses the selected brush color and starts with Fibonacci Bloom growth defaults. Its settings use manual controls followed by colored preset tiles.
 
-**Resonance** starts in the second drawer. Its default cycle is Circular Empathy → Cosmological Empathy → Interference → Diagonals → Heart. Crosshatch and Clouds are available in the same settings dialog. Each map remembers its own Frequency and Strength, and Phase motion is shared.
+**Resonance** starts in the second drawer. Its default cycle is Circular Empathy → Interference → Diagonals → Heart → Cosmological Empathy. Crosshatch and Clouds are available in the same settings dialog. Each map remembers its own Frequency and Strength, and Phase motion is shared.
 
 The simulation panel shows **DRW** for drawing or **WAV** for Wind effects. Tap this switch to select the tool. In **WAV**, tap the upper button to cycle Paint color rings → Local ripple → Move existing colors, or swipe up for settings. To use separate Color/brush and Wind buttons, turn off **Brush / Wind Selector** under Technicians → A/B Test.
 
