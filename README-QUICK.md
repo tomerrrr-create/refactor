@@ -7,6 +7,7 @@ For complete interactions, engine behavior, compatibility and maintenance instru
 ## Create and choose colors
 
 - The brush cycles through **Paint → Continuous → Copy**. Continuous (white triangle, factory default) connects points while dragging; ordinary Paint uses a gold triangle. Copy keeps its outlined triangle and transfers a source color to the brush footprint.
+- A tilted gold orbit around the brush color marks a match with the first color in the current sort or the configured anchor for the selected tool.
 - Tap the palette, color or sorting controls for their ordinary actions; swipe upward for their pickers/settings. Hold Color for 600 ms to select the first Luminance color when **Luminance Anchor** is on, or the first color in the current sort when it is off. Hold for 1,200 ms total for rainbow.
 - The color and palette pickers share a frame, backdrop and top navigation anchor. Their top palette icon switches between the two views. Palette categories are **23, 64, 264 and •**.
 - In the palette catalogue, tap an icon/name to reveal its color preview. Tap again to show its icon/name while keeping it selected, or choose another tile. A single gold border follows your latest choice. **Apply** changes the artwork palette; closing the picker discards the preview.
