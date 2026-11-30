@@ -14,6 +14,9 @@ source=source.replace('      initializeApp();',`window.windTest={
  recipe:async()=>await createArtRecipeFile().text(),
  replay:text=>{pauseLife();setWindMode(false);macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;isMacroLoaded=true;playMacro();},
  restingTheme:()=>applySimulationTheme('blue'),
+ openTechnicians:()=>modals.openTechnicianMenu(),
+ selectBrushRank:rank=>{selectedColorIndex=rank;selectedColor=palette()[rank];isRainbowModeActive=false;updateColorPickerButtonUI();},
+ previewBrush:(color,rainbow)=>{selectedColor=color;isRainbowModeActive=rainbow;updateColorPickerButtonUI();},
  remember:value=>{cycleMemory.setEnabled(value);refreshCycleIcons();},
  live:()=>{armSimulation('nudgeBrighter');togglePlayPauseLife();},pause:pauseLife
  };initializeApp().then(()=>windTest.ready=true);`);
@@ -21,7 +24,8 @@ for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => s
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(file==='js/app.js'?source:await readFile(root+file));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox'],headless:true});
-try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
+const selectorOnly=process.env.BRUSH_WIND_SELECTOR_ONLY==='1';
+try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const touch of [false,true]){
  const ctx=await browser.newContext({viewport:{width:touch?390:1280,height:touch?844:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
  await ctx.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');},lang);
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -31,17 +35,175 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
  if(touch){const cdp=await ctx.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+dy*i/5}]});await page.waitForTimeout(25);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+dy,{steps:5});await page.mouse.up();}await page.waitForTimeout(80);}
  assert.deepEqual(await page.locator('#btnWind').evaluate(e=>[getComputedStyle(e).gridRowStart,getComputedStyle(e).gridColumnStart]),['2','1']);
+ if(selectorOnly){
+  const selector=page.locator('#brushWindSelector'), wind=page.locator('#btnWind');
+  const brush=page.locator('#btnColorPicker'), board=page.locator('#boardCanvas');
+  const toggle=page.locator('#brushWindSelectorToggle'), tech=page.locator('#technicianDialog');
+  const chooseExperiment=async enabled=>{
+   await page.evaluate(()=>windTest.openTechnicians());
+   const section=page.locator('#btnConfigureAbTest');
+   if(await section.getAttribute('aria-expanded')==='false')await section.click();
+   await toggle.setChecked(enabled);
+   await page.keyboard.press('Escape');
+   await tech.waitFor({state:'hidden'});
+  };
+  const drawCenter=async()=>{
+   const {x,y,width,height}=await board.boundingBox();
+   if(touch)await page.touchscreen.tap(x+width/2,y+height/2);
+   else await page.mouse.click(x+width/2,y+height/2);
+  };
+  const recordRings=async rank=>{
+   await page.evaluate(rank=>windTest.selectBrushRank(rank),rank);
+   await drawCenter();
+   await page.waitForFunction(()=>windTest.state().logs.some(line=>line.includes(' WIND_END -> ')));
+   return {board:(await state()).board,text:await page.evaluate(()=>windTest.recipe())};
+  };
+  const replay=async (recording,name)=>{
+   await page.locator('#projectFileInput').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(recording.text)});
+   await page.locator('#btnMacroPlay').waitFor({state:'visible'});
+   assert(await selector.isDisabled());
+   await tap('#btnMacroPlay');
+   await page.waitForFunction(()=>!windTest.state().macro && !document.getElementById('macroOverlay').classList.contains('active'));
+   assert.deepEqual((await state()).board,recording.board,name + ' preserves the recorded board');
+   assert(await selector.isEnabled());
+  };
+  assert(await selector.isHidden());
+  assert.equal(await toggle.isChecked(),false);
+  const [upper,lower,artwork]=await Promise.all([brush,wind,board].map(item=>item.boundingBox()));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const colorIcon=brush.locator('.brush-color-icon');
+  const swatch=brush.locator('.brush-color-swatch');
+  const silverRing=brush.locator('.brush-dark-outline');
+  const openRing=brush.locator('.brush-empty-outline');
+  for(const [color,rgb,expected] of [
+   ['#050311','rgb(5, 3, 17)','dark'],
+   ['#000000','rgb(0, 0, 0)','dark'],
+   ['#000','rgb(0, 0, 0)','dark'],
+   ['#76a4c0','rgb(118, 164, 192)','color']
+  ]){
+   await page.evaluate(color=>windTest.previewBrush(color,false),color);
+   assert.equal(await colorIcon.getAttribute('data-color-state'),expected);
+   assert.equal(await swatch.evaluate(el=>getComputedStyle(el).fill),rgb);
+   assert.equal(await silverRing.isVisible(),expected==='dark');
+   assert(await openRing.isHidden());
+   if(expected==='dark')assert.equal(await silverRing.evaluate(el=>getComputedStyle(el).stroke),'rgb(164, 165, 168)');
+  }
+  await page.evaluate(()=>windTest.previewBrush(null,false));
+  assert(await openRing.isVisible());
+  assert(await swatch.isHidden());
+  assert(await silverRing.isHidden());
+  await page.evaluate(()=>windTest.previewBrush(null,true));
+  assert.equal(await brush.locator('svg rect').count(),9);
+  assert.equal(await silverRing.count(),0);
+  await tap('#btnWind');
+  const legacy=await recordRings(6);
+  await chooseExperiment(true);
+  assert(await wind.isHidden());
+  assert.equal(await selector.getAttribute('aria-checked'),'false');
+  const switchGlyph=selector.locator('.brush-wind-glyph');
+  assert.equal(await switchGlyph.evaluate(svg=>getComputedStyle(svg).stroke),'rgb(164, 165, 168)');
+  assert.equal(await switchGlyph.locator('.brush-wind-frame').getAttribute('d'),'M12 3.5 21.5 12 12 20.5 2.5 12Z M12 5.3v13.4');
+  assert.equal(await selector.evaluate(button=>getComputedStyle(button).backgroundColor),'rgba(0, 0, 0, 0)');
+  const markOpacities=()=>switchGlyph.locator('.brush-wind-mark').evaluateAll(paths=>paths.map(path=>Number(getComputedStyle(path).opacity)));
+  assert.deepEqual(await markOpacities(),[1,.55]);
+  if(!touch){
+   await selector.hover();
+   assert.equal(await switchGlyph.evaluate(svg=>getComputedStyle(svg).filter),'none');
+  }
+  assert.deepEqual(await selector.boundingBox(),lower);
+  assert.deepEqual(await brush.boundingBox(),upper);
+  assert.deepEqual(await board.boundingBox(),artwork);
+  await page.evaluate(()=>windTest.setup());
+  await tap('#brushWindSelector');
+  assert.equal(await selector.getAttribute('aria-checked'),'true');
+  assert.deepEqual(await markOpacities(),[.55,1]);
+  assert(await brush.isHidden());
+  assert.deepEqual(await wind.boundingBox(),upper);
+  assert.deepEqual(await selector.boundingBox(),lower);
+  assert.deepEqual(await board.boundingBox(),artwork);
+  assert.equal(await wind.getAttribute('data-wind-mode'),'paint');
+  const paintPreview=await wind.locator('.wind-board-preview').innerHTML();
+  assert.equal(await wind.locator('[stroke="#efad47"]').evaluate(el=>getComputedStyle(el).stroke),'rgb(239, 173, 71)');
+  const previews=new Map([['paint',paintPreview]]);
+  for(const mode of ['ripple','displace','paint']){
+   await tap('#btnWind');
+   assert.equal(await wind.getAttribute('data-wind-mode'),mode);
+   assert.equal(await selector.getAttribute('aria-checked'),'true');
+   if(mode==='ripple')previews.set(mode,await wind.locator('.wind-board-preview').innerHTML());
+   if(mode==='displace')assert.equal(await wind.locator('.wind-board-preview').count(),0);
+  }
+  await swipe('#btnWind',-35);
+  const settings=page.locator('#windSettingsDialog');
+  await settings.waitFor({state:'visible'});
+  assert.deepEqual(await settings.locator('#windModeButtons button').evaluateAll(buttons=>buttons.map(button=>button.dataset.mode)),['paint','ripple','displace']);
+  for(const [mode,preview] of previews){
+   assert.equal(await settings.locator(`[data-mode="${mode}"] .wind-board-preview`).innerHTML(),preview);
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'btnWind');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'brushWindSelector');
+  assert.equal(await selector.getAttribute('aria-checked'),'false');
+  assert(await brush.isVisible());
+  await tap('#brushWindSelector');
+  assert.equal(await wind.getAttribute('data-wind-mode'),'paint');
+  const experimental=await recordRings(5);
+  await tap('#brushWindSelector');
+  await tap('#btnUndo');assert.notDeepEqual((await state()).board,experimental.board);
+  await tap('#btnRedo');assert.deepEqual((await state()).board,experimental.board);
+  await replay(legacy,'older-wind.txt');
+  await replay(experimental,'selector-wind.txt');
+
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{windTest.setup();windTest.live();});
+  await page.waitForFunction(()=>windTest.state().gen>=3);
+  await tap('#brushWindSelector');
+  await drawCenter();
+  const boundary=await page.evaluate(()=>windTest.windBoundary());
+  assert(boundary);
+  await tap('#brushWindSelector');
+  const switched=await state();
+  assert(switched.playing && !switched.wind);
+  assert(switched.logs.some(line=>line.includes(' WIND_END -> ') && line.includes('"reason":"stop"')));
+  await tap('#btnUndo');
+  assert.deepEqual((await state()).board.map(tile=>tile.k),boundary);
+
+  await page.reload();
+  await page.waitForFunction(()=>window.windTest?.ready);
+  assert(await toggle.isChecked());
+  await page.evaluate(()=>windTest.setup());
+  assert.equal(await selector.getAttribute('aria-checked'),'false');
+  if(touch){
+   await page.setViewportSize({width:320,height:680});
+   const narrowUpper=await brush.boundingBox();
+   await tap('#brushWindSelector');
+   assert((await state()).wind);
+   assert.deepEqual(await wind.boundingBox(),narrowUpper);
+  }
+  await chooseExperiment(false);
+  assert(await selector.isHidden());
+  assert(!(await state()).wind);
+  assert(await brush.isVisible());
+  assert(await wind.isVisible());
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({lang,touch,selector:true}));
+  await ctx.close();
+  continue;
+ }
  const initial=await state();
  await swipe('#btnColorPicker',35);assert.equal((await state()).wind,false);const colorIcon=await page.locator('#btnColorPicker').innerHTML();
  await page.locator('#btnColorPicker').focus();await page.keyboard.press('Alt+ArrowDown');assert.equal((await state()).wind,false);
  const wind = page.locator('#btnWind');
  const toolbarIcon = () => wind.locator('svg').innerHTML();
  const inactiveIcon = await toolbarIcon();
+ const amberRing = wind.locator('[stroke="#efad47"]');
+ assert.equal(await amberRing.evaluate(el=>getComputedStyle(el).stroke),'rgb(66, 66, 66)');
  const activeIcons = new Map();
- for(const mode of ['ripple','paint','displace','off']){
+ for(const mode of ['paint','ripple','displace','off']){
   await tap('#btnWind');
   if(mode==='off')assert.equal(await toolbarIcon(),inactiveIcon);
   else activeIcons.set(mode,await toolbarIcon());
+  if(mode==='paint')assert.equal(await amberRing.evaluate(el=>getComputedStyle(el).stroke),'rgb(239, 173, 71)');
   assert.equal(await wind.getAttribute('data-wind-mode'),mode);
   assert.equal(await wind.getAttribute('aria-pressed'),String(mode!=='off'));
   assert.equal(await page.locator('#btnColorPicker').innerHTML(),colorIcon);
@@ -52,18 +214,18 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
   assert.equal(await wind.evaluate(e=>e.getAnimations().filter(a=>a.effect.getKeyframes().some(f=>'boxShadow' in f)).length),0);
  }
  assert.equal(new Set(activeIcons.values()).size,3);
- assert.match(activeIcons.get('ripple'),/<rect /);
- assert.match(activeIcons.get('paint'),/<ellipse /);
+ assert.match(activeIcons.get('ripple'),/<g class="wind-board-preview">\s*<circle cx="12" cy="12"/);
+ assert.match(activeIcons.get('paint'),/<g class="wind-board-preview">\s*<path d="M2\.85 6\.02A/);
  assert.match(activeIcons.get('displace'),/<circle /);
- assert.equal(inactiveIcon,activeIcons.get('ripple'));
+ assert.equal(inactiveIcon,activeIcons.get('paint'));
  await tap('#btnWind');await swipe('#btnWind',-35);await page.locator('#windSettingsDialog').waitFor({state:'visible'});
  for(const [mode,icon] of activeIcons) {
   assert.equal(await page.locator(`#windModeButtons [data-mode="${mode}"] svg`).innerHTML(),icon);
  }
- await tap('#windSettingsDialog [data-cancel]');assert.equal(await page.evaluate(()=>document.activeElement.id),'btnWind');assert.equal((await state()).mode,'ripple');
+ await tap('#windSettingsDialog [data-cancel]');assert.equal(await page.evaluate(()=>document.activeElement.id),'btnWind');assert.equal((await state()).mode,'paint');
  await page.locator('#btnWind').focus();await page.keyboard.press('Alt+ArrowUp');await page.locator('#windSettingsDialog').waitFor({state:'visible'});await page.keyboard.press('Escape');assert((await state()).wind);
  // A swipe remembers the mode and previews it in gray before re-entry.
- for(const mode of ['paint','displace']){
+ for(const mode of ['ripple','displace']){
   await tap('#btnWind');
   assert.equal((await state()).mode,mode);
   await swipe('#btnWind',35);
@@ -77,28 +239,28 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
  await tap('#btnWind');
  assert.equal(await toolbarIcon(),inactiveIcon);
  await tap('#btnWind');
- assert.equal((await state()).mode,'ripple');
+ assert.equal((await state()).mode,'paint');
 
  await page.evaluate(()=>windTest.remember(false));
  await tap('#btnWind');
- assert.equal((await state()).mode,'paint');
+ assert.equal((await state()).mode,'ripple');
  await swipe('#btnWind',35);
  assert.equal(await toolbarIcon(),inactiveIcon);
  await tap('#btnWind');
- assert.equal((await state()).mode,'ripple');
+ assert.equal((await state()).mode,'paint');
  await page.evaluate(()=>windTest.remember(true));
 
  // Saving settings changes only the current mode and survives an Off/on cycle.
  await swipe('#btnWind',-35);await page.locator('#windSettingsDialog').waitFor({state:'visible'});
  await page.locator('#wind_speed').fill('1.25');await page.locator('#wind_speed').dispatchEvent('input');await tap('#windSettingsDialog [type=submit]');assert.equal((await state()).settings.speed,1.25);
- for(let i=0;i<4;i++)await tap('#btnWind');assert.equal((await state()).mode,'ripple');assert.equal((await state()).settings.speed,1.25);
+ for(let i=0;i<4;i++)await tap('#btnWind');assert.equal((await state()).mode,'paint');assert.equal((await state()).settings.speed,1.25);
  const windTap=async(x,y)=>{
   const bounds=await page.locator('#boardCanvas').boundingBox();
   const point=[bounds.x+bounds.width*x,bounds.y+bounds.height*y];
   if(touch)await page.touchscreen.tap(...point);else await page.mouse.click(...point);
  };
  // A painted wave is recorded and remains a single artwork action on stop.
- await tap('#btnWind');assert.equal((await state()).mode,'paint');const before=(await state()).board;
+ assert.equal((await state()).mode,'paint');const before=(await state()).board;
  const board=await page.locator('#boardCanvas').boundingBox();if(touch)await page.touchscreen.tap(board.x+board.width*.5,board.y+board.height*.5);else await page.mouse.click(board.x+board.width*.5,board.y+board.height*.5);
  await page.waitForTimeout(220);await swipe('#btnWind',35);const after=await state();assert(after.history>0);assert.notDeepEqual(after.board,before);assert(after.logs.some(x=>x.includes('WIND_WAVE')));assert(after.logs.some(x=>x.includes('WIND_END')));
  assert(!(await state()).wind);assert(await page.locator('#btnColorPicker').isEnabled());await tap('#btnUndo');assert.deepEqual((await state()).board,before);await tap('#btnRedo');assert.deepEqual((await state()).board,after.board);
@@ -107,7 +269,7 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
  // The actual logger writes the resolved start for successive rings, and replay honors it.
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.evaluate(()=>windTest.setup());
- await tap('#btnWind');await tap('#btnWind');
+ await tap('#btnWind');
  let firstRings;
  for(const [count,point] of [[1,[.45,.43]],[2,[.7,.61]]]){
   await windTap(...point);
@@ -138,7 +300,7 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
  // Each separate live Wind batch gets the same Undo boundary as a brush stroke.
  await page.evaluate(()=>{windTest.setup();windTest.live();});
  await page.waitForFunction(()=>windTest.state().gen>=3);
- await tap('#btnWind');await tap('#btnWind');
+ await tap('#btnWind');
  await windTap(.28,.37);
  const firstBoundary=await page.evaluate(()=>windTest.windBoundary());
  assert(firstBoundary);
@@ -171,7 +333,7 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
  const windStroke=()=>page.locator('#btnWind svg').evaluate(e=>getComputedStyle(e).stroke);
  assert.equal(await windStroke(),'rgb(66, 66, 66)');
  const gen=(await state()).gen;
- for(const mode of ['ripple','paint','displace','off']){
+ for(const mode of ['paint','ripple','displace','off']){
   await tap('#btnWind');
   assert.equal(await page.locator('#btnWind').getAttribute('data-wind-mode'),mode);
   assert.equal(await windStroke(),mode==='off'?'rgb(66, 66, 66)':'rgb(255, 215, 0)');
