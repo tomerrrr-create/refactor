@@ -122,15 +122,23 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   assert.deepEqual(await selector.boundingBox(),lower);
   assert.deepEqual(await board.boundingBox(),artwork);
   assert.equal(await wind.getAttribute('data-wind-mode'),'paint');
+  const paintPreview=await wind.locator('.wind-board-preview').innerHTML();
+  assert.equal(await wind.locator('[stroke="#efad47"]').evaluate(el=>getComputedStyle(el).stroke),'rgb(239, 173, 71)');
+  const previews=new Map([['paint',paintPreview]]);
   for(const mode of ['ripple','displace','paint']){
    await tap('#btnWind');
    assert.equal(await wind.getAttribute('data-wind-mode'),mode);
    assert.equal(await selector.getAttribute('aria-checked'),'true');
+   if(mode==='ripple')previews.set(mode,await wind.locator('.wind-board-preview').innerHTML());
+   if(mode==='displace')assert.equal(await wind.locator('.wind-board-preview').count(),0);
   }
   await swipe('#btnWind',-35);
   const settings=page.locator('#windSettingsDialog');
   await settings.waitFor({state:'visible'});
   assert.deepEqual(await settings.locator('#windModeButtons button').evaluateAll(buttons=>buttons.map(button=>button.dataset.mode)),['paint','ripple','displace']);
+  for(const [mode,preview] of previews){
+   assert.equal(await settings.locator(`[data-mode="${mode}"] .wind-board-preview`).innerHTML(),preview);
+  }
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'btnWind');
   await page.keyboard.press('Escape');
@@ -188,11 +196,14 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
  const wind = page.locator('#btnWind');
  const toolbarIcon = () => wind.locator('svg').innerHTML();
  const inactiveIcon = await toolbarIcon();
+ const amberRing = wind.locator('[stroke="#efad47"]');
+ assert.equal(await amberRing.evaluate(el=>getComputedStyle(el).stroke),'rgb(66, 66, 66)');
  const activeIcons = new Map();
  for(const mode of ['paint','ripple','displace','off']){
   await tap('#btnWind');
   if(mode==='off')assert.equal(await toolbarIcon(),inactiveIcon);
   else activeIcons.set(mode,await toolbarIcon());
+  if(mode==='paint')assert.equal(await amberRing.evaluate(el=>getComputedStyle(el).stroke),'rgb(239, 173, 71)');
   assert.equal(await wind.getAttribute('data-wind-mode'),mode);
   assert.equal(await wind.getAttribute('aria-pressed'),String(mode!=='off'));
   assert.equal(await page.locator('#btnColorPicker').innerHTML(),colorIcon);
@@ -203,8 +214,8 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
   assert.equal(await wind.evaluate(e=>e.getAnimations().filter(a=>a.effect.getKeyframes().some(f=>'boxShadow' in f)).length),0);
  }
  assert.equal(new Set(activeIcons.values()).size,3);
- assert.match(activeIcons.get('ripple'),/<rect /);
- assert.match(activeIcons.get('paint'),/<ellipse /);
+ assert.match(activeIcons.get('ripple'),/<g class="wind-board-preview">\s*<circle cx="12" cy="12"/);
+ assert.match(activeIcons.get('paint'),/<g class="wind-board-preview">\s*<path d="M2\.85 6\.02A/);
  assert.match(activeIcons.get('displace'),/<circle /);
  assert.equal(inactiveIcon,activeIcons.get('paint'));
  await tap('#btnWind');await swipe('#btnWind',-35);await page.locator('#windSettingsDialog').waitFor({state:'visible'});

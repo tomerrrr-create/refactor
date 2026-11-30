@@ -2162,6 +2162,8 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 .brush-color-icon[data-color-state="empty"] .brush-color-swatch { display: none; }
 #btnWind { color: #424242; }
 #btnWind.wind-active { color: var(--gold); }
+#btnWind:not(.wind-active) .wind-board-preview [stroke]:not([stroke="none"]) { stroke: currentColor; }
+#btnWind:not(.wind-active) .wind-board-preview [fill]:not([fill="none"]) { fill: currentColor; }
 #brushWindSelector { display: none; }
 .sim-mode-active[data-brush-wind-selector] #brushWindSelector:not([hidden]) {
   display: inline-flex;
