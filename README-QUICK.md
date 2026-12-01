@@ -23,7 +23,7 @@ Tap a cycling evolution to change its mode. Paused cycles include Off; running c
 
 Game of Life and Chi Flow each have three configurable cycle positions, shown with zero, one or two stars. In their settings, select a position, then choose a preset or edit its rules. **Save** commits the draft; **Cancel** discards it. Ordinary taps cycle the assigned positions. When its evolution is selected, swipe right/left to commit the next/previous preset to the active cycle position, exactly like selecting it in settings and saving. The number of stars stays unchanged, and other positions retain their presets. The order follows the preset buttons in settings, wraps at either end and stays physically right/left in every language. Chi Flow loads the selected preset’s full Magnetic Reach. Paused swipes do not paint; running swipes retain playback and the generation counter. Swipes are blocked during macro loading/playback.
 
-The default **Gravity** cycle is Up → Right → Horizontal Gravity → Diagonal Gravity ↘ → Center. **Geometric Flow** defaults to Diamond → Hexagon → Pinwheel. **Circular Modes** defaults to Turbine 2 → Color Vortices → Turbine → Circle (π).
+The default **Gravity** cycle is Up → Right → Horizontal Gravity → Diagonal Gravity ↘ → Center. **Geometric Flow** defaults to Diamond → Hexagon → Pinwheel. **Circular Modes** defaults to Turbine 2 → Color Vortices → Turbine. Circle (π) can be enabled in Circular Modes settings.
 
 Brightness smoothing starts at 10%. Cracks defaults to whole-board growth; its button cycles between whole-board and dead-cell growth, with Off available while paused. Cracks always uses the selected brush color and starts with Fibonacci Bloom growth defaults. Its settings use manual controls followed by colored preset tiles.
 

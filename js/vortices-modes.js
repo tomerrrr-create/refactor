@@ -17,7 +17,7 @@ export const RESONANCE_MAPS = Object.freeze(['circular', 'grid', 'interference',
 const cycleStorageKey = 'colorGridVorticesCycleV3';
 export const LEGACY_CIRCULAR_TOOLBAR_MODES = ['turbine2', 'flow', 'black_hole', 'a', 'tornado', 'circular', 'cosmic', 'left'];
 const previousDefault = ['turbine2', 'flow', 'circular', 'cosmic'];
-export const DEFAULT_VORTICES_CYCLE = Object.freeze(['turbine2', 'flow', 'left', 'black_hole']);
+export const DEFAULT_VORTICES_CYCLE = Object.freeze(['turbine2', 'flow', 'left']);
 
 export function normalizeCircularToolbarCycle(modes, legacy = false) {
     if (legacy && modes.length === previousDefault.length && previousDefault.every(mode => modes.includes(mode))) {
