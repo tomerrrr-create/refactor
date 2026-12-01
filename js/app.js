@@ -7195,6 +7195,7 @@ dom.btnWind.addEventListener('keydown', event => {
                 canSwipeSide: () => contextForModals.canBrowseEvolutionPreset(simulation) && !evolutionExplanation.isOpen(),
                 onSwipeSideFallback: evolutionDrawer.swipePage,
                 onHorizontalDrag: evolutionDrawer.previewSwipe,
+                shouldCommitHorizontalDrag: evolutionDrawer.shouldCommitHorizontalDrag,
                 onEnd: evolutionDrawer.endSwipe,
                 onHold: () => resetEvolutionCycle(simulation),
                 onExtendedHold: () => evolutionExplanation.show(button, isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
