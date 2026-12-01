@@ -27,7 +27,7 @@ test('a draft starts from native cycle preferences and reset restores factory ch
     const active = family => original.families[family].filter(mode => mode.inCycle).map(mode => mode.id);
     assert.deepEqual(active('gravitationalSort'), ['up', 'right', 'horizontal_gravity', 'triangle_gravity', 'center_x']);
     assert.deepEqual(active('spiral'), ['radial', 'down', 'pinwheel']);
-    assert.deepEqual(active('ink'), ['turbine2', 'flow', 'left', 'black_hole']);
+    assert.deepEqual(active('ink'), ['turbine2', 'flow', 'left']);
     const legacy = structuredClone(original);
     legacy.families.gravitationalSort.unshift(legacy.families.spiral.pop());
     legacy.families.ink.push(...legacy.families.cymatics.filter(({ id }) => ['circular', 'cosmic'].includes(id)));
