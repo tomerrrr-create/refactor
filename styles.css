@@ -2053,6 +2053,9 @@ button, .ctrl {
 :root[data-simulation-effective-theme="dark-gray"] { --sim-color: var(--sim-theme-dark-gray); }
 
 /* The halo breathes behind the icon. Fade it separately from the pulse on Pause or handoff. */
+.sim-mode-active {
+  --simulation-halo-ink: radial-gradient(circle, #ffdf8c5c 0%, #f5bb4744 26%, #e6972422 45%, #e6972400 70%);
+}
 .sim-mode-active .ctrl[data-evolution-id] { isolation: isolate; }
 .sim-mode-active .ctrl[data-evolution-id]::before {
   content: '';
@@ -2060,7 +2063,7 @@ button, .ctrl {
   inset: -6px;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(circle, #ffdf8c5c 0%, #f5bb4744 26%, #e6972422 45%, #e6972400 70%);
+  background: var(--simulation-halo-ink);
   opacity: 0;
   transition: opacity 420ms ease-in-out;
   animation: simulation-halo-breathe var(--simulation-halo-duration, 3.2s) ease-in-out infinite paused;
@@ -2660,6 +2663,8 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #controlsContainer.sim-mode-active [data-evolution-slot] { display:inline-flex !important; visibility:visible !important; opacity:1 !important; grid-row:var(--evolution-row) !important; grid-column:var(--evolution-column) !important; }
 /* A single clipped viewport carries the art while the real controls stay in place. */
 #controlsContainer.sim-mode-active[data-drawer-moving] :is([data-evolution-slot] > *, .evolution-drawer-internal > *) { opacity: 0 !important; }
+#controlsContainer.sim-mode-active[data-drawer-moving] .ctrl[data-evolution-slot]::before { visibility: hidden; }
+.drawer-motion-halo { position: absolute; pointer-events: none; background: var(--simulation-halo-ink); }
 #controlsContainer.sim-mode-active[data-drawer-measuring] [data-evolution-page-hidden]:not([data-evolution-feature-hidden]) {
   display: inline-flex !important;
 }
@@ -2673,11 +2678,12 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   bottom: calc(-1 * var(--drawer-footer-space));
   padding-top: 10px;
 }
-.drawer-motion-layer,
-.drawer-outgoing-background,
-.drawer-outgoing-background > div {
-  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+.drawer-motion-background { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.drawer-motion-track, .drawer-motion-layer, .drawer-motion-texture {
+  position: absolute; inset: 0; pointer-events: none;
 }
+.drawer-motion-layer { right: auto; width: 100%; }
+.drawer-motion-track { will-change: translate; }
 .drawer-footer {
   position: absolute; z-index: 1; inset: auto 0 0;
   height: var(--drawer-footer-space); box-sizing: border-box; padding-bottom: 3px;

@@ -2,7 +2,7 @@
 // swipes open the same picker; ordinary desktop clicks retain their action.
 export function bindPickerGestures(button, {
     onTap, onOpen, onSwipeDown, onSwipeSide, onHold, onExtendedHold, canInteract, canOpen = () => true, canSwipeSide = () => true, canSwipeDown = () => true,
-    onSwipeSideFallback, onHorizontalDrag, canStart = () => true, upwardSwipeDistance,
+    onSwipeSideFallback, onHorizontalDrag, shouldCommitHorizontalDrag, canStart = () => true, upwardSwipeDistance,
     beforeStart = () => {}, onEnd = () => {}, holdMs = 600, extendedHoldMs = holdMs * 2
 }) {
     const TAP_SLOP = 8, SWIPE_DISTANCE = 24, VERTICAL_RATIO = 1.25;
@@ -42,7 +42,16 @@ export function bindPickerGestures(button, {
         if (Math.hypot(state.currentX - state.x, state.currentY - state.y) >= TAP_SLOP) {
             state.moved = true; clearHoldTimers();
         }
-        button.classList.toggle('picker-swipe-glow', !button.disabled && canInteract() &&
+        if (shouldCommitHorizontalDrag && state.moved && !state.held) {
+            const dx = Math.abs(state.currentX - state.x), dy = Math.abs(state.currentY - state.y);
+            if (!state.axis && dx >= dy * 1.5 && !(onSwipeSide && canSwipeSide())) state.axis = 'horizontal';
+            if (!state.axis && dy >= dx * 1.5) state.axis = 'vertical';
+            if (state.axis === 'horizontal') {
+                state.samples.push([event.timeStamp, state.currentX]);
+                while (state.samples.length > 1 && event.timeStamp - state.samples[0][0] > 90) state.samples.shift();
+            }
+        }
+        button.classList.toggle('picker-swipe-glow', state.axis !== 'horizontal' && !button.disabled && canInteract() &&
             (canOpenOnSwipe(state) || (onSwipeDown && canSwipeDown() && swipeReady(state, 1)) ||
                 (onSwipeSide && canSwipeSide() && sidewaysReady(state))));
     }
@@ -55,7 +64,7 @@ export function bindPickerGestures(button, {
             id: event.pointerId, x: event.clientX, y: event.clientY,
             currentX: event.clientX, currentY: event.clientY,
             touch: event.pointerType === 'touch' || event.pointerType === 'pen',
-            moved: false, held: false
+            moved: false, held: false, samples: shouldCommitHorizontalDrag ? [[event.timeStamp, event.clientX]] : []
         };
         button.setPointerCapture(event.pointerId);
         holdTimer = setTimeout(() => {
@@ -77,9 +86,10 @@ export function bindPickerGestures(button, {
         updatePosition(event);
         if (onHorizontalDrag) {
             const dx = active.currentX - active.x, dy = active.currentY - active.y;
-            const preview = !active.held && Math.abs(dx) >= TAP_SLOP && Math.abs(dx) >= Math.abs(dy) * 2 &&
-                !button.disabled && canInteract() && !(onSwipeSide && canSwipeSide());
-            onHorizontalDrag(preview ? dx : 0);
+            const horizontal = shouldCommitHorizontalDrag ? active.axis === 'horizontal'
+                : Math.abs(dx) >= TAP_SLOP && Math.abs(dx) >= Math.abs(dy) * 2;
+            const preview = !active.held && horizontal && !button.disabled && canInteract() && !(onSwipeSide && canSwipeSide());
+            if (preview || !shouldCommitHorizontalDrag) onHorizontalDrag(preview ? dx : 0);
         }
     });
     button.addEventListener('pointerup', event => {
@@ -87,24 +97,34 @@ export function bindPickerGestures(button, {
         updatePosition(event);
         const state = active, horizontal = sidewaysReady(state);
         const direction = state.currentX > state.x ? 1 : -1;
-        const open = canOpenOnSwipe(state);
-        const down = onSwipeDown && canSwipeDown() && swipeReady(state, 1);
+        const drawerDrag = state.axis === 'horizontal';
+        const open = !drawerDrag && canOpenOnSwipe(state);
+        const down = !drawerDrag && onSwipeDown && canSwipeDown() && swipeReady(state, 1);
         const side = onSwipeSide && horizontal && canSwipeSide();
         // CSS zoom geometry differs in older desktop browsers. Ask the browser's
         // hit tester, using the same viewport coordinates as pointer events.
         // Pointer capture alone cannot tell whether release was over the button.
-        const hit = document.elementFromPoint(state.currentX, state.currentY);
-        const inside = hit === button || (hit !== null && button.contains(hit));
-        const tap = !state.moved && !state.held && inside;
+        const hit = state.moved || state.held ? null : document.elementFromPoint(state.currentX, state.currentY);
+        const tap = hit === button || (hit !== null && button.contains(hit));
         active = null; clearHoldTimers(); clearGlow(); releaseCapture(state.id);
         const allowed = !button.disabled && canInteract();
-        onEnd(allowed && horizontal && !open && !down && !side && Boolean(onSwipeSideFallback));
+        let velocity = 0;
+        if (drawerDrag) {
+            const [sampleTime, sampleX] = state.samples[0];
+            const elapsed = event.timeStamp - sampleTime;
+            if (elapsed >= 8) velocity = (state.currentX - sampleX) / elapsed;
+        }
+        const distance = state.currentX - state.x;
+        const useFallback = !open && !down && !side && (shouldCommitHorizontalDrag
+            ? drawerDrag && shouldCommitHorizontalDrag(distance, velocity)
+            : horizontal && Boolean(onSwipeSideFallback));
+        onEnd(allowed && useFallback);
         suppressClick = state.touch || !tap;
         if (!allowed) return;
         if (open) onOpen();
         else if (down) onSwipeDown();
         else if (side) onSwipeSide(direction);
-        else if (horizontal && onSwipeSideFallback) onSwipeSideFallback(direction);
+        else if (useFallback) onSwipeSideFallback(direction, velocity);
         else if (state.touch && tap) onTap?.();
     });
     button.addEventListener('click', event => {

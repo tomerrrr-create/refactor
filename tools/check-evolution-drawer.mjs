@@ -172,16 +172,17 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await swipe(page.locator('#btnMagnetModes'),0,36);assert.equal(await pageIndex(),'0','downward swipe stays put');
  await drag(frame.x+10,frame.y+10,0,-36);assert.equal(await pageIndex(),'0','upward drag from an empty slot stays put');
  await swipe(page.locator('#btnMagnetModes'),0,-36);assert.equal(await pageIndex(),'0','upward drag without available settings stays put');
- await swipe(page.locator('#btnMagnetModes'),36,0);assert.equal(await pageIndex(),'1','rightward drag from an inactive simulation');
- await drag(frame.x+10,frame.y+10,-36,0);assert.equal(await pageIndex(),'0','leftward drag from the drawer background');
+ await swipe(page.locator('#btnMagnetModes'),70,0);assert.equal(await pageIndex(),'1','rightward drag from an inactive simulation');
+ await drag(frame.x+85,frame.y+10,-70,0);assert.equal(await pageIndex(),'0','leftward drag from the drawer background');
  const reducedMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
  const motion=container.locator('.drawer-motion');
- const currentLayer=motion.locator('.drawer-motion-layer').first();
- const dragOffset=()=>container.evaluate(e=>parseFloat(e.querySelector('.drawer-motion-layer')?.style.translate)||0);
+ const track=motion.locator('.drawer-motion-track');
+ const currentLayer=track.locator('.drawer-motion-layer').nth(1);
+ const dragOffset=()=>container.evaluate(e=>parseFloat(e.querySelector('.drawer-motion > .drawer-motion-track')?.style.translate)||0);
  const checkDrag=async direction=>{
   if(reducedMotion){assert.equal(await motion.count(),0);return;}
   await page.waitForFunction(direction=>{
-   const translate=document.querySelector('.drawer-motion-layer')?.style.translate;
+   const translate=document.querySelector('.drawer-motion > .drawer-motion-track')?.style.translate;
    return direction*parseFloat(translate)>0;
   },direction);
   assert(await motion.evaluate(e=>e.inert && getComputedStyle(e).overflow==='hidden'));
@@ -194,11 +195,16 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  });
  assert.equal(await pageIndex(),'0','releasing before the threshold keeps the drawer');
  await motion.waitFor({state:'detached'});
- await swipe(trigger,-36,0,async()=>{
+ await swipe(trigger,-70,0,async()=>{
   assert.equal(await pageIndex(),'0','the gesture does not commit until release');
   await checkDrag(-1);
   assert.equal(await container.locator('.drawer-pagination span').first().getAttribute('data-current'),'');
-  if (!reducedMotion) assert(await motion.locator('.drawer-motion-layer').last().isHidden(),'the next layer is ready before release');
+  if (!reducedMotion) {
+   const next=await track.locator('.drawer-motion-layer').last().boundingBox();
+   const viewport=await motion.boundingBox();
+   assert(next.x<viewport.x+viewport.width,'the next drawer enters the frame before release');
+   assert(Math.abs(await dragOffset()+70)<2,'the icon track moves the same distance as the pointer');
+  }
  });
  assert.equal(await pageIndex(),'1','a completed drag switches the real controls immediately');
  assert.equal(await container.locator('.drawer-pagination span').nth(1).getAttribute('data-current'),'');
@@ -206,16 +212,16 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  if(reducedMotion)assert.equal(await motion.count(),0);
  else {
   assert.equal(await motion.getAttribute('aria-hidden'),'true');
-  assert(await currentLayer.evaluate(e=>{
+  assert(await track.evaluate(e=>{
    const frames=e.getAnimations()[0].effect.getKeyframes();
    return parseFloat(frames[0].translate)<0 && parseFloat(frames.at(-1).translate)<parseFloat(frames[0].translate);
   }), 'outgoing movement continues from the drag position');
-  assert(await container.locator('.drawer-outgoing-background:visible').count());
+  assert(await container.locator('.drawer-motion-background:visible').count());
  }
- await swipe(trigger,36,0,async()=>checkDrag(1));
+ await swipe(trigger,70,0,async()=>checkDrag(1));
  assert.equal(await pageIndex(),'0');
  await motion.waitFor({state:'detached'});
- assert.equal(await container.locator('.drawer-outgoing-background').count(),0);
+ assert.equal(await container.locator('.drawer-motion-background').count(),0);
  unchanged(initial,await state());
  const life=page.locator('#btnGameOfLife'),lifeSettings=page.locator('#gameOfLifeSettingsModal');
  await tap(life);const presetBefore=(await state()).logs;
@@ -272,7 +278,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const selected=await state();assert.equal(selected.armed,'gameOfLife');const lifeClass=await page.locator('#btnGameOfLife').getAttribute('class');
  await tap(trigger);assert.equal(await trigger.getAttribute('data-parked-active'),'true');unchanged(selected,await state());
  await tap(page.locator('#btnStepForward'));const beforePlay=await state();await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(g=>drawerTest.state().gen>=g+3,beforePlay.gen);
- await swipe(trigger,36,0);assert.equal(await pageIndex(),'1');const playing=await state();assert(playing.playing);assert.equal(playing.armed,'gameOfLife');assert.equal(await page.locator('#btnGameOfLife').getAttribute('class'),lifeClass);
+ await swipe(trigger,70,0);assert.equal(await pageIndex(),'1');const playing=await state();assert(playing.playing);assert.equal(playing.armed,'gameOfLife');assert.equal(await page.locator('#btnGameOfLife').getAttribute('class'),lifeClass);
  await page.evaluate(()=>drawerTest.open());assert.equal(await dialog.isVisible(),false,'editor remains unavailable during playback');
  await tap(trigger);await page.waitForFunction(g=>drawerTest.state().gen>g,playing.gen);await tap(page.locator('#btnPlayPauseLife'));const result=await state();
  await open();await move(0,13);await save();custom=moveEvolutionSlot(custom,0,13);unchanged(result,await state());assert.equal((await state()).gen,result.gen);
@@ -324,7 +330,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert((await name.boundingBox()).y>(await pager.boundingBox()).y+(await pager.boundingBox()).height);
  assert(!(await trigger.locator('.drawer-compact-symbol').isVisible()));
  const beforeSwipes = await state();
- for (const [dx, expectedPage] of [[-36,'0'],[-36,'1'],[-36,'2'],[36,'1'],[36,'0'],[36,'2']]) {
+ for (const [dx, expectedPage] of [[-70,'0'],[-70,'1'],[-70,'2'],[70,'1'],[70,'0'],[70,'2']]) {
   await swipe(trigger,dx,0);
   assert.equal(await pageIndex(),expectedPage,'three drawers wrap in the physical swipe direction');
   assert.equal(await pager.evaluate(e=>String([...e.children].findIndex(dot=>dot.hasAttribute('data-current')))),expectedPage);
@@ -450,7 +456,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    assert(await pager.isVisible());
    const unnamed=translations.drawer_navigation_unnamed[config.lang].replace('{n}','2').replace('{total}','3');
    assert((await trigger.getAttribute('aria-label')).startsWith(unnamed));
-   await swipe(trigger,-36,0,async()=>{
+   await swipe(trigger,-70,0,async()=>{
     if (reducedMotion) return;
     assert.equal(await currentLayer.locator('.drawer-internal-symbol').count(),0);
     assert(!(await name.isVisible()));
@@ -499,7 +505,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert(belowPager.y+belowPager.height<=footerBox.y+footerBox.height);
  assert(footerBox.y+footerBox.height<=tallBottomControls.y);
  assert.deepEqual(await bottomControls.boundingBox(),tallBottomControls);
- await swipe(trigger,-36,0,async()=>{
+ await swipe(trigger,-70,0,async()=>{
   if (reducedMotion) return;
   assert.deepEqual(await motion.boundingBox(),belowBox,'the swipe clips to the shorter colored frame');
   assert.equal(await currentLayer.locator('.drawer-compact-symbol').innerText(),'Nature');
@@ -523,7 +529,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const compactNameBox=await compactName.boundingBox();
  assert.equal(compactNameBox.y-compactFrame.y,belowName.y-belowBox.y);
  const fixedDots=await pager.locator('span').evaluateAll(dots=>dots.map(dot=>dot.getBoundingClientRect().x));
- await swipe(trigger,36,0,async()=>{
+ await swipe(trigger,70,0,async()=>{
   assert.equal(await pager.locator('span').first().getAttribute('data-current'),'');
  });
  assert.equal(await pager.locator('span').last().getAttribute('data-current'),'','wrap highlights the last dot directly');
