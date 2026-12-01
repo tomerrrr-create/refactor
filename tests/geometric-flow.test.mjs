@@ -82,7 +82,9 @@ test('the three defaults migrate together while explicit current cycle membershi
     }};
     assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(custom)), custom);
     assert.equal(nextVorticesMode('flow', DEFAULT_VORTICES_CYCLE, false), 'left');
-    assert.equal(nextVorticesMode('black_hole', DEFAULT_VORTICES_CYCLE, true), 'turbine2');
+    assert.deepEqual(DEFAULT_VORTICES_CYCLE, ['turbine2', 'flow', 'left']);
+    assert.equal(nextVorticesMode('left', DEFAULT_VORTICES_CYCLE, false), 'off');
+    assert.equal(nextVorticesMode('left', DEFAULT_VORTICES_CYCLE, true), 'turbine2');
 });
 
 test('moved modes produce exactly the same board as Spiral and resume from a Gravity checkpoint', () => {
