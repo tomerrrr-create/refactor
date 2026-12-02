@@ -223,6 +223,31 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await motion.waitFor({state:'detached'});
  assert.equal(await container.locator('.drawer-motion-background').count(),0);
  unchanged(initial,await state());
+ const sendWheel=(target,options)=>target.evaluate((el,options)=>{
+  const box=el.getBoundingClientRect();
+  return el.dispatchEvent(new WheelEvent('wheel',{
+   bubbles:true,cancelable:true,clientX:box.x+box.width/2,clientY:box.y+box.height/2,...options
+  }));
+ },options);
+ if(config.width<600){
+  assert(await sendWheel(trigger,{deltaY:100}),'touch-only devices do not capture wheel events');
+ }else{
+  await trigger.hover();
+  await page.mouse.wheel(0,100);
+  await motion.waitFor({state:'attached'});
+  assert.equal(await pageIndex(),'1','wheel down advances with the drawer slide');
+  await page.mouse.wheel(0,100);
+  assert.equal(await pageIndex(),'1','a wheel burst advances only one drawer');
+  await motion.waitFor({state:'detached'});
+  await page.mouse.wheel(0,-100);
+  await page.waitForFunction(()=>document.querySelector('#controlsContainer').dataset.evolutionPage==='0');
+  await motion.waitFor({state:'detached'});
+  assert(await sendWheel(trigger,{deltaY:100,ctrlKey:true}),'wheel zoom stays available');
+  assert(await sendWheel(trigger,{deltaX:100,deltaY:5}),'horizontal wheel events are ignored');
+  assert(await sendWheel(page.locator('#btnToggleSimMode'),{deltaY:100}),'wheel outside the drawer stays available');
+  assert.equal(await pageIndex(),'0');
+  unchanged(initial,await state());
+ }
  const life=page.locator('#btnGameOfLife'),lifeSettings=page.locator('#gameOfLifeSettingsModal');
  await tap(life);const presetBefore=(await state()).logs;
  await swipe(life,36,0,async()=>assert.equal(await dragOffset(),0,'a preset swipe does not drag the drawer'));
@@ -231,6 +256,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await swipe(life,0,-36);await lifeSettings.waitFor({state:'visible'});
  assert.equal(await pageIndex(),'0','active settings swipe has priority');
  await drag(frame.x+10,frame.y+10,36,0);assert.equal(await pageIndex(),'0','open settings block navigation');
+ assert(await sendWheel(trigger,{deltaY:100}),'an open modal blocks wheel navigation');
  await tap(page.locator('#btnGolSettingsCancel'));await lifeSettings.waitFor({state:'hidden'});await page.evaluate(()=>drawerTest.setup());initial=await state();
  await open();assert.equal(await dialog.locator('[data-drawer-slot]').count(),20);assert.equal(await dialog.locator('.drawer-reserved-slot:disabled .drawer-internal-symbol').count(),2);
  assert.equal(await dialog.evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
@@ -330,6 +356,17 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert((await name.boundingBox()).y>(await pager.boundingBox()).y+(await pager.boundingBox()).height);
  assert(!(await trigger.locator('.drawer-compact-symbol').isVisible()));
  const beforeSwipes = await state();
+ if(config.width>=600){
+  await trigger.hover();
+  await page.mouse.wheel(0,100);
+  await page.waitForFunction(()=>document.querySelector('#controlsContainer').dataset.evolutionPage==='0');
+  await motion.waitFor({state:'detached'});
+  assert.equal(await pager.locator('span').first().getAttribute('data-current'),'','wheel down wraps to the first drawer');
+  await page.mouse.wheel(0,-100);
+  await page.waitForFunction(()=>document.querySelector('#controlsContainer').dataset.evolutionPage==='2');
+  await motion.waitFor({state:'detached'});
+  assert.equal(await pager.locator('span').last().getAttribute('data-current'),'','wheel up wraps to the last drawer');
+ }
  for (const [dx, expectedPage] of [[-70,'0'],[-70,'1'],[-70,'2'],[70,'1'],[70,'0'],[70,'2']]) {
   await swipe(trigger,dx,0);
   assert.equal(await pageIndex(),expectedPage,'three drawers wrap in the physical swipe direction');
