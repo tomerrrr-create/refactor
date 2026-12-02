@@ -28,6 +28,21 @@ test('Eternal Gems extends Gems with 264 unique colors at a stable palette index
     assert.ok(PALETTE_GROUPS.find(group => group.id === 'continuous').indexes.includes(eternalGemsIndex));
 });
 
+test('Jasmine Nebula and Eclipse add 264 distinct colors each after all existing palettes', () => {
+    const original = PALETTES.find(palette => palette.originalName === 'Jasmine Stardust Aura');
+    const continuous = PALETTE_GROUPS.find(group => group.id === 'continuous');
+    const [nebula, eclipse] = [PALETTES[80], PALETTES[81]];
+    assert.equal(nebula.originalName, 'Jasmine Nebula 264');
+    assert.equal(eclipse.originalName, 'Jasmine Eclipse 264');
+    for (const [index, palette] of [[80, nebula], [81, eclipse]]) {
+        assert.equal(palette.colors.length, 264);
+        assert.equal(new Set(palette.colors).size, 264);
+        assert.ok(palette.colors.every(color => /^#[0-9A-F]{6}$/.test(color)));
+        assert.ok(continuous.indexes.includes(index));
+    }
+    assert.ok(original.colors.every(color => nebula.colors.includes(color)));
+});
+
 test('all active and archived palette labels are localized without changing recording identities', () => {
     const before = JSON.stringify(PALETTES);
     for (const palette of PALETTES) {

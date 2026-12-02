@@ -351,7 +351,7 @@ Keep `originalName` when adding a palette. Palette icons use `iconHTML` for SVG 
 
 Each built-in palette has one darkest Luminance entry. Where gradient rounding produced duplicate darkest entries, the original color stays at its first source position and the other entries use nearby distinct shades.
 
-Eternal Gems is in Resonance. It extends the original Gems with 200 additional shades across the same five color families. New palettes belong at the end of the source array to keep recorded indices stable.
+Eternal Gems is in Resonance. It extends the original Gems with 200 additional shades across the same five color families. Jasmine Nebula and Jasmine Eclipse also appear in Resonance with 264 colors each. Nebula retains all 64 colors of Jasmine Stardust Aura and adds violet, rose, gold and ivory shades plus burgundy and turquoise accents. Eclipse emphasizes deep violet, indigo and contrasting gold, with a little garnet and turquoise. New palettes belong at the end of the source array to keep recorded indices stable.
 
 ## 4. UI, localization and modals
 

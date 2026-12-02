@@ -48,6 +48,8 @@ const displayNames = {
     "Plasma Overload": {"en": "Plasma Overload", "he": "עומס פלזמה", "ru": "Перегрузка плазмы", "nl": "Plasma-overbelasting"},
     "Healing Aura": {"en": "Healing Aura", "he": "הילה מרפאת", "ru": "Исцеляющая аура", "nl": "Helende aura"},
     "Jasmine Stardust Aura": {"en": "Jasmine Stardust Aura", "he": "הילת אבק כוכבים ויסמין", "ru": "Аура жасмина и звёздной пыли", "nl": "Aura van jasmijn en sterrenstof"},
+    "Jasmine Nebula 264": {"en": "Jasmine Nebula", "he": "ערפילית יסמין", "ru": "Туманность жасмина", "nl": "Jasmijnnevel"},
+    "Jasmine Eclipse 264": {"en": "Jasmine Eclipse", "he": "ליקוי יסמין", "ru": "Затмение жасмина", "nl": "Jasmijnverduistering"},
     "Jasmine Dream": {"en": "Jasmine Dream", "he": "חלום יסמין", "ru": "Жасминовый сон", "nl": "Jasmijndroom"},
     "Japanese Spring": {"en": "Japanese Spring", "he": "אביב יפני", "ru": "Японская весна", "nl": "Japanse lente"},
     "Brazilian Summer": {"en": "Brazilian Summer", "he": "קיץ ברזילאי", "ru": "Бразильское лето", "nl": "Braziliaanse zomer"},

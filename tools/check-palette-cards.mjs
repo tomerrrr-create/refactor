@@ -14,7 +14,10 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const results=[];
 try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844,lang:'he'},{width:320,height:568,lang:'ru'},{width:844,height:390,lang:'nl'}].filter(config=>!process.env.PALETTE_LANG||config.lang===process.env.PALETTE_LANG)){
  const context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:config.width<600,hasTouch:config.width<600,serviceWorkers:'block'});
- await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),config.lang);
+ await context.addInitScript(lang=>{
+  localStorage.setItem('userLanguage',lang);
+  localStorage.setItem('colorGridOpeningChoice','false');
+ },config.lang);
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  let source=await readFile(path.join(root,'dist/js/app.js'),'utf8');
  source=source.replace('      initializeApp();',`window.paletteTest={open:()=>modals.openPaletteModal(),undo,redo,recipe:async()=>await createArtRecipeFile().text(),macro:playMacro,startOverride:()=>{isSelectingMacroPalette=true;modals.openPaletteModal();},tech:()=>modals.openTechnicianMenu(),sort:method=>{applySortMethod(method);modals.populatePaletteModal();},state:()=>({history:history.length,future:future.length,loaded:isMacroLoaded,macro:isMacroPlaying,pending:pendingMacroPalette,selecting:isSelectingMacroPalette,index:activePaletteIndex,sortMethod:currentSortMethod,logs:artRecipeLog.join('~'),board:boardState.map(t=>t.k),colors:C.PALETTES.map(p=>[p.originalName,p.colors])})};initializeApp().then(()=>paletteTest.ready=true);`);
@@ -141,5 +144,16 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  const roseMarkup=(await roseIcon.innerHTML()).trim();
  await rose.click();await page.locator('#palette-apply').click();
  assert.equal((await page.locator('#btnPalette svg').innerHTML()).trim(),roseMarkup);
+ for (const [index, name] of [[80,'Jasmine Nebula 264'],[81,'Jasmine Eclipse 264']]){
+  await page.evaluate(()=>paletteTest.open());
+  await page.locator('#paletteModal [data-palette-group="continuous"]').click();
+  const card=page.locator('#paletteModal .palette-choice[data-palette-index="'+index+'"]');
+  await card.click();
+  await page.locator('#palette-apply').click();
+  const applied=await state();
+  assert.equal(applied.index,index);
+  assert.equal(applied.colors[index][0],name);
+  assert.equal(applied.colors[index][1].length,264);
+ }
  assert.deepEqual(errors,[]);results.push({...config,passed:true});console.log('PASS',JSON.stringify(config));await context.close();
 }await writeFile(path.join(artifacts,'results.json'),JSON.stringify(results,null,2));}finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -29,7 +29,10 @@ const fixture=[
 ].join('\n');
 try{for(const config of [{lang:'en',width:1280,height:1000},{lang:'he',width:390,height:844}]){
  const context=await browser.newContext({viewport:{width:config.width,height:config.height},hasTouch:config.width<600,serviceWorkers:'block'});
- await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),config.lang);
+ await context.addInitScript(lang=>{
+  localStorage.setItem('userLanguage',lang);
+  localStorage.setItem('colorGridOpeningChoice','false');
+ },config.lang);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>paletteUITest?.ready);
  await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
@@ -51,5 +54,18 @@ try{for(const config of [{lang:'en',width:1280,height:1000},{lang:'he',width:390
   assert.equal(trace.find(a=>a.event==='Palette Change').palette,glacier,'explicit switch executes');
   assert.equal((await page.evaluate(()=>paletteUITest.state())).palette,glacier);
  }
+ // The legacy format reads the existing numeric index and the new names.
+ const {recipeVersion,...legacyInit}=init;
+ const legacy=[
+  '[00:00:00.000] INIT_STATE -> '+JSON.stringify(legacyInit),
+  '[00:00:00.100] Palette Change -> Jasmine Nebula 264 | Sort: luminance',
+  '[00:00:00.200] Palette Change -> Jasmine Eclipse 264 | Sort: luminance'
+ ].join('\n');
+ await page.locator('#projectFileInput').setInputFiles({name:'legacy-jasmine.txt',mimeType:'text/plain',buffer:Buffer.from(legacy)});
+ await page.waitForFunction(()=>paletteUITest.state().loaded);
+ await page.evaluate(()=>paletteUITest.trace=[]);
+ await page.locator('#btnMacroPlay').click();
+ await page.waitForFunction(()=>!paletteUITest.state().loaded,null,{timeout:15000});
+ assert.deepEqual(await page.evaluate(()=>paletteUITest.trace.filter(a=>['INIT_STATE','Palette Change'].includes(a.event)).map(a=>a.palette)),[jade,80,81]);
  assert.deepEqual(errors,[]);console.log('PASS',JSON.stringify(config),'real file import, palette selection, drawing Undo, explicit change and fresh-file reset');await context.close();
 }}finally{await browser.close();server.close();}
