@@ -61,15 +61,19 @@ export function validateFibonacciMap(mode, n, map) {
 
 export function seedFibonacciMap(state, changes) {
     if (state?.mode !== 'voronoi') return;
-    const seeds = state.map.seeds;
     const samples = Array.from(changes, change => change.i);
-    if (!samples.length) return;
-    const point = samples[Math.floor(samples.length / 2)];
-    const n = state.n;
-    if (!Number.isInteger(point) || point < 0 || point >= n * n) return;
+    if (samples.length) addVoronoiSeed(state, samples[Math.floor(samples.length / 2)]);
+}
+
+export function addVoronoiSeed(state, point) {
+    if (state?.mode !== 'voronoi') return false;
+    const { n, map } = state;
+    const { seeds } = map;
+    if (!Number.isInteger(point) || point < 0 || point >= n * n) return false;
     const distance = Math.max(1, n / 30);
-    if (seeds.some(index => Math.hypot(index % n - point % n, (index / n | 0) - (point / n | 0)) < distance)) return;
-    state.map = { ...state.map, seeds: [...seeds.slice(1 - MAX_SEEDS), point] };
+    if (seeds.some(index => Math.hypot(index % n - point % n, (index / n | 0) - (point / n | 0)) < distance)) return false;
+    state.map = { ...map, seeds: [...seeds.slice(1 - MAX_SEEDS), point] };
+    return true;
 }
 
 const phase = (x, y) => Math.round(Math.hypot(x, y) * 1.1 + Math.atan2(y, x) * 7);

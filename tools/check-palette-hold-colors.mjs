@@ -20,10 +20,12 @@ try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:8
  source=source.replace('      initializeApp();',`window.holdTest={
   duration:C.LONG_PRESS_SHOW_MS,
   state:()=>({index:activePaletteIndex,nextGroup:getNextPaletteGroupIndex(activePaletteIndex),
+   group:C.PALETTE_GROUPS.find(group=>group.indexes.includes(activePaletteIndex)).indexes,
    palette:[...palette()],sort:currentSortMethod,color:selectedColorIndex,brushColor:selectedColor,
    size:n,simulation:isSimModeActive,playing:isLifePlaying,separator:separatorPx,
    anchor:luminanceAnchorPreference.enabled(),darkest:firstLuminanceIndex(palette(),C.PALETTES[activePaletteIndex].originalColors),
    board:boardState.map(t=>t.k),log:artRecipeLog.join('~'),history:history.length,animating:isAnimating}),
+  selectFirst:()=>switchToPalette(C.PALETTE_GROUPS.find(group=>group.indexes.includes(activePaletteIndex)).indexes[0]),
   setUp:anchor=>{
    applySortMethod('reversed');_performResize(35);simulationInitSettings={...simulationInitSettings,boardSize:35};
    luminanceAnchorPreference.set(anchor!=='off');
@@ -52,6 +54,22 @@ try{for(const config of [{width:1280,height:900,touch:false},{width:390,height:8
  assert(!(await page.locator('#paletteModal').isVisible()));
  if(config.touch){const point=await center();await page.touchscreen.tap(point.x,point.y);}else await button.click();
  assert.notEqual((await state()).index,held.index,'ordinary tap still cycles palettes');
+ if(!config.touch){
+  await page.evaluate(()=>holdTest.selectFirst());
+  const first=await state();
+  await button.click({button:'right'});
+  const previous=await state();
+  assert.equal(previous.index,first.group.at(-1),'right-click wraps to the previous palette in the same group');
+  assert.equal(previous.history,first.history+1,'right-click is one undoable action');
+  assert.equal(previous.log.split('Palette Change').length,first.log.split('Palette Change').length+1,'right-click records one palette change');
+  await page.locator('#btnUndo').click();
+  assert.equal((await state()).index,first.index);
+  await page.locator('#btnRedo').click();
+  assert.equal((await state()).index,previous.index);
+  await button.click();
+  assert.equal((await state()).index,first.index,'left click wraps forward again');
+ }
+
 
  async function swipe(dy){
   const point=await center();await down(point);

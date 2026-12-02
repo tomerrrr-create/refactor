@@ -144,6 +144,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  const roseMarkup=(await roseIcon.innerHTML()).trim();
  await rose.click();await page.locator('#palette-apply').click();
  assert.equal((await page.locator('#btnPalette svg').innerHTML()).trim(),roseMarkup);
+ const customIcons=new Set();
  for (const [index,name,count,group] of [
   [80,'Jasmine Nebula 264',264,'continuous'],
   [81,'Jasmine Eclipse 264',264,'continuous'],
@@ -154,8 +155,15 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
   await page.evaluate(()=>paletteTest.open());
   await page.locator('#paletteModal [data-palette-group="'+group+'"]').click();
   const card=page.locator('#paletteModal .palette-choice[data-palette-index="'+index+'"]');
+  await card.scrollIntoViewIfNeeded();
+  const icon=card.locator('.palette-choice-icon svg');
+  assert(await icon.isVisible(),name+' shows its SVG in the picker');
+  const markup=(await icon.innerHTML()).trim();
+  assert(!customIcons.has(markup),name+' has a unique SVG');
+  customIcons.add(markup);
   await card.click();
   await page.locator('#palette-apply').click();
+  assert.equal((await page.locator('#btnPalette svg').innerHTML()).trim(),markup,name+' uses the same icon in the toolbar');
   const applied=await state();
   assert.equal(applied.index,index);
   assert.equal(applied.colors[index][0],name);

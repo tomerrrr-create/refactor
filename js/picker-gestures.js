@@ -3,7 +3,7 @@
 export function bindPickerGestures(button, {
     onTap, onOpen, onSwipeDown, onSwipeSide, onHold, onExtendedHold, canInteract, canOpen = () => true, canSwipeSide = () => true, canSwipeDown = () => true,
     onSwipeSideFallback, onHorizontalDrag, shouldCommitHorizontalDrag, canStart = () => true, upwardSwipeDistance,
-    beforeStart = () => {}, onEnd = () => {}, holdMs = 600, extendedHoldMs = holdMs * 2
+    swipeOnly = () => false, beforeStart = () => {}, onEnd = () => {}, holdMs = 600, extendedHoldMs = holdMs * 2
 }) {
     const TAP_SLOP = 8, SWIPE_DISTANCE = 24, VERTICAL_RATIO = 1.25;
     let active = null, holdTimer = null, extendedHoldTimer = null, suppressClick = false;
@@ -52,8 +52,8 @@ export function bindPickerGestures(button, {
             }
         }
         button.classList.toggle('picker-swipe-glow', state.axis !== 'horizontal' && !button.disabled && canInteract() &&
-            (canOpenOnSwipe(state) || (onSwipeDown && canSwipeDown() && swipeReady(state, 1)) ||
-                (onSwipeSide && canSwipeSide() && sidewaysReady(state))));
+            (canOpenOnSwipe(state) || (!swipeOnly() && ((onSwipeDown && canSwipeDown() && swipeReady(state, 1)) ||
+                (onSwipeSide && canSwipeSide() && sidewaysReady(state))))));
     }
     button.addEventListener('pointerdown', event => {
         if (event.isPrimary === false || event.button !== 0 || active || !canStart(event)) return;
@@ -67,16 +67,17 @@ export function bindPickerGestures(button, {
             moved: false, held: false, samples: shouldCommitHorizontalDrag ? [[event.timeStamp, event.clientX]] : []
         };
         button.setPointerCapture(event.pointerId);
+        if (swipeOnly()) return;
         holdTimer = setTimeout(() => {
             if (!active || active.moved) return;
-            if (button.disabled || !canInteract()) { cancel(); return; }
+            if (button.disabled || !canInteract() || swipeOnly()) { cancel(); return; }
             active.held = true; clearGlow();
             onHold?.();
         }, holdMs);
         if (onExtendedHold) {
             extendedHoldTimer = setTimeout(() => {
                 if (!active || active.moved || !active.held) return;
-                if (button.disabled || !canInteract()) { cancel(); return; }
+                if (button.disabled || !canInteract() || swipeOnly()) { cancel(); return; }
                 onExtendedHold();
             }, extendedHoldMs);
         }
@@ -99,8 +100,9 @@ export function bindPickerGestures(button, {
         const direction = state.currentX > state.x ? 1 : -1;
         const drawerDrag = state.axis === 'horizontal';
         const open = !drawerDrag && canOpenOnSwipe(state);
-        const down = !drawerDrag && onSwipeDown && canSwipeDown() && swipeReady(state, 1);
-        const side = onSwipeSide && horizontal && canSwipeSide();
+        const shortcuts = !swipeOnly();
+        const down = shortcuts && !drawerDrag && onSwipeDown && canSwipeDown() && swipeReady(state, 1);
+        const side = shortcuts && onSwipeSide && horizontal && canSwipeSide();
         // CSS zoom geometry differs in older desktop browsers. Ask the browser's
         // hit tester, using the same viewport coordinates as pointer events.
         // Pointer capture alone cannot tell whether release was over the button.
@@ -115,7 +117,7 @@ export function bindPickerGestures(button, {
             if (elapsed >= 8) velocity = (state.currentX - sampleX) / elapsed;
         }
         const distance = state.currentX - state.x;
-        const useFallback = !open && !down && !side && (shouldCommitHorizontalDrag
+        const useFallback = shortcuts && !open && !down && !side && (shouldCommitHorizontalDrag
             ? drawerDrag && shouldCommitHorizontalDrag(distance, velocity)
             : horizontal && Boolean(onSwipeSideFallback));
         onEnd(allowed && useFallback);
@@ -125,7 +127,7 @@ export function bindPickerGestures(button, {
         else if (down) onSwipeDown();
         else if (side) onSwipeSide(direction);
         else if (useFallback) onSwipeSideFallback(direction, velocity);
-        else if (state.touch && tap) onTap?.();
+        else if (shortcuts && state.touch && tap) onTap?.();
     });
     button.addEventListener('click', event => {
         // Ignore the compatibility click following a handled pointer gesture.
@@ -133,7 +135,7 @@ export function bindPickerGestures(button, {
         if (suppressClick && (event.detail !== 0 || event.pointerType === 'touch' || event.pointerType === 'pen')) {
             suppressClick = false; return;
         }
-        if (!button.disabled && canInteract()) onTap?.();
+        if (!button.disabled && canInteract() && !swipeOnly()) onTap?.();
     });
     button.addEventListener('pointercancel', event => { if (active?.id === event.pointerId) cancel(); });
     button.addEventListener('lostpointercapture', event => { if (active?.id === event.pointerId) cancel(); });

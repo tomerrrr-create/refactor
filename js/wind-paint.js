@@ -118,10 +118,10 @@ export function createWindPainter({ context, paint, onStart, onCommit, onFrame, 
         if (waves.length) frame = requestFrame(tick);
         else if (pointer === null) commit();
     }
-    function emit(index, force = false) {
+    function emit(index, startsGesture = false) {
         const { n, paletteLength, base, paintKey } = context(index), time = now();
         if (index < 0 || index >= n * n || !paletteLength) return;
-        if (!force && (index === lastIndex || time - lastTime < 100 ||
+        if (!startsGesture && (index === lastIndex || time - lastTime < 100 ||
             Math.hypot(index % n - lastIndex % n, Math.floor(index / n) - Math.floor(lastIndex / n)) < Math.max(1, n * .025))) return;
         if (!batch) { onStart(); batch = true; }
         // Replace the oldest front when dragging quickly; never accumulate unbounded work.
@@ -130,7 +130,7 @@ export function createWindPainter({ context, paint, onStart, onCommit, onFrame, 
         if (lastPaintedWave && (lastPaintedWave.paintKey !== paintKey ||
             lastPaintedWave.n !== n || lastPaintedWave.paletteLength !== paletteLength)) lastPaintedWave = null;
         let start = base;
-        if (force && config.mode === 'paint') {
+        if (startsGesture && config.mode === 'paint') {
             // Continue from the outermost color that was reached, even after an early stop.
             if (lastPaintedWave) start = lastPaintedWave.base + lastPaintedWave.outerColorOffset;
         } else {
@@ -140,7 +140,7 @@ export function createWindPainter({ context, paint, onStart, onCommit, onFrame, 
         if (wave.mode === 'paint') Object.assign(wave, { serial, paintKey });
         serial++;
         waves.push(wave);
-        onWave(wave, config);
+        onWave(wave, config, startsGesture);
         onRunningChange(true);
         lastIndex = index; lastTime = time;
         if (frame === null) frame = requestFrame(tick);
