@@ -18,76 +18,133 @@ export function initializeIntroPreferences() {
 }
 
 export function introStartupSettings(settings) {
-    return { ...settings, boardSize: INTRO_BOARD_SIZE, fill: 'dark', sortMethod: 'luminance',
+    return { ...settings, boardSize: INTRO_BOARD_SIZE, fill: 'dark', separatorPx: 0, sortMethod: 'luminance',
         brushColor: 'darkest', brushMode: 'continuous', interfaceMode: 'simulation' };
 }
 
-export function showStartupIntro({ board, controls, color, palette, random }) {
+export function createStartupIntro({ board, controls, color, palette, random, openColors, openPalettes,
+    colorPicker, palettePicker }) {
     const guide = document.getElementById('startupIntro');
     const skip = document.getElementById('startupIntroSkip');
-    const targets = [[color, 'startupIntroColors'], [palette, 'startupIntroPalettes'], [random, 'startupIntroRandom']];
-    const buttons = targets.map(([button]) => button);
-    const offLimits = [board, ...[...controls.children].filter(element => !buttons.includes(element))]
-        .filter(element => !element.inert);
-    offLimits.forEach(element => { element.inert = true; });
-    board.classList.add('startup-intro-board');
-    const descriptions = targets.map(([button, id]) => {
-        const previous = button.getAttribute('aria-describedby');
-        button.setAttribute('aria-describedby', [previous, id].filter(Boolean).join(' '));
-        button.classList.add('startup-intro-target');
-        return previous;
+    const stages = [
+        { button: color, label: document.getElementById('startupIntroColors'), picker: colorPicker, open: openColors },
+        { button: palette, label: document.getElementById('startupIntroPalettes'), picker: palettePicker, open: openPalettes },
+        { button: random, label: document.getElementById('startupIntroRandom') }
+    ];
+    const blocked = new Set();
+    let stage = -1;
+    let describedBy = null;
+    let ready = false;
+    const active = () => stage >= 0;
+    const current = () => stages[stage];
+    const pickerVisible = () => current()?.picker?.classList.contains('modal-visible');
+    const pickerObserver = new MutationObserver(() => {
+        if (!pickerVisible()) showStage(stage + 1);
     });
 
-    function positionLabels() {
+    function positionLabel() {
+        const { button, label } = current();
         const viewport = document.documentElement.clientWidth;
-        for (const [button, id] of targets) {
-            const label = document.getElementById(id);
-            const bounds = button.getBoundingClientRect();
-            const width = label.offsetWidth;
-            const left = Math.max(8, Math.min(viewport - width - 8, bounds.left + (bounds.width - width) / 2));
-            label.style.left = left + 'px';
-            label.style.top = Math.max(8, bounds.top - label.offsetHeight - 8) + 'px';
+        const bounds = button.getBoundingClientRect();
+        const width = label.offsetWidth;
+        label.style.left = Math.max(8, Math.min(viewport - width - 8, bounds.left + (bounds.width - width) / 2)) + 'px';
+        label.style.top = Math.max(8, bounds.top - label.offsetHeight - 8) + 'px';
+    }
+
+    function focus() {
+        if (!active()) return;
+        ready = true;
+        current().button.focus({ preventScroll: true });
+    }
+
+    function restoreStage() {
+        if (!active()) return;
+        const { button, label } = current();
+        label.hidden = true;
+        button.classList.remove('startup-intro-target');
+        if (describedBy === null) button.removeAttribute('aria-describedby');
+        else button.setAttribute('aria-describedby', describedBy);
+    }
+
+    function showStage(index) {
+        pickerObserver.disconnect();
+        restoreStage();
+        stage = index;
+        const { button, label } = current();
+        for (const element of [board, ...controls.children]) {
+            if (element === button) {
+                if (blocked.delete(element)) element.inert = false;
+            } else if (!element.inert) {
+                element.inert = true;
+                blocked.add(element);
+            }
         }
+        describedBy = button.getAttribute('aria-describedby');
+        button.setAttribute('aria-describedby', [describedBy, label.id].filter(Boolean).join(' '));
+        button.classList.add('startup-intro-target');
+        guide.dataset.step = button === random ? 'random' : 'swipe';
+        guide.removeAttribute('data-picker-open');
+        label.hidden = false;
+        skip.hidden = false;
+        positionLabel();
+        if (ready) focus();
     }
 
     function dismiss() {
+        const { button } = current();
+        const focusWasInGuide = document.activeElement === skip || document.activeElement === document.body;
+        pickerObserver.disconnect();
+        restoreStage();
+        stage = -1;
+        ready = false;
         guide.hidden = true;
         board.classList.remove('startup-intro-board');
-        window.removeEventListener('resize', positionLabels);
+        blocked.forEach(element => { element.inert = false; });
+        blocked.clear();
+        window.removeEventListener('resize', positionLabel);
         document.removeEventListener('keydown', handleKeys, true);
-        random.removeEventListener('click', dismiss);
-        skip.removeEventListener('click', dismiss);
-        offLimits.forEach(element => { element.inert = false; });
-        targets.forEach(([button], i) => {
-            button.classList.remove('startup-intro-target');
-            const previous = descriptions[i];
-            if (previous === null) button.removeAttribute('aria-describedby');
-            else button.setAttribute('aria-describedby', previous);
-        });
-        if (document.activeElement === skip || document.activeElement === document.body) random.focus({ preventScroll: true });
+        if (focusWasInGuide) button.focus({ preventScroll: true });
+    }
+
+    function openPicker(button, open) {
+        if (!active()) { open(); return; }
+        if (!ready || current().button !== button || pickerVisible()) return;
+        open();
+        if (!pickerVisible()) return;
+        guide.setAttribute('data-picker-open', '');
+        current().label.hidden = true;
+        skip.hidden = true;
+        pickerObserver.observe(current().picker, { attributes: true, attributeFilter: ['class'] });
     }
 
     function handleKeys(event) {
-        if (document.querySelector('dialog[open], .modal-visible')) return;
+        if (!ready || pickerVisible() || document.querySelector('dialog[open], .modal-visible')) return;
+        const { button, open } = current();
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopImmediatePropagation();
             dismiss();
-        } else if (event.key === 'Tab') {
-            const focusOrder = [...buttons, skip];
-            const current = focusOrder.indexOf(document.activeElement);
-            const next = current < 0 ? (event.shiftKey ? focusOrder.length - 1 : 0)
-                : (current + (event.shiftKey ? -1 : 1) + focusOrder.length) % focusOrder.length;
+        } else if (event.key === 'ArrowUp' && open && document.activeElement === button) {
             event.preventDefault();
-            focusOrder[next].focus({ preventScroll: true });
+            openPicker(button, open);
+        } else if (event.key === 'Tab') {
+            event.preventDefault();
+            (document.activeElement === button ? skip : button).focus({ preventScroll: true });
         }
     }
 
-    guide.hidden = false;
-    positionLabels();
-    random.addEventListener('click', dismiss);
-    skip.addEventListener('click', dismiss);
-    window.addEventListener('resize', positionLabels);
-    document.addEventListener('keydown', handleKeys, true);
-    color.focus({ preventScroll: true });
+    skip.addEventListener('click', () => { if (active()) dismiss(); });
+    random.addEventListener('click', () => { if (current()?.button === random) dismiss(); });
+
+    function start({ deferFocus = false } = {}) {
+        if (active()) return;
+        guide.hidden = false;
+        board.classList.add('startup-intro-board');
+        showStage(0);
+        window.addEventListener('resize', positionLabel);
+        document.addEventListener('keydown', handleKeys, true);
+        if (!deferFocus) focus();
+    }
+
+    return { start, focus, active, openPicker };
 }

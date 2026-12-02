@@ -32,6 +32,8 @@ function harness(index = 2) {
     h.window = { logArtEvent(name, details, force = false) {
         if (!h.isExecutingMacroCommand || force) logs.push([name, details]);
     } };
+    h.startupIntro = { active: () => false, openPicker: (_button, open) => open() };
+    h.openIntroPalettes = h.modals.openPaletteModal;
     h.bindPickerGestures = (_button, options) => { h.gestures = options; };
     vm.runInContext('function paletteLen() { return C.PALETTES[activePaletteIndex].colors.length; } const norm = k => ((k % paletteLen()) + paletteLen()) % paletteLen();', h);
     for (const [start, end] of [

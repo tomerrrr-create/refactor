@@ -18,12 +18,13 @@ app = app.replace('      initializeApp();', `window.openingTest = {
     openTechnicians: () => modals.openTechnicianMenu(),
     brushMode: () => ({wind:windMode, continuous:isContinuousBrushOn, rainbow:isRainbowModeActive}),
     setIntroTestProfile: () => {
-        startupSettings = {...startupSettings, paletteName:'Journey', boardSize:35, sortMethod:'reversed',
+        startupSettings = {...startupSettings, paletteName:'Journey', boardSize:35, separatorPx:2, sortMethod:'reversed',
             fill:'light', brushColor:'rainbow', brushMode:'copy', interfaceMode:'creative'};
         persistStartup(startupSettings);
         settingsProfiles.scheduleCapture();
     },
-    initSnapshot: () => JSON.parse(artRecipeLog.find(line => line.includes(' INIT_STATE -> ')).split(' INIT_STATE -> ')[1]),
+    initSnapshot: () => JSON.parse(artRecipeLog.findLast(line => line.includes(' INIT_STATE -> ')).split(' INIT_STATE -> ')[1]),
+    undo: () => undo(),
     selectPalette: (groupId, colorCount) => {
         switchToPalette(C.PALETTE_GROUPS.find(group => group.id === groupId).indexes
             .find(index => !colorCount || C.PALETTES[index].colors.length === colorCount));
@@ -90,6 +91,7 @@ try {
             sessionStorage.setItem('testLanguageSet', 'true');
         }, mobile ? 'he' : 'en');
         const page = await context.newPage();
+        page.setDefaultTimeout(10000);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         const choice = page.locator('#openingChoiceDialog');
@@ -152,6 +154,7 @@ try {
             assert.equal(started.size,249);
             assert.equal(started.paletteIndex,0,'the profile palette survives the override');
             assert.equal(started.sort,'luminance');
+            assert.equal(started.separator,0);
             assert.equal(started.simulation,true);
             assert.equal(started.playing,false);
             assert.equal(started.selected,0);
@@ -162,6 +165,7 @@ try {
             assert.equal(init.board,'62001x0');
             assert.equal(init.sort,'luminance');
             assert.equal(init.n,249);
+            assert.equal(init.sep,0);
 
             await setup();
             assert(await quick.isChecked());
@@ -173,19 +177,55 @@ try {
             const beforeBoardTap=await state();
             await tapAt(page.locator('#boardCanvas'));
             assert.deepEqual(await state(),beforeBoardTap,'the scrim prevents drawing');
-            const highlighted=[colors,palettes,random];
-            for(const button of highlighted){
-                assert(await button.evaluate(el=>{
-                    const box=el.getBoundingClientRect();
-                    return el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
-                }));
-            }
+            const labels = ['Colors', 'Palettes', 'Random'].map(name => page.locator('#startupIntro' + name));
+            const expectStage = async index => {
+                await labels[index].waitFor({state:'visible'});
+                assert.equal(await page.locator('#controlsContainer > .startup-intro-target').getAttribute('id'),
+                    ['btnColorPicker', 'btnPalette', 'btnRandom'][index]);
+                for (let other = 0; other < labels.length; other++) {
+                    assert.equal(await labels[other].isVisible(), index === other);
+                }
+            };
+            const touchSession = mobile ? await context.newCDPSession(page) : null;
+            const swipeUp = async button => {
+                const {x, y, width, height} = await button.boundingBox();
+                const start = {x: Math.round(x + width / 2), y: Math.round(y + height / 2)};
+                const end = {...start, y: start.y - 48};
+                if (touchSession) {
+                    await touchSession.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[start]});
+                    await touchSession.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[end]});
+                    await touchSession.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+                } else {
+                    await page.mouse.move(start.x, start.y);
+                    await page.mouse.down();
+                    await page.mouse.move(end.x, end.y, {steps: 6});
+                    await page.mouse.up();
+                }
+            };
+            const colorModal = page.locator('#colorPickerModal');
+            const paletteModal = page.locator('#paletteModal');
+            await expectStage(0);
             await page.screenshot({ path: '/tmp/fyi-start-intro-' + (mobile ? 'mobile' : 'desktop') + '.png', animations: 'disabled' });
             await tap(colors);
-            assert.notEqual((await state()).selected,beforeBoardTap.selected);
+            assert.equal((await state()).selected,beforeBoardTap.selected);
+            assert(await colorModal.isHidden());
+            await swipeUp(colors);
+            await colorModal.waitFor({state:'visible'});
+            assert(await labels[0].isHidden());
+            assert(await page.locator('#btnColorPickerPalette').isDisabled());
+            await tap(page.locator('#btnColorPickerCloseTop'));
+            await expectStage(1);
+            assert.equal((await state()).selected,beforeBoardTap.selected);
             await tap(palettes);
+            assert.equal((await state()).paletteIndex,beforeBoardTap.paletteIndex);
+            assert(await paletteModal.isHidden());
+            await swipeUp(palettes);
+            await paletteModal.waitFor({state:'visible'});
+            assert(await labels[2].isHidden());
+            await tap(paletteModal.locator('.palette-choice:not(.is-current)').first());
+            await tap(paletteModal.locator('#palette-apply'));
+            await expectStage(2);
             assert.notEqual((await state()).paletteIndex,beforeBoardTap.paletteIndex);
-            assert(await guide.isVisible());
             await tap(random);
             assert(await guide.isHidden());
             assert(new Set((await state()).pixels.map(([k])=>k)).size>1,'one tap fills and dismisses');
@@ -209,6 +249,33 @@ try {
             assert.equal(restored.sort,'reversed');
             assert.equal(restored.simulation,false);
             assert.deepEqual(await page.evaluate(()=>openingTest.brushMode()),{wind:false,continuous:false,rainbow:true});
+            assert(restored.separator > 0);
+            await tap(gate);
+            await page.keyboard.press('Escape');
+            await page.evaluate(() => openingTest.openTechnicians());
+            await tap(page.locator('#btnShowIntroStartMenu'));
+            await expectStage(0);
+            assert(await page.locator('#technicianDialog').isHidden());
+            const shortcut = await state();
+            assert.equal(shortcut.size,249);
+            assert.equal(shortcut.separator,0);
+            assert.equal(shortcut.sort,'luminance');
+            assert.equal(shortcut.simulation,true);
+            assert.equal(shortcut.brushColor,shortcut.firstColor);
+            assert(shortcut.pixels.every(([k,v,gold])=>k===0&&v===0&&!gold));
+            assert.deepEqual(await page.evaluate(()=>openingTest.brushMode()),{wind:false,continuous:true,rainbow:false});
+            assert.equal((await page.evaluate(()=>openingTest.initSnapshot())).sep,0);
+            await page.keyboard.press('ArrowUp');
+            await colorModal.waitFor({state:'visible'});
+            await page.keyboard.press('Escape');
+            await expectStage(1);
+            await tap(page.locator('#startupIntroSkip'));
+            await page.evaluate(() => openingTest.undo());
+            assert.deepEqual((await state()).pixels,restored.pixels);
+            assert.equal((await state()).separator,restored.separator);
+            await boot(true);
+            assert(await gate.isVisible());
+            assert(await guide.isHidden());
             assert.deepEqual(errors,[]);
             console.log(JSON.stringify({mobile,intro:true}));
             await context.close();

@@ -3331,8 +3331,16 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   pointer-events: none;
 }
 .startup-intro-random { width: max-content; max-width: 150px; }
-.startup-intro-random strong { display: block; margin-bottom: 2px; font-weight: 600; }
 .startup-intro-random span { display: block; color: #c8bfad; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  #controlsContainer > #btnRandom.startup-intro-target {
+    animation: startup-intro-nudge 1.6s ease-out 2;
+  }
+}
+@keyframes startup-intro-nudge {
+  0%, 100% { box-shadow: 0 0 0 0 #c5a56800; }
+  40% { box-shadow: 0 0 0 3px #c5a56888; }
+}
 .startup-intro-skip {
   position: absolute; top: max(12px, env(safe-area-inset-top)); inset-inline-end: 12px;
   min-height: 44px; padding: 0 13px;

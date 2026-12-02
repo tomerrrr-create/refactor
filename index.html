@@ -71,10 +71,9 @@
 
   <aside id="startupIntro" class="startup-intro" aria-labelledby="startupIntroTitle" hidden>
     <h2 id="startupIntroTitle" class="sr-only" data-debug-text="intro_title">Intro</h2>
-    <div id="startupIntroColors" class="startup-intro-label" dir="auto" data-debug-text="intro_colors">Colors</div>
-    <div id="startupIntroPalettes" class="startup-intro-label" dir="auto" data-debug-text="intro_palettes">Palettes</div>
-    <div id="startupIntroRandom" class="startup-intro-label startup-intro-random" dir="auto">
-      <strong data-debug-text="intro_random">Random</strong>
+    <div id="startupIntroColors" class="startup-intro-label" dir="auto" hidden data-debug-text="intro_colors">Swipe Up to See Colors</div>
+    <div id="startupIntroPalettes" class="startup-intro-label" dir="auto" hidden data-debug-text="intro_palettes">Swipe Up to See Palettes</div>
+    <div id="startupIntroRandom" class="startup-intro-label startup-intro-random" dir="auto" hidden>
       <span data-debug-text="intro_random_hint">Fill the board with colors from this palette.</span>
     </div>
     <button id="startupIntroSkip" class="startup-intro-skip" type="button" dir="auto" data-debug-text="intro_skip">Skip</button>
@@ -1035,6 +1034,7 @@
             </svg>
             <span data-debug-text="workspace_reset"></span>
           </button>
+          <button id="btnShowIntroStartMenu" type="button" class="technician-reset-button" data-debug-text="intro_show_start_menu">Show Start Menu</button>
           <button id="btnReopenOpeningChoice" type="button" class="technician-reset-button" aria-haspopup="dialog" aria-controls="openingChoiceDialog" data-debug-text="opening_choice_reopen">Open startup choices</button>
           <button id="btnTechnicianOrigin" type="button" class="technician-reset-button" lang="en" aria-describedby="openingOriginDetails" data-i18n-title="opening_reset_label">Origin</button>
         </div>
