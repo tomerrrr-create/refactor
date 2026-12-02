@@ -10,6 +10,11 @@ let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.memoryTest={
  setup(){pauseLife();setWindMode(false);resetArmedState();cycleMemory.clear();cycleMemoryAfterReplay=false;n=9;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%Math.min(8,paletteLen());t.isGold=i===40;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');updateSimulationUtilityControl();refreshCycleIcons();history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
  state:()=>({armed:armedSimulation,mode:currentCycleMode(armedSimulation),playing:isLifePlaying,generation:currentGenerationCount,board:boardState.map(t=>[t.k,t.v,t.isGold]),runtime:cymaticsState,loaded:isMacroLoaded}),
+ preselectState(){return {armed:armedSimulation,playing:isLifePlaying,mode:currentCycleMode(activeEvolutionControl()),generations:currentGenerationCount,board:compressBoardState(),logs:[...artRecipeLog],history:history.length};},
+ configurePreview(start){cycleMemory.setEnabled(false);armSimulation(start);togglePlayPauseLife();},
+ control:activeEvolutionControl,preview:sim=>cycleMemory.previewFor(sim),modes:evolutionPreviewCycle,
+ setGravityCycle:modes=>{gravityCycle=modes;refreshCycleIcons();},
+ remember:(sim,mode)=>{cycleMemory.setEnabled(true);cycleMemory.remember(sim,mode);refreshCycleIcons();},
  legacy:()=>({cymaticsVersion:1,rules:{pattern:'petals',strength:60,mode:'resonance',frequency:440},state:createCymaticsState(9)}),remembered:sim=>cycleMemory.recall(sim),tech:()=>modals.openTechnicianMenu(),recipe:async()=>await createArtRecipeFile().text(),reset:()=>settingsProfiles.resetToDefaults(),wind:()=>({active:windMode,mode:windSettings.mode}),pause:pauseLife
  };initializeApp().then(()=>memoryTest.ready=true);`);
 for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
@@ -45,6 +50,96 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   wind:e.querySelector('[data-wind-mode]')?.getAttribute('data-wind-mode')??null
  }));
  async function toggle(enabled){await page.evaluate(()=>memoryTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#rememberEvolutionModesToggle').setChecked(enabled);await page.locator('#btnTechnicianCloseTop').click();}
+ if (process.env.MEMORY_PRESELECT_ONLY === '1') {
+  const live = () => page.evaluate(() => memoryTest.preselectState());
+  const prepare = (id, pointerType = 'mouse') => page.locator('#' + id).evaluate((button, pointerType) => {
+   const before = memoryTest.preselectState();
+   button.dispatchEvent(new PointerEvent('contextmenu', {button:2, pointerType, bubbles:true, cancelable:true}));
+   return {before, after:memoryTest.preselectState()};
+  }, pointerType);
+  const casesToPrepare = [
+   ...cases.filter(([sim]) => sim !== 'breathe'), ['network', 'btnNetwork'], ['fibonacci', 'btnFibonacci'], ['ink', 'btnInk']
+  ];
+  for (const [sim, id] of casesToPrepare) {
+   await setup();
+   const current = sim === 'gravitationalSort' ? 'turing' : 'gravitationalSort';
+   await page.evaluate(engine => memoryTest.configurePreview(engine), current);
+   const modes = await page.evaluate(sim => memoryTest.modes(sim), sim);
+   assert(modes.length >= 2, sim);
+   const {before,after} = await prepare(id);
+   assert.deepEqual(after,before,sim+' preview does not change the active engine, artwork, history or log');
+   assert.equal(await page.evaluate(sim => memoryTest.preview(sim),sim),modes[1],sim);
+   const description = await page.locator('#'+id).getAttribute('aria-description');
+   assert(description);
+   assert.equal(await page.locator('#'+id).getAttribute('title'),description);
+   await tap(id);
+   assert.equal(await page.evaluate(() => memoryTest.control()),sim==='nudgeBrighter'?'nudgeDarker':sim);
+   assert.equal((await live()).mode,modes[1],sim+' starts on the prepared mode');
+   assert.equal(await page.evaluate(sim => memoryTest.preview(sim),sim),undefined);
+  }
+  await setup();
+  const gravity = page.locator('#btnGravitationalSort');
+  const nudge = page.locator('#btnNudgeBrighter');
+  const savedGravity = await page.evaluate(() => memoryTest.modes('gravitationalSort'));
+  await page.evaluate(() => {
+   memoryTest.configurePreview('turing');
+   memoryTest.setGravityCycle(['up','center_x']);
+   memoryTest.remember('nudgeBrighter','nudgeDarker');
+  });
+  await gravity.click({button:'right'});
+  assert.equal(await page.evaluate(() => memoryTest.preview('gravitationalSort')),'center_x','disabled Gravity modes are skipped');
+  await nudge.click({button:'right'});
+  assert.equal(await nudge.getAttribute('data-nudge-mode'),'brighter','preselection starts at the remembered mode');
+  await page.evaluate(() => memoryTest.pause());
+  await gravity.click();
+  assert.equal((await live()).mode,'center_x','a prepared mode also works after Pause');
+  assert(!(await live()).playing);
+  await page.evaluate(modes => {
+   memoryTest.setGravityCycle(modes);
+   memoryTest.setup();
+  }, savedGravity);
+  await nudge.click({button:'right'});
+  assert.equal(await nudge.getAttribute('data-nudge-mode'),'brighter','paused right-click does nothing');
+  await gravity.click();
+  await page.locator('#btnPlayPauseLife').click();
+  const started = await live();
+  await nudge.click({button:'right'});
+  assert.equal(await nudge.getAttribute('data-nudge-mode'),'darker');
+  assert.equal(await nudge.getAttribute('aria-pressed'),'false');
+  await nudge.click({button:'right'});
+  assert.equal(await nudge.getAttribute('data-nudge-mode'),'brighter','the preview wraps');
+  await nudge.click({button:'right'});
+  await gravity.click({button:'right'});
+  await prepare('btnTuring');
+  await prepare('btnShowBreatheMenu');
+  assert.equal(await page.evaluate(() => memoryTest.preview('breathe')),undefined,'disabled Breathe stays unavailable');
+  await prepare('btnNudgeBrighter','touch');
+  const previewed = await live();
+  assert.equal(previewed.armed,'gravitationalSort');
+  assert.equal(previewed.mode,started.mode);
+  assert(previewed.playing);
+  assert(previewed.generations>=started.generations);
+  assert.deepEqual(previewed.logs,started.logs);
+  assert.equal(await nudge.getAttribute('data-nudge-mode'),'darker');
+  await nudge.click();
+  assert.equal((await live()).armed,'nudgeDarker');
+  assert((await live()).playing);
+  await page.waitForFunction(() => memoryTest.state().generation >= 3);
+  await page.locator('#btnPlayPauseLife').click();
+  const expected = (await state()).board;
+  const recording = await page.evaluate(() => memoryTest.recipe());
+  assert.match(recording,/PLAY -> Armed: nudgeDarker/);
+  assert.doesNotMatch(recording,/PLAY -> Armed: nudgeBrighter/);
+  await page.locator('#projectFileInput').setInputFiles({name:'prepared-nudge.txt',mimeType:'text/plain',buffer:Buffer.from(recording)});
+  await page.waitForFunction(() => memoryTest.state().loaded);
+  await tap('btnMacroPlay');
+  await page.waitForFunction(() => !memoryTest.state().loaded);
+  assert.deepEqual((await state()).board,expected);
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({config,previewCycles:casesToPrepare.length,nudgeReplay:true}));
+  await context.close();
+  continue;
+ }
  assert(await page.locator('#rememberEvolutionModesToggle').isChecked());
  await toggle(false);
  for(const [sim,id,first] of cases){await setup();await tap(id);await tap(id);await tap('btnTuring');await tap(id);const result=await state();assert.equal(result.mode??(sim==='contour'?'all':sim==='islands'?'classic':undefined),first,'off retains default for '+sim);}

@@ -94,6 +94,8 @@ export const translations = {
   opening_choice_reopen: {en:"Open startup choices",he:"פתיחת אפשרויות הכניסה",ru:"Открыть варианты запуска",nl:"Startkeuzes openen"},
   opening_choice_setting: {en:'Create / Evolve on startup',he:'יצירה / אבולוציה בפתיחה',ru:'Создание / эволюция при запуске',nl:'Maken / evolueren bij het openen'},
   drawer_patterns: {en:'Patterns',he:'תצורות',ru:'Узоры',nl:'Patronen'},
+  evolution_next_named_mode: {en:'Selected for next play: {mode}',he:'נבחר להפעלה הבאה: {mode}',ru:'Выбрано для следующего запуска: {mode}',nl:'Geselecteerd voor de volgende start: {mode}'},
+  evolution_next_mode: {en:'Selected for next play, mode {n} of {total}',he:'נבחר להפעלה הבאה, מצב {n} מתוך {total}',ru:'Выбран для следующего запуска, режим {n} из {total}',nl:'Geselecteerd voor de volgende start, modus {n} van {total}'},
   drawer_color: {en:'{name} color',he:'צבע · {name}',ru:'Цвет · {name}',nl:'Kleur · {name}'},
   drawer_pause_to_edit: {en:'Pause the simulation to edit the map.',he:'השהו את הסימולציה כדי לערוך את המפה.',ru:'Приостановите симуляцию, чтобы изменить карту.',nl:'Pauzeer de simulatie om de kaart te bewerken.'},
   drawer_number: {en:"Drawer {n}",he:"מגירה {n}",ru:"Панель {n}",nl:"Lade {n}"},

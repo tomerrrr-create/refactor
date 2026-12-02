@@ -439,6 +439,20 @@ let spiralMode = 'off';
 let magnetMode = 'off';
  let gsMode = 'off'; // 'off', 'up', 'right', 'down', 'left', 'center_x', 'radial', 'vortex'
 
+// These are the playable entries; Off belongs to the paused cycle only.
+const previewCycleModes = {
+    gameOfLife: ['personal', 'shuffle', 'coral'],
+    sandpile: ['personal', 'ripples', 'nova'],
+    brightnessEvo: ['brightness', 'contrast'],
+    dla: ['genetics', 'no-genetics'],
+    erosion: ['channels', 'channels-solid', 'legacy'],
+    islands: ['classic', 'oil'],
+    network: ['spatial', 'palette'],
+    contour: ['all', 'dead'],
+    nudgeBrighter: ['nudgeBrighter', 'nudgeDarker'],
+    magnet: MAGNET_CYCLE.filter(mode => mode !== 'off'),
+    fibonacci: FIBONACCI_MODES
+};
       const cycleMemory = createEvolutionModeMemory({blocked:()=>isMacroLoaded||isMacroPlaying||isExecutingMacroCommand});
       let selectingCycleMode = false, cycleMemoryAfterReplay = false;
 
@@ -2015,6 +2029,65 @@ function rememberCurrentCycle() {
     if(selected)cycleMemory.remember(selected,currentCycleMode(selected));
     if(windMode)cycleMemory.remember('wind',windSettings.mode);
 }
+function evolutionPreviewCycle(simulation) {
+    switch (simulation) {
+        case 'gravitationalSort': return gravityCycle;
+        case 'spiral': return geometricFlowCycle;
+        case 'ink': return vorticesEnabledModes;
+        case 'cymatics': return resonanceCycle;
+        default: return previewCycleModes[simulation] ?? [];
+    }
+}
+function previewEvolutionMode(simulation) {
+    const modes = evolutionPreviewCycle(simulation);
+    if (modes.length < 2) return;
+    const current = modes.indexOf(cycleMemory.entry(simulation, modes[0]));
+    const next = modes[(Math.max(0, current) + 1) % modes.length];
+    cycleMemory.preview(simulation, next);
+    refreshCycleIcons();
+}
+function evolutionPreviewModeLabel(id, mode, index) {
+    const key = ({
+        brightnessEvo: 'tuning_mode_' + mode, dla: 'tuning_mode_' + mode,
+        erosion: { channels: 'erosion_channels', 'channels-solid': 'erosion_solid', legacy: 'erosion_legacy' }[mode],
+        islands: mode === 'oil' ? 'tooltip_islands_oil' : 'tooltip_islands',
+        contour: 'cracks_area_' + mode, network: 'network_mode_' + mode,
+        magnet: 'magnet_method_' + mode, fibonacci: 'fibonacci_' + mode,
+        nudgeBrighter: mode === 'nudgeDarker' ? 'help_nudge_backward' : 'help_nudge_forward',
+        gravitationalSort: 'gs_direction_' + mode,
+        spiral: mode === 'pinwheel' ? 'spiral_b' : 'spiral_' + mode,
+        ink: VORTICES_MODES[mode]?.label,
+        cymatics: 'cymatics_map_' + RESONANCE_MAPS.find(name => CYMATICS_RESONANCE_MAPS[name] === mode),
+        gameOfLife: 'gol_preset_' + gameOfLifeSources[index]?.replace(/^btnGolPreset/, '').toLowerCase(),
+        sandpile: 'chi_preset_' + chiFlowSources[index]?.toLowerCase()
+    })[id];
+    return translations[key] ? getText(key).split('\n')[0] : '';
+}
+const evolutionPreviewTitles = new WeakMap();
+function refreshEvolutionPreviewLabels() {
+    for (const { id, button } of EVOLUTION_CATALOG) {
+        const element = document.getElementById(button);
+        if (!element) continue;
+        const originalTitle = evolutionPreviewTitles.get(element);
+        if (originalTitle !== undefined && element.title === element.getAttribute('aria-description')) {
+            element.title = originalTitle;
+        }
+        evolutionPreviewTitles.delete(element);
+        const mode = cycleMemory.previewFor(id);
+        const modes = evolutionPreviewCycle(id);
+        const index = modes.indexOf(mode);
+        if (index < 0 || matchesEvolutionControl(id)) {
+            element.removeAttribute('aria-description');
+            continue;
+        }
+        const name = evolutionPreviewModeLabel(id, mode, index);
+        const description = name ? getText('evolution_next_named_mode').replace('{mode}', () => name)
+            : getText('evolution_next_mode').replace('{n}', index + 1).replace('{total}', modes.length);
+        evolutionPreviewTitles.set(element, element.title);
+        element.title = description;
+        element.setAttribute('aria-description', description);
+    }
+}
 function refreshCycleIcons() {
     updateBrightnessEvoButtonUI();updateDlaButtonUI();updateErosionButtonUI();
     updateGravitationalSortButtonUI();updateSpiralButtonUI();updateMagnetButtonUI();
@@ -2023,6 +2096,7 @@ function refreshCycleIcons() {
     if(typeof updateInkButtonUI==='function')updateInkButtonUI();
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
+    refreshEvolutionPreviewLabels();
 }
 function restoreCycleMode(simulation, mode) {
     switch(simulation){
@@ -2057,6 +2131,7 @@ function restoreCycleMode(simulation, mode) {
 }
 function resetEvolutionCycle(simulation, {refresh=true} = {}) {
     if(isMacroLoaded||isMacroPlaying||isExecutingMacroCommand)return false;
+    cycleMemory.clearPreview(simulation);
     const mode=simulation==='ink'?vorticesEnabledModes[0]:simulation==='spiral'?geometricFlowCycle[0]:
         simulation==='gravitationalSort'?gravityCycle[0]:
         simulation==='cymatics'?resonanceCycle[0]:defaultEvolutionCycleMode(simulation);
@@ -2100,17 +2175,20 @@ function cycleMemoryTap(simulation, onTap) {
     rememberCurrentCycle();
     const firstMode=simulation==='gravitationalSort'?gravityCycle[0]:simulation==='cymatics'?resonanceCycle[0]:
         simulation==='spiral'?geometricFlowCycle[0]:undefined;
-    const remembered=cycleMemory.entry(simulation, firstMode);
+    const preview = cycleMemory.previewFor(simulation);
+    const remembered = preview !== undefined && !evolutionPreviewCycle(simulation).includes(preview)
+        ? cycleMemory.recall(simulation) : cycleMemory.entry(simulation, firstMode);
     return ()=>{
         selectingCycleMode=true;
         try {
             const selected=matchesEvolutionControl(simulation);
+            if (!selected && preview !== undefined) cycleMemory.clearPreview(simulation);
             if(!selected&&remembered!==undefined&&(simulation!=='ink'||vorticesEnabledModes.includes(remembered))&&
                 (simulation!=='spiral'||geometricFlowCycle.includes(remembered))&&
                 (simulation!=='gravitationalSort'||gravityCycle.includes(remembered))&&
                 (simulation!=='cymatics'||resonanceCycle.includes(remembered))){
                 if (simulation === 'ink') selectVorticesMode(remembered);
-                else if (simulation === 'spiral' && (remembered === 'left' || remembered === 'pinwheel')) {
+                else if (simulation === 'spiral' && (preview !== undefined || remembered === 'left' || remembered === 'pinwheel')) {
                     selectGeometricFlowMode(remembered);
                 } else {
                     // The same engine may already be armed on the circular modes button.
@@ -2136,7 +2214,9 @@ function cycleMemoryTap(simulation, onTap) {
 // generations, rules and Undo boundary. Only breathing retains manual Pause.
 function handleEvolutionTap(simulation, onTap) {
     if (isMacroLoaded && !isExecutingMacroCommand && (simulation === 'fibonacci' || isPatternEvolution(simulation) || armedSimulation === 'fibonacci')) stopMacro();
-    if(typeof cycleMemory!=='undefined'&&cycleMemory.active())onTap=cycleMemoryTap(simulation,onTap);
+    if (typeof cycleMemory !== 'undefined' && (cycleMemory.active() || cycleMemory.previewFor(simulation) !== undefined)) {
+        onTap = cycleMemoryTap(simulation, onTap);
+    }
     if (!isLifePlaying || matchesEvolutionControl(simulation)) {
         onTap();
         return;
@@ -3094,6 +3174,7 @@ dom.btnLangToggle.textContent = getCurrentLang().toUpperCase();
         }
         setTextContent();
         modals?.refreshLocalizedModalText();
+        refreshEvolutionPreviewLabels();
         updatePaletteHeader();
         if (dom.helpModal.classList.contains('modal-visible')) {
             modals.populateHelpModal();
@@ -7262,6 +7343,14 @@ dom.btnWind.addEventListener('keydown', event => {
         });
         const evolutionPickerButtons = new Set([...evolutionPickers.map(([button]) => button), dom.btnContoursAction]);
         evolutionPickers.forEach(([button, simulation, onTap, onOpen]) => {
+            button.addEventListener('contextmenu', event => {
+                if (!isRightMouseClick(event) || button.disabled || !isSimModeActive || !isLifePlaying ||
+                    isBreathing || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand ||
+                    startupIntro.active() || evolutionExplanation.isOpen() ||
+                    !experimentalSimulations.visible(simulation) || matchesEvolutionControl(simulation)) return;
+                event.preventDefault();
+                previewEvolutionMode(simulation);
+            });
             bindPickerGestures(button, {
                 onTap: () => handleEvolutionTap(simulation, onTap), onOpen,
                 onSwipeSide: ['gameOfLife','sandpile'].includes(simulation) ? direction => modals.browseEvolutionPreset(simulation,direction) : undefined,

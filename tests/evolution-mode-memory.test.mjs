@@ -51,3 +51,20 @@ test('Fibonacci recalls a selected spiral and returns to Recursive Spirals after
  memory.finishCycle('fibonacci');
  assert.equal(memory.entry('fibonacci'),'recursive');
 });
+
+test('a prepared mode is independent of memory and never leaks into macro playback', () => {
+ const disk=storage(); let replay=false;
+ const memory=createEvolutionModeMemory({storage:disk,blocked:()=>replay});
+ memory.remember('nudgeBrighter','nudgeBrighter');
+ memory.preview('nudgeBrighter','nudgeDarker');
+ assert.equal(memory.recall('nudgeBrighter'),'nudgeBrighter');
+ assert.equal(memory.entry('nudgeDarker'),'nudgeDarker');
+ replay=true;
+ assert.equal(memory.entry('nudgeBrighter'),undefined);
+ replay=false;
+ memory.setEnabled(false);
+ assert.equal(memory.entry('nudgeBrighter'),'nudgeDarker');
+ assert.deepEqual([...disk.values],[[EVOLUTION_MODE_MEMORY_KEY,'false']]);
+ memory.clearPreview('nudgeBrighter');
+ assert.equal(memory.entry('nudgeBrighter'),undefined);
+});
