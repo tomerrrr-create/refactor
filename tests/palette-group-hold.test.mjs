@@ -19,7 +19,7 @@ function harness(index = 2) {
         isSelectingMacroPalette: false, isMacroLoaded: false, isMacroPlaying: false, isExecutingMacroCommand: false,
         armedSimulation: null, isBreathing: false, isLifePlaying: false, hasPerformedInitialAutofill: false,
         boardState: [{ k: 263, v: 263, isGold: false }, { k: 263, v: 263, isGold: true }],
-        performance: { now: () => 0 }, dom: {}, modals: { openPaletteModal(options) { opened.push(options || {}); }, openColorPickerModal(target, options) { opened.push({colorPicker:true,target,options}); } },
+        performance: { now: () => 0 }, dom: { btnPalette: { addEventListener() {} } }, modals: { openPaletteModal(options) { opened.push(options || {}); }, openColorPickerModal(target, options) { opened.push({colorPicker:true,target,options}); } },
         DEFAULT_SIM_INIT: { boardSize: 249 },
         initializeEvolutionBoard(options) { initialized.push(plain(options)); },
         resetSelectedColor() {}, updatePaletteHeader() {}, renderToScreen() {}, hideLongPressDisplay() {}, cyclePaletteBrushSize() {},
@@ -42,7 +42,7 @@ function harness(index = 2) {
         ['function validateIslandsMacroAction(', 'function parseMacroText('],
         ['function executeMacroAction(', 'async function initializeApp('],
         ['function canInitializeEvolutionBoard(', 'function initializeEvolutionBoard('],
-        ['bindPickerGestures(dom.btnPalette,', "dom.btnResetBoard.addEventListener('click'"]
+        ['const canUsePaletteButton =', "dom.btnResetBoard.addEventListener('click'"]
     ]) vm.runInContext(excerpt(start, end), h);
     return { h, logs, history, opened, initialized };
 }

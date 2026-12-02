@@ -6988,14 +6988,22 @@ updateBrightnessEvoButtonUI();
 
         dom.btnInvert.addEventListener('click', (e) => handleCtrlClick(e, invertGrid));
 
+const canUsePaletteButton = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
 bindPickerGestures(dom.btnPalette, {
     onTap: switchPalette,
     onOpen: modals.openPaletteModal,
     onSwipeDown: () => initializeEvolutionBoard({ randomize: true, boardSize: DEFAULT_SIM_INIT.boardSize, useBrushAnchor: true }),
     canSwipeDown: () => !isAnimating && canInitializeEvolutionBoard(),
     onHold: switchPaletteGroup, onSwipeSide: cyclePaletteBrushSize,
-    canInteract: () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe'), beforeStart: hideLongPressDisplay,
+    canInteract: canUsePaletteButton, beforeStart: hideLongPressDisplay,
     holdMs: C.LONG_PRESS_SHOW_MS
+});
+dom.btnPalette.addEventListener('contextmenu', event => {
+    if (event.button !== 2 || dom.btnPalette.disabled || !canUsePaletteButton()) return;
+    // Some browsers expose contextmenu as a MouseEvent without pointerType.
+    if (event.pointerType ? event.pointerType !== 'mouse' : !matchMedia('(any-pointer: fine)').matches) return;
+    event.preventDefault();
+    switchPalette(true);
 });
 
         dom.btnResetBoard.addEventListener('click', (e) => handleCtrlClick(e, () => openStudio({

@@ -47,7 +47,7 @@ Desktop tooltips for the drawer switch, Wind, Color/brush, Symmetry, Game of Lif
 
 | Control | Tap/click | Swipe/drag up | Swipe/drag down | Hold or horizontal swipe |
 | --- | --- | --- | --- | --- |
-| Palette | Next palette in current group | Palette catalogue | Initialize a random evolution board while paused | 600 ms: next palette group with color adaptation; horizontal: brush size |
+| Palette | Next palette in current group. Desktop right-click goes to the previous palette | Palette catalogue | Initialize a random evolution board while paused | 600 ms: next palette group with color adaptation; horizontal: brush size |
 | Color/brush | Next color | Brush picker | Clear selection | 600/1,200 ms: first palette entry/rainbow; horizontal: brush size |
 | Sort | Next enabled method | Sorting settings | — | 600 ms: first enabled method |
 | Symmetry | Next symmetry | Symmetry Off | — | 600 ms: Kaleidoscope |
