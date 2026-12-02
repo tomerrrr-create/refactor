@@ -7,7 +7,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.windTest={
- setup:()=>{pauseLife();setWindMode(false);resetArmedState();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=false;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');updateSimulationUtilityControl();selectedColorIndex=5;selectedColor=palette()[5];isRainbowModeActive=false;brushSize=3;symmetryMode='vertical';updateSymmetryUI();updateColorPickerButtonUI();history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();renderToScreen(null);},
+ setup:()=>{pauseLife();setWindMode(false);cycleMemory.setEnabled(false);resetArmedState();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=false;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');updateSimulationUtilityControl();selectedColorIndex=5;selectedColor=palette()[5];isRainbowModeActive=false;brushSize=3;symmetryMode='vertical';updateSymmetryUI();updateColorPickerButtonUI();history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();renderToScreen(null);},
  state:()=>({brush:{color:selectedColor,index:selectedColorIndex,rainbow:isRainbowModeActive,size:brushSize,symmetry:symmetryMode},wind:windMode,mode:windSettings.mode,settings:windSettings,board:boardState.map(t=>({k:t.k,isGold:t.isGold})),history:history.length,playing:isLifePlaying,gen:currentGenerationCount,armed:armedSimulation,macro:isMacroPlaying,logs:[...artRecipeLog]}),
  recipe:async()=>await createArtRecipeFile().text(),
  colors:()=>[...palette()],sort:applySortMethod,
@@ -19,7 +19,9 @@ for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => s
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(file==='js/app.js'?source:await readFile(root+file));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox'],headless:true});
-try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
+const recordedBrushes = new Map();
+const languages = ['en','he','ru','nl'].filter(lang => !process.env.BRUSH_LANG || lang === process.env.BRUSH_LANG);
+try{for(const lang of languages)for(const touch of [false,true]){
  const ctx=await browser.newContext({viewport:{width:touch?390:1280,height:touch?844:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
  await ctx.addInitScript(()=>localStorage.setItem('colorGridBrushWindSlotSelector','false'));
  await ctx.addInitScript(()=>localStorage.setItem('colorGridOpeningChoice','false'));
@@ -65,6 +67,12 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
   assert.equal(first.color,colors[0]);
   await tap('#btnColorPicker');
   assert.equal((await state()).brush.color,colors.at(-1),'the next tap resumes the usual backward cycle');
+  if (!touch) {
+   await color.click({button:'right'});
+   assert.equal((await state()).brush.color,colors[0],'right-click wraps in the opposite direction');
+   await color.click({button:'right'});
+   assert.equal((await state()).brush.color,colors[1],'right-click uses the current sort order');
+  }
  }
  const previous=(await state()).brush.size;await swipe('#btnPalette',0,45);assert.equal((await state()).brush.size,sizes[(sizes.indexOf(previous)+1)%sizes.length]);assert.equal(await page.locator('#btnPalette').textContent(),label((await state()).brush.size));
  await page.waitForTimeout(950);
@@ -72,10 +80,53 @@ try{for(const lang of ['en','he','ru','nl'])for(const touch of [false,true]){
  const brush=await state();
  for(let effect=0;effect<3;effect++){
   for(let i=0;i<=effect;i++)await tap('#btnWind');
-  assert((await state()).wind);assert(await color.isDisabled());assert(await page.locator('#btnSymmetry').isDisabled());
+  assert((await state()).wind);assert(await color.isEnabled());assert(await page.locator('#btnSymmetry').isDisabled());
   await swipe('#btnWind',40);const off=await state();assert(!off.wind);assert(await color.isEnabled());assert(await page.locator('#btnSymmetry').isEnabled());assert.deepEqual(off.brush,brush.brush);
  }
  await page.evaluate(()=>windTest.live());await page.waitForTimeout(100);const generation=(await state()).gen;
  await tap('#btnWind');await swipe('#btnWind',40);assert(!(await state()).wind);assert((await state()).playing);assert((await state()).gen>=generation);await page.evaluate(()=>windTest.pause());
- assert.deepEqual(errors,[]);console.log(JSON.stringify({lang,touch,gesturesPassed:true}));await ctx.close();
+ if (!touch) {
+  await page.evaluate(()=>windTest.setup());
+  const baseline=await state();
+  const colors=await page.evaluate(()=>windTest.colors());
+  await color.click({button:'right'});
+  const next=await state();
+  assert.equal(next.brush.index,6);
+  assert.equal(next.brush.color,colors[6]);
+  assert.deepEqual(next.board,baseline.board,'changing brush color leaves the artwork alone');
+  assert.equal(next.history,baseline.history);
+  const board=page.locator('#boardCanvas');
+  const r=await board.boundingBox();
+  const y=r.y+r.height*.4;
+  await page.mouse.move(r.x+r.width*.35,y);
+  await page.mouse.down();
+  await page.mouse.move(r.x+r.width*.55,y,{steps:6});
+  await page.mouse.up();
+  const painted=(await state()).board;
+  assert(painted.some((tile,index)=>tile.k===6 && baseline.board[index].k!==6),'stroke uses the right-click color');
+  recordedBrushes.set(lang,{recipe:await page.evaluate(()=>windTest.recipe()),painted});
+  await swipe('#btnColorPicker',40);
+  await color.click({button:'right'});
+  assert.equal((await state()).brush.color,colors.at(-1),'right-click from an empty brush selects the final color');
+  const brushBounds=await color.boundingBox();
+  await page.mouse.move(brushBounds.x+brushBounds.width/2,brushBounds.y+brushBounds.height/2);
+  await page.mouse.down();
+  await page.waitForFunction(()=>windTest.state().brush.rainbow);
+  await page.mouse.up();
+  await color.click({button:'right'});
+  assert.equal((await state()).brush.color,colors.at(-1),'right-click exits Rainbow on the final color');
+  await tap('#btnWind');
+  const wind=await state();
+  const bounds=await color.boundingBox();
+  await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2,{button:'right'});
+  const afterWindClick=await state();
+  assert.equal(afterWindClick.wind,true);
+  assert.equal(afterWindClick.mode,wind.mode);
+  assert.deepEqual(afterWindClick.brush,wind.brush);
+ }
+ const {recipe,painted}=recordedBrushes.get(lang);
+ await page.evaluate(text=>windTest.replay(text),recipe);
+ await page.waitForFunction(()=>!windTest.state().macro,{},{timeout:10000});
+ assert.deepEqual((await state()).board,painted,'the desktop stroke replays with the same colors');
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({lang,touch,gesturesPassed:true,rightClickRecipePassed:true}));await ctx.close();
 }}finally{await browser.close();server.close();}

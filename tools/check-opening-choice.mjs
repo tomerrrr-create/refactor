@@ -212,6 +212,7 @@ try {
             await expectStage(0);
             await page.screenshot({ path: '/tmp/fyi-start-intro-' + (mobile ? 'mobile' : 'desktop') + '.png', animations: 'disabled' });
             await tap(colors);
+            if (!mobile) await colors.click({button:'right'});
             assert.equal((await state()).selected,beforeBoardTap.selected);
             assert(await colorModal.isHidden());
             await swipeUp(colors);
