@@ -29,6 +29,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     } catch {}
     const usesInFrameName = () => drawerLayout !== 'tall';
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const desktopPointer = matchMedia('(any-hover: hover) and (any-pointer: fine)');
     const easing = 'cubic-bezier(.22,.75,.25,1)';
     let swipe = null, dragFrame = 0, preparationFrame = 0;
     let preparedLayers = null, preparationNeeded = true;
@@ -527,18 +528,38 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         upwardSwipeDistance:()=>showPatterns()?14:undefined,onSwipeSideFallback:swipePage,
         onHorizontalDrag:previewSwipe,shouldCommitHorizontalDrag,onEnd:endSwipe});
 
+    function isOverDrawer({clientX, clientY}) {
+        const {left, right, top, bottom} = backdrop.getBoundingClientRect();
+        const lowerEdge = drawerLayout === 'below-frame' ? Math.max(bottom, footer.getBoundingClientRect().bottom) : bottom;
+        return clientX >= left && clientX < right && clientY >= top && clientY < lowerEdge;
+    }
+
     // Empty slots and gutters may hit the backdrop or the grid itself.
     bindPickerGestures(controls, {
         canInteract: canSwipePage,
-        canStart: event => {
-            if (event.target !== controls && event.target !== backdrop) return false;
-            const {left, right, top, bottom} = backdrop.getBoundingClientRect();
-            const lowerEdge = drawerLayout === 'below-frame' ? Math.max(bottom, footer.getBoundingClientRect().bottom) : bottom;
-            return event.clientX >= left && event.clientX < right &&
-                event.clientY >= top && event.clientY < lowerEdge;
-        },
+        canStart: event => (event.target === controls || event.target === backdrop) && isOverDrawer(event),
         onSwipeSideFallback: swipePage, onHorizontalDrag: previewSwipe, shouldCommitHorizontalDrag, onEnd: endSwipe
     });
+    const wheelQuietPeriod = 150, wheelPixelThreshold = 24;
+    let lastWheelTime = -Infinity, wheelDistance = 0, wheelCommitted = false;
+    controls.addEventListener('wheel', event => {
+        const mode = event.deltaMode, {deltaX, deltaY} = event;
+        if (!desktopPointer.matches || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+            Math.abs(deltaY) <= Math.abs(deltaX) || (swipe && !swipe.settle) || !canSwipePage() || !isOverDrawer(event)) return;
+
+        event.preventDefault();
+        // A burst of pixel deltas, including inertia, advances at most one drawer.
+        if (event.timeStamp - lastWheelTime >= wheelQuietPeriod) {
+            wheelDistance = 0;
+            wheelCommitted = false;
+        }
+        lastWheelTime = event.timeStamp;
+        if (wheelCommitted) return;
+        wheelDistance += deltaY;
+        if (mode === WheelEvent.DOM_DELTA_PIXEL && Math.abs(wheelDistance) < wheelPixelThreshold) return;
+        wheelCommitted = true;
+        swipePage(-Math.sign(wheelDistance));
+    }, { passive: false });
     window.addEventListener('resize', () => {
         cancelAnimations();
         preparedLayers = null;
