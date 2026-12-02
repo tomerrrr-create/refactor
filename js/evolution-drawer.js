@@ -298,7 +298,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         }
         // In a two-page drawer the same neighbor is visible from either side.
         preparedLayers = {
-            layers, backdrops, zoom, width: frame.width / zoom,
+            layers, backdrops, zoom, width: frame.width / zoom, height: frame.height / zoom,
             alternateLayer: layers.length === 2 ? layers.map(layer => layer.cloneNode(true)) : [],
             alternateBackdrop: backdrops.length === 2 ? backdrops.map(layer => layer.cloneNode(true)) : []
         };
@@ -318,20 +318,25 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         schedulePreparation();
     }
 
+    const drawerTranslation = (offset, axis) => axis === 'vertical' ? `0 ${offset}px` : `${offset}px 0`;
+
     function positionTrack(offset) {
-        const translate = `${offset}px 0`;
+        const translate = drawerTranslation(offset, swipe.axis);
         track.style.translate = translate;
         backgroundTrack.style.translate = translate;
         swipe.rendered = offset;
     }
 
-    function mountMotion(offset) {
-        const { layers, backdrops, alternateLayer, alternateBackdrop, width, zoom } = preparedLayers;
+    function mountMotion(offset, axis) {
+        const { layers, backdrops, alternateLayer, alternateBackdrop, width, height, zoom } = preparedLayers;
+        const vertical = axis === 'vertical';
         const indices = [nextPage(-1), page, nextPage(1)];
         const art = indices.map((index, i) => i === 2 && layers.length === 2 ? alternateLayer[index] : layers[index]);
         const surfaces = indices.map((index, i) => i === 2 && layers.length === 2 ? alternateBackdrop[index] : backdrops[index]);
         for (let i = 0; i < indices.length; i++) {
-            art[i].style.left = surfaces[i].style.left = `${(i - 1) * 100}%`;
+            const position = `${(i - 1) * 100}%`;
+            art[i].style.left = surfaces[i].style.left = vertical ? '0' : position;
+            art[i].style.top = surfaces[i].style.top = vertical ? position : '0';
         }
         track.replaceChildren(...art);
         backgroundTrack.replaceChildren(...surfaces);
@@ -340,33 +345,37 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             backdrop.prepend(background);
             controls.setAttribute('data-drawer-moving', '');
         }
-        swipe = { width, zoom, start: offset, offset, rendered: offset, settle: null };
+        swipe = { axis, span: vertical ? height : width, zoom, start: offset, offset, rendered: offset, settle: null };
         positionTrack(offset);
     }
 
-    function beginDrag() {
+    function beginDrag(axis) {
+        if (swipe && swipe.axis !== axis) {
+            if (!swipe.settle) return false;
+            cancelAnimations();
+        }
         if (swipe?.settle) {
             const { art, surface, from, to, step } = swipe.settle;
             const progress = art.effect.getComputedTiming().progress ?? 0;
-            const offset = from + (to - from) * progress + step * swipe.width;
+            const offset = from + (to - from) * progress + step * swipe.span;
             art.cancel();
             surface.cancel();
-            mountMotion(offset);
+            mountMotion(offset, axis);
         }
         if (swipe) return true;
         if (!preparedLayers) prepareLayers();
         if (!preparedLayers) return false;
         pageAnimations.forEach(animation => animation.cancel());
         pageAnimations.clear();
-        mountMotion(0);
+        mountMotion(0, axis);
         return true;
     }
 
-    function previewSwipe(distance) {
+    function previewSwipe(distance, axis) {
         if (reducedMotion.matches || !canSwipePage() || (!distance && !swipe)) return;
-        if (!beginDrag()) return;
-        const { width, start, zoom } = swipe;
-        swipe.offset = Math.max(-width, Math.min(width, start + distance / zoom));
+        if (!beginDrag(axis)) return;
+        const { span, start, zoom } = swipe;
+        swipe.offset = Math.max(-span, Math.min(span, start + distance / zoom));
         if (dragFrame) return;
         dragFrame = requestAnimationFrame(() => {
             dragFrame = 0;
@@ -377,11 +386,11 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     function settleSwipe(step, speed = 0) {
         cancelAnimationFrame(dragFrame);
         dragFrame = 0;
-        const from = swipe.rendered, to = -step * swipe.width;
+        const from = swipe.rendered, to = -step * swipe.span;
         const remaining = Math.abs(to - from);
         if (remaining < 0.5) { clearSwipe(); return; }
         const duration = Math.round(Math.max(140, Math.min(250, remaining / Math.max(0.9, Math.abs(speed / swipe.zoom)))));
-        const frames = [{ translate: `${from}px 0` }, { translate: `${to}px 0` }];
+        const frames = [from, to].map(offset => ({ translate: drawerTranslation(offset, swipe.axis) }));
         const options = { duration, easing, fill: 'both' };
         const art = animate(track, frames, options, () => {
             if (swipe?.settle?.art !== art) return;
@@ -397,9 +406,9 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         if (!committed && swipe && !swipe.settle) settleSwipe(0);
     }
 
-    function changePage(step, slide = false, speed = 0) {
+    function changePage(step, axis, speed = 0) {
         if (!navigateAllowed()) return;
-        const moving = slide && !reducedMotion.matches && beginDrag();
+        const moving = axis && !reducedMotion.matches && beginDrag(axis);
         if (!moving) cancelAnimations();
         page = nextPage(step);
         presentPage();
@@ -514,19 +523,21 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const canSwipePage = () => navigateAllowed() && !document.querySelector(
         'dialog[open], .modal-visible, .evolution-explanation.is-visible'
     );
-    function shouldCommitHorizontalDrag(distance, velocity) {
-        const width = preparedLayers ? preparedLayers.width * preparedLayers.zoom : backdrop.getBoundingClientRect().width;
-        const minimum = width * 0.18;
-        return Math.abs(distance) >= minimum ||
+    function shouldCommitDrawerDrag(distance, velocity, axis) {
+        const dimension = axis === 'vertical' ? 'height' : 'width';
+        const span = preparedLayers ? preparedLayers[dimension] * preparedLayers.zoom : backdrop.getBoundingClientRect()[dimension];
+        return Math.abs(distance) >= Math.max(24, span * 0.18) ||
             (Math.abs(distance) >= 20 && Math.sign(distance) * velocity >= 0.45);
     }
-    const swipePage = (direction, velocity) => {
-        if (canSwipePage()) changePage(-direction, true, velocity);
+    const swipePage = (direction, velocity, axis = 'horizontal') => {
+        if (canSwipePage()) changePage(-direction, axis, velocity);
         else endSwipe(false);
     };
+    const drawerGestures = {
+        onDrawerSwipe: swipePage, onDrawerDrag: previewSwipe, shouldCommitDrawerDrag, onEnd: endSwipe
+    };
     bindPickerGestures(trigger,{onTap:()=>changePage(1),onOpen:open,onHold:resetCycles,canInteract:navigateAllowed,canOpen:canOpenMap,
-        upwardSwipeDistance:()=>showPatterns()?14:undefined,onSwipeSideFallback:swipePage,
-        onHorizontalDrag:previewSwipe,shouldCommitHorizontalDrag,onEnd:endSwipe});
+        upwardSwipeDistance:()=>showPatterns()?14:undefined,...drawerGestures});
 
     function isOverDrawer({clientX, clientY}) {
         const {left, right, top, bottom} = backdrop.getBoundingClientRect();
@@ -538,7 +549,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     bindPickerGestures(controls, {
         canInteract: canSwipePage,
         canStart: event => (event.target === controls || event.target === backdrop) && isOverDrawer(event),
-        onSwipeSideFallback: swipePage, onHorizontalDrag: previewSwipe, shouldCommitHorizontalDrag, onEnd: endSwipe
+        ...drawerGestures
     });
     const wheelQuietPeriod = 150, wheelPixelThreshold = 24;
     let lastWheelTime = -Infinity, wheelDistance = 0, wheelCommitted = false;
@@ -620,5 +631,5 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     ] });
     onLanguageChange(()=>{refresh();if(dialog.open)render();});
     updatePresentation();
-    applyLayout();return {applyLayout,followMacro,refresh,open,dialog,trigger,swipePage,previewSwipe,shouldCommitHorizontalDrag,endSwipe,getDrawerName:pageLabel,setDrawerName};
+    applyLayout();return {applyLayout,followMacro,refresh,open,dialog,trigger,drawerGestures,getDrawerName:pageLabel,setDrawerName};
 }

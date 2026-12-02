@@ -169,9 +169,6 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap(page.locator('#btnTechnicianCloseTop'));
  await tap(trigger);await page.screenshot({path:path.join(artifacts,config.lang+'-permanent-drawer.png'),animations:'disabled'});
  const pageIndex=()=>container.getAttribute('data-evolution-page');
- await swipe(page.locator('#btnMagnetModes'),0,36);assert.equal(await pageIndex(),'0','downward swipe stays put');
- await drag(frame.x+10,frame.y+10,0,-36);assert.equal(await pageIndex(),'0','upward drag from an empty slot stays put');
- await swipe(page.locator('#btnMagnetModes'),0,-36);assert.equal(await pageIndex(),'0','upward drag without available settings stays put');
  await swipe(page.locator('#btnMagnetModes'),70,0);assert.equal(await pageIndex(),'1','rightward drag from an inactive simulation');
  await drag(frame.x+85,frame.y+10,-70,0);assert.equal(await pageIndex(),'0','leftward drag from the drawer background');
  const reducedMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -179,6 +176,38 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const track=motion.locator('.drawer-motion-track');
  const currentLayer=track.locator('.drawer-motion-layer').nth(1);
  const dragOffset=()=>container.evaluate(e=>parseFloat(e.querySelector('.drawer-motion > .drawer-motion-track')?.style.translate)||0);
+ const verticalOffset=()=>track.evaluate(e=>parseFloat(e.style.translate.split(' ')[1]));
+ const magnet=page.locator('#btnMagnetModes');
+ await swipe(magnet,0,-12,async()=>{
+  assert.equal(await pageIndex(),'0','a vertical drag previews without changing the selected page');
+  if (!reducedMotion) {
+   await motion.waitFor({state:'attached'});
+   await page.waitForFunction(()=>document.querySelector('.drawer-motion > .drawer-motion-track')?.style.translate==='0px -12px' ||
+      document.querySelector('.drawer-motion > .drawer-motion-track')?.style.translate==='0 -12px');
+  }
+ });
+ assert.equal(await pageIndex(),'0','a short vertical drag settles back');
+ await motion.waitFor({state:'detached'});
+ await swipe(magnet,0,-40,async()=>{
+  assert.equal(await pageIndex(),'0');
+  if (reducedMotion) {assert.equal(await motion.count(),0);return;}
+  await page.waitForFunction(()=>
+   Number.parseFloat(document.querySelector('.drawer-motion > .drawer-motion-track')?.style.translate.split(' ')[1]) <= -39);
+  assert(Math.abs(await verticalOffset()+40)<1);
+  const viewport=await motion.boundingBox(),next=await track.locator('.drawer-motion-layer').last().boundingBox();
+  assert(next.y<viewport.y+viewport.height,'the next drawer enters from below before release');
+  assert.equal(await container.locator('.drawer-pagination span').first().getAttribute('data-current'),'');
+ });
+ assert.equal(await pageIndex(),'1','an upward drag on an unselected simulation advances');
+ await drag(frame.x+5,frame.y+5,0,40);
+ assert.equal(await pageIndex(),'0','a downward drag from the drawer background goes back');
+ await motion.waitFor({state:'detached'});
+ await swipe(magnet,0,40);
+ assert.equal(await pageIndex(),'1','a downward drag from the first drawer wraps');
+ await drag(frame.x+5,frame.y+35,0,-40);
+ assert.equal(await pageIndex(),'0','an upward drag from the last drawer wraps');
+ await motion.waitFor({state:'detached'});
+ unchanged(initial,await state());
  const checkDrag=async direction=>{
   if(reducedMotion){assert.equal(await motion.count(),0);return;}
   await page.waitForFunction(direction=>{
@@ -253,11 +282,18 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await swipe(life,36,0,async()=>assert.equal(await dragOffset(),0,'a preset swipe does not drag the drawer'));
  assert.equal(await pageIndex(),'0','active preset swipe has priority');
  assert((await state()).logs.length>presetBefore.length);
- await swipe(life,0,-36);await lifeSettings.waitFor({state:'visible'});
+ await swipe(life,0,-36,async()=>assert.equal(await motion.count(),0,'available settings reserve the upward drag'));
+ await lifeSettings.waitFor({state:'visible'});
  assert.equal(await pageIndex(),'0','active settings swipe has priority');
  await drag(frame.x+10,frame.y+10,36,0);assert.equal(await pageIndex(),'0','open settings block navigation');
  assert(await sendWheel(trigger,{deltaY:100}),'an open modal blocks wheel navigation');
- await tap(page.locator('#btnGolSettingsCancel'));await lifeSettings.waitFor({state:'hidden'});await page.evaluate(()=>drawerTest.setup());initial=await state();
+ await tap(page.locator('#btnGolSettingsCancel'));await lifeSettings.waitFor({state:'hidden'});
+ await swipe(life,0,40);
+ assert.equal(await pageIndex(),'1','downward drag navigates even on a selected simulation');
+ await drag(frame.x+5,frame.y+35,0,-40);
+ assert.equal(await pageIndex(),'0');
+ await motion.waitFor({state:'detached'});
+ await page.evaluate(()=>drawerTest.setup());initial=await state();
  await open();assert.equal(await dialog.locator('[data-drawer-slot]').count(),20);assert.equal(await dialog.locator('.drawer-reserved-slot:disabled .drawer-internal-symbol').count(),2);
  assert.equal(await dialog.evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
  await move(0,13);await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).slots,initial.slots);await page.waitForFunction(()=>document.activeElement===document.getElementById('btnEvolutionDrawerInternal'));
@@ -367,6 +403,11 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await motion.waitFor({state:'detached'});
   assert.equal(await pager.locator('span').last().getAttribute('data-current'),'','wheel up wraps to the last drawer');
  }
+ await swipe(page.locator('#btnPenroseCrystal'),0,-40);
+ assert.equal(await pageIndex(),'0','up advances from the third drawer to the first');
+ await swipe(trigger,0,40);
+ assert.equal(await pageIndex(),'2','down goes from the first drawer back to the third');
+ await motion.waitFor({state:'detached'});
  for (const [dx, expectedPage] of [[-70,'0'],[-70,'1'],[-70,'2'],[70,'1'],[70,'0'],[70,'2']]) {
   await swipe(trigger,dx,0);
   assert.equal(await pageIndex(),expectedPage,'three drawers wrap in the physical swipe direction');
