@@ -2232,10 +2232,10 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 .technician-display-settings .technician-option { min-height: 56px; margin: 0; padding: 10px 0; gap: 10px; justify-content: center; border:0; border-bottom: 1px solid #b28b3630; border-radius:0; background:transparent; }
 .technician-display-settings .technician-option:last-child { border-bottom: 0; }
 .technician-drawer-names { padding-block: 14px 10px; }
-#technicianEvolutionDrawerEntry > summary { list-style: none; }
-#technicianEvolutionDrawerEntry > summary::-webkit-details-marker { display: none; }
-#technicianEvolutionDrawerEntry > summary .evolution-drawer-chevron { flex: 0 0 16px; width: 16px; height: 16px; }
-#technicianEvolutionDrawerEntry[open] > summary .evolution-drawer-chevron { transform: rotate(180deg); }
+:is(#technicianEvolutionDrawerEntry, #technicianIntroEntry) > summary { list-style: none; }
+:is(#technicianEvolutionDrawerEntry, #technicianIntroEntry) > summary::-webkit-details-marker { display: none; }
+:is(#technicianEvolutionDrawerEntry, #technicianIntroEntry) > summary .evolution-drawer-chevron { flex: 0 0 16px; width: 16px; height: 16px; }
+:is(#technicianEvolutionDrawerEntry, #technicianIntroEntry)[open] > summary .evolution-drawer-chevron { transform: rotate(180deg); }
 .technician-evolution-drawer-settings { padding-inline-start: 8px; }
 .technician-drawer-names fieldset { min-inline-size: 0; margin: 0 0 12px; padding: 0; border: 0; }
 .technician-drawer-names legend { margin-block-end: 6px; padding: 0; color: #c0bcae; font-size: 12px; }
@@ -3307,3 +3307,49 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   .opening-choice-actions { transition: none; }
   #openingResetVeil[open] { animation: none; }
 }
+
+/* Keep the real controls above the intro scrim so their normal gestures still work. */
+.startup-intro {
+  position: fixed; inset: 0; z-index: 30;
+  background: rgb(0 0 0 / .7);
+  color: #eee7d4;
+  touch-action: none;
+}
+.startup-intro[hidden] { display: none; }
+/* A picker needs to be focusable immediately when opened from the keyboard. */
+body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).modal-visible {
+  transition-property: opacity;
+}
+
+#board.startup-intro-board { outline: 1px solid #69604e; }
+#controlsContainer > .startup-intro-target { z-index: 31; }
+.startup-intro-target:focus-visible { outline: 1px solid #c5a568; outline-offset: 2px; }
+.startup-intro-label {
+  position: absolute;
+  padding: 4px 9px;
+  border: 1px solid #c5a56855;
+  border-radius: 6px;
+  background: #171612;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}
+.startup-intro-random { width: max-content; max-width: 150px; }
+.startup-intro-random span { display: block; color: #c8bfad; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  #controlsContainer > #btnRandom.startup-intro-target {
+    animation: startup-intro-nudge 1.6s ease-out 2;
+  }
+}
+@keyframes startup-intro-nudge {
+  0%, 100% { box-shadow: 0 0 0 0 #c5a56800; }
+  40% { box-shadow: 0 0 0 3px #c5a56888; }
+}
+.startup-intro-skip {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); inset-inline-end: 12px;
+  min-height: 44px; padding: 0 13px;
+  border: 1px solid #c5a56855; border-radius: 8px;
+  background: #171612; color: inherit; font: inherit; cursor: pointer;
+}
+.startup-intro-skip:focus-visible { outline: 1px solid #c5a568; outline-offset: 2px; }

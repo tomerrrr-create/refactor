@@ -17,6 +17,10 @@ export function validateWindCommand(action) {
         !/^[\w-]{1,80}$/.test(value.batch) || !Number.isFinite(value.elapsed) || value.elapsed < 0) {
         throw new Error('Invalid Wind recording');
     }
+    if (value.voronoiSeed !== undefined && (value.voronoiSeed !== true ||
+        action.eventName !== 'WIND_WAVE' || value.settings?.mode !== 'paint')) {
+        throw new Error('Invalid Wind Voronoi seed');
+    }
     if (action.eventName === 'WIND_END') {
         if (!['complete', 'stop'].includes(value.reason)) throw new Error('Invalid Wind end');
     } else {
@@ -79,6 +83,7 @@ export function createWindReplay({ context, paint, onFrame, onIdle = () => {},
             if (waves.length === WIND_MAX_WAVES) waves.shift();
             waves.push(createWindWave(n, index, paletteLength, base, time, record.settings));
             if (frame === null) frame = requestFrame(tick);
+            return index;
         },
         advance,
         stop() { if (frame !== null) cancelFrame(frame); frame = null; waves = []; },

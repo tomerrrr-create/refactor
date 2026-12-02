@@ -9,6 +9,14 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  intro_title: {en:'Intro',he:'הדרכה',ru:'Знакомство',nl:'Intro'},
+  intro_quick_start: {en:'Quick Start',he:'פתיחה מהירה',ru:'Быстрый старт',nl:'Snel starten'},
+  intro_show: {en:'Show Intro',he:'הצגת הדרכה',ru:'Показывать знакомство',nl:'Intro tonen'},
+  intro_colors: {en:'Swipe Up to See Colors',he:'החליקו למעלה להצגת הצבעים',ru:'Смахните вверх, чтобы увидеть цвета',nl:'Veeg omhoog om kleuren te zien'},
+  intro_palettes: {en:'Swipe Up to See Palettes',he:'החליקו למעלה להצגת הפלטות',ru:'Смахните вверх, чтобы увидеть палитры',nl:'Veeg omhoog om paletten te zien'},
+  intro_show_start_menu: {en:'Show Start Menu',he:'הצגת מסך הפתיחה',ru:'Открыть стартовое меню',nl:'Startmenu tonen'},
+  intro_random_hint: {en:'Fill the board with colors from this palette.',he:'מלאו את הלוח בצבעים מהפלטה הזאת.',ru:'Заполните поле цветами этой палитры.',nl:'Vul het bord met kleuren uit dit palet.'},
+  intro_skip: {en:'Skip',he:'דילוג',ru:'Пропустить',nl:'Overslaan'},
   luminance_anchor:{en:'Luminance Anchor (Magnet, GOL, Contour)',he:'עוגן לפי בהירות (מגנט, GOL, קווי מתאר)',ru:'Якорь по яркости (Магнит, GOL, Контуры)',nl:'Luminantie-anker (Magneet, GOL, Contouren)'},
   luminance_anchor_note:{en:'Use the first Luminance color for Magnet, Game of Life and Contours. Individual settings remain editable.',he:'הצבע הראשון לפי Luminance למגנט, למשחק החיים ולקווי המתאר. אפשר לשנות כל הגדרה בנפרד.',ru:'Первый цвет по яркости для магнита, игры «Жизнь» и контуров. Настройки можно менять отдельно.',nl:'Gebruik de eerste luminantiekleur voor Magneet, Game of Life en Contouren. Elke instelling blijft aanpasbaar.'},
   magnet_method_field_magnet:{en:'Combined Regular',he:'רגיל משולב',ru:'Обычный с общим полем',nl:'Gewoon gecombineerd'},
