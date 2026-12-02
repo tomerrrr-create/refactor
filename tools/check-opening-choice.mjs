@@ -124,7 +124,17 @@ try {
             const setup = async () => {
                 await page.evaluate(() => openingTest.openTechnicians());
                 await tap(page.locator('#btnConfigureAbTest'));
-                await tap(page.locator('#technicianIntroEntry summary'));
+                const entry = page.locator('#technicianIntroEntry');
+                const summary = entry.locator('summary');
+                const chevron = summary.locator('.evolution-drawer-chevron');
+                const arrowStyle = () => chevron.evaluate(icon => {
+                    const { width, height, transform } = getComputedStyle(icon);
+                    return { width, height, transform };
+                });
+                assert.deepEqual(await arrowStyle(), { width: '16px', height: '16px', transform: 'none' });
+                await tap(summary);
+                assert.equal(await entry.getAttribute('open'), '');
+                assert.deepEqual(await arrowStyle(), { width: '16px', height: '16px', transform: 'matrix(-1, 0, 0, -1, 0, 0)' });
             };
             await tap(gate);
             await page.keyboard.press('Escape');

@@ -2232,10 +2232,10 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 .technician-display-settings .technician-option { min-height: 56px; margin: 0; padding: 10px 0; gap: 10px; justify-content: center; border:0; border-bottom: 1px solid #b28b3630; border-radius:0; background:transparent; }
 .technician-display-settings .technician-option:last-child { border-bottom: 0; }
 .technician-drawer-names { padding-block: 14px 10px; }
-#technicianEvolutionDrawerEntry > summary { list-style: none; }
-#technicianEvolutionDrawerEntry > summary::-webkit-details-marker { display: none; }
-#technicianEvolutionDrawerEntry > summary .evolution-drawer-chevron { flex: 0 0 16px; width: 16px; height: 16px; }
-#technicianEvolutionDrawerEntry[open] > summary .evolution-drawer-chevron { transform: rotate(180deg); }
+:is(#technicianEvolutionDrawerEntry, #technicianIntroEntry) > summary { list-style: none; }
+:is(#technicianEvolutionDrawerEntry, #technicianIntroEntry) > summary::-webkit-details-marker { display: none; }
+:is(#technicianEvolutionDrawerEntry, #technicianIntroEntry) > summary .evolution-drawer-chevron { flex: 0 0 16px; width: 16px; height: 16px; }
+:is(#technicianEvolutionDrawerEntry, #technicianIntroEntry)[open] > summary .evolution-drawer-chevron { transform: rotate(180deg); }
 .technician-evolution-drawer-settings { padding-inline-start: 8px; }
 .technician-drawer-names fieldset { min-inline-size: 0; margin: 0 0 12px; padding: 0; border: 0; }
 .technician-drawer-names legend { margin-block-end: 6px; padding: 0; color: #c0bcae; font-size: 12px; }
@@ -3340,6 +3340,3 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   background: #171612; color: inherit; font: inherit; cursor: pointer;
 }
 .startup-intro-skip:focus-visible { outline: 1px solid #c5a568; outline-offset: 2px; }
-#technicianIntroEntry > summary { list-style: none; }
-#technicianIntroEntry > summary::-webkit-details-marker { display: none; }
-#technicianIntroEntry[open] .evolution-drawer-chevron { transform: rotate(180deg); }
