@@ -1719,7 +1719,11 @@ colors: (function() {
   },
   {
     originalName: "Jasmine Nebula 264",
-    emoji: "🌌",
+    iconHTML: `<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" aria-hidden="true">
+      <path d="M3.5 15.2c.4-3.7 4.2-7.7 9-9.6 3.8-1.5 7.2-1.2 8 .7.8 2-1.7 4.9-5.6 6.9" fill="none" stroke="#8A60BA" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M20.5 9.4c-.8 3.6-4.5 7.3-9.3 9.3-3.4 1.4-6.8 1.3-7.6-.6-.8-1.9 1.6-4.8 5.3-6.7" fill="none" stroke="#B58DCC" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M12 8.1q.3 3.6 3.9 3.9-3.6.3-3.9 3.9-.3-3.6-3.9-3.9 3.6-.3 3.9-3.9Z" fill="#F4D089"/>
+    </svg>`,
     colors: [
       // Deep violet and amethyst
       "#150821", "#190826", "#1D082C", "#210831", "#250836", "#280A3C", "#2C0C41", "#2F0E46",
@@ -1765,7 +1769,11 @@ colors: (function() {
   },
   {
     originalName: "Jasmine Eclipse 264",
-    emoji: "🌘",
+    iconHTML: `<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.7" fill="#1E163C" stroke="#6B50A5" stroke-width="1.15"/>
+      <path d="M15.5 4a8.7 8.7 0 1 1-10.6 13.1C11.5 19.5 18.6 12.4 15.5 4Z" fill="#ECC065"/>
+      <path d="M17.2 7.1c2.7 3.9 2 8.5-1.5 11.5" fill="none" stroke="#FFF8DC" stroke-width=".85" stroke-linecap="round" opacity=".7"/>
+    </svg>`,
     colors: [
       // Ink violet and indigo
       "#090615", "#0A0718", "#0C081A", "#0D0A1D", "#0F0B20", "#110D22", "#120E25", "#140F28",
@@ -1815,7 +1823,13 @@ colors: (function() {
   },
   {
     originalName: "Lichen Signal",
-    emoji: "🪨",
+    iconHTML: `<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" aria-hidden="true">
+      <path d="m4.2 14.8 3.9-7.9q.3-.6 1-.8l6.1-1.6q.9-.2 1.4.5l4.3 6.2q.5.7.3 1.5l-1.8 4.7q-.3.7-1.1.8l-8.9 1.1q-.8.1-1.4-.4l-3.4-2.7q-.7-.6-.4-1.4Z" fill="#333C46" stroke="#657279" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="m8.2 16.6 2.8-2.1 3.8.9 4.7-2.5" fill="none" stroke="#515E67" stroke-width=".85" stroke-linecap="round"/>
+      <path d="M8.2 12.9c-.8-.7.1-2.1 1.5-2.1 1.1 0 1.5.9 1 1.7-.5.8-1.7 1.1-2.5.4Z" fill="#778046"/>
+      <path d="M11.4 9.7c-.3-1 1-2 2.5-1.8 1 .2 1.7 1 1.3 1.7-.5 1-3.5 1.2-3.8.1Z" fill="#D1EE69"/>
+      <path d="M15.7 13.8c-.7-.7.2-2 1.4-2.1 1.1 0 1.6.8 1 1.5-.5.8-1.8 1.1-2.4.6Z" fill="#A7C444"/>
+    </svg>`,
     colors: [
       // Basalt and blue graphite
       "#0D1117", "#10151C", "#131921", "#171D26", "#1A212B", "#1E2530", "#222A35", "#262E39",
@@ -1835,7 +1849,13 @@ colors: (function() {
   },
   {
     originalName: "Porcelain Signal",
-    emoji: "🏺",
+    iconHTML: `<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" aria-hidden="true">
+      <rect x="4" y="4" width="16" height="16" rx="2.2" fill="#F5EDE1" stroke="#A8BDC6" stroke-width="1.15"/>
+      <path d="M4.6 9.8c4.6 1.3 8.4.2 14.8-3.1v4.8c-6.1 2.7-10.4 3.7-14.8 2.5Z" fill="#B4C7CE"/>
+      <path d="M5 11.3c4.8 1.2 8.4.1 14-2.4" fill="none" stroke="#496178" stroke-width="1.1" stroke-linecap="round"/>
+      <rect x="14.5" y="14.7" width="3.45" height="3.45" rx=".4" fill="#B13D37"/>
+      <path d="M15.5 16.5h1.45" fill="none" stroke="#F5EDE1" stroke-width=".65" stroke-linecap="round"/>
+    </svg>`,
     colors: [
       // Slate and cool glaze
       "#202A39", "#263244", "#2D3B50", "#34445A", "#3B4E64", "#42576E", "#496178", "#516B82",
@@ -1856,7 +1876,12 @@ colors: (function() {
   },
   {
     originalName: "Tidal Clay",
-    emoji: "🌊",
+    iconHTML: `<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" aria-hidden="true">
+      <path d="M3 13.6c4.4-1.6 7.6.2 10.9 1.3 2.1.7 4.5.5 7.1-.7v4.1c-3 1.7-5.7 1.8-8.1 1-3.4-1.2-6.1-2.5-9.9-.8Z" fill="#A36251"/>
+      <path d="M3 13.6c4.4-1.6 7.6.2 10.9 1.3 2.1.7 4.5.5 7.1-.7" fill="none" stroke="#F1DFC5" stroke-width="1.15" stroke-linecap="round"/>
+      <path d="M3 9.5c4.3-1.6 7.2-.2 10.7 1.1 2.7 1 4.9.9 7.3-.4" fill="none" stroke="#76A29B" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M5.5 5.5c4.2-.8 6.6.6 9.5 1.5 1.4.4 2.5.4 3.5 0" fill="none" stroke="#718996" stroke-width="1.3" stroke-linecap="round"/>
+    </svg>`,
     colors: [
       // Terracotta and smoked coral
       "#2B1A22", "#2D1B23", "#301C24", "#321E25", "#351F27", "#372028", "#3A2129", "#3C232A",
