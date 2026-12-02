@@ -16,6 +16,13 @@ app = app.replace('      initializeApp();', `window.openingTest = {
         brushSize, separator: separatorPx, settings: {...simulationInitSettings}
     }),
     openTechnicians: () => modals.openTechnicianMenu(),
+    brushMode: () => ({wind:windMode, continuous:isContinuousBrushOn, rainbow:isRainbowModeActive}),
+    setIntroTestProfile: () => {
+        startupSettings = {...startupSettings, paletteName:'Journey', boardSize:35, sortMethod:'reversed',
+            fill:'light', brushColor:'rainbow', brushMode:'copy', interfaceMode:'creative'};
+        persistStartup(startupSettings);
+        settingsProfiles.scheduleCapture();
+    },
     initSnapshot: () => JSON.parse(artRecipeLog.find(line => line.includes(' INIT_STATE -> ')).split(' INIT_STATE -> ')[1]),
     selectPalette: (groupId, colorCount) => {
         switchToPalette(C.PALETTE_GROUPS.find(group => group.id === groupId).indexes
@@ -38,6 +45,7 @@ if (!process.env.REAL_SPLASH) {
 }
 
 const testUpdates = process.env.OPENING_UPDATE_ONLY === '1';
+const testIntro = process.env.OPENING_INTRO_ONLY === '1';
 let deployment = 1;
 let breakInstall = false;
 const server = createServer(async (req, res) => {
@@ -106,6 +114,96 @@ try {
         await boot();
         assert(await gate.isVisible());
         assert(await page.locator('#openingChoiceToggle').isChecked());
+        if (testIntro) {
+            const guide = page.locator('#startupIntro');
+            const quick = page.locator('#introQuickStartToggle');
+            const show = page.locator('#introShowToggle');
+            const random = page.locator('#btnRandom');
+            const colors = page.locator('#btnColorPicker');
+            const palettes = page.locator('#btnPalette');
+            const setup = async () => {
+                await page.evaluate(() => openingTest.openTechnicians());
+                await tap(page.locator('#btnConfigureAbTest'));
+                await tap(page.locator('#technicianIntroEntry summary'));
+            };
+            await tap(gate);
+            await page.keyboard.press('Escape');
+            await setup();
+            assert.equal(await quick.isChecked(),false);
+            assert.equal(await show.isChecked(),false);
+            assert(await show.isDisabled());
+            await page.evaluate(()=>openingTest.setIntroTestProfile());
+            await quick.check();
+            assert(await show.isEnabled());
+            assert(await guide.isHidden(),'the setting applies on the next startup');
+            await boot(true);
+            assert(await gate.isHidden() && await guide.isHidden());
+            const started=await state();
+            assert.equal(started.size,249);
+            assert.equal(started.paletteIndex,0,'the profile palette survives the override');
+            assert.equal(started.sort,'luminance');
+            assert.equal(started.simulation,true);
+            assert.equal(started.playing,false);
+            assert.equal(started.selected,0);
+            assert.equal(started.brushColor,started.firstColor);
+            assert(started.pixels.every(([k,v,gold])=>k===0&&v===0&&!gold));
+            assert.deepEqual(await page.evaluate(()=>openingTest.brushMode()),{wind:false,continuous:true,rainbow:false});
+            const init=await page.evaluate(()=>openingTest.initSnapshot());
+            assert.equal(init.board,'62001x0');
+            assert.equal(init.sort,'luminance');
+            assert.equal(init.n,249);
+
+            await setup();
+            assert(await quick.isChecked());
+            await show.check();
+            await boot(true);
+            assert(await guide.isVisible());
+            assert(await gate.isHidden());
+            assert(await colors.locator('[data-anchor-match]').count());
+            const beforeBoardTap=await state();
+            await tapAt(page.locator('#boardCanvas'));
+            assert.deepEqual(await state(),beforeBoardTap,'the scrim prevents drawing');
+            const highlighted=[colors,palettes,random];
+            for(const button of highlighted){
+                assert(await button.evaluate(el=>{
+                    const box=el.getBoundingClientRect();
+                    return el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+                }));
+            }
+            await page.screenshot({ path: '/tmp/fyi-start-intro-' + (mobile ? 'mobile' : 'desktop') + '.png', animations: 'disabled' });
+            await tap(colors);
+            assert.notEqual((await state()).selected,beforeBoardTap.selected);
+            await tap(palettes);
+            assert.notEqual((await state()).paletteIndex,beforeBoardTap.paletteIndex);
+            assert(await guide.isVisible());
+            await tap(random);
+            assert(await guide.isHidden());
+            assert(new Set((await state()).pixels.map(([k])=>k)).size>1,'one tap fills and dismisses');
+            await boot(true);
+            assert(await guide.isVisible());
+            await tap(page.locator('#startupIntroSkip'));
+            assert(await guide.isHidden());
+            assert((await state()).pixels.every(([k])=>k===0));
+            await boot(true);
+            await page.keyboard.press('Escape');
+            assert(await guide.isHidden());
+            await setup();
+            assert(await show.isChecked());
+            await quick.uncheck();
+            assert(await show.isDisabled());
+            await boot(true);
+            assert(await gate.isVisible());
+            assert(await guide.isHidden());
+            const restored=await state();
+            assert.equal(restored.size,35);
+            assert.equal(restored.sort,'reversed');
+            assert.equal(restored.simulation,false);
+            assert.deepEqual(await page.evaluate(()=>openingTest.brushMode()),{wind:false,continuous:false,rainbow:true});
+            assert.deepEqual(errors,[]);
+            console.log(JSON.stringify({mobile,intro:true}));
+            await context.close();
+            continue;
+        }
         if (testUpdates) {
             const choose = async mode => {
                 await tap(gate);

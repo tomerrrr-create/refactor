@@ -39,6 +39,7 @@ import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, c
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SIMULATION_PLAYBACK_THEME, setSimulationRunning } from './simulation-theme.js';
 import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode } from './opening-choice.js';
+import { initializeIntroPreferences, introStartupSettings, showStartupIntro } from './startup-intro.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { initializeQuickStart } from './quick-start.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
@@ -6523,6 +6524,8 @@ else if (action.eventName === 'Invert Colors') {
 
         const splashScreen = document.getElementById('splashScreen'), splashText = document.getElementById('splashText');
         const openingResumeMode = resetOpeningMode || takeOpeningUpdateMode();
+        const intro = initializeIntroPreferences();
+        const openingSettings = intro.quickStart ? introStartupSettings(startupSettings) : startupSettings;
         const resumedApp = openingResumeMode ? document.getElementById('appContainer') : null;
         if (resumedApp) {
             resumedApp.inert = true;
@@ -6829,29 +6832,29 @@ applySortMethod,
         
         activePaletteIndex = resolveStartupPaletteIndex(startupSettings.paletteName);
         if (resetFromOpeningEvolution) activePaletteIndex = resolveOpeningEvolutionPalette(activePaletteIndex);
-        n = startupSettings.boardSize;
+        n = openingSettings.boardSize;
         updateLayout();
-        separatorPx = fitStartupSeparator(n, startupSettings.separatorPx, dom.boardCanvas.clientWidth);
+        separatorPx = fitStartupSeparator(n, openingSettings.separatorPx, dom.boardCanvas.clientWidth);
         separatorBeforeRelative = { width: separatorPx, snapshot: false };
-        selectedRelativeSeparator = relativeSeparatorLevel(startupSettings.separatorPx);
-        currentSortMethod = startupSettings.sortMethod;
+        selectedRelativeSeparator = relativeSeparatorLevel(openingSettings.separatorPx);
+        currentSortMethod = openingSettings.sortMethod;
         C.PALETTES.forEach(p => { p.colors = sortColorsArray(p.originalColors, currentSortMethod); });
         updateSortButtonUI();
-        brushSize = startupSettings.brushSize;
+        brushSize = openingSettings.brushSize;
 
-        symmetryMode = startupSettings.symmetry;
-        isRainbowModeActive = startupSettings.brushColor === 'rainbow';
+        symmetryMode = openingSettings.symmetry;
+        isRainbowModeActive = openingSettings.brushColor === 'rainbow';
         const brightnessOrder = sortColorsArray(palette(), 'luminance');
         const darkestIndex = palette().indexOf(brightnessOrder[0]);
         const lightestIndex = palette().indexOf(brightnessOrder.at(-1));
-        selectedColorIndex = startupSettings.brushColor === 'first' ? 0 : startupSettings.brushColor === 'darkest' ? darkestIndex :
-            startupSettings.brushColor === 'lightest' ? lightestIndex : -1;
+        selectedColorIndex = openingSettings.brushColor === 'first' ? 0 : openingSettings.brushColor === 'darkest' ? darkestIndex :
+            openingSettings.brushColor === 'lightest' ? lightestIndex : -1;
         selectedColor = selectedColorIndex >= 0 ? palette()[selectedColorIndex] : null;
         initializeBoardAndCanvas(true);
-        if (startupSettings.fill === 'random') fillRandom();
+        if (openingSettings.fill === 'random') fillRandom();
         else {
-            if (startupSettings.fill === 'seed') applyInitialPattern();
-            const initialIndex = startupSettings.fill === 'light' ? lightestIndex : darkestIndex;
+            if (openingSettings.fill === 'seed') applyInitialPattern();
+            const initialIndex = openingSettings.fill === 'light' ? lightestIndex : darkestIndex;
             boardState.forEach(tile => {
                 if (!tile.isGold) { tile.k = initialIndex; tile.v = initialIndex; }
             });
@@ -6859,8 +6862,8 @@ applySortMethod,
         hasPerformedInitialAutofill = true;
         applySeparator();
         updateUndoRedoButtons();
-        setBrushMode(startupSettings.brushMode !== 'copy', startupSettings.brushMode === 'continuous');
-        if (!resetOpeningMode && startupSettings.interfaceMode === 'simulation') toggleSimMode();
+        setBrushMode(openingSettings.brushMode !== 'copy', openingSettings.brushMode === 'continuous');
+        if (!resetOpeningMode && openingSettings.interfaceMode === 'simulation') toggleSimMode({ immediate: intro.quickStart });
         updateSymmetryUI();
 updateBrightnessEvoButtonUI();
         updateBreatheEvoButtonUI(); // Add this
@@ -6881,7 +6884,12 @@ updateBrightnessEvoButtonUI();
             capture: captureProfileSettings,
             exportSettings: (snapshot, index) => saveArtRecipeFile(new File(
                 [serializeProfileFile(snapshot)], `FYI_Profile_${index + 1}_settings.txt`, { type: 'text/plain' })),
-            apply: (snapshot, options) => importWorkspaceSettings(snapshot.settings, snapshot.identity, options),
+            apply: (snapshot, options) => {
+                const stored = importWorkspaceSettings(snapshot.settings, snapshot.identity, options);
+                // Profile observation should start after the opening-only brush override.
+                if (options?.startup && intro.quickStart) setBrushMode(true, true);
+                return stored;
+            },
             canUse: () => !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
             getText
         });
@@ -7234,23 +7242,26 @@ dom.btnWind.addEventListener('keydown', event => {
         window.addEventListener('contextmenu', e => e.preventDefault());
         
         if (openingResumeMode) {
-            if (openingResumeMode === 'evolve') initializeEvolutionBoard({ randomize: true, immediate: true });
+            if (!intro.quickStart && openingResumeMode === 'evolve') initializeEvolutionBoard({ randomize: true, immediate: true });
             await revealOpeningWorkspace(splashScreen);
             splashScreen.remove();
             resumedApp.inert = false;
-            return;
+        } else {
+            splashText.style.animation = 'fadeInText 2.5s linear forwards';
+            dom.btnPalette.classList.add('splash-palette-reveal');
+            await new Promise(r => setTimeout(r, 5000));
+            splashText.style.animation = 'fadeOutText 1.5s linear forwards';
+            await new Promise(r => setTimeout(r, 1500));
+            splashScreen.style.opacity = '0';
+            await new Promise(r => setTimeout(r, 2000));
+            splashScreen.remove();
+            dom.btnPalette.classList.remove('splash-palette-reveal');
         }
-
-        splashText.style.animation = 'fadeInText 2.5s linear forwards';
-        dom.btnPalette.classList.add('splash-palette-reveal');
-        await new Promise(r => setTimeout(r, 5000));
-        splashText.style.animation = 'fadeOutText 1.5s linear forwards';
-        await new Promise(r => setTimeout(r, 1500));
-        splashScreen.style.opacity = '0';
-        await new Promise(r => setTimeout(r, 2000));
-        splashScreen.remove();
-        dom.btnPalette.classList.remove('splash-palette-reveal');
-        armOpeningChoice();
+        if (intro.showIntro) showStartupIntro({
+            board: dom.board, controls: dom.controlsContainer,
+            color: dom.btnColorPicker, palette: dom.btnPalette, random: dom.btnRandom
+        });
+        else if (!openingResumeMode && !intro.quickStart) armOpeningChoice();
       }
 
       initializeApp();

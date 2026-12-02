@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '5369deb7812311ffb367';
+const VERSION = 'b879c4fdbac5127b50c5';
 const ASSETS = [
     "./",
     "./index.html",
@@ -119,6 +119,7 @@ const ASSETS = [
     "./js/smooth-rendering-settings.js",
     "./js/soft-bloom.js",
     "./js/sort-cycle-settings.js",
+    "./js/startup-intro.js",
     "./js/startup-profile.js",
     "./js/startup-settings.js",
     "./js/studio-link.js",
