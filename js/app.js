@@ -3,7 +3,7 @@ import {MAGNET_CYCLE,isCombinedMagnetMode} from './magnet-modes.js';
 import {createExperimentalSimulationFlags,initializeExperimentalSimulationControls} from './experimental-simulations.js';
 import {FIBONACCI_MODES,DEFAULT_FIBONACCI_COLOR_ADVANCE,DEFAULT_RECURSIVE_SPIRAL_SETTINGS,validateRecursiveSpiralSettings,applyRecursiveSpiralSettings,isFibonacciColorAdvance,normalizeFibonacciColorAdvance,createFibonacciState,setFibonacciMode,validateFibonacciState,runFibonacciGeneration} from './simulations/fibonacci.js';
 import {CLASSIC_CRYSTAL_SETTINGS,DEFAULT_CRYSTAL_PREFERENCES,validateCrystalSettings} from './simulations/fibonacci-crystal.js';
-import { DEFAULT_MAP_PREFERENCES, seedFibonacciMap, validateMapSettings } from './simulations/fibonacci-maps.js';
+import { DEFAULT_MAP_PREFERENCES, addVoronoiSeed, seedFibonacciMap, validateMapSettings } from './simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from './simulations/pattern-growth.js';
 import { automaticNudgeInterval, DEFAULT_NUDGE_INTERVAL, isNudgeInterval, loadNudgeSettings } from './nudge-settings.js';
 import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules,createNetworkState,restoreNetworkState,validateNetworkSnapshot,runNetworkGeneration} from './simulations/network.js';
@@ -3324,10 +3324,12 @@ const replayWindClocks = new Map();
 const windRecordingEpoch = Date.now().toString(36);
 const nextWindBatchId = () => `wind-${windRecordingEpoch}-${++windBatchSerial}`;
 let windSettings = loadWindSettings();
-function recordLiveWindWave(wave, config) {
+function recordLiveWindWave(wave, config, startsGesture) {
     if (!windBatch) windBatch = { id: nextWindBatchId(), time: wave.time };
-    window.logArtEvent('WIND_WAVE', JSON.stringify(recordWindWave(wave, config, windBatch.id,
-        Math.max(0, wave.time - windBatch.time))));
+    const record = recordWindWave(wave, config, windBatch.id, Math.max(0, wave.time - windBatch.time));
+    if (startsGesture && record.settings.mode === 'paint' && armedSimulation === 'fibonacci' &&
+        addVoronoiSeed(getFibonacciState(), record.index)) record.voronoiSeed = true;
+    window.logArtEvent('WIND_WAVE', JSON.stringify(record));
 }
 function commitWindPainting(reason = 'complete') {
     if (!windBefore) return;
@@ -5754,7 +5756,8 @@ function executeWindMacro(action) {
             replayWindBatch = { id: nextWindBatchId(), time, before: getCurrentState() };
         }
         window.logArtEvent('WIND_WAVE', JSON.stringify({ ...record, batch: replayWindBatch.id }), true);
-        getWindReplay().emit(record, replayWindBatch.time + record.elapsed);
+        const origin = getWindReplay().emit(record, replayWindBatch.time + record.elapsed);
+        if (record.voronoiSeed && armedSimulation === 'fibonacci') addVoronoiSeed(getFibonacciState(), origin);
     } else {
         if (record.reason === 'stop') windReplay?.stop();
         else windReplay?.advance();

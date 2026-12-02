@@ -9,6 +9,11 @@ let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.windTest={
  setup:()=>{pauseLife();setWindMode(false);resetArmedState();cycleMemory.clear();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=false;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');updateSimulationUtilityControl();history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();renderToScreen(null);},
  state:()=>({wind:windMode,mode:windSettings.mode,settings:windSettings,board:boardState.map(t=>({k:t.k,isGold:t.isGold})),history:history.length,playing:isLifePlaying,gen:currentGenerationCount,armed:armedSimulation,macro:isMacroPlaying,logs:[...artRecipeLog]}),
+ voronoi:(mode,playing=false)=>{
+  togglePattern('voronoi');setWindMode(true);windSettings=selectWindMode(windSettings,mode);
+  if(playing)togglePlayPauseLife();
+ },
+ voronoiSeeds:()=>armedSimulation==='fibonacci' ? [...getFibonacciState().map.seeds] : [],
  windBoundary:()=>windBefore?.tiles.map(tile=>tile.k)??null,
  redoBoard:()=>future.at(-1)?.after?.tiles.map(tile=>tile.k)??null,
  recipe:async()=>await createArtRecipeFile().text(),
@@ -25,7 +30,7 @@ const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http:
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox'],headless:true});
 const selectorOnly=process.env.BRUSH_WIND_SELECTOR_ONLY==='1';
-try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const touch of [false,true]){
+try{for(const lang of (selectorOnly?['en','he']:['en','he','ru','nl']).filter(lang=>!process.env.WIND_LANG||process.env.WIND_LANG===lang))for(const touch of [false,true]){
  const ctx=await browser.newContext({viewport:{width:touch?390:1280,height:touch?844:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
  await ctx.addInitScript(({lang,selectorOnly})=>{
   localStorage.setItem('userLanguage',lang);
@@ -324,6 +329,57 @@ try{for(const lang of selectorOnly?['en','he']:['en','he','ru','nl'])for(const t
  const legacyRecipe=continuedRecipe.replace(ringLines[1],ringLines[1].split(' -> ')[0]+' -> '+JSON.stringify({...secondRing,base:oldBase}));
  const legacyBoard=await playRecipe(legacyRecipe);
  assert.equal(legacyBoard[secondRing.index].k,oldBase,'an old recipe uses its recorded offset');
+ if(lang==='en'){
+  const seeds=()=>page.evaluate(()=>windTest.voronoiSeeds());
+  const setupVoronoi=(mode,playing=false)=>page.evaluate(({mode,playing})=>{windTest.setup();windTest.voronoi(mode,playing);},{mode,playing});
+  await setupVoronoi('paint');
+  const originalBoard=(await state()).board;
+  await windTap(.47,.52);
+  await page.waitForFunction(()=>windTest.state().logs.some(line=>line.includes(' WIND_END -> ')));
+  const seeded=await state();
+  const [wave]=seeded.logs.filter(line=>line.includes(' WIND_WAVE -> ')).map(line=>JSON.parse(line.split(' WIND_WAVE -> ')[1]));
+  assert.equal(wave.voronoiSeed,true);
+  assert.deepEqual(await seeds(),[wave.index]);
+  assert.equal(seeded.history,1);
+  const seededRecipe=await page.evaluate(()=>windTest.recipe());
+  await windTap(.47,.52);
+  await page.waitForFunction(()=>windTest.state().logs.filter(line=>line.includes(' WIND_END -> ')).length===2);
+  assert.deepEqual(await seeds(),[wave.index],'a nearby repeat keeps the same site');
+  await tap('#btnUndo');
+  assert.deepEqual(await seeds(),[wave.index]);
+  await tap('#btnUndo');
+  assert.deepEqual(await seeds(),[]);
+  assert.deepEqual((await state()).board,originalBoard);
+  await tap('#btnRedo');
+  assert.deepEqual(await seeds(),[wave.index]);
+  assert.deepEqual((await state()).board,seeded.board);
+  assert.deepEqual(await playRecipe(seededRecipe),seeded.board);
+  assert.deepEqual(await seeds(),[wave.index]);
+  assert.deepEqual(await playRecipe(seededRecipe.replace(',"voronoiSeed":true','')),seeded.board);
+  assert.deepEqual(await seeds(),[],'a legacy color ring adds no site');
+  for(const mode of ['ripple','displace']){
+   await setupVoronoi(mode);
+   await windTap(.47,.52);
+   await page.waitForFunction(()=>windTest.state().logs.some(line=>line.includes(' WIND_END -> ')));
+   assert.deepEqual(await seeds(),[],mode+' leaves Voronoi sites alone');
+  }
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await setupVoronoi('paint',true);
+  await page.waitForFunction(()=>windTest.state().gen>=3);
+  await windTap(.28,.37);
+  const liveSeeds=await seeds();
+  assert.equal(liveSeeds.length,1);
+  await windTap(.71,.68);
+  assert.deepEqual(await seeds(),liveSeeds,'a stopping touch does not add a second Voronoi site');
+  assert((await state()).playing);
+  const liveRecipe=await page.evaluate(()=>windTest.recipe());
+  await tap('#btnUndo');
+  assert.deepEqual(await seeds(),[]);
+  await tap('#btnRedo');
+  assert.deepEqual(await seeds(),liveSeeds);
+  await playRecipe(liveRecipe);
+  assert.deepEqual(await seeds(),liveSeeds,'live replay restores the recorded site');
+ }
  await page.emulateMedia({reducedMotion:'no-preference'});
  // Each separate live Wind batch gets the same Undo boundary as a brush stroke.
  await page.evaluate(()=>{windTest.setup();windTest.live();});

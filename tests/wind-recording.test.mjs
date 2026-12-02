@@ -33,6 +33,18 @@ test('recorded waves retain mode-specific settings, origin and paint rank withou
  }
 });
 
+test('Voronoi seed metadata belongs only to paint waves and shares their replay origin', () => {
+ const paint = record('voronoi',0,{...DEFAULT_WIND_SETTINGS,mode:'paint'});
+ const seeded = {...paint,voronoiSeed:true};
+ assert.deepEqual(validateWindCommand(action('WIND_WAVE',seeded)),seeded);
+ assert.equal(validateWindCommand(action('WIND_WAVE',paint)).voronoiSeed,undefined);
+ for(const value of [{...seeded,voronoiSeed:false},{...seeded,settings:{...seeded.settings,mode:'ripple'}}]){
+  assert.throws(()=>validateWindCommand(action('WIND_WAVE',value)),/Invalid Wind Voronoi seed/);
+ }
+ assert.throws(()=>validateWindCommand(action('WIND_END',{...end('voronoi',100),voronoiSeed:true})),/Invalid Wind Voronoi seed/);
+ assert.equal(engine(63).replay.emit(seeded),31*63+31,'a seed and its wave use the same scaled origin');
+});
+
 test('only a batch start waits for a generation; drag and stop retain milliseconds at equal generations',()=>{
  const commands=[action('WIND_WAVE',record(),120),action('WIND_WAVE',record('batch-a',180),120),action('WIND_END',end('batch-a',600,'stop'),121),
   action('WIND_WAVE',record('batch-b'),140),action('WIND_END',end('batch-b',2200),150)];
@@ -45,12 +57,15 @@ test('only a batch start waits for a generation; drag and stop retain millisecon
 });
 
 test('drag logger records accepted emissions only and differentiates early stop from natural finish',()=>{
- let time=0,next;const waves=[],ends=[];
+ let time=0,next;const waves=[],ends=[],starts=[];
  const p=createWindPainter({context:()=>({n:31,paletteLength:64,base:0}),paint(){},onStart(){},onCommit:r=>ends.push(r),onFrame(){},
-  onWave:(wave,config)=>waves.push(recordWindWave(wave,config,'live',time)),now:()=>time,requestFrame:f=>(next=f,1),cancelFrame(){},reducedMotion:()=>false});
+  onWave:(wave,config,startsGesture)=>{
+   waves.push(recordWindWave(wave,config,'live',time));
+   starts.push(startsGesture);
+  },now:()=>time,requestFrame:f=>(next=f,1),cancelFrame(){},reducedMotion:()=>false});
  p.down(1,480);p.move(1,482);time=50;p.move(1,484);assert.equal(waves.length,1);
  time=150;p.move(1,484);assert.equal(waves.length,2);p.up(1);time=500;p.down(2,485);p.move(2,490);p.up(2);
- assert.equal(waves.length,2);assert.deepEqual(ends,['stop']);
+ assert.equal(waves.length,2);assert.deepEqual(ends,['stop']);assert.deepEqual(starts,[true,false]);
  time=600;p.down(3,490);p.up(3);time=600+WIND_DURATION;next(time);assert.deepEqual(ends,['stop','complete']);
 });
 
