@@ -91,7 +91,6 @@ try {
             sessionStorage.setItem('testLanguageSet', 'true');
         }, mobile ? 'he' : 'en');
         const page = await context.newPage();
-        page.setDefaultTimeout(10000);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         const choice = page.locator('#openingChoiceDialog');
@@ -117,6 +116,7 @@ try {
         assert(await gate.isVisible());
         assert(await page.locator('#openingChoiceToggle').isChecked());
         if (testIntro) {
+            page.setDefaultTimeout(10000);
             const guide = page.locator('#startupIntro');
             const quick = page.locator('#introQuickStartToggle');
             const show = page.locator('#introShowToggle');
@@ -186,15 +186,20 @@ try {
                     assert.equal(await labels[other].isVisible(), index === other);
                 }
             };
-            const touchSession = mobile ? await context.newCDPSession(page) : null;
             const swipeUp = async button => {
                 const {x, y, width, height} = await button.boundingBox();
                 const start = {x: Math.round(x + width / 2), y: Math.round(y + height / 2)};
                 const end = {...start, y: start.y - 48};
-                if (touchSession) {
+                if (mobile) {
+                    const touchSession = await context.newCDPSession(page);
                     await touchSession.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[start]});
-                    await touchSession.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[end]});
+                    for (let step = 1; step <= 6; step++) {
+                        const point = {x:start.x, y:start.y - 8 * step};
+                        await touchSession.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[point]});
+                        await page.waitForTimeout(25);
+                    }
                     await touchSession.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+                    await touchSession.detach();
                 } else {
                     await page.mouse.move(start.x, start.y);
                     await page.mouse.down();
@@ -213,9 +218,12 @@ try {
             await colorModal.waitFor({state:'visible'});
             assert(await labels[0].isHidden());
             assert(await page.locator('#btnColorPickerPalette').isDisabled());
+            const swatch = colorModal.locator('.color-swatch[data-color]:not(.is-selected)').first();
+            const chosenColor = await swatch.getAttribute('data-color');
+            await tap(swatch);
             await tap(page.locator('#btnColorPickerCloseTop'));
             await expectStage(1);
-            assert.equal((await state()).selected,beforeBoardTap.selected);
+            assert.equal((await state()).brushColor,chosenColor);
             await tap(palettes);
             assert.equal((await state()).paletteIndex,beforeBoardTap.paletteIndex);
             assert(await paletteModal.isHidden());

@@ -3316,6 +3316,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   touch-action: none;
 }
 .startup-intro[hidden] { display: none; }
+/* A picker needs to be focusable immediately when opened from the keyboard. */
+body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).modal-visible {
+  transition-property: opacity;
+}
+
 #board.startup-intro-board { outline: 1px solid #69604e; }
 #controlsContainer > .startup-intro-target { z-index: 31; }
 .startup-intro-target:focus-visible { outline: 1px solid #c5a568; outline-offset: 2px; }

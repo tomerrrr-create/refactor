@@ -82,8 +82,6 @@ export function createStartupIntro({ board, controls, color, palette, random, op
         describedBy = button.getAttribute('aria-describedby');
         button.setAttribute('aria-describedby', [describedBy, label.id].filter(Boolean).join(' '));
         button.classList.add('startup-intro-target');
-        guide.dataset.step = button === random ? 'random' : 'swipe';
-        guide.removeAttribute('data-picker-open');
         label.hidden = false;
         skip.hidden = false;
         positionLabel();
@@ -111,7 +109,6 @@ export function createStartupIntro({ board, controls, color, palette, random, op
         if (!ready || current().button !== button || pickerVisible()) return;
         open();
         if (!pickerVisible()) return;
-        guide.setAttribute('data-picker-open', '');
         current().label.hidden = true;
         skip.hidden = true;
         pickerObserver.observe(current().picker, { attributes: true, attributeFilter: ['class'] });
