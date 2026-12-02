@@ -793,10 +793,13 @@
     <div id="technicianSettingsScroll" class="technician-panel">
       <div class="technician-primary-actions">
         <div class="technician-reset-section technician-update-section">
-          <button id="btnTechnicianUpdate" type="button" class="technician-reset-button" aria-describedby="technicianUpdateNote">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
-            <span data-debug-text="pwa_update">Update</span>
-          </button>
+          <div class="technician-reset-actions">
+            <button id="btnTechnicianUpdate" type="button" class="technician-reset-button" aria-describedby="technicianUpdateNote">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
+              <span data-debug-text="pwa_update">Update</span>
+            </button>
+            <button id="btnShowIntroStartMenu" type="button" class="technician-reset-button" data-debug-text="intro_tutorial">Tutorial</button>
+          </div>
           <p id="technicianUpdateNote" class="init-settings-note" data-debug-text="pwa_update_save_first">Save your artwork before updating.</p>
           <p id="technicianUpdateStatus" class="init-settings-note" role="status"></p>
         </div>
@@ -1034,7 +1037,6 @@
             </svg>
             <span data-debug-text="workspace_reset"></span>
           </button>
-          <button id="btnShowIntroStartMenu" type="button" class="technician-reset-button" data-debug-text="intro_show_start_menu">Show Start Menu</button>
           <button id="btnReopenOpeningChoice" type="button" class="technician-reset-button" aria-haspopup="dialog" aria-controls="openingChoiceDialog" data-debug-text="opening_choice_reopen">Open startup choices</button>
           <button id="btnTechnicianOrigin" type="button" class="technician-reset-button" lang="en" aria-describedby="openingOriginDetails" data-i18n-title="opening_reset_label">Origin</button>
         </div>

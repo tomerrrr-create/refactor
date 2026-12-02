@@ -464,9 +464,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  if(config.width<600)await page.setViewportSize({width:320,height:config.height});
  const options=await openDrawerNames();
  const groups=options.getByRole('group');
- assert.deepEqual(await groups.nth(0).getByRole('button').allTextContents(),['I','1','Life','Nature',blank]);
- assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Orb',blank]);
- assert.deepEqual(await groups.nth(2).getByRole('button').allTextContents(),['III','3','Geometry',blank]);
+ const customLabel=translations.technician_drawer_custom[config.lang];
+ assert.deepEqual(await groups.nth(0).getByRole('button').allTextContents(),['I','1','Life','Nature',blank,customLabel]);
+ assert.deepEqual(await groups.nth(1).getByRole('button').allTextContents(),['II','2','Pulse','Orb',blank,customLabel]);
+ assert.deepEqual(await groups.nth(2).getByRole('button').allTextContents(),['III','3','Geometry',blank,customLabel]);
  assert.deepEqual(await options.locator('[aria-pressed="true"]').allTextContents(),['I','II','III']);
  const secondGroup=groups.nth(1);
  const orb = secondGroup.getByRole('button',{name:'Orb',exact:true});

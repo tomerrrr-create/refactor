@@ -6711,7 +6711,8 @@ else if (action.eventName === 'Invert Colors') {
             paletteLen, getSelectedColorIndex: () => selectedColorIndex,
             getBrush: () => ({ size: brushSize, shape: brushShape }),
             getDrawerName: index => evolutionDrawer.getDrawerName(index),
-            setDrawerName: (index, name) => evolutionDrawer.setDrawerName(index, name),
+            getCustomDrawerName: index => evolutionDrawer.getCustomDrawerName(index),
+            setDrawerName: (index, name, options) => evolutionDrawer.setDrawerName(index, name, options),
             setBrush: ({ size, shape }) => {
                 if (!BRUSH_SIZES.includes(size) || !BRUSH_SHAPES.includes(shape)) throw new RangeError('Invalid brush');
                 brushSize = size; brushShape = shape; settingsProfiles?.scheduleCapture();
