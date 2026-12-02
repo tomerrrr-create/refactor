@@ -43,6 +43,21 @@ test('Jasmine Nebula and Eclipse add 264 distinct colors each after all existing
     assert.ok(original.colors.every(color => nebula.colors.includes(color)));
 });
 
+test('Lichen Signal, Porcelain Signal and Tidal Clay keep stable recording identities and group sizes', () => {
+    for (const [index, name, count, group] of [
+        [82, 'Lichen Signal', 64, 'extended'],
+        [83, 'Porcelain Signal', 64, 'extended'],
+        [84, 'Tidal Clay', 264, 'continuous']
+    ]) {
+        const palette = PALETTES[index];
+        assert.equal(palette.originalName, name);
+        assert.equal(palette.colors.length, count);
+        assert.equal(new Set(palette.colors).size, count);
+        assert.ok(palette.colors.every(color => /^#[0-9A-F]{6}$/.test(color)));
+        assert.ok(PALETTE_GROUPS.find(item => item.id === group).indexes.includes(index));
+    }
+});
+
 test('all active and archived palette labels are localized without changing recording identities', () => {
     const before = JSON.stringify(PALETTES);
     for (const palette of PALETTES) {

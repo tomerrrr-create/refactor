@@ -144,16 +144,22 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  const roseMarkup=(await roseIcon.innerHTML()).trim();
  await rose.click();await page.locator('#palette-apply').click();
  assert.equal((await page.locator('#btnPalette svg').innerHTML()).trim(),roseMarkup);
- for (const [index, name] of [[80,'Jasmine Nebula 264'],[81,'Jasmine Eclipse 264']]){
+ for (const [index,name,count,group] of [
+  [80,'Jasmine Nebula 264',264,'continuous'],
+  [81,'Jasmine Eclipse 264',264,'continuous'],
+  [82,'Lichen Signal',64,'extended'],
+  [83,'Porcelain Signal',64,'extended'],
+  [84,'Tidal Clay',264,'continuous']
+ ]){
   await page.evaluate(()=>paletteTest.open());
-  await page.locator('#paletteModal [data-palette-group="continuous"]').click();
+  await page.locator('#paletteModal [data-palette-group="'+group+'"]').click();
   const card=page.locator('#paletteModal .palette-choice[data-palette-index="'+index+'"]');
   await card.click();
   await page.locator('#palette-apply').click();
   const applied=await state();
   assert.equal(applied.index,index);
   assert.equal(applied.colors[index][0],name);
-  assert.equal(applied.colors[index][1].length,264);
+  assert.equal(applied.colors[index][1].length,count);
  }
  assert.deepEqual(errors,[]);results.push({...config,passed:true});console.log('PASS',JSON.stringify(config));await context.close();
 }await writeFile(path.join(artifacts,'results.json'),JSON.stringify(results,null,2));}finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -59,13 +59,16 @@ try{for(const config of [{lang:'en',width:1280,height:1000},{lang:'he',width:390
  const legacy=[
   '[00:00:00.000] INIT_STATE -> '+JSON.stringify(legacyInit),
   '[00:00:00.100] Palette Change -> Jasmine Nebula 264 | Sort: luminance',
-  '[00:00:00.200] Palette Change -> Jasmine Eclipse 264 | Sort: luminance'
+  '[00:00:00.200] Palette Change -> Jasmine Eclipse 264 | Sort: luminance',
+  '[00:00:00.300] Palette Change -> Lichen Signal | Sort: luminance',
+  '[00:00:00.400] Palette Change -> Porcelain Signal | Sort: luminance',
+  '[00:00:00.500] Palette Change -> Tidal Clay | Sort: luminance'
  ].join('\n');
  await page.locator('#projectFileInput').setInputFiles({name:'legacy-jasmine.txt',mimeType:'text/plain',buffer:Buffer.from(legacy)});
  await page.waitForFunction(()=>paletteUITest.state().loaded);
  await page.evaluate(()=>paletteUITest.trace=[]);
  await page.locator('#btnMacroPlay').click();
  await page.waitForFunction(()=>!paletteUITest.state().loaded,null,{timeout:15000});
- assert.deepEqual(await page.evaluate(()=>paletteUITest.trace.filter(a=>['INIT_STATE','Palette Change'].includes(a.event)).map(a=>a.palette)),[jade,80,81]);
+ assert.deepEqual(await page.evaluate(()=>paletteUITest.trace.filter(a=>['INIT_STATE','Palette Change'].includes(a.event)).map(a=>a.palette)),[jade,80,81,82,83,84]);
  assert.deepEqual(errors,[]);console.log('PASS',JSON.stringify(config),'real file import, palette selection, drawing Undo, explicit change and fresh-file reset');await context.close();
 }}finally{await browser.close();server.close();}
