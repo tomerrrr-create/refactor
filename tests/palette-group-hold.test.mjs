@@ -44,7 +44,7 @@ function harness(index = 2) {
         ['function validateIslandsMacroAction(', 'function parseMacroText('],
         ['function executeMacroAction(', 'async function initializeApp('],
         ['function canInitializeEvolutionBoard(', 'function initializeEvolutionBoard('],
-        ['const canUsePaletteButton =', "dom.btnResetBoard.addEventListener('click'"]
+        ['const canCyclePaletteColors =', "dom.btnResetBoard.addEventListener('click'"]
     ]) vm.runInContext(excerpt(start, end), h);
     return { h, logs, history, opened, initialized };
 }

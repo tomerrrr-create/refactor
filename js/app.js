@@ -2972,9 +2972,19 @@ function handlePointerDownCtrl(e) {
         actionFn();
       }
 
-      function handleColorPickerClick() {
+      function isRightMouseClick(event) {
+        // Some browsers expose contextmenu as a MouseEvent without pointerType.
+        return event.button === 2 && (event.pointerType
+          ? event.pointerType === 'mouse'
+          : matchMedia('(any-pointer: fine)').matches);
+      }
+
+      function handleColorPickerClick(reverse = false) {
         const p = palette();
-        const nextIndex = isRainbowModeActive ? 0 : (selectedColorIndex - 1 + p.length) % p.length;
+        const step = reverse ? 1 : -1;
+        let nextIndex = (selectedColorIndex + step + p.length) % p.length;
+        if (isRainbowModeActive) nextIndex = 0;
+        if (reverse && (isRainbowModeActive || selectedColorIndex < 0)) nextIndex = p.length - 1;
 
         isRainbowModeActive = false;
         selectedColorIndex = nextIndex;
@@ -7037,7 +7047,7 @@ updateBrightnessEvoButtonUI();
 
         dom.btnInvert.addEventListener('click', (e) => handleCtrlClick(e, invertGrid));
 
-const canUsePaletteButton = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
+const canCyclePaletteColors = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
 bindPickerGestures(dom.btnPalette, {
     onTap: switchPalette,
     onOpen: () => startupIntro.openPicker(dom.btnPalette, openIntroPalettes),
@@ -7045,13 +7055,11 @@ bindPickerGestures(dom.btnPalette, {
     onSwipeDown: () => initializeEvolutionBoard({ randomize: true, boardSize: DEFAULT_SIM_INIT.boardSize, useBrushAnchor: true }),
     canSwipeDown: () => !isAnimating && canInitializeEvolutionBoard(),
     onHold: switchPaletteGroup, onSwipeSide: cyclePaletteBrushSize,
-    canInteract: canUsePaletteButton, beforeStart: hideLongPressDisplay,
+    canInteract: canCyclePaletteColors, beforeStart: hideLongPressDisplay,
     holdMs: C.LONG_PRESS_SHOW_MS
 });
 dom.btnPalette.addEventListener('contextmenu', event => {
-    if (event.button !== 2 || dom.btnPalette.disabled || !canUsePaletteButton() || startupIntro.active()) return;
-    // Some browsers expose contextmenu as a MouseEvent without pointerType.
-    if (event.pointerType ? event.pointerType !== 'mouse' : !matchMedia('(any-pointer: fine)').matches) return;
+    if (!isRightMouseClick(event) || dom.btnPalette.disabled || !canCyclePaletteColors() || startupIntro.active()) return;
     event.preventDefault();
     switchPalette(true);
 });
@@ -7136,6 +7144,11 @@ initializeBrushPickerNavigation({
         canInteract: () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe'),
         beforeStart: hideLongPressDisplay
     }
+});
+dom.btnColorPicker.addEventListener('contextmenu', event => {
+    if (!isRightMouseClick(event) || dom.btnColorPicker.disabled || windMode || !canCyclePaletteColors() || startupIntro.active()) return;
+    event.preventDefault();
+    handleColorPickerClick(true);
 });
 bindPickerGestures(dom.btnColorPicker, {
     onTap: () => {
