@@ -1,8 +1,9 @@
+import { getFibonacciBloomPlan } from './fibonacci-bloom.js';
 import { growFibonacciCrystal, validateCrystalSettings } from './fibonacci-crystal.js';
 import { MIN_PATTERN_GROWTH_SPEED } from './pattern-growth.js';
 import { createFibonacciMap, FIBONACCI_MAPS, growFibonacciMap, validateFibonacciMap } from './fibonacci-maps.js';
 
-export const FIBONACCI_MODES = Object.freeze(['recursive', 'corners', 'restart', 'branching']);
+export const FIBONACCI_MODES = Object.freeze(['recursive', 'corners', 'bloom', 'restart', 'branching']);
 export const isRecursiveFibonacciMode = mode => mode === 'recursive' || mode === 'corners';
 const recordedModes = new Set([...FIBONACCI_MODES, 'continuous', 'crystal', ...FIBONACCI_MAPS]);
 export const DEFAULT_FIBONACCI_COLOR_ADVANCE = 95;
@@ -24,6 +25,7 @@ export function normalizeFibonacciColorAdvance(value) {
 const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const FIBONACCI_VERSION = 8;
 const CONTINUOUS_RECURSION_VERSION = 9;
+const BLOOM_VERSION = 10;
 const RECURSIVE_BACKGROUND_TRANSITION = 24;
 const HANDOFF_HOLD = 3;
 const HANDOFF_COVERAGE = .05;
@@ -33,7 +35,7 @@ const GOLDEN_RATIO = (1 + Math.sqrt(5)) / 2;
 const RECURSIVE_BRANCH_SIDES = [13, 21, 34, 55, 89];
 export const RECURSIVE_BRANCH_STARTS = Object.freeze(RECURSIVE_BRANCH_SIDES.slice(0, 3));
 export const DEFAULT_RECURSIVE_SPIRAL_SETTINGS = Object.freeze({ branchStart: 1, branchLimit: 4, backgroundPace: 2 });
-export const DEFAULT_CORNER_ROUNDNESS = 1;
+export const DEFAULT_CORNER_ROUNDNESS = 2;
 export const CORNER_ROUNDNESS_RANGE = Object.freeze([0, 2, 1]);
 export const isCornerRoundness = value => Number.isInteger(value) &&
     value >= CORNER_ROUNDNESS_RANGE[0] && value <= CORNER_ROUNDNESS_RANGE[1];
@@ -59,6 +61,7 @@ let branchingCells;
 export function createFibonacciState(n, orientation = 0, mode = 'restart',
     colorAdvance = DEFAULT_FIBONACCI_COLOR_ADVANCE, seed = 0,
     version = isRecursiveFibonacciMode(mode) ? CONTINUOUS_RECURSION_VERSION : FIBONACCI_VERSION) {
+    if (mode === 'bloom') version = BLOOM_VERSION;
     if (mode === 'corners') orientation = 0;
     return { version, n, orientation, mode, frame: 0, origin: initialFibonacciOrigin(n, mode), colorAdvance, seed, generation: 0,
         ...(mode === 'crystal' ? { crystalFrame: 0 } : {}),
@@ -292,8 +295,9 @@ function validateBranch(n, primary, branch) {
 export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
     if (state.mode === mode) return;
     delete state.roundness;
-    if (isRecursiveFibonacciMode(state.mode) || isRecursiveFibonacciMode(mode)) {
-        if (state.mode === 'corners' || mode === 'corners') {
+    const resetOrigin = [state.mode, mode].some(value => value === 'corners' || value === 'bloom');
+    if (resetOrigin || isRecursiveFibonacciMode(state.mode) || isRecursiveFibonacciMode(mode)) {
+        if (resetOrigin) {
             state.origin = initialFibonacciOrigin(state.n, mode);
             state.orientation = mode === 'corners' ? 0 : state.seed & 3;
             state.frame = 0;
@@ -306,8 +310,11 @@ export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
         delete state.filledAt;
         delete state.recursiveSettings;
         delete state.roundBranching;
-        if (isRecursiveFibonacciMode(mode)) state.version = CONTINUOUS_RECURSION_VERSION;
-        else if (state.version === CONTINUOUS_RECURSION_VERSION) state.version = FIBONACCI_VERSION;
+        if (mode === 'bloom') state.version = BLOOM_VERSION;
+        else if (isRecursiveFibonacciMode(mode)) state.version = CONTINUOUS_RECURSION_VERSION;
+        else if (state.version === CONTINUOUS_RECURSION_VERSION || state.version === BLOOM_VERSION) {
+            state.version = FIBONACCI_VERSION;
+        }
     } else if (state.mode === 'branching' && mode !== 'branching') {
         const plan = getPlan(state.n, state);
         state.frame = Math.min(state.frame, plan.frameEnds.length - 1);
@@ -344,9 +351,10 @@ export function applyRecursiveSpiralSettings(state, settings) {
 
 export function validateFibonacciState(state) {
     const continuous = isRecursiveFibonacciMode(state?.mode) && state.version === CONTINUOUS_RECURSION_VERSION;
-    const legacy = state?.mode !== 'corners' &&
+    const bloom = state?.mode === 'bloom' && state.version === BLOOM_VERSION;
+    const legacy = state?.mode !== 'corners' && state?.mode !== 'bloom' &&
         (state?.version === FIBONACCI_VERSION || (state?.version === 7 && state.mode !== 'recursive'));
-    if ((!continuous && !legacy) || !Number.isSafeInteger(state.n) || state.n < 1 || state.n > 327 ||
+    if ((!continuous && !legacy && !bloom) || !Number.isSafeInteger(state.n) || state.n < 1 || state.n > 327 ||
         !recordedModes.has(state.mode) ||
         !Number.isSafeInteger(state.frame) || state.frame < 0 || state.frame > 4 * state.n ** 2 ||
         normalizeFibonacciColorAdvance(state.colorAdvance) === undefined ||
@@ -384,6 +392,13 @@ export function validateFibonacciState(state) {
     }
     if (FIBONACCI_MAPS.includes(mode)) copy.map = validateFibonacciMap(mode, n, state.map);
     else if (state.map !== undefined) throw new Error('Unexpected Fibonacci map state');
+    if (bloom) {
+        if (state.branch !== undefined || state.outgoing !== undefined ||
+            (frame && frame >= getFibonacciBloomPlan(n, seed).frameEnds.length)) {
+            throw new Error('Invalid Golden Bloom checkpoint');
+        }
+        return copy;
+    }
     if (!frame && state.outgoing === undefined && state.branch === undefined) return copy;
     const plan = getPlan(n, copy);
     let secondary;
@@ -593,6 +608,12 @@ export function runFibonacciGeneration({ currentBoardState, currentPalette, grow
     const colorCount = currentPalette.length;
     const groups = getColorAdvanceGroups(state);
     state.generation = (state.generation + 1) >>> 0;
+    if (state.mode === 'bloom') {
+        const { cells, frameEnds } = getFibonacciBloomPlan(state.n, state.seed);
+        state.frame = Math.min(state.frame + 1, frameEnds.length - 1);
+        for (let i = 0; i < frameEnds[state.frame]; i++) advanceColor(currentBoardState, cells[i], colorCount, groups);
+        return currentBoardState;
+    }
     if (state.mode === 'crystal') {
         growFibonacciCrystal(state, index => advanceColor(currentBoardState, index, colorCount, groups), growthPaletteSize);
         return currentBoardState;

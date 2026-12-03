@@ -723,3 +723,56 @@ test('Corner Spirals rounds the growth front by degree and replays the recorded 
     assert.throws(() => validateFibonacciState({ ...round.state, roundness: 3 }), /roundness/);
     assert.throws(() => validateFibonacciState({ ...createFibonacciState(249, 0, 'recursive'), roundness: 1 }), /roundness/);
 });
+
+test('Golden Bloom grows from five separate sources and settles inside a round footprint', () => {
+    const size = 249, last = size - 1;
+    const bloom = simulate(size, 0, 'bloom', 100, 916529411);
+    const otherSeed = simulate(size, 0, 'bloom', 100, 2972554461);
+    bloom.step();
+    otherSeed.step();
+    assert.equal(bloom.occupied().length, 5);
+    assert.notDeepEqual(bloom.occupied(), otherSeed.occupied());
+    assert(bloom.occupied().every(index => {
+        const row = Math.floor(index / size), column = index % size;
+        return row > 0 && row < last && column > 0 && column < last;
+    }));
+
+    const protectedCell = bloom.occupied()[0];
+    bloom.currentBoardState[protectedCell].isGold = true;
+    for (let i = 0; i < 55; i++) bloom.step();
+    const restored = validateFibonacciState(JSON.parse(JSON.stringify(bloom.state)));
+    const restoredBoard = structuredClone(bloom.currentBoardState);
+    for (let i = 0; i < 150; i++) {
+        bloom.step();
+        runFibonacciGeneration({ currentBoardState: restoredBoard, currentPalette: bloom.currentPalette }, restored);
+    }
+    assert.deepEqual(bloom.state, restored);
+    assert.deepEqual(bloom.currentBoardState, restoredBoard);
+    assert.equal(bloom.currentBoardState[protectedCell].k, 1);
+    const footprint = bloom.occupied();
+    assert(footprint.length > size ** 2 * .53 && footprint.length < size ** 2 * .63);
+    for (const [row, column] of [[0, 0], [last, last], [30, 30], [30, 218], [218, 30], [218, 218]]) {
+        assert.equal(bloom.currentBoardState[row * size + column].k, 0, 'the exterior retains its previous pigment');
+    }
+    const centerCell = bloom.currentBoardState[124 * size + 124];
+    assert(centerCell.k > 0);
+    const settledFrame = bloom.state.frame;
+    const centerColor = centerCell.k;
+    bloom.step();
+    assert.equal(bloom.state.frame, settledFrame);
+    assert.equal(bloom.currentBoardState[124 * size + 124].k, centerColor + 1);
+    assert.deepEqual(bloom.occupied(), footprint);
+    assert.throws(() => validateFibonacciState({ ...bloom.state, version: 8 }), /checkpoint/);
+    assert.throws(() => validateFibonacciState({ ...bloom.state, frame: 250 }), /checkpoint/);
+    setFibonacciMode(bloom.state, 'restart');
+    assert.equal(bloom.state.version, 8);
+    assert.equal(bloom.state.frame, 0);
+
+    for (const size of [1, 2, 3, 21, 327]) {
+        const small = simulate(size, 0, 'corners');
+        setCornerRoundness(small.state, 2);
+        setFibonacciMode(small.state, 'bloom');
+        for (let i = 0; i < 4; i++) small.step();
+        assert.deepEqual(validateFibonacciState(small.state), small.state);
+    }
+});

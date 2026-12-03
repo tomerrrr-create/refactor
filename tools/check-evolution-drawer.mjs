@@ -51,13 +51,13 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.match(await button.getAttribute('aria-label'),new RegExp(translations.fibonacci_corners[config.lang]));
 
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
-  assert.equal(await roundness.inputValue(),'1');
-  assert.equal(await roundness.getAttribute('aria-valuetext'),translations.tuning_roundness_1[config.lang]);
+  assert.equal(await roundness.inputValue(),'2');
+  assert.equal(await roundness.getAttribute('aria-valuetext'),translations.tuning_roundness_2[config.lang]);
   await roundness.fill('0');
   assert.equal(await roundness.getAttribute('aria-valuetext'),translations.tuning_roundness_0[config.lang]);
   await tap(settings.locator('[data-cancel]'));
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
-  assert.equal(await roundness.inputValue(),'1');
+  assert.equal(await roundness.inputValue(),'2');
   assert(await settings.locator('#fibonacciTuning_branchStart').isVisible());
   assert(await settings.locator('#fibonacciTuning_branchLimit').isVisible());
   assert(await settings.locator('#fibonacciTuning_backgroundPace').isVisible());
@@ -68,14 +68,14 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await tap(step);
   const previous=await checkpoint();
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
-  await roundness.fill('2');
-  assert.equal(await roundness.getAttribute('aria-valuetext'),translations.tuning_roundness_2[config.lang]);
+  await roundness.fill('1');
+  assert.equal(await roundness.getAttribute('aria-valuetext'),translations.tuning_roundness_1[config.lang]);
   await tap(settings.locator('[type=submit]'));
   const start=await checkpoint();
   assert.deepEqual(start.tiles,previous.tiles);
   assert.equal(start.fibonacciState.frame,0);
-  assert.equal(start.fibonacciState.roundness,2);
-  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciCornerRoundness,2);
+  assert.equal(start.fibonacciState.roundness,1);
+  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciCornerRoundness,1);
   await tap(step);
   const first=await checkpoint();
   const changed=first.tiles.flatMap((tile,index)=>tile.k!==start.tiles[index].k?[index]:[]);
@@ -88,7 +88,24 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.deepEqual(await checkpoint(),painted);
   const recipe=await page.evaluate(()=>drawerTest.recipe());
   assert.match(recipe,/"mode":"corners"/);
-  assert.match(recipe,/"roundness":2/);
+  assert.match(recipe,/"roundness":1/);
+
+  await tap(button);
+  assert.equal(await button.getAttribute('data-mode'),'bloom');
+  assert(await button.locator('svg[data-fibonacci-icon="bloom"]').isVisible());
+  assert.match(await button.getAttribute('aria-label'),new RegExp(translations.fibonacci_bloom[config.lang]));
+  const bloomStart=await checkpoint();
+  assert.deepEqual(bloomStart.tiles,painted.tiles);
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());
+  assert(!(await roundness.isVisible()),'Golden Bloom has its own geometry');
+  await tap(settings.locator('[data-cancel]'));
+  await tap(step);
+  const firstBloom=await checkpoint();
+  assert.equal(firstBloom.tiles.filter((tile,index)=>tile.k!==bloomStart.tiles[index].k).length,5);
+  for(let count=0;count<9;count++) await tap(step);
+  const blooming=await checkpoint();
+  const bloomRecipe=await page.evaluate(()=>drawerTest.recipe());
+  assert.match(bloomRecipe,/"mode":"bloom"/);
 
   await tap(button);
   assert.equal(await button.getAttribute('data-mode'),'restart');
@@ -98,18 +115,20 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.equal(await button.getAttribute('aria-pressed'),'false');
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),painted);
   assert.deepEqual(await checkpoint(),painted);
-  await page.locator('#projectFileInput').setInputFiles({name:'corner-spirals.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});
-  await page.waitForFunction(()=>drawerTest.state().loaded);
-  await page.evaluate(()=>drawerTest.macro());
-  await page.waitForFunction(()=>!drawerTest.state().loaded);
-  const played=await checkpoint();
-  assert.deepEqual(played.tiles,painted.tiles);
-  assert.deepEqual(played.fibonacciState,painted.fibonacciState);
+  for (const [name, recording, expected] of [['corner-spirals',recipe,painted],['golden-bloom',bloomRecipe,blooming]]) {
+   await page.locator('#projectFileInput').setInputFiles({name:name+'.txt',mimeType:'text/plain',buffer:Buffer.from(recording)});
+   await page.waitForFunction(()=>drawerTest.state().loaded);
+   await page.evaluate(()=>drawerTest.macro());
+   await page.waitForFunction(()=>!drawerTest.state().loaded);
+   const played=await checkpoint();
+   assert.deepEqual(played.tiles,expected.tiles);
+   assert.deepEqual(played.fibonacciState,expected.fibonacciState);
+  }
   await page.reload();
   await page.waitForFunction(()=>window.drawerTest?.ready);
-  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciCornerRoundness,2);
+  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciCornerRoundness,1);
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({config,cornerSpirals:true,roundnessPersists:true,undoRedo:true,project:true,macro:true}));
+  console.log(JSON.stringify({config,cornerSpirals:true,goldenBloom:true,roundnessPersists:true,undoRedo:true,project:true,macro:true}));
   await context.close();
   continue;
  }
