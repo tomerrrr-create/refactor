@@ -101,11 +101,15 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await tap(settings.locator('[data-cancel]'));
   await tap(step);
   const firstBloom=await checkpoint();
-  assert.equal(firstBloom.tiles.filter((tile,index)=>tile.k!==bloomStart.tiles[index].k).length,5);
+  const edges=firstBloom.tiles.flatMap((tile,index)=>tile.k!==bloomStart.tiles[index].k?[index]:[]);
+  assert.equal(firstBloom.fibonacciState.version,11);
+  assert.equal(edges.length,1);
+  const row=Math.floor(edges[0]/21), column=edges[0]%21;
+  assert((row===0||row===20)!==(column===0||column===20));
   for(let count=0;count<9;count++) await tap(step);
   const blooming=await checkpoint();
   const bloomRecipe=await page.evaluate(()=>drawerTest.recipe());
-  assert.match(bloomRecipe,/"mode":"bloom"/);
+  assert.match(bloomRecipe,/"version":11,[^}]*"mode":"bloom"/);
 
   await tap(button);
   assert.equal(await button.getAttribute('data-mode'),'restart');
