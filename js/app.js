@@ -1,7 +1,7 @@
 import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js';
 import {MAGNET_CYCLE,isCombinedMagnetMode} from './magnet-modes.js';
 import {createExperimentalSimulationFlags,initializeExperimentalSimulationControls} from './experimental-simulations.js';
-import {FIBONACCI_MODES,DEFAULT_FIBONACCI_COLOR_ADVANCE,DEFAULT_RECURSIVE_SPIRAL_SETTINGS,validateRecursiveSpiralSettings,applyRecursiveSpiralSettings,isFibonacciColorAdvance,normalizeFibonacciColorAdvance,createFibonacciState,setFibonacciMode,validateFibonacciState,runFibonacciGeneration} from './simulations/fibonacci.js';
+import {FIBONACCI_MODES,isRecursiveFibonacciMode,DEFAULT_FIBONACCI_COLOR_ADVANCE,DEFAULT_RECURSIVE_SPIRAL_SETTINGS,validateRecursiveSpiralSettings,applyRecursiveSpiralSettings,isFibonacciColorAdvance,normalizeFibonacciColorAdvance,createFibonacciState,setFibonacciMode,validateFibonacciState,runFibonacciGeneration} from './simulations/fibonacci.js';
 import {CLASSIC_CRYSTAL_SETTINGS,DEFAULT_CRYSTAL_PREFERENCES,validateCrystalSettings} from './simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, addVoronoiSeed, seedFibonacciMap, validateMapSettings } from './simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from './simulations/pattern-growth.js';
@@ -2657,7 +2657,7 @@ if (simulationName === 'magnet') {
         }
         if (preferences.fibonacciRecursive) {
             fibonacciRecursiveSettings = preferences.fibonacciRecursive;
-            if (fibonacciState?.mode === 'recursive' && !isMacroPlaying && !isExecutingMacroCommand) {
+            if (isRecursiveFibonacciMode(fibonacciState?.mode) && !isMacroPlaying && !isExecutingMacroCommand) {
                 applyRecursiveSpiralSettings(fibonacciState, fibonacciRecursiveSettings);
             }
         }
@@ -4209,9 +4209,9 @@ function cycleChiFlowMode() {
 function resetFibonacciRuntime(previous = fibonacciState, mode = previous?.mode ?? FIBONACCI_MODES[0]) {
     fibonacciState = createFibonacciState(n, previous?.orientation, mode,
         previous?.colorAdvance ?? fibonacciColorAdvance, previous?.seed, previous?.version);
-    if (mode === 'recursive') {
+    if (isRecursiveFibonacciMode(mode)) {
         const settings = previous?.recursiveSettings ??
-            (previous?.mode === 'recursive' || isMacroPlaying || isExecutingMacroCommand ? undefined : fibonacciRecursiveSettings);
+            (isRecursiveFibonacciMode(previous?.mode) || isMacroPlaying || isExecutingMacroCommand ? undefined : fibonacciRecursiveSettings);
         if (settings) fibonacciState.recursiveSettings = settings;
     }
     if (mode === 'crystal') {
@@ -4254,7 +4254,7 @@ function restoreFibonacciState(state) {
 
 function applyFibonacciPreferences(state) {
     state.colorAdvance = fibonacciColorAdvance;
-    if (state.mode === 'recursive') applyRecursiveSpiralSettings(state, fibonacciRecursiveSettings);
+    if (isRecursiveFibonacciMode(state.mode)) applyRecursiveSpiralSettings(state, fibonacciRecursiveSettings);
     else if (state.mode === 'crystal') state.crystalSettings = fibonacciCrystalSettings;
     else if (state.map) state.map = { ...state.map, settings: fibonacciMapSettings[state.mode] };
 }
@@ -4284,7 +4284,7 @@ function selectFibonacciMode(mode) {
     const layoutSeed = changed && mode === 'apollonian' && !isExecutingMacroCommand
         ? Math.floor(Math.random() * 2 ** 32) : state.seed;
     setFibonacciMode(state, mode, layoutSeed);
-    if (changed && mode === 'recursive') applyRecursiveSpiralSettings(state, fibonacciRecursiveSettings);
+    if (changed && isRecursiveFibonacciMode(mode)) applyRecursiveSpiralSettings(state, fibonacciRecursiveSettings);
     if (changed && state.map) state.map.settings = fibonacciMapSettings[mode];
     updateFibonacciButtonUI();
 }
@@ -4294,7 +4294,7 @@ function saveFibonacciSettings(draft) {
     if (armedSimulation !== 'fibonacci' || !experimentalSimulations.visible(activeEvolutionControl()) ||
         isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || !isFibonacciColorAdvance(colorAdvance)) return false;
     const state = getFibonacciState();
-    if (state.mode === 'recursive') {
+    if (isRecursiveFibonacciMode(state.mode)) {
         let settings;
         try { settings = validateRecursiveSpiralSettings(draft); } catch { return false; }
         fibonacciRecursiveSettings = settings;
@@ -6870,7 +6870,7 @@ else if (action.eventName === 'Invert Colors') {
             },
             getEvolutionTuning: () => ({ ...structuredClone(evolutionTuning), fibonacci: {
                 colorAdvance: normalizeFibonacciColorAdvance(fibonacciState?.colorAdvance) ?? fibonacciColorAdvance,
-                ...(fibonacciState?.mode === 'recursive'
+                ...(isRecursiveFibonacciMode(fibonacciState?.mode)
                     ? fibonacciState.recursiveSettings ?? fibonacciRecursiveSettings
                     : fibonacciState?.map?.settings ??
                         (fibonacciState?.mode === 'crystal' ? fibonacciState.crystalSettings ?? CLASSIC_CRYSTAL_SETTINGS : fibonacciCrystalSettings))

@@ -22,11 +22,72 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  hideOptional:()=>{for(const name of ['spiral','breathe','fibonacci'])experimentalSimulations.set(name,false);evolutionDrawer.applyLayout();},
  palette:group=>switchToPalette(C.PALETTE_GROUPS.find(item=>item.id===group).indexes[0],{adapt:true}),
  front:()=>fibonacciState?.map?.front??fibonacciState?.crystalFront??0,
+ fibonacciCheckpoint:getCurrentState,restoreFibonacciCheckpoint:applyState,openFibonacciSettings:()=>modals.openFibonacciSettingsModal(),
  theme:applySimulationTheme,open:()=>evolutionDrawer.open(),setDrawerName:(index,name)=>evolutionDrawer.setDrawerName(index,name),arm:armSimulation,play:togglePlayPauseLife,pause:pauseLife,tech:()=>modals.openTechnicianMenu(),loadSettings:importWorkspaceSettings,recipe:async()=>await createArtRecipeFile().text(),macro:playMacro
  };initializeApp().then(()=>drawerTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.drawerTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  assert.deepEqual((await page.evaluate(()=>drawerTest.state())).slots,DEFAULT_EVOLUTION_LAYOUT,'first launch uses the requested layout before any test setup');
+ if (process.env.FIBONACCI_CORNERS_ONLY === '1') {
+  const tap=async locator=>config.width<600 ? locator.tap() : locator.click();
+  await page.evaluate(()=>drawerTest.setup());
+  const drawerSwitch=page.locator('#btnEvolutionDrawerInternal');
+  const button=page.locator('#btnFibonacci');
+  const step=page.locator('#btnStepForward');
+  const checkpoint=()=>page.evaluate(()=>drawerTest.fibonacciCheckpoint());
+  for(let index=0;index<2 && !await button.isVisible();index++) await tap(drawerSwitch);
+  await button.waitFor({state:'visible'});
+  await tap(button);
+  assert.equal(await button.getAttribute('data-mode'),'recursive');
+  assert.equal((await checkpoint()).fibonacciState.origin,220);
+  await tap(button);
+  assert.equal(await button.getAttribute('data-mode'),'corners');
+  assert(await button.locator('svg[data-fibonacci-icon="corners"]').isVisible());
+  assert.match(await button.getAttribute('aria-label'),new RegExp(translations.fibonacci_corners[config.lang]));
+
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());
+  const settings=page.locator('#fibonacciTuningDialog');
+  assert(await settings.locator('#fibonacciTuning_branchStart').isVisible());
+  assert(await settings.locator('#fibonacciTuning_branchLimit').isVisible());
+  assert(await settings.locator('#fibonacciTuning_backgroundPace').isVisible());
+  await settings.locator('#fibonacciTuning_colorAdvance').fill('100');
+  await settings.locator('#fibonacciTuning_branchStart').fill('0');
+  await tap(settings.locator('[type=submit]'));
+
+  const start=await checkpoint();
+  await tap(step);
+  const first=await checkpoint();
+  const changed=first.tiles.flatMap((tile,index)=>tile.k!==start.tiles[index].k?[index]:[]);
+  assert.deepEqual(changed,[0,20,420,440],'only the four corners change on the first generation');
+  assert.equal(first.fibonacciState.recursiveSettings.branchStart,0);
+  for(let count=0;count<6;count++) await tap(step);
+  const painted=await checkpoint();
+  await tap(page.locator('#btnUndo'));
+  await tap(page.locator('#btnRedo'));
+  assert.deepEqual(await checkpoint(),painted);
+  const recipe=await page.evaluate(()=>drawerTest.recipe());
+  assert.match(recipe,/"mode":"corners"/);
+
+  await tap(button);
+  assert.equal(await button.getAttribute('data-mode'),'restart');
+  await tap(button);
+  assert.equal(await button.getAttribute('data-mode'),'branching');
+  await tap(button);
+  assert.equal(await button.getAttribute('aria-pressed'),'false');
+  await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),painted);
+  assert.deepEqual(await checkpoint(),painted);
+  await page.locator('#projectFileInput').setInputFiles({name:'corner-spirals.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});
+  await page.waitForFunction(()=>drawerTest.state().loaded);
+  await page.evaluate(()=>drawerTest.macro());
+  await page.waitForFunction(()=>!drawerTest.state().loaded);
+  const played=await checkpoint();
+  assert.deepEqual(played.tiles,painted.tiles);
+  assert.deepEqual(played.fibonacciState,painted.fibonacciState);
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({config,cornerSpirals:true,undoRedo:true,project:true,macro:true}));
+  await context.close();
+  continue;
+ }
  const creationRows=await page.locator('#controlsContainer').evaluate(e=>getComputedStyle(e).gridTemplateRows);
  if(config.width<600)await page.locator('#btnToggleSimMode').tap();else await page.locator('#btnToggleSimMode').click();
  await page.waitForFunction(()=>document.getElementById('controlsContainer').classList.contains('sim-mode-active'));await page.waitForTimeout(600);
