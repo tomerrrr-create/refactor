@@ -637,3 +637,56 @@ test('Voronoi drawing adds a bounded, deterministic site and changes the evolvin
     assert.notDeepEqual(seeded.currentBoardState, original.currentBoardState);
     assert.throws(() => validateFibonacciState({ ...seeded.state, map: { ...seeded.state.map, seeds: [120, 120] } }));
 });
+
+test('Corner Spirals starts at all four corners, rotates the same growth and advances intersections once', () => {
+    for (const n of [1, 2, 45, 249]) {
+        const sim = simulate(n, 3, 'corners');
+        const last = n - 1;
+        const rotate = index => (index % n) * n + last - Math.floor(index / n);
+        const corners = [...new Set([0, last, n * last, n * n - 1])];
+        sim.step();
+        assert.deepEqual(sim.occupied(), corners);
+        const schedule = getFibonacciBranchSchedule(n, sim.state);
+        if (n === 249) assert(schedule.branches.length > 0, 'corner growth still sprouts branches');
+        const end = schedule.primary.frameEnds.length - 1;
+        while (sim.state.frame < end) {
+            const previous = sim.currentBoardState.map(cell => cell.k);
+            sim.step();
+            sim.currentBoardState.forEach(({ k }, index) => {
+                assert(k - previous[index] <= 1);
+                assert.equal(k, sim.currentBoardState[rotate(index)].k);
+            });
+        }
+        assert.equal(sim.occupied().length, n * n);
+        assert.deepEqual(validateFibonacciState(JSON.parse(JSON.stringify(sim.state))), sim.state);
+    }
+});
+
+test('Corner Spirals resets its origins when selected and reproduces tuned checkpoints', () => {
+    const sim = simulate(249, 1, 'recursive', 95, 23);
+    for (let i = 0; i < 18; i++) sim.step();
+    const colors = structuredClone(sim.currentBoardState);
+    setFibonacciMode(sim.state, 'corners');
+    assert.equal(sim.state.origin, 0);
+    assert.equal(sim.state.frame, 0);
+    assert.equal(sim.state.generation, 18);
+    assert.deepEqual(sim.currentBoardState, colors);
+    applyRecursiveSpiralSettings(sim.state, { branchStart: 0, branchLimit: 3, backgroundPace: 1 });
+    sim.currentBoardState[0].isGold = true;
+    for (let i = 0; i < 120; i++) sim.step();
+
+    const replay = validateFibonacciState(JSON.parse(JSON.stringify(sim.state)));
+    const replayBoard = structuredClone(sim.currentBoardState);
+    for (let i = 0; i < 120; i++) {
+        sim.step();
+        runFibonacciGeneration({ currentBoardState: replayBoard, currentPalette: sim.currentPalette }, replay);
+    }
+    assert.deepEqual(replay, sim.state);
+    assert.deepEqual(replayBoard, sim.currentBoardState);
+    assert.equal(sim.currentBoardState[0].k, colors[0].k);
+    setFibonacciMode(sim.state, 'restart');
+    assert.equal(sim.state.origin, 124 * 249 + 124);
+    assert.equal(sim.state.frame, 0);
+    assert.equal(sim.state.version, 8);
+    assert.equal(sim.state.recursiveSettings, undefined);
+});

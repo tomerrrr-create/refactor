@@ -17,7 +17,7 @@ export const DEFAULT_EVOLUTION_CYCLE_MODES = Object.freeze({
 export const defaultEvolutionCycleMode = simulation => DEFAULT_EVOLUTION_CYCLE_MODES[evolutionModeKey(simulation)];
 export function createEvolutionModeMemory({storage, blocked = () => false} = {}) {
     let enabled = DEFAULT_REMEMBER_SIMULATION_MODES;
-    const modes = new Map(), completedCycles = new Set();
+    const modes = new Map(), completedCycles = new Set(), previews = new Map();
     try {
         const saved = (storage ?? globalThis.localStorage)?.getItem(EVOLUTION_MODE_MEMORY_KEY);
         if (saved === 'true' || saved === 'false') enabled = saved === 'true';
@@ -37,7 +37,14 @@ export function createEvolutionModeMemory({storage, blocked = () => false} = {})
         recall: simulation => active() ? modes.get(evolutionModeKey(simulation)) : undefined,
         // Explicit Off ends this cycle. Both the inactive symbol and next tap
         // use the first mode; ordinary handoffs still recall the last selection.
+        preview(simulation, mode) {
+            if (!blocked()) previews.set(evolutionModeKey(simulation), mode);
+        },
+        previewFor: simulation => blocked() ? undefined : previews.get(evolutionModeKey(simulation)),
+        clearPreview: simulation => previews.delete(evolutionModeKey(simulation)),
         entry(simulation, firstMode = defaultEvolutionCycleMode(simulation)) {
+            const preview = blocked() ? undefined : previews.get(evolutionModeKey(simulation));
+            if (preview !== undefined) return preview;
             if(!active())return undefined;
             return completedCycles.has(evolutionModeKey(simulation)) ? firstMode : modes.get(evolutionModeKey(simulation));
         },
@@ -46,6 +53,6 @@ export function createEvolutionModeMemory({storage, blocked = () => false} = {})
             if(active()&&modes.has(key))completedCycles.add(key);
         },
         enterCycle(simulation) {if(active())completedCycles.delete(evolutionModeKey(simulation));},
-        clear() {modes.clear();completedCycles.clear();}
+        clear() {modes.clear();completedCycles.clear();previews.clear();}
     };
 }

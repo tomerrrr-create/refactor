@@ -23,6 +23,13 @@ export const DRAWER_NAME_OPTIONS = Object.freeze([
     Object.freeze(['II', '2', 'Pulse', 'Orb', '']),
     Object.freeze(['III', '3', 'Geometry', ''])
 ]);
+export const MAX_DRAWER_NAME_LENGTH = 32;
+export function normalizeCustomDrawerName(value) {
+    if (typeof value !== 'string') return '';
+    const name = value.trim();
+    return name.length <= MAX_DRAWER_NAME_LENGTH && !/[\u0000-\u001f\u007f]/u.test(name) ? name : '';
+}
+
 const DRAWER_NAMES_KEY = 'colorGridEvolutionDrawerNamesV1';
 
 export function loadDrawerNames(storage) {
@@ -32,7 +39,8 @@ export function loadDrawerNames(storage) {
     } catch {}
     return DRAWER_NAME_OPTIONS.map((options, index) => {
         const name = Array.isArray(saved) ? saved[index] : undefined;
-        return options.includes(name) ? name : '';
+        const custom = normalizeCustomDrawerName(name?.custom);
+        return custom ? { custom } : options.includes(name) ? name : '';
     });
 }
 
