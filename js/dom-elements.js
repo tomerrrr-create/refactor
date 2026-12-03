@@ -133,9 +133,7 @@ btnCycleSort: document.getElementById('btnCycleSort'),
 
   // Gravitational Sort Settings Modal Elements
   gsSettingsTitle: document.getElementById('gsSettingsTitle'),
-  gsDirectionButtons: document.querySelectorAll('#gravityCycleOptions [data-direction]'),
-  gravityCycleOptions: document.getElementById('gravityCycleOptions'),
-  gravityCycleInputs: [...document.querySelectorAll('#gravityCycleOptions input')],
+  gsDirectionButtons: [...document.querySelectorAll('#gravityCycleOptions [data-direction]')],
   gsStrengthSlider: document.getElementById('gsStrength'),
   gsStrengthValue: document.getElementById('gsStrengthValue'),
   btnGsSettingsSave: document.getElementById('btnGsSettingsSave'),

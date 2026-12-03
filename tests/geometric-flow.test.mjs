@@ -40,6 +40,9 @@ test('Geometric Flow restores cycle membership in toolbar order and skips exclud
     assert.deepEqual(loadGeometricFlowCycle(storage), defaults);
     assert.deepEqual(DEFAULT_GEOMETRIC_FLOW_CYCLE, defaults);
     assert.deepEqual(loadGravityCycle(storage), DEFAULT_GRAVITY_CYCLE);
+    stored.set('colorGridGravityCycleV3', JSON.stringify(['up', 'right', 'horizontal_gravity', 'triangle_gravity', 'center_x']));
+    assert.deepEqual(loadGravityCycle(storage), ['up', 'right', 'horizontal_gravity', 'center_x', 'triangle_gravity']);
+    stored.delete('colorGridGravityCycleV3');
     assert.equal(nextGeometricFlowMode('off', defaults, false), 'radial');
     assert.equal(nextGeometricFlowMode('radial', defaults, false), 'down');
     assert.equal(nextGeometricFlowMode('left', defaults, false), 'radial');
@@ -49,7 +52,7 @@ test('Geometric Flow restores cycle membership in toolbar order and skips exclud
     assert.equal(nextGeometricFlowMode('triangle_gravity', defaults, false), 'radial');
     stored.set('colorGridGravityCycleV1', JSON.stringify(['reverse_right', 'up']));
     stored.set('colorGridGeometricFlowCycleV1', JSON.stringify(['radial', 'triangle_flow']));
-    assert.deepEqual(loadGravityCycle(storage), ['up', 'horizontal_gravity', 'reverse_right', 'triangle_gravity', 'vertical_gravity']);
+    assert.deepEqual(loadGravityCycle(storage), ['up', 'horizontal_gravity', 'vertical_gravity', 'reverse_right', 'triangle_gravity']);
     assert.deepEqual(loadGeometricFlowCycle(storage), ['radial']);
     stored.set('colorGridGeometricFlowCycleV2', JSON.stringify(['triangle_gravity_mirror', 'down']));
     assert.deepEqual(loadGravityCycle(storage), ['up', 'reverse_right', 'triangle_gravity_mirror']);
@@ -73,7 +76,7 @@ test('the three defaults migrate together while explicit current cycle membershi
     assert.deepEqual(migrated, {
         cycleLayoutVersion: 1,
         gravityCycleVersion: GRAVITY_CYCLE_VERSION,
-        gravityCycle: ['up', 'right', 'horizontal_gravity', 'triangle_gravity', 'center_x'],
+        gravityCycle: ['up', 'right', 'horizontal_gravity', 'vertical_gravity', 'center_x'],
         geometricFlowCycle: ['radial', 'down', 'pinwheel'],
         circularCycle: ['turbine2', 'flow', 'left', 'black_hole']
     });
@@ -167,7 +170,7 @@ test('new Geometric Flow modes round-trip through settings files and profiles', 
         cycleLayoutVersion: 1,
         gravityCycleVersion: GRAVITY_CYCLE_VERSION,
         geometricFlowCycle: ['radial'],
-        gravityCycle: ['up', 'right', 'triangle_gravity', 'vertical_gravity', 'center_x']
+        gravityCycle: ['up', 'right', 'vertical_gravity', 'center_x', 'triangle_gravity']
     };
     assert.deepEqual(deserializeWorkspaceSettings(snapshot).simulationPreferences, expected);
     assert.deepEqual(validateProfileSnapshot({ settings }).settings.simulationPreferences, expected);

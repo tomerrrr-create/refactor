@@ -1163,7 +1163,14 @@ body {
 
 
 #gravitationalSortSettingsModal .gravity-directions { display:grid; grid-template-columns:repeat(3, minmax(44px, 1fr)); width:min(100%,240px); margin-inline:auto; }
-.gravity-direction { display:grid; justify-items:center; min-width:0; }
+#gravityCycleOptions .gs-direction-btn { justify-self:center; }
+#gravityCycleOptions .gs-direction-btn[aria-pressed="true"] {
+  color: #17130a;
+  background-color: var(--gold);
+  border-color: var(--gold);
+}
+#gravityCycleOptions .gs-direction-btn[aria-disabled="true"] { cursor: default; }
+#gravityCycleOptions .gs-direction-btn:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 [data-gravity-strength].gravity-strength-inactive { opacity:.35; }
 #gsStrength:disabled { cursor:not-allowed; }
 
@@ -1708,6 +1715,19 @@ button, .ctrl {
 .technician-reset-button svg { width: 23px; height: 23px; }
 .technician-reset-button:hover { color: #ffe7a0; box-shadow: 0 0 20px #b28b3626; }
 .technician-reset-button:focus-visible { outline: 2px solid #ffe7a0; outline-offset: 3px; }
+.technician-tutorial-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  box-sizing: border-box; width: min(100%, 286px); min-height: 54px; margin-block-start: 20px;
+  padding: 10px 16px; border: 1px solid #8171b3; border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 5%, #373056, #1d1830 80%);
+  color: #ece3ff; font: 600 17px/1.3 Georgia, "Times New Roman", serif; cursor: pointer;
+}
+.technician-tutorial-button svg { width: 28px; height: 28px; flex: none; color: #c4afff; }
+.technician-tutorial-button:focus-visible { outline: 2px solid #e4d5ff; outline-offset: 3px; }
+@media (hover: hover) {
+  .technician-tutorial-button:hover { border-color: #bfabff; background: radial-gradient(ellipse at 50% 5%, #483b6b, #251d3c 80%); }
+}
+.technician-tutorial-button:active { background: #32284e; }
 .technician-reset-button.reset-complete svg { animation: workspace-reset-orbit .9s ease-in-out; }
 #workspaceResetStatus { margin: 10px 0 0; }
 .technician-update-section .init-settings-note { margin: 8px 0 0; }
@@ -2092,6 +2112,9 @@ button, .ctrl {
 .tuning-modes[hidden] { display:none; }
 .tuning-modes button { padding:8px 12px; border:1px solid #b28b3645; border-radius:20px; background:#101110; color:#bcb7ab; font:inherit; font-size:12px; cursor:pointer; }
 .tuning-modes button[aria-pressed="true"] { border-color:#d4b865; background:#b28b3620; color:#e3c677; }
+.tuning-bloom-pattern p { margin:0 0 8px; color:#e3c677; font-size:13px; text-align:center; }
+.tuning-bloom-pattern .tuning-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.tuning-bloom-pattern .tuning-modes button { min-height:44px; border-radius:10px; padding-inline:6px; }
 .tuning-field { margin:20px 0; }
 .tuning-field output { display:block; text-align:center; margin:10px 0; color:#e3c677; font-size:21px; font-variant-numeric:tabular-nums; direction:ltr; }
 .tuning-field > input { display:block; width:100%; margin:0; direction:ltr; accent-color:#e3c677; }
@@ -3124,9 +3147,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 
 #btnFibonacci:not([data-mode="recursive"]) [data-fibonacci-icon="recursive"],
 #btnFibonacci:not([data-mode="corners"]) [data-fibonacci-icon="corners"],
-#btnFibonacci:not([data-mode="restart"]) [data-fibonacci-icon="restart"],
-#btnFibonacci:not([data-mode="branching"]) [data-fibonacci-icon="branching"],
-#btnFibonacci:not([data-mode="continuous"]) [data-fibonacci-icon="continuous"] { display:none; }
+#btnFibonacci:not([data-mode="bloom"]) [data-fibonacci-icon="bloom"] { display:none; }
 
 #btnNetwork { display:none; touch-action:none !important; }
 #btnNetwork svg { stroke:var(--sim-color); }

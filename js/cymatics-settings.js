@@ -2,8 +2,9 @@ export const CURRENT_RESONANCE_VERSION=2;
 export const CYMATICS_RESONANCE_MAPS=Object.freeze({heart:7,diagonal:1,grid:2,circular:3,interference:4,clouds:5,cosmic:6});
 export const CENTERED_HEART_FIELD_VERSION = 3;
 // New application/reset defaults are separate from legacy recording fallbacks.
-export const INITIAL_CYMATICS_FREQUENCIES=Object.freeze({heart:123,diagonal:11831,grid:20000,circular:811,interference:11000,clouds:20000,cosmic:800});
-export const INITIAL_CYMATICS_RULES = Object.freeze({strength:35,mode:'resonance',frequency:INITIAL_CYMATICS_FREQUENCIES.interference,resonanceVersion:CYMATICS_RESONANCE_MAPS.interference,phaseMotion:true});
+export const INITIAL_CYMATICS_FREQUENCIES=Object.freeze({heart:123,diagonal:11831,grid:20000,circular:811,interference:925,clouds:20000,cosmic:800});
+const initialMapStrength = name => name === 'interference' || name === 'cosmic' ? 10 : 35;
+export const INITIAL_CYMATICS_RULES = Object.freeze({strength:initialMapStrength('interference'),mode:'resonance',frequency:INITIAL_CYMATICS_FREQUENCIES.interference,resonanceVersion:CYMATICS_RESONANCE_MAPS.interference,phaseMotion:true});
 export const DEFAULT_CYMATICS_RULES=INITIAL_CYMATICS_RULES;
 const isEmpathyMap = version => version === CYMATICS_RESONANCE_MAPS.circular || version === CYMATICS_RESONANCE_MAPS.cosmic;
 
@@ -98,7 +99,7 @@ export function createCymaticsStrengths(rules,saved={}){
     const values = validateCymaticsStrengths(saved);
     const sharedStrength = rules === undefined ? undefined : validateCymaticsRules(rules).strength;
     return Object.fromEntries(Object.keys(CYMATICS_RESONANCE_MAPS).map(name => [
-        name, values[name] ?? sharedStrength ?? (name === 'cosmic' ? 10 : INITIAL_CYMATICS_RULES.strength)
+        name, values[name] ?? sharedStrength ?? initialMapStrength(name)
     ]));
 }
 export function rememberCymaticsStrength(strengths,rules){

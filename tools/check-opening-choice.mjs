@@ -120,7 +120,7 @@ try {
         if (testDrawerNames) {
             page.setDefaultTimeout(10000);
             if (mobile) await page.setViewportSize({width:320, height:844});
-            const tutorial = page.locator('.technician-primary-actions #btnTechnicianUpdate + #btnShowIntroStartMenu');
+            const tutorial = page.locator('#technicianSettingsScroll > #btnShowIntroStartMenu:last-child');
             const guide = page.locator('#startupIntro');
             const name = mobile ? 'שם מגירה ארוך לבדיקה {n} $&' : 'Custom long drawer {n} $& <b>';
             const compact = page.locator('#btnEvolutionDrawerInternal .drawer-compact-symbol');
@@ -137,10 +137,16 @@ try {
             await tap(gate);
             await page.keyboard.press('Escape');
             await page.evaluate(() => openingTest.openTechnicians());
-            assert.equal(await tutorial.innerText(), mobile ? 'הדרכה' : 'Tutorial');
-            const aligned = await tutorial.evaluate(button =>
-                Math.abs(button.getBoundingClientRect().top - button.previousElementSibling.getBoundingClientRect().top) < 2);
-            assert(aligned, 'Tutorial is alongside Update at 320px and desktop');
+            assert.equal(await tutorial.innerText(), mobile ? 'ספר הרזים' : 'The Book of Secrets');
+            assert(await tutorial.evaluate(button => {
+                const reset = document.getElementById('btnTechnicianOrigin');
+                const panel = button.parentElement.getBoundingClientRect();
+                const bounds = button.getBoundingClientRect();
+                return bounds.top >= reset.getBoundingClientRect().bottom &&
+                    bounds.left >= panel.left && bounds.right <= panel.right &&
+                    getComputedStyle(button).color !== getComputedStyle(reset).color;
+            }), 'Tutorial has its own color and fits below the reset actions');
+            await tutorial.scrollIntoViewIfNeeded();
             await tap(tutorial);
             await guide.waitFor({state:'visible'});
             await tap(page.locator('#startupIntroSkip'));

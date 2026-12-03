@@ -5,7 +5,7 @@ import { createModeLayout, validateModeLayout, loadModeLayout, nextLayoutMode, L
 test('a mode layout is a complete, unique partition with independent order and cycle membership', () => {
     const layout = createModeLayout();
     const { gravitationalSort, spiral, ink } = layout.families;
-    const center = gravitationalSort.pop();
+    const [center] = gravitationalSort.splice(gravitationalSort.findIndex(mode => mode.id === 'center_x'), 1);
     assert.equal(center.id, 'center_x');
     spiral.unshift(center);
     assert.deepEqual(validateModeLayout(layout), layout);
@@ -25,7 +25,7 @@ test('a draft starts from native cycle preferences and reset restores factory ch
     assert.deepEqual(draft.families.cymatics.filter(mode => mode.inCycle).map(mode => mode.id), ['clouds']);
     const original = createModeLayout();
     const active = family => original.families[family].filter(mode => mode.inCycle).map(mode => mode.id);
-    assert.deepEqual(active('gravitationalSort'), ['up', 'right', 'horizontal_gravity', 'triangle_gravity', 'center_x']);
+    assert.deepEqual(active('gravitationalSort'), ['up', 'right', 'horizontal_gravity', 'vertical_gravity', 'center_x']);
     assert.deepEqual(active('spiral'), ['radial', 'down', 'pinwheel']);
     assert.deepEqual(active('ink'), ['turbine2', 'flow', 'left']);
     const legacy = structuredClone(original);
