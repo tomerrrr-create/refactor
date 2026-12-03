@@ -3,6 +3,28 @@
 export const GOLDEN_WAVE_RATIO = (1 + Math.sqrt(5)) / 2;
 export const LEGACY_GOLDEN_WAVE_VERSION = 15;
 export const GOLDEN_WAVE_VERSION = 16;
+export const SMART_GOLDEN_WAVE_VERSION = 17;
+
+export function smartGoldenWaveSources(n, seed) {
+    let cursor = seed >>> 0;
+    const random = () => { cursor = (Math.imul(cursor,1664525)+1013904223)>>>0; return cursor/2**32; };
+    const margin = Math.floor(n*.15), span = Math.max(1,n-2*margin);
+    const point = () => [margin+Math.floor(random()*span),margin+Math.floor(random()*span)];
+    const first = point(); let second = first, best = -1;
+    for(let attempt=0;attempt<64;attempt++) {
+        const candidate=point(), distance=Math.hypot(candidate[0]-first[0],candidate[1]-first[1]);
+        if(distance>best){best=distance;second=candidate;}
+        if(distance>=Math.max(1,(n-1)*.4))break;
+    }
+    return [first[1]*n+first[0],second[1]*n+second[0]];
+}
+
+export function setGoldenWaveSources(state, enabled, seed) {
+    if(!state.waves)return; // Legacy recordings keep their original engine.
+    state.version=enabled?SMART_GOLDEN_WAVE_VERSION:GOLDEN_WAVE_VERSION;
+    if(enabled)state.sources=smartGoldenWaveSources(state.n,seed);
+    else delete state.sources;
+}
 let horizontal = new Float64Array(0), vertical = new Float64Array(0);
 
 const fields = ['a', 'previousA', 'b', 'previousB', 'memory', 'pigments'];
@@ -38,8 +60,8 @@ export function advanceGoldenWaves(board, colorCount, state, groups) {
     const { n, waves } = state;
     const { a, b, previousA: nextA, previousB: nextB, memory, pigments } = waves;
     const phase = state.seed / 2 ** 32 * 2 * Math.PI;
-    const sourceA = Math.floor(n*.35)*n + Math.min(n-1, Math.floor(n*.25));
-    const sourceB = Math.floor(n*.65)*n + Math.min(n-1, Math.floor(n*.75));
+    const [sourceA,sourceB] = state.sources ?? [Math.floor(n*.35)*n + Math.min(n-1, Math.floor(n*.25)),
+        Math.floor(n*.65)*n + Math.min(n-1, Math.floor(n*.75))];
     // Brush changes inject local impulses. Our own last output is retained so
     // color animation is never mistaken for another brush stroke.
     for (let index = 0; index < board.length; index++) {

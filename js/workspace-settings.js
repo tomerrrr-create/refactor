@@ -39,7 +39,7 @@ export function defaultSimulationPreferences() {
         fibonacciVisible: DEFAULT_EXPERIMENT_VISIBILITY.fibonacci,
         fibonacciColorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE, fibonacciCrystal: { ...DEFAULT_CRYSTAL_PREFERENCES },
         fibonacciRecursive: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS },
-        fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION,
+        fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION, fibonacciSmartSources: false,
         rememberSimulationModes: DEFAULT_REMEMBER_SIMULATION_MODES, fibonacciMaps: structuredClone(DEFAULT_MAP_PREFERENCES)
     };
 }
@@ -89,6 +89,10 @@ function validateSimulationPreferences(value) {
     if (Object.hasOwn(value, 'fibonacciCornerRoundness')) {
         if (!isCornerRoundness(value.fibonacciCornerRoundness)) throw new Error('Invalid Fibonacci corner roundness');
         result.fibonacciCornerRoundness = value.fibonacciCornerRoundness;
+    }
+    if (Object.hasOwn(value, 'fibonacciSmartSources')) {
+        if (typeof value.fibonacciSmartSources !== 'boolean') throw new Error('Invalid Golden Waves source preference');
+        result.fibonacciSmartSources = value.fibonacciSmartSources;
     }
     if (Object.hasOwn(value, 'fibonacciBloomRotation')) {
         if (!isBloomRotation(value.fibonacciBloomRotation)) throw new Error('Invalid Golden Bloom rotation');

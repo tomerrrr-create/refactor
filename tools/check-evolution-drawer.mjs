@@ -50,8 +50,18 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const dialog=page.locator('#fibonacciTuningDialog');
   assert.equal(await dialog.locator('h2').innerText(),translations['tuning_golden-waves_title'][config.lang]);
   assert.equal(await dialog.locator('.tuning-field:visible').count(),1);
+  const smart=dialog.locator('#fibonacciSmartSources');
+  assert.equal(await smart.isChecked(),false,'fixed sources remain the default');
+  await smart.check();await dialog.locator('[data-cancel]').click();
+  assert.equal((await checkpoint()).fibonacciState.sources,undefined,'Cancel does not randomize');
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());
+  assert.equal(await smart.isChecked(),false);
+  await smart.check();
   await dialog.locator('#fibonacciTuning_colorAdvance').fill('100');
   await dialog.locator('[type=submit]').click();
+  const sources=(await checkpoint()).fibonacciState.sources;
+  assert.equal(sources.length,2);assert.equal((await checkpoint()).fibonacciState.version,17);
+  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciSmartSources,true);
   assert.deepEqual((await checkpoint()).tiles,before.tiles,'settings Save leaves artwork untouched');
   await page.evaluate(()=>{for(let count=0;count<12;count++)drawerTest.step();});
   const painted=await checkpoint();
@@ -71,6 +81,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.waitForFunction(()=>drawerTest.state().gen>=95);
   await page.evaluate(()=>drawerTest.pause());
   const grown=await checkpoint();
+  assert.deepEqual(grown.fibonacciState.sources,sources,'live painting and Pause retain the selected positions');
   assert(grown.fibonacciState.waves.memory.some(value=>value>.01),'wave encounters leave memory');
   await page.evaluate(()=>drawerTest.undo());await page.evaluate(()=>drawerTest.redo());
   assert.deepEqual(await checkpoint(),grown,'live-run history owns detached wave buffers');
@@ -98,6 +109,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.waitForFunction(()=>!drawerTest.state().loaded);
   assert.deepEqual((await checkpoint()).tiles,midRun.tiles,'mid-run recipe retains fractional color progress');
   assert.deepEqual((await checkpoint()).fibonacciState,midRun.fibonacciState,'mid-run recipe restores wave memory');
+  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciSmartSources,true,'replay leaves the personal setting intact');
   await page.evaluate(()=>drawerTest.previewWaveFrames(300));
   await page.screenshot({path:artifacts+'/golden-waves-'+config.lang+'.png'});
   for(let i=0;i<4;i++)await tap(button);
@@ -108,6 +120,14 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    assert((await page.evaluate(()=>drawerTest.state())).playing,'live cycling continues playback');
   }
   await page.evaluate(()=>drawerTest.pause());assert.deepEqual(errors,[]);
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());
+  assert.equal(await smart.isChecked(),true);
+  await dialog.locator('[data-reset]').click();assert.equal(await smart.isChecked(),false);
+  await dialog.locator('[data-cancel]').click();
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());assert.equal(await smart.isChecked(),true);
+  await smart.uncheck();await dialog.locator('[type=submit]').click();
+  assert.equal((await checkpoint()).fibonacciState.version,16);
+  assert.equal((await checkpoint()).fibonacciState.sources,undefined,'fixed placement remains selectable');
   console.log('Golden Waves UI, settings, history, project and recipe passed',config.lang);
   await context.close();continue;
  }
