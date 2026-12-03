@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createFibonacciState, getFibonacciBranchSchedule, applyRecursiveSpiralSettings, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, setFibonacciMode, setCornerRoundness, setBloomRotation, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
+import { spiralOrbitArrivals } from '../js/simulations/fibonacci-orbit.js';
 import { CLASSIC_CRYSTAL_SETTINGS, DEFAULT_CRYSTAL_PREFERENCES, DEFAULT_CRYSTAL_SETTINGS, growFibonacciCrystal } from '../js/simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, FIBONACCI_MAPS, seedFibonacciMap } from '../js/simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from '../js/simulations/pattern-growth.js';
@@ -854,12 +855,11 @@ test('Rotated Golden Bloom changes how pixels join and still covers the entire r
     assert.equal(rotated.state.filledAt, undefined);
 });
 
-test('Golden Bloom Orbit leads inward by radius and sweeps across a band by angle', () => {
+test('version 13 Golden Bloom Orbit retains the original radial timing', () => {
     const n = 249, center = 124;
     const seed = 916529411;
-    const orbit = simulate(n, 0, 'bloom', 100, seed);
+    const orbit = simulate(n, 0, 'bloom', 100, seed, 13);
     const rotated = simulate(n, 0, 'bloom', 100, seed);
-    setBloomRotation(orbit.state, 2);
     setBloomRotation(rotated.state, 1);
     orbit.step();
     rotated.step();
@@ -891,6 +891,58 @@ test('Golden Bloom Orbit leads inward by radius and sweeps across a band by angl
     assert.equal(replay.version, 13);
     orbit.step();
     runFibonacciGeneration({ currentBoardState: board, currentPalette: orbit.currentPalette }, replay);
+    assert.deepEqual(board, orbit.currentBoardState);
+    assert.deepEqual(replay, orbit.state);
+});
+
+test('Orbit starts from a curved logarithmic arm rather than a rectangular growth front', () => {
+    const n = 101, middle = 50;
+    const source = middle * n;
+    const arrivals = spiralOrbitArrivals(n, [{ origin: source, delay: 0, inwardX: 1, inwardY: 0 }]);
+    const at = (dx, dy) => arrivals[(middle + dy) * n + dx];
+    assert.equal(arrivals[source], 1);
+    assert(at(30, -20) < at(30, 0) - 100, 'the curl reaches off-axis pixels before the straight front');
+    assert(at(30, -20) < at(30, 20) - 100);
+    assert(at(50, 0) < at(50, -28), 'the outward arm curls back toward its starting axis');
+    assert(arrivals.every(frame => frame < 4 * n * n));
+});
+
+test('Orbit covers the board with curved arms and keeps its traveling color bands through replay', () => {
+    const n = 249;
+    const seed = 916529411;
+    const orbit = simulate(n, 0, 'bloom', 100, seed);
+    setBloomRotation(orbit.state, 2);
+    const previousOrbit = simulate(n, 0, 'bloom', 100, seed, 13);
+    orbit.step();
+    previousOrbit.step();
+    assert.deepEqual(orbit.occupied(), previousOrbit.occupied(), 'the first edge source stays in place');
+    for (let i = 1; i < 300; i++) {
+        orbit.step();
+        previousOrbit.step();
+    }
+    assert.notDeepEqual(orbit.occupied(), previousOrbit.occupied());
+    const gold = orbit.occupied()[0];
+    orbit.currentBoardState[gold].isGold = true;
+    const goldColor = orbit.currentBoardState[gold].k;
+    for (let i = 0; i < 2600 && orbit.state.filledAt === undefined; i++) orbit.step();
+    assert.notEqual(orbit.state.filledAt, undefined);
+    assert.equal(orbit.occupied().length, n * n);
+    assert.equal(orbit.currentBoardState[gold].k, goldColor);
+
+    const replay = validateFibonacciState(JSON.parse(JSON.stringify(orbit.state)));
+    const board = structuredClone(orbit.currentBoardState);
+    const end = orbit.state.frame;
+    let sawBand = false;
+    assert.equal(replay.version, 14);
+    for (let i = 0; i < 9; i++) {
+        const colors = orbit.currentBoardState.map(cell => cell.k);
+        orbit.step();
+        runFibonacciGeneration({ currentBoardState: board, currentPalette: orbit.currentPalette }, replay);
+        const changed = orbit.currentBoardState.filter((cell, index) => cell.k !== colors[index]).length;
+        if (changed > 0 && changed < n * n / 2) sawBand = true;
+    }
+    assert(sawBand, 'part of the filled board advances during the traveling band');
+    assert.equal(orbit.state.frame, end);
     assert.deepEqual(board, orbit.currentBoardState);
     assert.deepEqual(replay, orbit.state);
 });

@@ -134,12 +134,12 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await tap(settings.locator('[type=submit]'));
   const orbitStart=await checkpoint();
   assert.deepEqual(orbitStart.tiles,rotatedBloom.tiles);
-  assert.equal(orbitStart.fibonacciState.version,13);
+  assert.equal(orbitStart.fibonacciState.version,14);
   assert.equal(orbitStart.fibonacciState.frame,0);
   for(let count=0;count<12;count++) await tap(step);
   const orbitBloom=await checkpoint();
   const orbitRecipe=await page.evaluate(()=>drawerTest.recipe());
-  assert.match(orbitRecipe,/"version":13,[^}]*"mode":"bloom"/);
+  assert.match(orbitRecipe,/"version":14,[^}]*"mode":"bloom"/);
 
   await tap(button);
   assert.equal(await button.getAttribute('data-mode'),'restart');
