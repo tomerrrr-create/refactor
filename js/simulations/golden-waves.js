@@ -4,8 +4,25 @@ export const GOLDEN_WAVE_RATIO = (1 + Math.sqrt(5)) / 2;
 export const LEGACY_GOLDEN_WAVE_VERSION = 15;
 export const GOLDEN_WAVE_VERSION = 16;
 export const SMART_GOLDEN_WAVE_VERSION = 17;
+export const MULTI_GOLDEN_WAVE_VERSION = 18;
+export const isGoldenWaveSourceCount = count => Number.isInteger(count) && count >= 2 && count <= 8;
 
-export function smartGoldenWaveSources(n, seed) {
+export function fixedGoldenWaveSources(n, count=2) {
+    const sources=[Math.floor(n*.35)*n+Math.min(n-1,Math.floor(n*.25)),
+        Math.floor(n*.65)*n+Math.min(n-1,Math.floor(n*.75))];
+    const margin=Math.floor(n*.15);
+    while(sources.length<count) {
+        let best=0,score=-1;
+        for(let y=margin;y<n-margin;y++)for(let x=margin;x<n-margin;x++) {
+            const distance=Math.min(...sources.map(i=>(x-i%n)**2+(y-Math.floor(i/n))**2));
+            if(distance>score){score=distance;best=y*n+x;}
+        }
+        sources.push(best);
+    }
+    return sources;
+}
+
+export function smartGoldenWaveSources(n, seed, count=2) {
     let cursor = seed >>> 0;
     const random = () => { cursor = (Math.imul(cursor,1664525)+1013904223)>>>0; return cursor/2**32; };
     const margin = Math.floor(n*.15), span = Math.max(1,n-2*margin);
@@ -16,14 +33,32 @@ export function smartGoldenWaveSources(n, seed) {
         if(distance>best){best=distance;second=candidate;}
         if(distance>=Math.max(1,(n-1)*.4))break;
     }
-    return [first[1]*n+first[0],second[1]*n+second[0]];
+    const points=[first,second];
+    while(points.length<count) {
+        let selected=point(),score=-1;
+        for(let attempt=0;attempt<64;attempt++) {
+            const candidate=point();
+            const distance=Math.min(...points.map(p=>Math.hypot(candidate[0]-p[0],candidate[1]-p[1])));
+            if(distance>score){score=distance;selected=candidate;}
+        }
+        if(score===0 && n*n>=count) {
+            const occupied=new Set(points.map(([x,y])=>y*n+x));
+            for(let y=margin;y<n-margin;y++)for(let x=margin;x<n-margin;x++)if(!occupied.has(y*n+x)){selected=[x,y];y=n;break;}
+        }
+        points.push(selected);
+    }
+    return points.map(([x,y])=>y*n+x);
 }
 
-export function setGoldenWaveSources(state, enabled, seed) {
-    if(!state.waves)return; // Legacy recordings keep their original engine.
-    state.version=enabled?SMART_GOLDEN_WAVE_VERSION:GOLDEN_WAVE_VERSION;
-    if(enabled)state.sources=smartGoldenWaveSources(state.n,seed);
+export function setGoldenWaveSources(state, enabled, seed, count=2) {
+    if(!isGoldenWaveSourceCount(count))throw new Error('Invalid Golden Waves source count');
+    if(!state.waves)state.waves=createGoldenWaveMemory(state.n);
+    state.version=count>2?MULTI_GOLDEN_WAVE_VERSION:enabled?SMART_GOLDEN_WAVE_VERSION:GOLDEN_WAVE_VERSION;
+    if(enabled)state.sources=smartGoldenWaveSources(state.n,seed,count);
+    else if(count>2)state.sources=fixedGoldenWaveSources(state.n,count);
     else delete state.sources;
+    if(count>2){state.sourceCount=count;state.smartSources=enabled;}
+    else {delete state.sourceCount;delete state.smartSources;}
 }
 let horizontal = new Float64Array(0), vertical = new Float64Array(0);
 
@@ -60,8 +95,14 @@ export function advanceGoldenWaves(board, colorCount, state, groups) {
     const { n, waves } = state;
     const { a, b, previousA: nextA, previousB: nextB, memory, pigments } = waves;
     const phase = state.seed / 2 ** 32 * 2 * Math.PI;
-    const [sourceA,sourceB] = state.sources ?? [Math.floor(n*.35)*n + Math.min(n-1, Math.floor(n*.25)),
-        Math.floor(n*.65)*n + Math.min(n-1, Math.floor(n*.75))];
+    const sources = state.sources ?? fixedGoldenWaveSources(n);
+    const [sourceA,sourceB] = sources;
+    const drives = state.version===MULTI_GOLDEN_WAVE_VERSION ? new Map() : null;
+    if(drives) sources.forEach((index,order)=>{
+        const key=index*2+order%2,entry=drives.get(key)??[0,0];
+        entry[0]+=1.2*Math.sin(state.generation*.16/GOLDEN_WAVE_RATIO**order+phase);entry[1]++;
+        drives.set(key,entry);
+    });
     // Brush changes inject local impulses. Our own last output is retained so
     // color animation is never mistaken for another brush stroke.
     for (let index = 0; index < board.length; index++) {
@@ -92,8 +133,14 @@ export function advanceGoldenWaves(board, colorCount, state, groups) {
         // only, so traversal order cannot steer the propagation.
         nextA[index] = propagate(a, nextA, index, left, right, above, below, propagation);
         nextB[index] = propagate(b, nextB, index, left, right, above, below, propagation);
-        if (index === sourceA) nextA[index] = 1.2*Math.sin(state.generation*.16 + phase);
-        if (index === sourceB) nextB[index] = 1.2*Math.sin(state.generation*.16/GOLDEN_WAVE_RATIO + phase);
+        if(drives) {
+            const driveA=drives.get(index*2),driveB=drives.get(index*2+1);
+            if(driveA)nextA[index]=driveA[0]/driveA[1];
+            if(driveB)nextB[index]=driveB[0]/driveB[1];
+        } else {
+            if (index === sourceA) nextA[index] = 1.2*Math.sin(state.generation*.16 + phase);
+            if (index === sourceB) nextB[index] = 1.2*Math.sin(state.generation*.16/GOLDEN_WAVE_RATIO + phase);
+        }
         const tile = board[index];
         const last = pigments[index];
         const tracked = last >= 0 && Math.round(last)%colorCount === tile.k;

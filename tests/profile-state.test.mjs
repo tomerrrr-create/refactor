@@ -130,10 +130,10 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.simulationTheme = 'gold';
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
-    Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'none', separatorPx: 2, boardSize: 21, symmetry: 'off' });
+    Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'none', separatorPx: 2, boardSize: 21, symmetry: 'off', skipOpeningChoice:false });
     expected.cycles.chiFlow = ['Topography', 'Harmony', 'Ripples'].map(name => structuredClone(CHI_FLOW_PRESETS[name]));
     assert.deepEqual(one, expected);
-    assert.equal(two.startup.paletteName, 'Golden Midnight Extended');
+    assert.equal(two.startup.paletteName, '@random');
     assert.equal(two.startup.fill, 'random');
     assert.equal(three.startup.paletteName, 'Ancient 264');
     assert.equal(three.startup.fill, 'random');
@@ -142,7 +142,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     assert.equal(three.startup.brushSize, 1);
     assert.equal(three.brush.size, 1);
     assert.deepEqual(snapshots.map(s => s.settings.simulationTheme), ['gold', 'gold', 'teal']);
-    assert.deepEqual(two.cycles.chiFlow, ['Harmony', 'Ripples', 'Alexis'].map(name => CHI_FLOW_PRESETS[name]));
+    assert.deepEqual(two.cycles.chiFlow, one.cycles.chiFlow);
     assert.deepEqual(three.cycles.chiFlow.map(r => r.flow), [[1], [3, 5, 7], [4, 5, 6, 7, 8]]);
     assert(three.cycles.chiFlow.every(r => r.reachPercent === 400));
     for (const settings of [two, three]) {
@@ -154,7 +154,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
         if (settings === two) assert.deepEqual(settings.cycles.gameOfLife[0], one.cycles.gameOfLife[0]);
     }
     assert.deepEqual(three.sortCycle, one.sortCycle);
-    assert.deepEqual(two.sortCycle, ['luminance', 'dark-rainbow', 'reversed', 'center-out', 'rainbow-fold', 'zig-zag']);
+    assert.deepEqual(two.sortCycle, one.sortCycle);
 });
 
 test('legacy untouched copies receive new defaults once, while edited profiles and drafts survive', () => {
@@ -165,7 +165,7 @@ test('legacy untouched copies receive new defaults once, while edited profiles a
     disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify(legacy));
     const state = createProfileState(initial(), disk);
     assert.equal(state.selected, 1);
-    assert.equal(state.draft(1).settings.startup.paletteName, 'Golden Midnight Extended');
+    assert.equal(state.draft(1).settings.startup.paletteName, '@random');
     assert.equal(state.dirty(1), false);
     assert.equal(state.draft(2).settings.brush.size, 9);
     assert.equal(state.dirty(2), true);
@@ -216,19 +216,19 @@ test('factory reset restores the selected profile independently of personal save
         assert.equal(preferences.fibonacciVisible, true);
         assert.equal(preferences.rememberSimulationModes, true);
     }
-    assert.equal(factoryProfileSnapshot(1).settings.startup.paletteName, 'Golden Midnight Extended');
+    assert.equal(factoryProfileSnapshot(1).settings.startup.paletteName, '@random');
     assert.equal(factoryProfileSnapshot(2).settings.startup.paletteName, 'Ancient 264');
     assert.throws(() => factoryProfileSnapshot(3));
 });
 
 test('profile initialization and opening use the requested brushes, color meanings and symmetry', () => {
     const snapshots = [0, 1, 2].map(factoryProfileSnapshot);
-    assert.deepEqual(snapshots.map(s => s.settings.simulationInit.brushSize), [1, 11, 1]);
+    assert.deepEqual(snapshots.map(s => s.settings.simulationInit.brushSize), [1, 1, 1]);
     assert.deepEqual(snapshots.map(s => s.settings.startup.brushSize), [1, 1, 1]);
     assert.deepEqual(snapshots.map(s => s.settings.brush.size), [1, 1, 1]);
     const second = snapshots[1].settings;
-    assert.equal(second.simulationInit.symmetry, 'off');
-    assert.equal(second.simulationInit.brushColor, 'first');
+    assert.deepEqual(second.simulationInit, snapshots[0].settings.simulationInit);
+    assert.equal(second.simulationInit.brushColor, snapshots[0].settings.simulationInit.brushColor);
     assert.equal(second.startup.brushColor, 'first');
     assert.equal(second.brush.symmetry, 'off');
     assert.equal(snapshots[2].settings.simulationInit.brushColor, 'rainbow');
@@ -248,7 +248,7 @@ test('existing default brushes update once while saved personal sizes survive', 
     disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 1, selected: 1, profiles }));
     const state = createProfileState(initial(), disk);
     assert.equal(state.draft(0).settings.simulationInit.brushSize, 1);
-    assert.equal(state.draft(1).settings.simulationInit.brushSize, 11);
+    assert.equal(state.draft(1).settings.simulationInit.brushSize, 1);
     assert.equal(state.draft(2).settings.simulationInit.brushSize, 9);
     assert.equal(state.dirty(0), false); assert.equal(state.dirty(1), false); assert.equal(state.dirty(2), true);
     state.persist();
@@ -258,7 +258,7 @@ test('existing default brushes update once while saved personal sizes survive', 
 test('factory erosion defaults map UI stages I/V, III/V and IV/V to both carving modes', () => {
     assert.deepEqual([0, 1, 2].map(i => factoryProfileSnapshot(i).settings.rules.erosion.erosionStages), [
         { 'channels-solid': 0, channels: 4 },
-        { 'channels-solid': 2, channels: 4 },
+        { 'channels-solid': 0, channels: 4 },
         { 'channels-solid': 3, channels: 4 }
     ]);
 });
@@ -272,7 +272,7 @@ test('erosion defaults migrate once and retain personal per-mode and legacy acce
     disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 2, selected: 1, profiles }));
     const state = createProfileState(initial(), disk);
     assert.deepEqual(state.draft(0).settings.rules.erosion.erosionStages, { 'channels-solid': 0, channels: 4 });
-    assert.deepEqual(state.draft(1).settings.rules.erosion.erosionStages, { 'channels-solid': 2, channels: 1 });
+    assert.deepEqual(state.draft(1).settings.rules.erosion.erosionStages, { 'channels-solid': 0, channels: 1 });
     assert.equal(state.draft(2).settings.rules.erosion.erosionEvents, 7);
     assert.equal(state.draft(2).settings.rules.erosion.erosionStages, undefined);
     state.persist();
@@ -290,8 +290,8 @@ test('startup resolves profile separators and board size before rendering, inclu
         disk.setItem(STARTUP_PROFILE_KEY, String(selected));
         disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 3, selected, profiles }));
         const startup = loadProfileStartup(initial().settings.startup, disk);
-        assert.equal(startup.separatorPx, [2, 2, 0][selected]);
-        assert.equal(startup.boardSize, [21, 11, 15][selected]);
+        assert.equal(startup.separatorPx, [2, 0, 0][selected]);
+        assert.equal(startup.boardSize, [21, 249, 15][selected]);
     }
     profiles[1].draft.settings.startup.boardSize = 21;
     profiles[1].draft.settings.startup.separatorPx = 3;
@@ -301,7 +301,7 @@ test('startup resolves profile separators and board size before rendering, inclu
     assert.equal(personal.boardSize, 21); assert.equal(personal.separatorPx, 3);
     assert.equal(defaultProfileSnapshots(initial())[2].settings.startup.separatorPx, 0);
     assert.equal(factoryProfileSnapshot(0).settings.startup.separatorPx, 2);
-    assert.equal(factoryProfileSnapshot(1).settings.startup.separatorPx, 2);
+    assert.equal(factoryProfileSnapshot(1).settings.startup.separatorPx, 0);
 });
 
 test('profile 3 defaults use a random 15x15 board, rainbow hold and Paint 1 in the first Life slot', () => {
@@ -372,7 +372,7 @@ test('opening brushes update to 1 without changing long-press sizes or personal 
     disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 5, selected: 2, profiles }));
     const state = createProfileState(initial(), disk);
     assert.deepEqual([0, 1, 2].map(i => state.draft(i).settings.startup.brushSize), [1, 1, 1]);
-    assert.deepEqual([0, 1, 2].map(i => state.draft(i).settings.simulationInit.brushSize), [1, 11, 1]);
+    assert.deepEqual([0, 1, 2].map(i => state.draft(i).settings.simulationInit.brushSize), [1, 1, 1]);
     assert.equal(state.draft(2).settings.brush.size, 9);
     assert.equal(loadProfileStartup(initial().settings.startup, disk).brushSize, 1);
 });
@@ -491,7 +491,7 @@ test('version 11 updates former profile-one defaults without losing custom draft
     disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:10,selected:0,profiles}));
     const state=createProfileState(initial(),disk);state.persist();
     const saved=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
-    assert.equal(saved.defaultsVersion,16);
+    assert.equal(saved.defaultsVersion,17);
     assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0).settings.startup);
     assert.deepEqual(state.draft(),profiles[0].draft);
     assert.deepEqual(state.draft(1),profiles[1].draft);assert.deepEqual(state.draft(2),profiles[2].draft);
@@ -622,4 +622,21 @@ test('older profiles adopt browser simulation preferences once and keep later pr
     const reopened = createProfileState(first, browser);
     assert.deepEqual(reopened.draft().settings.simulationPreferences, custom.settings.simulationPreferences);
     assert.deepEqual(reopened.draft(1).settings.simulationPreferences, first.settings.simulationPreferences);
+});
+
+
+test('profile 2 copies factory profile 1 except its direct random simulation opening',()=>{
+ const one=factoryProfileSnapshot(0),two=factoryProfileSnapshot(1);
+ assert.deepEqual(two,{...one,settings:{...one.settings,startup:{...one.settings.startup,boardSize:249,separatorPx:0,fill:'random',interfaceMode:'simulation',brushColor:'first',skipOpeningChoice:true}}});
+ const disk=storage(),old=factoryProfileSnapshot(1,{legacySecond:true});
+ const profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+ profiles[1]={saved:structuredClone(old),draft:structuredClone(old)};
+ profiles[1].draft.settings.startup.sortMethod='reversed';
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:16,selected:1,profiles}));
+ const upgraded=createProfileState(initial(),disk);
+ upgraded.persist();assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[1].saved,two);
+ assert.equal(upgraded.draft(1).settings.startup.boardSize,249);
+ assert.equal(upgraded.draft(1).settings.startup.sortMethod,'reversed');
+ assert.deepEqual(upgraded.draft(0),profiles[0].draft);assert.deepEqual(upgraded.draft(2),profiles[2].draft);
+ upgraded.persist();assert.deepEqual(createProfileState(initial(),disk).draft(1),upgraded.draft(1));
 });

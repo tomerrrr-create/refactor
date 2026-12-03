@@ -28,6 +28,18 @@ test('dense grids adapt separators to narrower screens without losing tile space
     assert.equal(fitStartupSeparator(249, 0, 200), 0);
 });
 
+test('optional per-profile opening choice round-trips without changing legacy defaults', () => {
+    assert.equal(Object.hasOwn(normalizeStartup(DEFAULT_STARTUP), 'skipOpeningChoice'), false);
+    for (const skipOpeningChoice of [true, false]) {
+        let text;
+        const storage = { setItem: (_, value) => { text = value; }, getItem: () => text };
+        const settings = { ...DEFAULT_STARTUP, skipOpeningChoice };
+        assert(persistStartup(settings, storage));
+        assert.deepEqual(loadStartup(storage), settings);
+    }
+    assert.equal(Object.hasOwn(normalizeStartup({ skipOpeningChoice: 'true' }), 'skipOpeningChoice'), false);
+});
+
 test('random startup round-trips as an option, without persisting a concrete palette as the preference', () => {
     let text;
     const disk = { getItem: () => text, setItem: (_, value) => { text = value; } };

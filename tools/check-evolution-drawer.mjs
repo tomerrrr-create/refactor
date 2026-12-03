@@ -49,7 +49,9 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
   const dialog=page.locator('#fibonacciTuningDialog');
   assert.equal(await dialog.locator('h2').innerText(),translations['tuning_golden-waves_title'][config.lang]);
-  assert.equal(await dialog.locator('.tuning-field:visible').count(),1);
+  assert.equal(await dialog.locator('.tuning-field:visible').count(),2);
+  const sourceCount=dialog.locator('#fibonacciTuning_sourceCount');
+  assert.equal(await sourceCount.inputValue(),'2');
   const smart=dialog.locator('#fibonacciSmartSources');
   assert.equal(await smart.isChecked(),false,'fixed sources remain the default');
   await smart.check();await dialog.locator('[data-cancel]').click();
@@ -57,10 +59,11 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
   assert.equal(await smart.isChecked(),false);
   await smart.check();
+  await sourceCount.fill('6');
   await dialog.locator('#fibonacciTuning_colorAdvance').fill('100');
   await dialog.locator('[type=submit]').click();
   const sources=(await checkpoint()).fibonacciState.sources;
-  assert.equal(sources.length,2);assert.equal((await checkpoint()).fibonacciState.version,17);
+  assert.equal(sources.length,6);assert.equal((await checkpoint()).fibonacciState.version,18);
   assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciSmartSources,true);
   assert.deepEqual((await checkpoint()).tiles,before.tiles,'settings Save leaves artwork untouched');
   await page.evaluate(()=>{for(let count=0;count<12;count++)drawerTest.step();});
@@ -125,9 +128,26 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await dialog.locator('[data-reset]').click();assert.equal(await smart.isChecked(),false);
   await dialog.locator('[data-cancel]').click();
   await page.evaluate(()=>drawerTest.openFibonacciSettings());assert.equal(await smart.isChecked(),true);
-  await smart.uncheck();await dialog.locator('[type=submit]').click();
+  await smart.uncheck();await sourceCount.fill('2');await dialog.locator('[type=submit]').click();
   assert.equal((await checkpoint()).fibonacciState.version,16);
   assert.equal((await checkpoint()).fibonacciState.sources,undefined,'fixed placement remains selectable');
+  await page.evaluate(()=>{drawerTest.beginWaveLog();drawerTest.step();drawerTest.step();});
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());
+  await sourceCount.fill('8');await smart.check();await dialog.locator('[type=submit]').click();
+  for(const direction of ['undo','undo','redo','redo']) {
+   await page.evaluate(direction=>drawerTest[direction](),direction);
+   assert.equal((await checkpoint()).fibonacciState.sourceCount,8,'history retains effective source count');
+   assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciSourceCount,8);
+   await page.evaluate(()=>drawerTest.openFibonacciSettings());
+   assert.equal(await sourceCount.inputValue(),'8');assert.equal(await smart.isChecked(),true);
+   await dialog.locator('[data-cancel]').click();
+  }
+  const historyExpected=await checkpoint(),historyRecipe=await page.evaluate(()=>drawerTest.recipe());
+  await page.locator('#projectFileInput').setInputFiles({name:'wave-preference-history.txt',mimeType:'text/plain',buffer:Buffer.from(historyRecipe)});
+  await page.waitForFunction(()=>drawerTest.state().loaded);await page.evaluate(()=>drawerTest.macro());
+  await page.waitForFunction(()=>!drawerTest.state().loaded);
+  assert.deepEqual((await checkpoint()).tiles,historyExpected.tiles,'source-count edits and history replay exact pixels');
+  assert.deepEqual((await checkpoint()).fibonacciState,historyExpected.fibonacciState,'history replay restores effective configuration and memory');
   console.log('Golden Waves UI, settings, history, project and recipe passed',config.lang);
   await context.close();continue;
  }

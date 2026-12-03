@@ -27,10 +27,12 @@ export function normalizeStartup(settings) {
         brushColor: ['first', 'none', 'darkest', 'lightest', 'rainbow'],
         symmetry: SYMMETRY_MODES, interfaceMode: ['creative', 'simulation']
     };
-    return Object.fromEntries(Object.entries(allowed).map(([key, options]) => {
+    const result = Object.fromEntries(Object.entries(allowed).map(([key, options]) => {
         const candidate = key === 'brushSize' ? normalizeBrushSize(value[key]) : value[key];
         return [key, options.includes(candidate) ? candidate : DEFAULT_STARTUP[key]];
     }));
+    if (typeof value.skipOpeningChoice === 'boolean') result.skipOpeningChoice = value.skipOpeningChoice;
+    return result;
 }
 
 export function loadStartup(storage) {

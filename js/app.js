@@ -2,7 +2,7 @@ import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js'
 import {MAGNET_CYCLE,isCombinedMagnetMode} from './magnet-modes.js';
 import {createExperimentalSimulationFlags,initializeExperimentalSimulationControls} from './experimental-simulations.js';
 import {FIBONACCI_MODES,isRecursiveFibonacciMode,DEFAULT_CORNER_ROUNDNESS,isCornerRoundness,setCornerRoundness,DEFAULT_BLOOM_ROTATION,isBloomRotation,getBloomRotation,setBloomRotation,DEFAULT_FIBONACCI_COLOR_ADVANCE,DEFAULT_RECURSIVE_SPIRAL_SETTINGS,validateRecursiveSpiralSettings,applyRecursiveSpiralSettings,isFibonacciColorAdvance,normalizeFibonacciColorAdvance,createFibonacciState,setFibonacciMode,validateFibonacciState,runFibonacciGeneration} from './simulations/fibonacci.js';
-import { setGoldenWaveSources } from './simulations/golden-waves.js';
+import { setGoldenWaveSources, isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import {CLASSIC_CRYSTAL_SETTINGS,DEFAULT_CRYSTAL_PREFERENCES,validateCrystalSettings} from './simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, addVoronoiSeed, seedFibonacciMap, validateMapSettings } from './simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from './simulations/pattern-growth.js';
@@ -100,6 +100,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let fibonacciCornerRoundness = DEFAULT_CORNER_ROUNDNESS;
       let fibonacciBloomRotation = DEFAULT_BLOOM_ROTATION;
       let fibonacciSmartSources = false;
+      let fibonacciSourceCount = 2;
       let fibonacciCrystalSettings = DEFAULT_CRYSTAL_PREFERENCES;
       let fibonacciMapSettings = { ...DEFAULT_MAP_PREFERENCES };
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
@@ -2615,7 +2616,7 @@ if (simulationName === 'magnet') {
                 fibonacciVisible: experimentalSimulations.visible('fibonacci'),
                 fibonacciColorAdvance,
                 fibonacciRecursive: { ...fibonacciRecursiveSettings },
-                fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources,
+                fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources, fibonacciSourceCount,
                 fibonacciCrystal: { ...fibonacciCrystalSettings },
                 fibonacciMaps: structuredClone(fibonacciMapSettings),
                 rememberSimulationModes: cycleMemory.enabled()
@@ -2673,6 +2674,8 @@ if (simulationName === 'magnet') {
             }
         }
         fibonacciSmartSources = preferences.fibonacciSmartSources ?? false;
+        fibonacciSourceCount = preferences.fibonacciSourceCount ?? 2;
+        if (fibonacciState?.mode === 'golden-waves' && !isMacroPlaying && !isExecutingMacroCommand) applyFibonacciPreferences(fibonacciState);
         if (preferences.fibonacciBloomRotation !== undefined) {
             fibonacciBloomRotation = preferences.fibonacciBloomRotation;
             if (fibonacciState?.mode === 'bloom' && !isMacroPlaying && !isExecutingMacroCommand) {
@@ -2792,6 +2795,7 @@ if (simulationName === 'magnet') {
         });
         pauseLife();
         startupSettings = { ...settings.startup };
+        document.getElementById('openingChoiceToggle').checked = startupSettings.skipOpeningChoice !== true;
         simulationInitSettings = { ...settings.simulationInit };
         sortCycleMethods = [...settings.sortCycle];
         // The live device preference survives opening a profile's saved snapshot.
@@ -4229,9 +4233,9 @@ function resetFibonacciRuntime(previous = fibonacciState, mode = previous?.mode 
         previous?.colorAdvance ?? fibonacciColorAdvance, previous?.seed, previous?.version);
     if (mode === 'golden-waves' && fibonacciState.waves) {
         if (previous?.sources) {
-            setGoldenWaveSources(fibonacciState,true,previous.seed);
+            setGoldenWaveSources(fibonacciState,previous.smartSources??true,previous.seed,previous.sourceCount??2);
             if(previous.n===n)fibonacciState.sources=[...previous.sources];
-        } else if (!isMacroPlaying && !isExecutingMacroCommand && fibonacciSmartSources) setGoldenWaveSources(fibonacciState,true,crypto.getRandomValues(new Uint32Array(1))[0]);
+        } else if (!isMacroPlaying && !isExecutingMacroCommand && (fibonacciSmartSources||fibonacciSourceCount>2)) setGoldenWaveSources(fibonacciState,fibonacciSmartSources,crypto.getRandomValues(new Uint32Array(1))[0],fibonacciSourceCount);
     }
     if (isRecursiveFibonacciMode(mode)) {
         const settings = previous?.recursiveSettings ??
@@ -4292,6 +4296,7 @@ function restoreFibonacciState(state) {
 
 function applyFibonacciPreferences(state) {
     state.colorAdvance = fibonacciColorAdvance;
+    if(state.mode==='golden-waves' && ((state.sourceCount??2)!==fibonacciSourceCount || (state.smartSources??Boolean(state.sources))!==fibonacciSmartSources)) setGoldenWaveSources(state,fibonacciSmartSources,state.seed,fibonacciSourceCount);
     if (isRecursiveFibonacciMode(state.mode)) applyRecursiveSpiralSettings(state, fibonacciRecursiveSettings);
     else if (state.mode === 'crystal') state.crystalSettings = fibonacciCrystalSettings;
     else if (state.map) state.map = { ...state.map, settings: fibonacciMapSettings[state.mode] };
@@ -4333,7 +4338,7 @@ function selectFibonacciMode(mode) {
     if (changed && mode === 'bloom' && !isMacroPlaying && !isExecutingMacroCommand) {
         setBloomRotation(state, fibonacciBloomRotation);
     }
-    if (changed && mode === 'golden-waves' && !isMacroPlaying && !isExecutingMacroCommand) setGoldenWaveSources(state,fibonacciSmartSources,crypto.getRandomValues(new Uint32Array(1))[0]);
+    if (changed && mode === 'golden-waves' && !isMacroPlaying && !isExecutingMacroCommand) setGoldenWaveSources(state,fibonacciSmartSources,crypto.getRandomValues(new Uint32Array(1))[0],fibonacciSourceCount);
     if (changed && state.map) state.map.settings = fibonacciMapSettings[mode];
     updateFibonacciButtonUI();
 }
@@ -4344,9 +4349,10 @@ function saveFibonacciSettings(draft) {
         isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || !isFibonacciColorAdvance(colorAdvance)) return false;
     const state = getFibonacciState();
     if (state.mode === 'golden-waves') {
-        if (typeof draft.smartSources !== 'boolean') return false;
-        if (draft.smartSources !== fibonacciSmartSources || Boolean(state.sources) !== draft.smartSources) setGoldenWaveSources(state,draft.smartSources,crypto.getRandomValues(new Uint32Array(1))[0]);
+        if (typeof draft.smartSources !== 'boolean' || !isGoldenWaveSourceCount(draft.sourceCount)) return false;
+        if (draft.smartSources !== fibonacciSmartSources || (state.smartSources??Boolean(state.sources)) !== draft.smartSources || (state.sourceCount??2)!==draft.sourceCount) setGoldenWaveSources(state,draft.smartSources,crypto.getRandomValues(new Uint32Array(1))[0],draft.sourceCount);
         fibonacciSmartSources = draft.smartSources;
+        fibonacciSourceCount = draft.sourceCount;
     } else if (isRecursiveFibonacciMode(state.mode)) {
         let settings;
         try { settings = validateRecursiveSpiralSettings(draft); } catch { return false; }
@@ -6698,7 +6704,9 @@ else if (action.eventName === 'Invert Colors') {
 
         const splashScreen = document.getElementById('splashScreen'), splashText = document.getElementById('splashText');
         const openingResumeMode = resetOpeningMode || takeOpeningUpdateMode();
-        const intro = initializeIntroPreferences();
+        const introPreferences = initializeIntroPreferences();
+        const directStartup = startupSettings.skipOpeningChoice === true && !openingResumeMode;
+        const intro = directStartup ? { quickStart:false, showIntro:false } : introPreferences;
         const openingSettings = intro.quickStart ? introStartupSettings(startupSettings) : startupSettings;
         const resumedApp = openingResumeMode ? document.getElementById('appContainer') : null;
         if (resumedApp) {
@@ -6796,9 +6804,11 @@ else if (action.eventName === 'Invert Colors') {
                 const normalized = normalizeStartup(settings);
                 const persisted = persistStartup(normalized);
                 startupSettings = normalized;
+                document.getElementById('openingChoiceToggle').checked = normalized.skipOpeningChoice !== true;
                 return persisted;
             },
             getCurrentStartupSettings: () => ({
+                skipOpeningChoice: startupSettings.skipOpeningChoice === true,
                 paletteName: C.PALETTES[activePaletteIndex].originalName,
                 boardSize: n, separatorPx: isRelativeSeparatorMode ? selectedRelativeSeparator : relativeSeparatorLevel(separatorPx), sortMethod: currentSortMethod,
                 fill: startupSettings.fill, brushSize,
@@ -6932,7 +6942,7 @@ else if (action.eventName === 'Invert Colors') {
             },
             getEvolutionTuning: () => ({ ...structuredClone(evolutionTuning), fibonacci: {
                 colorAdvance: normalizeFibonacciColorAdvance(fibonacciState?.colorAdvance) ?? fibonacciColorAdvance,
-                smartSources: fibonacciSmartSources,
+                smartSources: fibonacciSmartSources, sourceCount: fibonacciSourceCount,
                 ...(fibonacciState?.mode === 'corners' ? { roundness: fibonacciState.roundness ?? 0 } : {}),
                 ...(fibonacciState?.mode === 'bloom' ? { rotation: getBloomRotation(fibonacciState) } : {}),
                 ...(isRecursiveFibonacciMode(fibonacciState?.mode)
@@ -7012,7 +7022,13 @@ applySortMethod,
             onEvolve: () => initializeEvolutionBoard({ randomize: true, immediate: true, fromOpeningChoice: true }),
             onCreate: () => { if (isSimModeActive) toggleSimMode({ immediate: true }); },
             getMode: () => isSimModeActive ? 'evolve' : 'create',
-            canReopen: canInitializeEvolutionBoard
+            canReopen: canInitializeEvolutionBoard,
+            getEnabled: () => startupSettings.skipOpeningChoice !== true,
+            setEnabled: enabled => {
+                startupSettings = normalizeStartup({ ...startupSettings, skipOpeningChoice: !enabled });
+                persistStartup(startupSettings);
+                settingsProfiles?.scheduleCapture();
+            }
         });
         initializeSimulationTheme();
         
@@ -7049,7 +7065,7 @@ applySortMethod,
         applySeparator();
         updateUndoRedoButtons();
         setBrushMode(openingSettings.brushMode !== 'copy', openingSettings.brushMode === 'continuous');
-        if (!resetOpeningMode && openingSettings.interfaceMode === 'simulation') toggleSimMode({ immediate: intro.quickStart });
+        if (!resetOpeningMode && openingSettings.interfaceMode === 'simulation') toggleSimMode({ immediate: intro.quickStart || directStartup });
         updateSymmetryUI();
 updateBrightnessEvoButtonUI();
         updateBreatheEvoButtonUI(); // Add this
@@ -7492,7 +7508,7 @@ dom.btnWind.addEventListener('keydown', event => {
             dom.btnPalette.classList.remove('splash-palette-reveal');
         }
         if (intro.showIntro) startupIntro.focus();
-        else if (!openingResumeMode && !intro.quickStart) armOpeningChoice();
+        else if (!openingResumeMode && !intro.quickStart && !directStartup) armOpeningChoice();
       }
 
       initializeApp();
