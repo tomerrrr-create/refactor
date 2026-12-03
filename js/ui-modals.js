@@ -1248,28 +1248,26 @@ function refreshGravitationalStrength(direction) {
     app.dom.gravitationalSortSettingsModal.querySelector('[data-gravity-strength]').classList.toggle('gravity-strength-inactive', fixedStrength);
 }
 
-function showGravityDirection(direction) {
-    for (const button of app.dom.gsDirectionButtons) {
-        const selected = button.dataset.direction === direction;
-        button.classList.toggle('active', selected);
-        button.setAttribute('aria-pressed', String(selected));
-    }
-    refreshGravitationalStrength(direction);
+function selectedGravityModes() {
+    return app.dom.gsDirectionButtons.filter(button => button.getAttribute('aria-pressed') === 'true');
 }
 
 function updateGravityCycleAvailability() {
-    const inputs = app.dom.gravityCycleInputs;
-    const enabled = inputs.filter(input => input.checked);
-    for (const input of inputs) input.disabled = enabled.length === 1 && enabled[0] === input;
+    const selected = selectedGravityModes();
+    for (const button of app.dom.gsDirectionButtons) {
+        button.setAttribute('aria-disabled', String(selected.length === 1 && selected[0] === button));
+    }
 }
 
 function openGravitationalSortSettingsModal() {
     if (app.isBreathing()) return;
     const rules = app.getGravitationalSortRules();
     const enabled = app.getGravityCycle();
-    for (const input of app.dom.gravityCycleInputs) input.checked = enabled.includes(input.value);
+    for (const button of app.dom.gsDirectionButtons) {
+        button.setAttribute('aria-pressed', String(enabled.includes(button.dataset.direction)));
+    }
     updateGravityCycleAvailability();
-    showGravityDirection(rules.direction);
+    refreshGravitationalStrength(rules.direction);
     app.dom.gsStrengthSlider.value = rules.strength * 100;
     app.dom.gsStrengthValue.textContent = `${Math.round(rules.strength * 100)}%`;
     app.dom.gravitationalSortSettingsModal.style.display = 'flex';
@@ -1277,13 +1275,9 @@ function openGravitationalSortSettingsModal() {
 }
 
 function saveGravitationalSortSettings() {
-    const activeBtn = app.dom.gravitationalSortSettingsModal.querySelector('.gs-direction-btn.active');
     const newRules = { ...app.getGravitationalSortRules() };
-    if (activeBtn) {
-        newRules.direction = activeBtn.dataset.direction;
-    }
     if (!app.dom.gsStrengthSlider.disabled) newRules.strength = parseInt(app.dom.gsStrengthSlider.value, 10) / 100;
-    const enabled = app.dom.gravityCycleInputs.filter(input => input.checked).map(input => input.value);
+    const enabled = selectedGravityModes().map(button => button.dataset.direction);
     if (app.saveGravitySettings(newRules, enabled)) closeGravitationalSortSettingsModal();
 }
 // --- START: Added for Contour Settings ---
@@ -2132,10 +2126,13 @@ for (const [buttonId, rules] of Object.entries(PRESET_RULES)) {
 
 
     // Gravitational Sort Settings Modal
-    app.dom.gravityCycleOptions.addEventListener('change', updateGravityCycleAvailability);
-    app.dom.gsDirectionButtons.forEach(btn => {
-        btn.addEventListener('click', () => showGravityDirection(btn.dataset.direction));
-    });
+    for (const button of app.dom.gsDirectionButtons) {
+        button.addEventListener('click', () => {
+            if (button.getAttribute('aria-disabled') === 'true') return;
+            button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+            updateGravityCycleAvailability();
+        });
+    }
     app.dom.gsStrengthSlider.addEventListener('input', () => {
         app.dom.gsStrengthValue.textContent = `${app.dom.gsStrengthSlider.value}%`;
     });

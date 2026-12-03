@@ -5,10 +5,10 @@ const PREVIOUS_DEFAULT_CYCLE = ['up', 'right', 'center_x', 'pinwheel'];
 const PREVIOUS_TOOLBAR_CYCLE = ['up', 'right', ...LINE_GRAVITY_MODES, 'center_x', 'pinwheel'];
 export const GRAVITY_MODES = Object.freeze([...PREVIOUS_TOOLBAR_CYCLE, 'reverse_up', 'reverse_right']);
 export const GRAVITY_TOOLBAR_MODES = Object.freeze([
-    'up', 'right', 'horizontal_gravity', 'reverse_up', 'reverse_right', 'triangle_gravity',
-    'vertical_gravity', 'triangle_gravity_mirror', 'center_x'
+    'up', 'right', 'horizontal_gravity', 'vertical_gravity', 'center_x',
+    'reverse_up', 'reverse_right', 'triangle_gravity', 'triangle_gravity_mirror'
 ]);
-export const DEFAULT_GRAVITY_CYCLE = Object.freeze(['up', 'right', 'horizontal_gravity', 'triangle_gravity', 'center_x']);
+export const DEFAULT_GRAVITY_CYCLE = Object.freeze(GRAVITY_TOOLBAR_MODES.slice(0, 5));
 export const GRAVITY_CYCLE_VERSION = 3;
 export const GRAVITY_DIRECTIONS = Object.freeze([...GRAVITY_MODES, 'down', 'left', 'radial', 'vortex', 'turbine2', 'black_hole']);
 const STORAGE_KEY = 'colorGridGravityCycleV3';

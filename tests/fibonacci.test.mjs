@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createFibonacciState, getFibonacciBranchSchedule, applyRecursiveSpiralSettings, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, setFibonacciMode, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
+import { createFibonacciState, getFibonacciBranchSchedule, applyRecursiveSpiralSettings, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, setFibonacciMode, setCornerRoundness, setBloomRotation, getBloomRotation, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
+import { spiralOrbitArrivals } from '../js/simulations/fibonacci-orbit.js';
 import { CLASSIC_CRYSTAL_SETTINGS, DEFAULT_CRYSTAL_PREFERENCES, DEFAULT_CRYSTAL_SETTINGS, growFibonacciCrystal } from '../js/simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, FIBONACCI_MAPS, seedFibonacciMap } from '../js/simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from '../js/simulations/pattern-growth.js';
@@ -689,4 +690,263 @@ test('Corner Spirals resets its origins when selected and reproduces tuned check
     assert.equal(sim.state.frame, 0);
     assert.equal(sim.state.version, 8);
     assert.equal(sim.state.recursiveSettings, undefined);
+});
+
+test('Corner Spirals rounds the growth front by degree and replays the recorded geometry', () => {
+    const [legacy, square, soft, round] = Array.from({ length: 4 }, () => simulate(249, 0, 'corners'));
+    [square, soft, round].forEach((sim, index) => setCornerRoundness(sim.state, index));
+    for (let i = 0; i < 110; i++) {
+        for (const sim of [legacy, square, soft, round]) sim.step();
+    }
+    assert.deepEqual(square.currentBoardState, legacy.currentBoardState);
+    assert(soft.occupied().length < square.occupied().length);
+    assert(round.occupied().length < soft.occupied().length);
+    for (const sim of [soft, round]) {
+        const restored = validateFibonacciState(JSON.parse(JSON.stringify(sim.state)));
+        const restoredBoard = structuredClone(sim.currentBoardState);
+        const { primary } = getFibonacciBranchSchedule(sim.state.n, sim.state);
+        const stepsThroughRollover = primary.frameEnds.length - sim.state.frame;
+        for (let i = 0; i < stepsThroughRollover; i++) {
+            sim.step();
+            runFibonacciGeneration({ currentBoardState: restoredBoard, currentPalette: sim.currentPalette }, restored);
+        }
+        assert.equal(sim.state.frame, 1);
+        assert.deepEqual(sim.currentBoardState, restoredBoard);
+        assert.deepEqual(sim.state, restored);
+        assert.equal(sim.occupied().length, 249 ** 2);
+    }
+    const previousGeneration = round.state.generation;
+    setCornerRoundness(round.state, 1);
+    assert.equal(round.state.generation, previousGeneration);
+    assert.equal(round.state.origin, 0);
+    assert.equal(round.state.frame, 0);
+    assert.equal(round.state.filledAt, undefined);
+    assert.throws(() => validateFibonacciState({ ...round.state, roundness: 3 }), /roundness/);
+    assert.throws(() => validateFibonacciState({ ...createFibonacciState(249, 0, 'recursive'), roundness: 1 }), /roundness/);
+});
+
+test('version 10 Golden Bloom retains its five interior sources and rounded footprint', () => {
+    const size = 249, last = size - 1;
+    const bloom = simulate(size, 0, 'bloom', 100, 916529411, 10);
+    const otherSeed = simulate(size, 0, 'bloom', 100, 2972554461, 10);
+    bloom.step();
+    otherSeed.step();
+    assert.equal(bloom.occupied().length, 5);
+    assert.notDeepEqual(bloom.occupied(), otherSeed.occupied());
+    assert(bloom.occupied().every(index => {
+        const row = Math.floor(index / size), column = index % size;
+        return row > 0 && row < last && column > 0 && column < last;
+    }));
+
+    const protectedCell = bloom.occupied()[0];
+    bloom.currentBoardState[protectedCell].isGold = true;
+    for (let i = 0; i < 55; i++) bloom.step();
+    const restored = validateFibonacciState(JSON.parse(JSON.stringify(bloom.state)));
+    const restoredBoard = structuredClone(bloom.currentBoardState);
+    for (let i = 0; i < 150; i++) {
+        bloom.step();
+        runFibonacciGeneration({ currentBoardState: restoredBoard, currentPalette: bloom.currentPalette }, restored);
+    }
+    assert.deepEqual(bloom.state, restored);
+    assert.deepEqual(bloom.currentBoardState, restoredBoard);
+    assert.equal(bloom.currentBoardState[protectedCell].k, 1);
+    const footprint = bloom.occupied();
+    assert(footprint.length > size ** 2 * .53 && footprint.length < size ** 2 * .63);
+    for (const [row, column] of [[0, 0], [last, last], [30, 30], [30, 218], [218, 30], [218, 218]]) {
+        assert.equal(bloom.currentBoardState[row * size + column].k, 0, 'the exterior retains its previous pigment');
+    }
+    const centerCell = bloom.currentBoardState[124 * size + 124];
+    assert(centerCell.k > 0);
+    const settledFrame = bloom.state.frame;
+    const centerColor = centerCell.k;
+    bloom.step();
+    assert.equal(bloom.state.frame, settledFrame);
+    assert.equal(bloom.currentBoardState[124 * size + 124].k, centerColor + 1);
+    assert.deepEqual(bloom.occupied(), footprint);
+    assert.throws(() => validateFibonacciState({ ...bloom.state, version: 8 }), /checkpoint/);
+    assert.throws(() => validateFibonacciState({ ...bloom.state, frame: 250 }), /checkpoint/);
+    setFibonacciMode(bloom.state, 'restart');
+    assert.equal(bloom.state.version, 8);
+    assert.equal(bloom.state.frame, 0);
+
+    for (const size of [1, 2, 3, 21, 327]) {
+        const small = simulate(size, 0, 'corners');
+        setCornerRoundness(small.state, 2);
+        setFibonacciMode(small.state, 'bloom');
+        for (let i = 0; i < 4; i++) small.step();
+        assert.deepEqual(validateFibonacciState(small.state), small.state);
+    }
+});
+
+test('Golden Bloom staggers recursive edge spirals and keeps advancing after the board fills', () => {
+    const n = 249, last = n - 1;
+    const bloom = simulate(n, 0, 'bloom', 100, 916529411);
+    const onSide = index => {
+        const y = Math.floor(index / n), x = index % n;
+        return (y === 0 || y === last) !== (x === 0 || x === last);
+    };
+    bloom.step();
+    assert.equal(bloom.state.version, 11);
+    assert.equal(bloom.occupied().length, 1);
+    const [firstRoot] = bloom.occupied();
+    assert(onSide(firstRoot));
+    for (let i = 1; i < 33; i++) bloom.step();
+    assert(bloom.occupied().some(index => onSide(index) && Math.abs(index % n - firstRoot % n) > n / 3));
+    assert.equal(bloom.currentBoardState[Math.floor(n * n / 2)].k, 0, 'the early spirals grow inward from the sides');
+
+    const row = Math.floor(firstRoot / n), column = firstRoot % n;
+    const orientation = row === 0 ? 1 : row === last ? 3 : column === 0 ? 0 : 2;
+    const { primary, branches } = getFibonacciBranchSchedule(n, { origin: firstRoot, orientation, clip: true });
+    assert.equal(new Set(primary.cells).size, n * n);
+    const fibonacciSides = new Set([1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987]);
+    assert(primary.squares.length >= 6 && primary.squares.every(square => fibonacciSides.has(square.side)));
+    assert(branches.some(branch => branch.depth >= 2));
+    bloom.currentBoardState[firstRoot].isGold = true;
+    for (let i = 0; i < 2000 && bloom.state.filledAt === undefined; i++) bloom.step();
+    assert.notEqual(bloom.state.filledAt, undefined);
+    assert.equal(bloom.occupied().length, n * n);
+    const checkpoint = validateFibonacciState(JSON.parse(JSON.stringify(bloom.state)));
+    const restored = structuredClone(bloom.currentBoardState);
+    const before = bloom.currentBoardState.map(cell => cell.k);
+    bloom.step();
+    runFibonacciGeneration({ currentBoardState: restored, currentPalette: bloom.currentPalette }, checkpoint);
+    assert.deepEqual(restored, bloom.currentBoardState);
+    assert.deepEqual(checkpoint, bloom.state);
+    const deltas = bloom.currentBoardState.map(({ k }, index) => k - before[index]);
+    assert(deltas.some(delta => delta === 1));
+    assert(deltas.every(delta => delta === 0 || delta === 1));
+    assert.equal(deltas[firstRoot], 0);
+
+    setFibonacciMode(bloom.state, 'corners');
+    assert.equal(bloom.state.origin, 0);
+    assert.equal(bloom.state.frame, 0);
+    assert.equal(bloom.state.filledAt, undefined);
+    assert.equal(bloom.state.version, 9);
+});
+
+test('Rotated Golden Bloom changes how pixels join and still covers the entire real board', () => {
+    const n = 249;
+    const [grid, rotated] = Array.from({ length: 2 }, () => simulate(n, 0, 'bloom', 100, 916529411));
+    setBloomRotation(rotated.state, 1);
+    grid.step();
+    rotated.step();
+    assert.deepEqual(rotated.occupied(), grid.occupied(), 'rotation retains the original edge source');
+    for (let i = 1; i < 415; i++) {
+        grid.step();
+        rotated.step();
+    }
+    assert.notDeepEqual(rotated.occupied(), grid.occupied(), 'growth itself is rasterized at an angle');
+    const restored = validateFibonacciState(JSON.parse(JSON.stringify(rotated.state)));
+    const board = structuredClone(rotated.currentBoardState);
+    assert.equal(restored.version, 12);
+    for (let i = 0; i < 1900 && rotated.state.filledAt === undefined; i++) {
+        rotated.step();
+        runFibonacciGeneration({ currentBoardState: board, currentPalette: rotated.currentPalette }, restored);
+    }
+    assert.notEqual(rotated.state.filledAt, undefined);
+    assert.equal(rotated.occupied().length, n * n);
+    assert.deepEqual(restored, rotated.state);
+    assert.deepEqual(board, rotated.currentBoardState);
+    const generation = rotated.state.generation;
+    setBloomRotation(rotated.state, 0);
+    assert.equal(rotated.state.version, 11);
+    assert.equal(rotated.state.frame, 0);
+    assert.equal(rotated.state.generation, generation);
+    assert.equal(rotated.state.filledAt, undefined);
+});
+
+test('version 13 Golden Bloom Orbit retains the original radial timing', () => {
+    const n = 249, center = 124;
+    const seed = 916529411;
+    const orbit = simulate(n, 0, 'bloom', 100, seed);
+    const recordedOrbit = simulate(n, 0, 'bloom', 100, seed, 13);
+    setBloomRotation(orbit.state, 3);
+    assert.deepEqual(orbit.state, recordedOrbit.state);
+    assert.equal(getBloomRotation(orbit.state), 3);
+    const rotated = simulate(n, 0, 'bloom', 100, seed);
+    setBloomRotation(rotated.state, 1);
+    orbit.step();
+    rotated.step();
+    assert.deepEqual(orbit.occupied(), rotated.occupied());
+
+    const cardinalPoints = distance => [
+        center * n + center - distance, center * n + center + distance,
+        (center - distance) * n + center, (center + distance) * n + center
+    ];
+    const outer = cardinalPoints(100), inner = cardinalPoints(74);
+    const arrivals = new Map();
+    const pixels = [...outer, ...inner, center * n + center];
+    for (let step = 2; step < 2000 && orbit.state.filledAt === undefined; step++) {
+        orbit.step();
+        for (const index of pixels) {
+            if (!arrivals.has(index) && orbit.currentBoardState[index].k) arrivals.set(index, step);
+        }
+    }
+    const outerTimes = outer.map(index => arrivals.get(index));
+    const innerTimes = inner.map(index => arrivals.get(index));
+    assert(Math.max(...outerTimes) < Math.min(...innerTimes), 'the outer band develops before the inner band');
+    assert(Math.max(...innerTimes) - Math.min(...innerTimes) > 100, 'the equally distant sectors enter at different times');
+    assert(arrivals.get(center * n + center) > Math.max(...innerTimes));
+    assert.notEqual(orbit.state.filledAt, undefined);
+    assert.equal(orbit.occupied().length, n * n);
+
+    const replay = validateFibonacciState(JSON.parse(JSON.stringify(orbit.state)));
+    const board = structuredClone(orbit.currentBoardState);
+    assert.equal(replay.version, 13);
+    orbit.step();
+    runFibonacciGeneration({ currentBoardState: board, currentPalette: orbit.currentPalette }, replay);
+    assert.deepEqual(board, orbit.currentBoardState);
+    assert.deepEqual(replay, orbit.state);
+});
+
+test('Orbit starts from a curved logarithmic arm rather than a rectangular growth front', () => {
+    const n = 101, middle = 50;
+    const source = middle * n;
+    const arrivals = spiralOrbitArrivals(n, [{ origin: source, delay: 0, inwardX: 1, inwardY: 0 }]);
+    const at = (dx, dy) => arrivals[(middle + dy) * n + dx];
+    assert.equal(arrivals[source], 1);
+    assert(at(30, -20) < at(30, 0) - 100, 'the curl reaches off-axis pixels before the straight front');
+    assert(at(30, -20) < at(30, 20) - 100);
+    assert(at(50, 0) < at(50, -28), 'the outward arm curls back toward its starting axis');
+    assert(arrivals.every(frame => frame < 4 * n * n));
+});
+
+test('Orbit covers the board with curved arms and keeps its traveling color bands through replay', () => {
+    const n = 249;
+    const seed = 916529411;
+    const orbit = simulate(n, 0, 'bloom', 100, seed);
+    setBloomRotation(orbit.state, 2);
+    const previousOrbit = simulate(n, 0, 'bloom', 100, seed, 13);
+    orbit.step();
+    previousOrbit.step();
+    assert.deepEqual(orbit.occupied(), previousOrbit.occupied(), 'the first edge source stays in place');
+    for (let i = 1; i < 300; i++) {
+        orbit.step();
+        previousOrbit.step();
+    }
+    assert.notDeepEqual(orbit.occupied(), previousOrbit.occupied());
+    const gold = orbit.occupied()[0];
+    orbit.currentBoardState[gold].isGold = true;
+    const goldColor = orbit.currentBoardState[gold].k;
+    for (let i = 0; i < 2600 && orbit.state.filledAt === undefined; i++) orbit.step();
+    assert.notEqual(orbit.state.filledAt, undefined);
+    assert.equal(orbit.occupied().length, n * n);
+    assert.equal(orbit.currentBoardState[gold].k, goldColor);
+
+    const replay = validateFibonacciState(JSON.parse(JSON.stringify(orbit.state)));
+    const board = structuredClone(orbit.currentBoardState);
+    const end = orbit.state.frame;
+    let sawBand = false;
+    assert.equal(replay.version, 14);
+    for (let i = 0; i < 9; i++) {
+        const colors = orbit.currentBoardState.map(cell => cell.k);
+        orbit.step();
+        runFibonacciGeneration({ currentBoardState: board, currentPalette: orbit.currentPalette }, replay);
+        const changed = orbit.currentBoardState.filter((cell, index) => cell.k !== colors[index]).length;
+        if (changed > 0 && changed < n * n / 2) sawBand = true;
+    }
+    assert(sawBand, 'part of the filled board advances during the traveling band');
+    assert.equal(orbit.state.frame, end);
+    assert.deepEqual(board, orbit.currentBoardState);
+    assert.deepEqual(replay, orbit.state);
 });

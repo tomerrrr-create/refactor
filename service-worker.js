@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '0122292b691e35f09fee';
+const VERSION = 'e0bd5da3f86fcc4ae836';
 const ASSETS = [
     "./",
     "./index.html",
@@ -93,8 +93,10 @@ const ASSETS = [
     "./js/simulations/cymatics.js",
     "./js/simulations/dla.js",
     "./js/simulations/erosion.js",
+    "./js/simulations/fibonacci-bloom.js",
     "./js/simulations/fibonacci-crystal.js",
     "./js/simulations/fibonacci-maps.js",
+    "./js/simulations/fibonacci-orbit.js",
     "./js/simulations/fibonacci.js",
     "./js/simulations/game_of_life.js",
     "./js/simulations/geometric-flow.js",
