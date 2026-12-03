@@ -44,12 +44,12 @@ test('explicit Off restarts the cycle while leaving for another simulation recal
  memory.clear();assert.equal(memory.entry('gravitationalSort'),undefined);
 });
 
-test('Fibonacci recalls a selected spiral and returns to Corner Spirals after Off',()=>{
+test('Fibonacci recalls a selected spiral and returns to Golden Waves after Off',()=>{
  const memory=createEvolutionModeMemory({storage:storage()});
  memory.remember('fibonacci','recursive');
  assert.equal(memory.entry('fibonacci'),'recursive');
  memory.finishCycle('fibonacci');
- assert.equal(memory.entry('fibonacci'),'corners');
+ assert.equal(memory.entry('fibonacci'),'golden-waves');
 });
 
 test('a prepared mode is independent of memory and never leaks into macro playback', () => {

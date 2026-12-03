@@ -13,7 +13,7 @@ const definitions = {
         modes: ['solo', 'group', 'random-cell', 'random-color'], fields: ['speed', 'depth'] },
     fibonacci: { title: 'tuning_fibonacci_title', button: 'btnFibonacci',
         fields: ['roundness', 'colorAdvance', 'branchStart', 'branchLimit', 'backgroundPace', 'growthSpeed', 'tileSize', 'circleMinimum', 'seedDensity', 'crystalEdges'],
-        modeDefaults: { recursive: DEFAULT_RECURSIVE_SPIRAL_SETTINGS, corners: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS, roundness: DEFAULT_CORNER_ROUNDNESS }, bloom: { rotation: DEFAULT_BLOOM_ROTATION }, crystal: DEFAULT_CRYSTAL_PREFERENCES, ...DEFAULT_MAP_PREFERENCES },
+        modeDefaults: { recursive: DEFAULT_RECURSIVE_SPIRAL_SETTINGS, corners: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS, roundness: DEFAULT_CORNER_ROUNDNESS }, bloom: { rotation: DEFAULT_BLOOM_ROTATION }, 'golden-waves': {}, crystal: DEFAULT_CRYSTAL_PREFERENCES, ...DEFAULT_MAP_PREFERENCES },
         defaults: { colorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE },
         limits: { roundness: CORNER_ROUNDNESS_RANGE, colorAdvance: FIBONACCI_COLOR_ADVANCE_RANGE, ...RECURSIVE_SPIRAL_LIMITS, ...CRYSTAL_LIMITS, ...MAP_LIMITS } },
     islands: { title: 'tuning_islands_title', button: 'btnIslands', fields: ['activity'] },

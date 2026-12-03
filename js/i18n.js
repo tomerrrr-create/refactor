@@ -162,6 +162,8 @@ export const translations = {
   network_mode_spatial:{en:'Network · spatial',he:'רשת · מרחבית',ru:'Сеть · пространственная',nl:'Netwerk · ruimtelijk'},
   network_spatial_description:{en:'Patches connect by distance, size and existing traffic. Sorting leaves growth unchanged. The background is calculated or darkest by luminance.',he:'הכתמים מתחברים לפי מרחק, גודל ותנועה קיימת. המיון אינו משנה את הצמיחה. הרקע מחושב או הכהה ביותר לפי לומיננס.',ru:'Связи зависят от расстояния, размера и нагрузки. Сортировка не меняет рост. Фон вычисляется или выбирается по яркости.',nl:'Verbindingen volgen afstand, grootte en bestaand verkeer. Sorteren verandert de groei niet. De achtergrond is berekend of het donkerst op luminantie.'},
   help_fibonacci: {en:'Fibonacci',he:'פיבונאצ׳י',ru:'Фибоначчи',nl:'Fibonacci'},
+  'fibonacci_golden-waves': {en:'Golden Waves',he:'גלי זהב',ru:'Золотые волны',nl:'Gouden golven'},
+  'tuning_golden-waves_title': {en:'Golden Waves',he:'גלי זהב',ru:'Золотые волны',nl:'Gouden golven'},
   fibonacci_bloom: {en:'Golden Bloom',he:'פריחת הזהב',ru:'Золотое цветение',nl:'Gouden bloei'},
   fibonacci_corners: {en:'Corner Spirals',he:'ספירלות מהפינות',ru:'Спирали из углов',nl:'Hoekspiralen'},
   fibonacci_recursive: {en:'Recursive Spirals',he:'ספירלות בתוך ספירלות',ru:'Рекурсивные спирали',nl:'Recursieve spiralen'},
