@@ -4280,6 +4280,8 @@ function applyFibonacciPreferences(state) {
     if (isRecursiveFibonacciMode(state.mode)) applyRecursiveSpiralSettings(state, fibonacciRecursiveSettings);
     else if (state.mode === 'crystal') state.crystalSettings = fibonacciCrystalSettings;
     else if (state.map) state.map = { ...state.map, settings: fibonacciMapSettings[state.mode] };
+    if (state.mode === 'corners') setCornerRoundness(state, fibonacciCornerRoundness);
+    if (state.mode === 'bloom') setBloomRotation(state, fibonacciBloomRotation);
 }
 
 function updateFibonacciButtonUI() {

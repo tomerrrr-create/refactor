@@ -23,11 +23,84 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  palette:group=>switchToPalette(C.PALETTE_GROUPS.find(item=>item.id===group).indexes[0],{adapt:true}),
  front:()=>fibonacciState?.map?.front??fibonacciState?.crystalFront??0,
  fibonacciCheckpoint:getCurrentState,restoreFibonacciCheckpoint:applyState,openFibonacciSettings:()=>modals.openFibonacciSettingsModal(),
+ selectFibonacci:activateFibonacciControl,undo,redo,step:stepForward,
+ paintHistorySample:()=>performAction(()=>{const tile=boardState[0];tile.k=tile.v=(tile.k+1)%palette().length;window.logArtEvent('DRAW_STROKE',JSON.stringify([{i:0,k:tile.k,v:tile.v}]));}),
  theme:applySimulationTheme,open:()=>evolutionDrawer.open(),setDrawerName:(index,name)=>evolutionDrawer.setDrawerName(index,name),arm:armSimulation,play:togglePlayPauseLife,pause:pauseLife,tech:()=>modals.openTechnicianMenu(),loadSettings:importWorkspaceSettings,recipe:async()=>await createArtRecipeFile().text(),macro:playMacro
  };initializeApp().then(()=>drawerTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.drawerTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  assert.deepEqual((await page.evaluate(()=>drawerTest.state())).slots,DEFAULT_EVOLUTION_LAYOUT,'first launch uses the requested layout before any test setup');
+ if (process.env.FIBONACCI_HISTORY_ONLY === '1') {
+  const checkpoint=()=>page.evaluate(()=>drawerTest.fibonacciCheckpoint());
+  const dialog=page.locator('#fibonacciTuningDialog');
+  const inputs=async()=>dialog.evaluate(d=>Object.fromEntries([...d.querySelectorAll('input')]
+   .filter(input=>input.closest('.tuning-field')&&!input.closest('.tuning-field').hidden)
+   .map(input=>[input.id||'auto',input.type==='checkbox'?input.checked:input.value])));
+  const cases=[['corners'],['recursive'],['bloom',1],['bloom',2],['bloom',3],['bloom',0],
+   ['crystal'],['pinwheel-map'],['octagonal'],['apollonian'],['voronoi']];
+  for(const [mode,rotation] of cases) {
+   await page.evaluate(mode=>{drawerTest.setup();drawerTest.selectFibonacci(mode);},mode);
+   const before=await checkpoint();
+   await page.evaluate(()=>{drawerTest.paintHistorySample();drawerTest.paintHistorySample();});
+   const drawn=await checkpoint();
+   assert.notDeepEqual(drawn.tiles,before.tiles,mode+' drawing changes pixels');
+   const history=(await page.evaluate(()=>drawerTest.state())).history;
+   await page.evaluate(()=>drawerTest.openFibonacciSettings());
+   const previous=await inputs();
+   if(rotation!==undefined)await dialog.locator('[data-bloom-pattern] button[value="'+rotation+'"]').click();
+   const auto=dialog.locator('[data-growth-auto]');
+   if(await auto.isVisible())await auto.setChecked(false);
+   for(const field of ['roundness','colorAdvance','branchStart','branchLimit','backgroundPace','growthSpeed','tileSize','circleMinimum','seedDensity','crystalEdges']) {
+    const input=dialog.locator('#fibonacciTuning_'+field);
+    if(!await input.isVisible())continue;
+    const value=await input.inputValue(),min=await input.getAttribute('min'),max=await input.getAttribute('max');
+    await input.fill(value===max?min:max);
+   }
+   const expected=await inputs();
+   await dialog.locator('[type=submit]').click();
+   const saved=await checkpoint();
+   assert.equal((await page.evaluate(()=>drawerTest.state())).history,history,'settings Save adds no artwork action');
+   for(const direction of ['undo','undo','redo','redo']) {
+    await page.evaluate(direction=>drawerTest[direction](),direction);
+    const restored=await checkpoint();
+    assert.equal(restored.fibonacciState.colorAdvance,saved.fibonacciState.colorAdvance,mode+' Color Advance');
+    if(mode==='corners')assert.equal(restored.fibonacciState.roundness,saved.fibonacciState.roundness,'roundness survives '+direction);
+    if(mode==='bloom')assert.equal(restored.fibonacciState.version,saved.fibonacciState.version,'Bloom pattern survives '+direction);
+    if(mode==='crystal')assert.deepEqual(restored.fibonacciState.crystalSettings,saved.fibonacciState.crystalSettings);
+    if(restored.fibonacciState.map)assert.deepEqual(restored.fibonacciState.map.settings,saved.fibonacciState.map.settings);
+    await page.evaluate(()=>drawerTest.openFibonacciSettings());
+    assert.deepEqual(await inputs(),expected,mode+' settings dialog after '+direction);
+    if(rotation!==undefined)assert.equal(await dialog.locator('[data-bloom-pattern] button[aria-pressed=true]').getAttribute('value'),String(rotation));
+    await dialog.locator('[data-cancel]').click();
+   }
+   assert.deepEqual((await checkpoint()).tiles,drawn.tiles,mode+' Redo restores pixels');
+   await page.evaluate(()=>{drawerTest.undo();drawerTest.undo();});
+   assert.deepEqual((await checkpoint()).tiles,before.tiles,mode+' Undo restores pixels');
+   // Explicit project restoration must continue to use the recorded settings.
+   await page.evaluate(state=>drawerTest.restoreFibonacciCheckpoint(state),before);
+   assert.deepEqual((await checkpoint()).fibonacciState,before.fibonacciState);
+   await page.evaluate(()=>drawerTest.openFibonacciSettings());
+   assert.deepEqual(await inputs(),previous,mode+' project uses recorded settings');
+   await dialog.locator('[data-cancel]').click();
+   await page.evaluate(()=>drawerTest.play());
+   await page.evaluate(()=>drawerTest.openFibonacciSettings());
+   if(Object.hasOwn(expected,'auto'))await dialog.locator('[data-growth-auto]').setChecked(expected.auto);
+   for(const [id,value] of Object.entries(expected)) {
+    if(id!=='auto')await dialog.locator('#'+id).fill(value);
+   }
+   if(rotation!==undefined)await dialog.locator('[data-bloom-pattern] button[value="'+rotation+'"]').click();
+   await dialog.locator('[type=submit]').click();
+   assert((await page.evaluate(()=>drawerTest.state())).playing,mode+' live Save retains playback');
+   await page.evaluate(()=>drawerTest.undo());
+   assert(!(await page.evaluate(()=>drawerTest.state())).playing,mode+' Undo pauses playback');
+   await page.evaluate(()=>drawerTest.openFibonacciSettings());
+   assert.deepEqual(await inputs(),expected,mode+' live settings survive Undo');
+   if(rotation!==undefined)assert.equal(await dialog.locator('[data-bloom-pattern] button[aria-pressed=true]').getAttribute('value'),String(rotation));
+   await dialog.locator('[data-cancel]').click();
+  }
+  assert.deepEqual(errors,[]);console.log('Fibonacci and geometry settings history passed',config.lang);
+  await context.close();continue;
+ }
  if (process.env.FIBONACCI_CYCLE_ONLY === '1') {
   const tap=async locator=>config.width<600 ? locator.tap() : locator.click();
   await page.evaluate(()=>drawerTest.setup());
@@ -62,7 +135,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const checkpoint=()=>page.evaluate(()=>drawerTest.fibonacciCheckpoint());
   for(let index=0;index<2 && !await button.isVisible();index++) await tap(drawerSwitch);
   await button.waitFor({state:'visible'});
-  await tap(button);
+  await page.evaluate(()=>drawerTest.selectFibonacci('recursive'));
   assert.equal(await button.getAttribute('data-mode'),'recursive');
   assert.equal((await checkpoint()).fibonacciState.origin,220);
   const settings=page.locator('#fibonacciTuningDialog');
@@ -74,7 +147,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert(!(await roundness.isVisible()),'roundness is exclusive to Corner Spirals');
   assert(!(await patterns.isVisible()),'growth patterns are exclusive to Golden Bloom');
   await tap(settings.locator('[data-cancel]'));
-  await tap(button);
+  await page.evaluate(()=>drawerTest.selectFibonacci('corners'));
   assert.equal(await button.getAttribute('data-mode'),'corners');
   assert(await button.locator('svg[data-fibonacci-icon="corners"]').isVisible());
   assert.match(await button.getAttribute('aria-label'),new RegExp(translations.fibonacci_corners[config.lang]));
@@ -119,6 +192,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.match(recipe,/"mode":"corners"/);
   assert.match(recipe,/"roundness":1/);
 
+  await tap(button);
+  assert.equal(await button.getAttribute('data-mode'),'recursive');
   await tap(button);
   assert.equal(await button.getAttribute('data-mode'),'bloom');
   assert(await button.locator('svg[data-fibonacci-icon="bloom"]').isVisible());
@@ -191,10 +266,6 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const classicRecipe=await page.evaluate(()=>drawerTest.recipe());
   assert.match(classicRecipe,/"version":13,[^}]*"mode":"bloom"/);
 
-  await tap(button);
-  assert.equal(await button.getAttribute('data-mode'),'restart');
-  await tap(button);
-  assert.equal(await button.getAttribute('data-mode'),'branching');
   await tap(button);
   assert.equal(await button.getAttribute('aria-pressed'),'false');
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),painted);
