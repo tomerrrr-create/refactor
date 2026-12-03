@@ -12,10 +12,10 @@ const definitions = {
     breathe: { title: 'tuning_breathe_title', button: 'btnShowBreatheMenu',
         modes: ['solo', 'group', 'random-cell', 'random-color'], fields: ['speed', 'depth'] },
     fibonacci: { title: 'tuning_fibonacci_title', button: 'btnFibonacci',
-        fields: ['roundness', 'colorAdvance', 'branchStart', 'branchLimit', 'backgroundPace', 'growthSpeed', 'tileSize', 'circleMinimum', 'seedDensity', 'crystalEdges'],
-        modeDefaults: { recursive: DEFAULT_RECURSIVE_SPIRAL_SETTINGS, corners: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS, roundness: DEFAULT_CORNER_ROUNDNESS }, bloom: { rotation: DEFAULT_BLOOM_ROTATION }, 'golden-waves': { smartSources: false }, crystal: DEFAULT_CRYSTAL_PREFERENCES, ...DEFAULT_MAP_PREFERENCES },
+        fields: ['sourceCount', 'roundness', 'colorAdvance', 'branchStart', 'branchLimit', 'backgroundPace', 'growthSpeed', 'tileSize', 'circleMinimum', 'seedDensity', 'crystalEdges'],
+        modeDefaults: { recursive: DEFAULT_RECURSIVE_SPIRAL_SETTINGS, corners: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS, roundness: DEFAULT_CORNER_ROUNDNESS }, bloom: { rotation: DEFAULT_BLOOM_ROTATION }, 'golden-waves': { smartSources: false, sourceCount: 2 }, crystal: DEFAULT_CRYSTAL_PREFERENCES, ...DEFAULT_MAP_PREFERENCES },
         defaults: { colorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE },
-        limits: { roundness: CORNER_ROUNDNESS_RANGE, colorAdvance: FIBONACCI_COLOR_ADVANCE_RANGE, ...RECURSIVE_SPIRAL_LIMITS, ...CRYSTAL_LIMITS, ...MAP_LIMITS } },
+        limits: { sourceCount: [2,8,1], roundness: CORNER_ROUNDNESS_RANGE, colorAdvance: FIBONACCI_COLOR_ADVANCE_RANGE, ...RECURSIVE_SPIRAL_LIMITS, ...CRYSTAL_LIMITS, ...MAP_LIMITS } },
     islands: { title: 'tuning_islands_title', button: 'btnIslands', fields: ['activity'] },
     dla: { title: 'dla_modal_title', button: 'btnDla', modes: ['genetics', 'no-genetics'], fields: ['batchSize'] }
 };
@@ -28,7 +28,7 @@ const crystalPresets = {
 };
 const percentage = value => `${Math.round(value * 100)}%`;
 function format(field, value, getText) {
-    if (field === 'batchSize' || field === 'branchLimit') return String(value);
+    if (field === 'batchSize' || field === 'branchLimit' || field === 'sourceCount') return String(value);
     if (field === 'roundness') return getText('tuning_roundness_' + value);
     if (field === 'branchStart') return String(RECURSIVE_BRANCH_STARTS[value]);
     if (field === 'backgroundPace') return percentage(value / 3);

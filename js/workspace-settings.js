@@ -1,3 +1,4 @@
+import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
 import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules} from './simulations/network.js';
 import {INITIAL_OIL_RULES,validateOilRules} from './simulations/oil.js';
@@ -39,7 +40,7 @@ export function defaultSimulationPreferences() {
         fibonacciVisible: DEFAULT_EXPERIMENT_VISIBILITY.fibonacci,
         fibonacciColorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE, fibonacciCrystal: { ...DEFAULT_CRYSTAL_PREFERENCES },
         fibonacciRecursive: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS },
-        fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION, fibonacciSmartSources: false,
+        fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION, fibonacciSmartSources: false, fibonacciSourceCount: 2,
         rememberSimulationModes: DEFAULT_REMEMBER_SIMULATION_MODES, fibonacciMaps: structuredClone(DEFAULT_MAP_PREFERENCES)
     };
 }
@@ -89,6 +90,10 @@ function validateSimulationPreferences(value) {
     if (Object.hasOwn(value, 'fibonacciCornerRoundness')) {
         if (!isCornerRoundness(value.fibonacciCornerRoundness)) throw new Error('Invalid Fibonacci corner roundness');
         result.fibonacciCornerRoundness = value.fibonacciCornerRoundness;
+    }
+    if (Object.hasOwn(value, 'fibonacciSourceCount')) {
+        if (!isGoldenWaveSourceCount(value.fibonacciSourceCount)) throw new Error('Invalid Golden Waves source count');
+        result.fibonacciSourceCount = value.fibonacciSourceCount;
     }
     if (Object.hasOwn(value, 'fibonacciSmartSources')) {
         if (typeof value.fibonacciSmartSources !== 'boolean') throw new Error('Invalid Golden Waves source preference');

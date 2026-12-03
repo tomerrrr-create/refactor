@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GOLDEN_WAVE_RATIO, smartGoldenWaveSources, setGoldenWaveSources } from '../js/simulations/golden-waves.js';
+import { GOLDEN_WAVE_RATIO, smartGoldenWaveSources, fixedGoldenWaveSources, setGoldenWaveSources } from '../js/simulations/golden-waves.js';
 import { FIBONACCI_MODES, createFibonacciState, runFibonacciGeneration, validateFibonacciState, setFibonacciMode } from '../js/simulations/fibonacci.js';
 
 const board = n => Array.from({ length:n*n },()=>({ k:10,v:10,isGold:false }));
@@ -123,4 +123,26 @@ test('smart placements respect margins and separation, vary by seed, and replay 
     for(const sources of [[0,0],[-1,2],[0,500],[0],[0,1.5]])assert.throws(()=>validateFibonacciState({...state,sources}));
     const memory=structuredClone(state.waves);setGoldenWaveSources(state,false,0);
     assert.equal(state.version,16);assert.equal(state.sources,undefined);assert.deepEqual(state.waves,memory);
+});
+
+
+test('2–8 sources keep legacy defaults, spacing, all drives and exact replay',()=>{
+ for(const count of [2,3,4,5,6,7,8])for(const smart of [false,true]) {
+  for(const n of [1,2,3,17]) {
+   const state=createFibonacciState(n,0,'golden-waves',100),tiles=board(n);
+   setGoldenWaveSources(state,smart,5423,count);
+   assert.equal(state.sourceCount??2,count);
+   assert.equal(state.sources?.length??2,count);
+   const sources=state.sources??fixedGoldenWaveSources(n);
+   if(n*n>=count)assert.equal(new Set(sources).size,count);
+   step(tiles,state);
+   if(count>2 && n*n>=count) sources.forEach((index,order)=>assert(Math.abs(state.waves[order%2?'b':'a'][index]-1.2*Math.sin(.16/GOLDEN_WAVE_RATIO**order))<1e-12));
+   for(let i=0;i<25;i++)step(tiles,state);
+   const saved=validateFibonacciState(state),replay=structuredClone(tiles);
+   for(let i=0;i<25;i++){step(tiles,state);step(replay,saved);}
+   assert.deepEqual(replay,tiles);assert.deepEqual(saved,state);
+  }
+ }
+ const state=createFibonacciState(17,0,'golden-waves');setGoldenWaveSources(state,true,9,8);
+ for(const patch of [{sourceCount:9},{sourceCount:2},{smartSources:1},{sources:[0,1]},{sources:Array(8).fill(0)}])assert.throws(()=>validateFibonacciState({...state,...patch}));
 });

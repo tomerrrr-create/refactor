@@ -133,3 +133,17 @@ test('pre-regrouping profiles retain tuning and migrate simulation cycle ownersh
     custom.simulationPreferences.resonanceCycle = [4];
     assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(custom)), custom);
 });
+
+
+test('Golden Waves source count round-trips and rejects unsupported counts',()=>{
+ const settings={...defaultWorkspaceSettings(),simulationPreferences:defaultSimulationPreferences()};
+ assert.equal(settings.simulationPreferences.fibonacciSourceCount,2);
+ for(let count=2;count<=8;count++){
+  settings.simulationPreferences.fibonacciSourceCount=count;
+  assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).simulationPreferences.fibonacciSourceCount,count);
+ }
+ for(const count of [1,9,3.5,'4',null]) {
+  settings.simulationPreferences.fibonacciSourceCount=count;
+  assert.throws(()=>serializeWorkspaceSettings(settings));
+ }
+});

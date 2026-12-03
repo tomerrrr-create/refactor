@@ -1,5 +1,5 @@
 import { getFibonacciBloomPlan } from './fibonacci-bloom.js';
-import { advanceGoldenWaves, GOLDEN_WAVE_VERSION, LEGACY_GOLDEN_WAVE_VERSION, SMART_GOLDEN_WAVE_VERSION, createGoldenWaveMemory, restoreGoldenWaveMemory } from './golden-waves.js';
+import { advanceGoldenWaves, GOLDEN_WAVE_VERSION, LEGACY_GOLDEN_WAVE_VERSION, SMART_GOLDEN_WAVE_VERSION, MULTI_GOLDEN_WAVE_VERSION, isGoldenWaveSourceCount, createGoldenWaveMemory, restoreGoldenWaveMemory } from './golden-waves.js';
 import { spiralOrbitArrivals } from './fibonacci-orbit.js';
 import { growFibonacciCrystal, validateCrystalSettings } from './fibonacci-crystal.js';
 import { MIN_PATTERN_GROWTH_SPEED } from './pattern-growth.js';
@@ -89,7 +89,7 @@ export function createFibonacciState(n, orientation = 0, mode = 'restart',
         : isRecursiveFibonacciMode(mode) ? CONTINUOUS_RECURSION_VERSION : FIBONACCI_VERSION) {
     if (mode === 'corners') orientation = 0;
     return { version, n, orientation, mode, frame: 0, origin: initialFibonacciOrigin(n, mode), colorAdvance, seed, generation: 0,
-        ...(mode === 'golden-waves' && [GOLDEN_WAVE_VERSION, SMART_GOLDEN_WAVE_VERSION].includes(version) ? { waves: createGoldenWaveMemory(n) } : {}),
+        ...(mode === 'golden-waves' && [GOLDEN_WAVE_VERSION, SMART_GOLDEN_WAVE_VERSION, MULTI_GOLDEN_WAVE_VERSION].includes(version) ? { waves: createGoldenWaveMemory(n) } : {}),
         ...(mode === 'crystal' ? { crystalFrame: 0 } : {}),
         ...(FIBONACCI_MAPS.includes(mode) ? { map: createFibonacciMap(mode, seed) } : {}) };
 }
@@ -518,7 +518,7 @@ function validateBranch(n, primary, branch) {
 
 export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
     if (state.mode === mode) return;
-    if (state.mode === 'golden-waves') { state.version = FIBONACCI_VERSION; delete state.waves; delete state.sources; }
+    if (state.mode === 'golden-waves') { state.version = FIBONACCI_VERSION; delete state.waves; delete state.sources; delete state.sourceCount; delete state.smartSources; }
     delete state.roundness;
     const resetOrigin = [state.mode, mode].some(value => value === 'corners' || value === 'bloom');
     if (resetOrigin || isRecursiveFibonacciMode(state.mode) || isRecursiveFibonacciMode(mode)) {
@@ -581,7 +581,7 @@ export function applyRecursiveSpiralSettings(state, settings) {
 }
 
 export function validateFibonacciState(state) {
-    const goldenWaves = state?.mode === 'golden-waves' && [LEGACY_GOLDEN_WAVE_VERSION, GOLDEN_WAVE_VERSION, SMART_GOLDEN_WAVE_VERSION].includes(state.version);
+    const goldenWaves = state?.mode === 'golden-waves' && [LEGACY_GOLDEN_WAVE_VERSION, GOLDEN_WAVE_VERSION, SMART_GOLDEN_WAVE_VERSION, MULTI_GOLDEN_WAVE_VERSION].includes(state.version);
     const continuous = isRecursiveFibonacciMode(state?.mode) && state.version === CONTINUOUS_RECURSION_VERSION;
     const edgeBloom = state?.mode === 'bloom' && BLOOM_VERSIONS.includes(state.version);
     const originalBloom = state?.mode === 'bloom' && state.version === ORIGINAL_BLOOM_VERSION;
@@ -629,10 +629,13 @@ export function validateFibonacciState(state) {
         if (frame !== 0 || state.branch !== undefined || state.outgoing !== undefined) throw new Error('Invalid Golden Waves checkpoint');
         if (version !== LEGACY_GOLDEN_WAVE_VERSION) copy.waves = restoreGoldenWaveMemory(n, state.waves);
         else if (state.waves !== undefined) throw new Error('Unexpected Golden Waves memory');
-        if (version === SMART_GOLDEN_WAVE_VERSION) {
-            if (!Array.isArray(state.sources) || state.sources.length !== 2 || state.sources.some(i=>!Number.isInteger(i)||i<0||i>=n*n) || (n>1&&state.sources[0]===state.sources[1])) throw new Error('Invalid Golden Waves sources');
+        if (version === SMART_GOLDEN_WAVE_VERSION || version === MULTI_GOLDEN_WAVE_VERSION) {
+            const count=version===MULTI_GOLDEN_WAVE_VERSION?state.sourceCount:2;
+            if (!isGoldenWaveSourceCount(count) || (version===MULTI_GOLDEN_WAVE_VERSION && (count<3||typeof state.smartSources!=='boolean')) || !Array.isArray(state.sources) || state.sources.length!==count || state.sources.some(i=>!Number.isInteger(i)||i<0||i>=n*n) || (n*n>=count && new Set(state.sources).size!==count)) throw new Error('Invalid Golden Waves sources');
             copy.sources=[...state.sources];
+            if(version===MULTI_GOLDEN_WAVE_VERSION){copy.sourceCount=count;copy.smartSources=state.smartSources;}
         } else if (state.sources !== undefined) throw new Error('Unexpected Golden Waves sources');
+        if(version!==MULTI_GOLDEN_WAVE_VERSION&&(state.sourceCount!==undefined||state.smartSources!==undefined))throw new Error('Unexpected Golden Waves source configuration');
         return copy;
     }
     if (state.sources !== undefined) throw new Error('Unexpected Golden Waves sources');
