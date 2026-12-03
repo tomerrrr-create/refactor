@@ -55,6 +55,18 @@ test('optional profile themes round-trip without changing legacy V1 settings sem
     assert.throws(() => serializeWorkspaceSettings({ ...defaultWorkspaceSettings(), simulationTheme: 'unknown' }));
 });
 
+test('per-profile opening choice exports with Startup and rejects invalid types', () => {
+    const settings = defaultWorkspaceSettings();
+    assert.equal(Object.hasOwn(settings.startup, 'skipOpeningChoice'), false);
+    for (const skipOpeningChoice of [true, false]) {
+        const extended = { ...settings, startup: { ...settings.startup, skipOpeningChoice } };
+        assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(extended)), extended);
+    }
+    for (const skipOpeningChoice of ['false', 0, null]) {
+        assert.throws(() => serializeWorkspaceSettings({ ...settings, startup: { ...settings.startup, skipOpeningChoice } }));
+    }
+});
+
 test('retired swipe selections remain readable and migrate into ordinary cycle slots',()=>{
  const original=defaultWorkspaceSettings();original.nudgeIntervalMs=37;
  original.evolutionSelections={gameOfLife:{survival:[1,8],birth:[0,4]},chiFlow:{awakening:[2,3],flow:[4],reach:0,reachPercent:400}};

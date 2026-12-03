@@ -185,6 +185,11 @@ function mergeKnown(defaults, overrides, path = '') {
             continue;
         }
         if (path === '' && ['separatorCycle', 'evolutionTuning', 'evolutionSelections', 'gameOfLifeGenetics', 'gameOfLifeDeadColor', 'nudgeAuto'].includes(key)) { result[key] = clone(value); continue; }
+        if (path === 'startup' && key === 'skipOpeningChoice') {
+            if (typeof value !== 'boolean') throw new Error('Invalid startup choice preference');
+            result[key] = value;
+            continue;
+        }
         if (path === 'simulationInit' && ['symmetry', 'brushColor'].includes(key)) { result[key] = clone(value); continue; }
         if (path === 'smoothing' && ['bloom', 'bloomIntensity'].includes(key)) { result[key] = clone(value); continue; }
         if (path === 'rules.magnet' && key === 'anchorColor') { result[key] = clone(value); continue; }

@@ -310,7 +310,7 @@ export const translations = {
   separator_relative: { en: "Relative spacing", he: "מפרידים יחסיים", ru: "Относительные разделители", nl: "Relatieve tussenruimte" },
   separator_relative_note: { en: "Three widths that adapt to the board size.", he: "שלושה עוביים שמתאימים את עצמם לגודל הלוח.", ru: "Три толщины, адаптирующиеся к размеру поля.", nl: "Drie diktes die zich aanpassen aan het raster." },
   startup_profile: { en: "Opening profile", he: "פרופיל בפתיחה", ru: "Профиль при запуске", nl: "Opstartprofiel" },
-  startup_profile_note: { en: "Used each time the app opens. Default: profile 1.", he: "הפרופיל שיופעל בכל פתיחה. ברירת המחדל: פרופיל 1.", ru: "Используется при каждом запуске. По умолчанию: профиль 1.", nl: "Bij elke start van de app. Standaard: profiel 1." },
+  startup_profile_note: { en: "Used on reopening; selecting a profile updates this choice. Fresh default: profile 1.", he: "הפרופיל לפתיחה הבאה. בחירת פרופיל מעדכנת אותו. בהתקנה חדשה: פרופיל 1.", ru: "Профиль при следующем запуске. Выбор профиля обновляет его. Изначально: профиль 1.", nl: "Bij de volgende start; een profiel kiezen werkt dit bij. Nieuwe installatie: profiel 1." },
   startup_separator_large: { en: "Large", he: "גדול", ru: "Большие", nl: "Groot" },
   startup_separator_small: { en: "Small", he: "קטן", ru: "Маленькие", nl: "Klein" },
   startup_separator_off: { en: "Off", he: "ללא", ru: "Выкл.", nl: "Uit" },

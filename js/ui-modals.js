@@ -1951,7 +1951,12 @@ export function initializeModals(appContext) {
     addStartupOptions('startupBrushColor', ['none', 'first', 'darkest', 'lightest', 'rainbow'].map(value => [value, '', 'startup_color_' + value]));
     addStartupOptions('startupSymmetry', app.C.SYMMETRY_MODES.map(value => [value, '', 'symmetry_' + value]));
     addStartupOptions('startupInterface', ['creative', 'simulation'].map(value => [value, '', 'startup_mode_' + value]));
+    let startupSkipChoiceDraft = false;
+    document.getElementById('openingChoiceToggle').addEventListener('change', event => {
+        startupSkipChoiceDraft = !event.target.checked;
+    });
     function fillStartupForm(settings) {
+        startupSkipChoiceDraft = settings.skipOpeningChoice === true;
         document.getElementById('startupProfile').value = app.getStartupProfile();
         Object.entries(startupFields).forEach(([key, id]) => { document.getElementById(id).value = key === 'separatorPx' ? relativeSeparatorLevel(settings[key]) : settings[key]; });
         document.getElementById('startupBrushValue').value = brushSizeLabel(settings.brushSize);
@@ -1976,6 +1981,7 @@ export function initializeModals(appContext) {
             const value = document.getElementById(id).value;
             return [key, ['boardSize', 'separatorPx', 'brushSize'].includes(key) ? Number(value) : value];
         }));
+        settings.skipOpeningChoice = startupSkipChoiceDraft;
         const persisted = app.saveStartupSettings(settings);
         const profilePersisted = app.saveStartupProfile(Number(document.getElementById('startupProfile').value));
         startupStatus.textContent = app.getText(persisted && profilePersisted ? 'startup_saved' : 'startup_saved_session');

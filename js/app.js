@@ -2795,6 +2795,7 @@ if (simulationName === 'magnet') {
         });
         pauseLife();
         startupSettings = { ...settings.startup };
+        document.getElementById('openingChoiceToggle').checked = startupSettings.skipOpeningChoice !== true;
         simulationInitSettings = { ...settings.simulationInit };
         sortCycleMethods = [...settings.sortCycle];
         // The live device preference survives opening a profile's saved snapshot.
@@ -6703,7 +6704,9 @@ else if (action.eventName === 'Invert Colors') {
 
         const splashScreen = document.getElementById('splashScreen'), splashText = document.getElementById('splashText');
         const openingResumeMode = resetOpeningMode || takeOpeningUpdateMode();
-        const intro = initializeIntroPreferences();
+        const introPreferences = initializeIntroPreferences();
+        const directStartup = startupSettings.skipOpeningChoice === true && !openingResumeMode;
+        const intro = directStartup ? { quickStart:false, showIntro:false } : introPreferences;
         const openingSettings = intro.quickStart ? introStartupSettings(startupSettings) : startupSettings;
         const resumedApp = openingResumeMode ? document.getElementById('appContainer') : null;
         if (resumedApp) {
@@ -6801,9 +6804,11 @@ else if (action.eventName === 'Invert Colors') {
                 const normalized = normalizeStartup(settings);
                 const persisted = persistStartup(normalized);
                 startupSettings = normalized;
+                document.getElementById('openingChoiceToggle').checked = normalized.skipOpeningChoice !== true;
                 return persisted;
             },
             getCurrentStartupSettings: () => ({
+                skipOpeningChoice: startupSettings.skipOpeningChoice === true,
                 paletteName: C.PALETTES[activePaletteIndex].originalName,
                 boardSize: n, separatorPx: isRelativeSeparatorMode ? selectedRelativeSeparator : relativeSeparatorLevel(separatorPx), sortMethod: currentSortMethod,
                 fill: startupSettings.fill, brushSize,
@@ -7017,7 +7022,13 @@ applySortMethod,
             onEvolve: () => initializeEvolutionBoard({ randomize: true, immediate: true, fromOpeningChoice: true }),
             onCreate: () => { if (isSimModeActive) toggleSimMode({ immediate: true }); },
             getMode: () => isSimModeActive ? 'evolve' : 'create',
-            canReopen: canInitializeEvolutionBoard
+            canReopen: canInitializeEvolutionBoard,
+            getEnabled: () => startupSettings.skipOpeningChoice !== true,
+            setEnabled: enabled => {
+                startupSettings = normalizeStartup({ ...startupSettings, skipOpeningChoice: !enabled });
+                persistStartup(startupSettings);
+                settingsProfiles?.scheduleCapture();
+            }
         });
         initializeSimulationTheme();
         
@@ -7054,7 +7065,7 @@ applySortMethod,
         applySeparator();
         updateUndoRedoButtons();
         setBrushMode(openingSettings.brushMode !== 'copy', openingSettings.brushMode === 'continuous');
-        if (!resetOpeningMode && openingSettings.interfaceMode === 'simulation') toggleSimMode({ immediate: intro.quickStart });
+        if (!resetOpeningMode && openingSettings.interfaceMode === 'simulation') toggleSimMode({ immediate: intro.quickStart || directStartup });
         updateSymmetryUI();
 updateBrightnessEvoButtonUI();
         updateBreatheEvoButtonUI(); // Add this
@@ -7497,7 +7508,7 @@ dom.btnWind.addEventListener('keydown', event => {
             dom.btnPalette.classList.remove('splash-palette-reveal');
         }
         if (intro.showIntro) startupIntro.focus();
-        else if (!openingResumeMode && !intro.quickStart) armOpeningChoice();
+        else if (!openingResumeMode && !intro.quickStart && !directStartup) armOpeningChoice();
       }
 
       initializeApp();
