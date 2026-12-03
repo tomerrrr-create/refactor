@@ -8,7 +8,7 @@ const step = (tiles,state,count=64) => runFibonacciGeneration({ currentBoardStat
 
 test('legacy version-15 recordings retain their analytic waves in ratio phi',()=>{
     const n=13,tiles=board(n),state=createFibonacciState(n,0,'golden-waves',100,0,15);
-    assert.equal(FIBONACCI_MODES.at(-1),'golden-waves');
+    assert.equal(FIBONACCI_MODES[0],'golden-waves');
     assert.equal(state.version,15);
     assert.equal(step(tiles,state),tiles);
     for(let row=0;row<n;row++)for(let column=0;column<n;column++) {

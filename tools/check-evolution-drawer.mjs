@@ -40,7 +40,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.evaluate(()=>{drawerTest.setup();drawerTest.waveBoard(41);});
   const button=page.locator('#btnFibonacci');
   for(let index=0;index<2 && !await button.isVisible();index++)await tap(page.locator('#btnEvolutionDrawerInternal'));
-  for(const mode of ['corners','recursive','bloom','golden-waves']) {
+  for(const mode of ['golden-waves']) {
    await tap(button);assert.equal(await button.getAttribute('data-mode'),mode);
   }
   const before=await checkpoint();
@@ -100,9 +100,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.deepEqual((await checkpoint()).fibonacciState,midRun.fibonacciState,'mid-run recipe restores wave memory');
   await page.evaluate(()=>drawerTest.previewWaveFrames(300));
   await page.screenshot({path:artifacts+'/golden-waves-'+config.lang+'.png'});
-  await tap(button);assert.equal((await page.evaluate(()=>drawerTest.state())).armed,null);
+  for(let i=0;i<4;i++)await tap(button);
+  assert.equal((await page.evaluate(()=>drawerTest.state())).armed,null);
   await tap(button);await page.evaluate(()=>drawerTest.play());
-  for(const mode of ['recursive','bloom','golden-waves','corners']) {
+  for(const mode of ['corners','recursive','bloom','golden-waves']) {
    await tap(button);assert.equal(await button.getAttribute('data-mode'),mode);
    assert((await page.evaluate(()=>drawerTest.state())).playing,'live cycling continues playback');
   }
@@ -187,16 +188,17 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const button=page.locator('#btnFibonacci');
   for(let index=0;index<2 && !await button.isVisible();index++) await tap(page.locator('#btnEvolutionDrawerInternal'));
   assert.equal(await button.locator('[data-fibonacci-icon]').count(),4);
-  for(const mode of ['corners','recursive','bloom','golden-waves']) {
+  for(const mode of ['golden-waves','corners','recursive','bloom']) {
    await tap(button);
    assert.equal(await button.getAttribute('data-mode'),mode);
    assert(await button.locator('[data-fibonacci-icon="'+mode+'"]').isVisible());
+   await button.screenshot({path:artifacts+'/fibonacci-icon-'+mode+'.png'});
    assert.equal((await page.evaluate(()=>drawerTest.fibonacciCheckpoint())).fibonacciState.mode,mode);
   }
   await tap(button);assert.equal((await page.evaluate(()=>drawerTest.state())).armed,null);
-  await tap(button);assert.equal(await button.getAttribute('data-mode'),'corners');
+  await tap(button);assert.equal(await button.getAttribute('data-mode'),'golden-waves');
   await page.evaluate(()=>drawerTest.play());
-  for(const mode of ['recursive','bloom','golden-waves','corners']) {
+  for(const mode of ['corners','recursive','bloom','golden-waves']) {
    await tap(button);
    assert.equal(await button.getAttribute('data-mode'),mode);
    assert((await page.evaluate(()=>drawerTest.state())).playing);
@@ -346,8 +348,6 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const classicRecipe=await page.evaluate(()=>drawerTest.recipe());
   assert.match(classicRecipe,/"version":13,[^}]*"mode":"bloom"/);
 
-  await tap(button);
-  assert.equal(await button.getAttribute('data-mode'),'golden-waves');
   await tap(button);
   assert.equal(await button.getAttribute('aria-pressed'),'false');
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),painted);
