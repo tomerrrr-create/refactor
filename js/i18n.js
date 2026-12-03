@@ -15,6 +15,7 @@ export const translations = {
   intro_colors: {en:'Swipe Up to See Colors',he:'החליקו למעלה להצגת הצבעים',ru:'Смахните вверх, чтобы увидеть цвета',nl:'Veeg omhoog om kleuren te zien'},
   intro_palettes: {en:'Swipe Up to See Palettes',he:'החליקו למעלה להצגת הפלטות',ru:'Смахните вверх, чтобы увидеть палитры',nl:'Veeg omhoog om paletten te zien'},
   intro_tutorial: {en:'Tutorial',he:'הדרכה',ru:'Обучение',nl:'Tutorial'},
+  intro_book_of_secrets: {en:'The Book of Secrets',he:'ספר הרזים',ru:'Книга тайн',nl:'Het Boek der Geheimen'},
   intro_random_hint: {en:'Fill the board with colors from this palette.',he:'מלאו את הלוח בצבעים מהפלטה הזאת.',ru:'Заполните поле цветами этой палитры.',nl:'Vul het bord met kleuren uit dit palet.'},
   intro_skip: {en:'Skip',he:'דילוג',ru:'Пропустить',nl:'Overslaan'},
   luminance_anchor:{en:'Luminance Anchor (Magnet, GOL, Contour)',he:'עוגן לפי בהירות (מגנט, GOL, קווי מתאר)',ru:'Якорь по яркости (Магнит, GOL, Контуры)',nl:'Luminantie-anker (Magneet, GOL, Contouren)'},
