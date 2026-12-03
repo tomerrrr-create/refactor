@@ -6,8 +6,8 @@ import { FIBONACCI_MODES, createFibonacciState, runFibonacciGeneration, validate
 const board = n => Array.from({ length:n*n },()=>({ k:10,v:10,isGold:false }));
 const step = (tiles,state,count=64) => runFibonacciGeneration({ currentBoardState:tiles,currentPalette:Array(count) },state);
 
-test('Golden Waves follows two analytic travelling waves with wavelengths in ratio phi',()=>{
-    const n=13,tiles=board(n),state=createFibonacciState(n,0,'golden-waves',100);
+test('legacy version-15 recordings retain their analytic waves in ratio phi',()=>{
+    const n=13,tiles=board(n),state=createFibonacciState(n,0,'golden-waves',100,0,15);
     assert.equal(FIBONACCI_MODES.at(-1),'golden-waves');
     assert.equal(state.version,15);
     assert.equal(step(tiles,state),tiles);
@@ -19,6 +19,58 @@ test('Golden Waves follows two analytic travelling waves with wavelengths in rat
         assert(speed>=.16&&speed<=1);
     }
     assert(new Set(tiles.map(t=>t.v)).size>n,'the crossing field varies along both axes');
+});
+
+test('wave encounters leave refractive memory that changes the future even on identical artwork',()=>{
+    const n=31,tiles=board(n),state=createFibonacciState(n,0,'golden-waves',100);
+    for(let i=0;i<500;i++)step(tiles,state);
+    assert.equal(state.version,16);
+    assert(state.waves.memory.some(value=>value>.2),'encounters leave a substantial trail');
+    const withoutTrail=validateFibonacciState(state),alternate=structuredClone(tiles);
+    withoutTrail.waves.memory.fill(0);
+    for(let i=0;i<100;i++){step(tiles,state);step(alternate,withoutTrail);}
+    assert(tiles.filter((tile,index)=>tile.k!==alternate[index].k).length>n*n/4,'past encounters affect the next artwork');
+    const earlier=[...state.waves.memory];
+    for(let i=0;i<500;i++)step(tiles,state);
+    assert(earlier.reduce((sum,value,index)=>sum+Math.abs(value-state.waves.memory[index]),0)>5,'the medium keeps evolving after the initial wave fronts');
+});
+
+test('painting perturbs wave paths beyond the painted area; an unused trail decays',()=>{
+    const n=31,tiles=board(n),state=createFibonacciState(n,0,'golden-waves',100);
+    state.waves.memory[0]=1;
+    step(tiles,state);assert.equal(state.waves.memory[0],.996);
+    for(let i=0;i<300;i++)step(tiles,state);
+    const alternate=structuredClone(tiles),other=validateFibonacciState(state);
+    const center=Math.floor(n*n/2);
+    alternate[center].k=(alternate[center].k+25)%64;alternate[center].v=alternate[center].k;
+    for(let i=0;i<100;i++){step(tiles,state);step(alternate,other);}
+    assert(tiles.filter((tile,index)=>index!==center&&tile.k!==alternate[index].k).length>30);
+    assert.notDeepEqual(state.waves.memory,other.waves.memory);
+});
+
+test('serialized memory is detached from live buffers, validates strictly and resumes exactly',()=>{
+    const tiles=board(17),state=createFibonacciState(17,0,'golden-waves',95,768);
+    for(let i=0;i<120;i++)step(tiles,state);
+    const saved=validateFibonacciState(state),text=JSON.stringify(saved),replay=structuredClone(tiles);
+    for(let i=0;i<40;i++)step(tiles,state);
+    assert.equal(JSON.stringify(saved),text,'live simulation cannot mutate a history checkpoint');
+    for(let i=0;i<40;i++)step(replay,saved);
+    assert.deepEqual(saved,state);assert.deepEqual(replay,tiles);
+    for(const change of [memory=>memory.a.pop(),memory=>memory.memory[0]=2,memory=>memory.b[0]=NaN,memory=>memory.pigments[0]=-2]) {
+        const invalid=structuredClone(state);change(invalid.waves);
+        assert.throws(()=>validateFibonacciState(invalid));
+    }
+    const missing={...state};delete missing.waves;assert.throws(()=>validateFibonacciState(missing));
+});
+
+test('a mid-run recipe can reconstruct exact fractional colors from its wave runtime',()=>{
+  for(const chance of [90,95,100])for(const count of [1,30]) {
+    const tiles=board(17),state=createFibonacciState(17,0,'golden-waves',chance);
+    for(let i=0;i<120;i++)step(tiles,state);
+    const restored=validateFibonacciState(state),compressed=tiles.map(tile=>({...tile,v:tile.k}));
+    for(let i=0;i<count;i++){step(tiles,state);step(compressed,restored);}
+    assert.deepEqual(compressed,tiles);assert.deepEqual(restored,state);
+  }
 });
 
 test('Golden Waves retains exact continuation, live paint and protected cells through JSON checkpoints',()=>{
@@ -40,7 +92,7 @@ test('Golden Waves switches with every current mode without leaking its checkpoi
     for(const mode of [...FIBONACCI_MODES,'crystal','voronoi','restart','branching']) {
         const state=createFibonacciState(21,0,mode),tiles=board(21);
         step(tiles,state);setFibonacciMode(state,'golden-waves');
-        assert.equal(validateFibonacciState(state).version,15);
+        assert.equal(validateFibonacciState(state).version,16);
         step(tiles,state);setFibonacciMode(state,mode);
         assert.deepEqual(validateFibonacciState(state),state);
         step(tiles,state);assert.deepEqual(validateFibonacciState(state),state);

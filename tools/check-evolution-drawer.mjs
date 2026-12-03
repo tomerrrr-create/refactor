@@ -25,7 +25,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  fibonacciCheckpoint:getCurrentState,restoreFibonacciCheckpoint:applyState,openFibonacciSettings:()=>modals.openFibonacciSettingsModal(),
  selectFibonacci:activateFibonacciControl,undo,redo,step:stepForward,
  paintHistorySample:()=>performAction(()=>{const tile=boardState[0];tile.k=tile.v=(tile.k+1)%palette().length;window.logArtEvent('DRAW_STROKE',JSON.stringify([{i:0,k:tile.k,v:tile.v}]));}),
- waveBoard:()=>{n=101;initializeBoardAndCanvas(true);boardState.forEach(tile=>{tile.k=tile.v=0;tile.isGold=false;});boardState[0].isGold=true;history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
+ waveBoard:(size=101)=>{n=size;initializeBoardAndCanvas(true);boardState.forEach(tile=>{tile.k=tile.v=0;tile.isGold=false;});boardState[0].isGold=true;history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
+ previewWaveFrames:count=>{for(let i=0;i<count;i++)boardState=runFibonacciEvolution({n,currentBoardState:boardState,currentPalette:palette()});startAnimationLoop();},
+ prepareWaveBrush:()=>{brushSize=3;brushShape='diamond';symmetryMode='off';selectedColorIndex=Math.floor(paletteLen()/2);selectedColor=palette()[selectedColorIndex];setBrushMode(true,true);},
+ beginWaveLog:()=>{history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();simulationStartState=getCurrentState();},
  theme:applySimulationTheme,open:()=>evolutionDrawer.open(),setDrawerName:(index,name)=>evolutionDrawer.setDrawerName(index,name),arm:armSimulation,play:togglePlayPauseLife,pause:pauseLife,tech:()=>modals.openTechnicianMenu(),loadSettings:importWorkspaceSettings,recipe:async()=>await createArtRecipeFile().text(),macro:playMacro
  };initializeApp().then(()=>drawerTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
@@ -34,7 +37,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  if (process.env.FIBONACCI_WAVES_ONLY === '1') {
   const tap=async locator=>config.width<600 ? locator.tap() : locator.click();
   const checkpoint=()=>page.evaluate(()=>drawerTest.fibonacciCheckpoint());
-  await page.evaluate(()=>{drawerTest.setup();drawerTest.waveBoard();});
+  await page.evaluate(()=>{drawerTest.setup();drawerTest.waveBoard(41);});
   const button=page.locator('#btnFibonacci');
   for(let index=0;index<2 && !await button.isVisible();index++)await tap(page.locator('#btnEvolutionDrawerInternal'));
   for(const mode of ['corners','recursive','bloom','golden-waves']) {
@@ -54,10 +57,26 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const painted=await checkpoint();
   assert.notDeepEqual(painted.tiles,before.tiles,'waves change the uniform board');
   assert.deepEqual(painted.tiles[0],before.tiles[0],'gold is protected');
-  const recording=await page.evaluate(()=>drawerTest.recipe());
-  assert.match(recording,/"mode":"golden-waves"/);
   await page.evaluate(()=>drawerTest.undo());await page.evaluate(()=>drawerTest.redo());
   assert.deepEqual(await checkpoint(),painted,'Undo/Redo restores the exact wave artwork and phase');
+  // A real live run, a brush sample and Undo/Redo enter the same logger journey.
+  await page.evaluate(()=>drawerTest.play());
+  await page.waitForFunction(()=>drawerTest.state().gen>=80);
+  await page.evaluate(()=>drawerTest.prepareWaveBrush());
+  const canvas=await page.locator('#boardCanvas').boundingBox();
+  await page.mouse.move(canvas.x+canvas.width*.3,canvas.y+canvas.height*.45);
+  await page.mouse.down();
+  await page.mouse.move(canvas.x+canvas.width*.65,canvas.y+canvas.height*.55,{steps:5});
+  await page.mouse.up();
+  await page.waitForFunction(()=>drawerTest.state().gen>=95);
+  await page.evaluate(()=>drawerTest.pause());
+  const grown=await checkpoint();
+  assert(grown.fibonacciState.waves.memory.some(value=>value>.01),'wave encounters leave memory');
+  await page.evaluate(()=>drawerTest.undo());await page.evaluate(()=>drawerTest.redo());
+  assert.deepEqual(await checkpoint(),grown,'live-run history owns detached wave buffers');
+  const recording=await page.evaluate(()=>drawerTest.recipe());
+  assert.match(recording,/"mode":"golden-waves"/);
+  assert.match(recording,/"waves":/);
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),before);
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),painted);
   assert.deepEqual(await checkpoint(),painted,'project checkpoint restores exact wave continuation');
@@ -65,9 +84,21 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.waitForFunction(()=>drawerTest.state().loaded);
   await page.evaluate(()=>drawerTest.macro());
   await page.waitForFunction(()=>!drawerTest.state().loaded);
-  assert.deepEqual((await checkpoint()).tiles,painted.tiles,'recipe restores exact pixels');
-  assert.deepEqual((await checkpoint()).fibonacciState,painted.fibonacciState,'recipe restores exact wave phase');
-  await page.evaluate(()=>{for(let count=0;count<68;count++)drawerTest.step();});
+  assert.deepEqual((await checkpoint()).tiles,grown.tiles,'recipe restores exact pixels');
+  assert.deepEqual((await checkpoint()).fibonacciState,grown.fibonacciState,'recipe restores exact wave phase and memory');
+  await page.evaluate(()=>drawerTest.play());
+  await page.waitForFunction(()=>drawerTest.state().gen>=30);
+  await page.evaluate(()=>drawerTest.beginWaveLog());
+  await page.waitForFunction(()=>drawerTest.state().gen>=50);
+  await page.evaluate(()=>drawerTest.pause());
+  const midRun=await checkpoint(),midRecording=await page.evaluate(()=>drawerTest.recipe());
+  await page.locator('#projectFileInput').setInputFiles({name:'golden-waves-midrun.txt',mimeType:'text/plain',buffer:Buffer.from(midRecording)});
+  await page.waitForFunction(()=>drawerTest.state().loaded);
+  await page.evaluate(()=>drawerTest.macro());
+  await page.waitForFunction(()=>!drawerTest.state().loaded);
+  assert.deepEqual((await checkpoint()).tiles,midRun.tiles,'mid-run recipe retains fractional color progress');
+  assert.deepEqual((await checkpoint()).fibonacciState,midRun.fibonacciState,'mid-run recipe restores wave memory');
+  await page.evaluate(()=>drawerTest.previewWaveFrames(300));
   await page.screenshot({path:artifacts+'/golden-waves-'+config.lang+'.png'});
   await tap(button);assert.equal((await page.evaluate(()=>drawerTest.state())).armed,null);
   await tap(button);await page.evaluate(()=>drawerTest.play());
