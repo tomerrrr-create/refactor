@@ -3479,3 +3479,6 @@ body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).moda
   background: #171612; color: inherit; font: inherit; cursor: pointer;
 }
 .startup-intro-skip:focus-visible { outline: 1px solid #c5a568; outline-offset: 2px; }
+
+[data-smart-sources]:not([hidden]) { display:flex; align-items:center; gap:12px; min-height:44px; margin:12px 0; color:#d1d5db; font-size:14px; cursor:pointer; }
+[data-smart-sources] input { width:20px; height:20px; accent-color:var(--gold); flex:none; }

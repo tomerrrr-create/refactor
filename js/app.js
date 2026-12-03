@@ -2,6 +2,7 @@ import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js'
 import {MAGNET_CYCLE,isCombinedMagnetMode} from './magnet-modes.js';
 import {createExperimentalSimulationFlags,initializeExperimentalSimulationControls} from './experimental-simulations.js';
 import {FIBONACCI_MODES,isRecursiveFibonacciMode,DEFAULT_CORNER_ROUNDNESS,isCornerRoundness,setCornerRoundness,DEFAULT_BLOOM_ROTATION,isBloomRotation,getBloomRotation,setBloomRotation,DEFAULT_FIBONACCI_COLOR_ADVANCE,DEFAULT_RECURSIVE_SPIRAL_SETTINGS,validateRecursiveSpiralSettings,applyRecursiveSpiralSettings,isFibonacciColorAdvance,normalizeFibonacciColorAdvance,createFibonacciState,setFibonacciMode,validateFibonacciState,runFibonacciGeneration} from './simulations/fibonacci.js';
+import { setGoldenWaveSources } from './simulations/golden-waves.js';
 import {CLASSIC_CRYSTAL_SETTINGS,DEFAULT_CRYSTAL_PREFERENCES,validateCrystalSettings} from './simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, addVoronoiSeed, seedFibonacciMap, validateMapSettings } from './simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from './simulations/pattern-growth.js';
@@ -101,6 +102,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let fibonacciRecursiveSettings = DEFAULT_RECURSIVE_SPIRAL_SETTINGS;
       let fibonacciCornerRoundness = DEFAULT_CORNER_ROUNDNESS;
       let fibonacciBloomRotation = DEFAULT_BLOOM_ROTATION;
+      let fibonacciSmartSources = false;
       let fibonacciCrystalSettings = DEFAULT_CRYSTAL_PREFERENCES;
       let fibonacciMapSettings = { ...DEFAULT_MAP_PREFERENCES };
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
@@ -2726,7 +2728,7 @@ if (simulationName === 'magnet') {
                 fibonacciVisible: experimentalSimulations.visible('fibonacci'),
                 fibonacciColorAdvance,
                 fibonacciRecursive: { ...fibonacciRecursiveSettings },
-                fibonacciCornerRoundness, fibonacciBloomRotation,
+                fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources,
                 fibonacciCrystal: { ...fibonacciCrystalSettings },
                 fibonacciMaps: structuredClone(fibonacciMapSettings),
                 rememberSimulationModes: cycleMemory.enabled()
@@ -2783,6 +2785,7 @@ if (simulationName === 'magnet') {
                 setCornerRoundness(fibonacciState, fibonacciCornerRoundness);
             }
         }
+        fibonacciSmartSources = preferences.fibonacciSmartSources ?? false;
         if (preferences.fibonacciBloomRotation !== undefined) {
             fibonacciBloomRotation = preferences.fibonacciBloomRotation;
             if (fibonacciState?.mode === 'bloom' && !isMacroPlaying && !isExecutingMacroCommand) {
@@ -4337,6 +4340,12 @@ function cycleChiFlowMode() {
 function resetFibonacciRuntime(previous = fibonacciState, mode = previous?.mode ?? FIBONACCI_MODES[0]) {
     fibonacciState = createFibonacciState(n, previous?.orientation, mode,
         previous?.colorAdvance ?? fibonacciColorAdvance, previous?.seed, previous?.version);
+    if (mode === 'golden-waves' && fibonacciState.waves) {
+        if (previous?.sources) {
+            setGoldenWaveSources(fibonacciState,true,previous.seed);
+            if(previous.n===n)fibonacciState.sources=[...previous.sources];
+        } else if (!isMacroPlaying && !isExecutingMacroCommand && fibonacciSmartSources) setGoldenWaveSources(fibonacciState,true,crypto.getRandomValues(new Uint32Array(1))[0]);
+    }
     if (isRecursiveFibonacciMode(mode)) {
         const settings = previous?.recursiveSettings ??
             (isRecursiveFibonacciMode(previous?.mode) || isMacroPlaying || isExecutingMacroCommand ? undefined : fibonacciRecursiveSettings);
@@ -4437,6 +4446,7 @@ function selectFibonacciMode(mode) {
     if (changed && mode === 'bloom' && !isMacroPlaying && !isExecutingMacroCommand) {
         setBloomRotation(state, fibonacciBloomRotation);
     }
+    if (changed && mode === 'golden-waves' && !isMacroPlaying && !isExecutingMacroCommand) setGoldenWaveSources(state,fibonacciSmartSources,crypto.getRandomValues(new Uint32Array(1))[0]);
     if (changed && state.map) state.map.settings = fibonacciMapSettings[mode];
     updateFibonacciButtonUI();
 }
@@ -4446,7 +4456,11 @@ function saveFibonacciSettings(draft) {
     if (armedSimulation !== 'fibonacci' || !experimentalSimulations.visible(activeEvolutionControl()) ||
         isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || !isFibonacciColorAdvance(colorAdvance)) return false;
     const state = getFibonacciState();
-    if (isRecursiveFibonacciMode(state.mode)) {
+    if (state.mode === 'golden-waves') {
+        if (typeof draft.smartSources !== 'boolean') return false;
+        if (draft.smartSources !== fibonacciSmartSources || Boolean(state.sources) !== draft.smartSources) setGoldenWaveSources(state,draft.smartSources,crypto.getRandomValues(new Uint32Array(1))[0]);
+        fibonacciSmartSources = draft.smartSources;
+    } else if (isRecursiveFibonacciMode(state.mode)) {
         let settings;
         try { settings = validateRecursiveSpiralSettings(draft); } catch { return false; }
         if (state.mode === 'corners') {
@@ -7041,6 +7055,7 @@ else if (action.eventName === 'Invert Colors') {
             },
             getEvolutionTuning: () => ({ ...structuredClone(evolutionTuning), fibonacci: {
                 colorAdvance: normalizeFibonacciColorAdvance(fibonacciState?.colorAdvance) ?? fibonacciColorAdvance,
+                smartSources: fibonacciSmartSources,
                 ...(fibonacciState?.mode === 'corners' ? { roundness: fibonacciState.roundness ?? 0 } : {}),
                 ...(fibonacciState?.mode === 'bloom' ? { rotation: getBloomRotation(fibonacciState) } : {}),
                 ...(isRecursiveFibonacciMode(fibonacciState?.mode)
