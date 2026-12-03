@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GOLDEN_WAVE_RATIO } from '../js/simulations/golden-waves.js';
+import { GOLDEN_WAVE_RATIO, smartGoldenWaveSources, setGoldenWaveSources } from '../js/simulations/golden-waves.js';
 import { FIBONACCI_MODES, createFibonacciState, runFibonacciGeneration, validateFibonacciState, setFibonacciMode } from '../js/simulations/fibonacci.js';
 
 const board = n => Array.from({ length:n*n },()=>({ k:10,v:10,isGold:false }));
@@ -101,4 +101,26 @@ test('Golden Waves switches with every current mode without leaking its checkpoi
     for(const patch of [{version:8},{version:14},{frame:1},{outgoing:{origin:0,orientation:0}},{map:{}},{roundness:0}]) {
         assert.throws(()=>validateFibonacciState({...state,...patch}));
     }
+});
+
+
+test('smart placements respect margins and separation, vary by seed, and replay exactly',()=>{
+    for(const n of [1,2,3,21,249])for(let seed=0;seed<100;seed++) {
+        const sources=smartGoldenWaveSources(n,seed);
+        assert.deepEqual(sources,smartGoldenWaveSources(n,seed));
+        const margin=Math.floor(n*.15);
+        for(const i of sources){assert(i%n>=margin&&i%n<n-margin);assert(Math.floor(i/n)>=margin&&Math.floor(i/n)<n-margin);}
+        if(n>1)assert(Math.hypot(sources[0]%n-sources[1]%n,Math.floor(sources[0]/n)-Math.floor(sources[1]/n))>=Math.max(1,(n-1)*.4));
+    }
+    assert(new Set(Array.from({length:50},(_,seed)=>smartGoldenWaveSources(41,seed).join(','))).size>30);
+    const state=createFibonacciState(21,0,'golden-waves',100),tiles=board(21);
+    setGoldenWaveSources(state,true,12345);
+    for(let i=0;i<100;i++)step(tiles,state);
+    const snapshot=validateFibonacciState(state),replay=structuredClone(tiles);
+    assert.equal(snapshot.version,17);assert.deepEqual(snapshot.sources,state.sources);
+    for(let i=0;i<50;i++){step(tiles,state);step(replay,snapshot);}
+    assert.deepEqual(tiles,replay);assert.deepEqual(state,snapshot);
+    for(const sources of [[0,0],[-1,2],[0,500],[0],[0,1.5]])assert.throws(()=>validateFibonacciState({...state,sources}));
+    const memory=structuredClone(state.waves);setGoldenWaveSources(state,false,0);
+    assert.equal(state.version,16);assert.equal(state.sources,undefined);assert.deepEqual(state.waves,memory);
 });
