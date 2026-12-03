@@ -1,10 +1,11 @@
 import { getFibonacciBloomPlan } from './fibonacci-bloom.js';
+import { advanceGoldenWaves, GOLDEN_WAVE_VERSION } from './golden-waves.js';
 import { spiralOrbitArrivals } from './fibonacci-orbit.js';
 import { growFibonacciCrystal, validateCrystalSettings } from './fibonacci-crystal.js';
 import { MIN_PATTERN_GROWTH_SPEED } from './pattern-growth.js';
 import { createFibonacciMap, FIBONACCI_MAPS, growFibonacciMap, validateFibonacciMap } from './fibonacci-maps.js';
 
-export const FIBONACCI_MODES = Object.freeze(['corners', 'recursive', 'bloom']);
+export const FIBONACCI_MODES = Object.freeze(['corners', 'recursive', 'bloom', 'golden-waves']);
 export const isRecursiveFibonacciMode = mode => mode === 'recursive' || mode === 'corners';
 const recordedModes = new Set([...FIBONACCI_MODES, 'restart', 'branching', 'continuous', 'crystal', ...FIBONACCI_MAPS]);
 export const DEFAULT_FIBONACCI_COLOR_ADVANCE = 95;
@@ -84,7 +85,7 @@ let branchingCells;
 
 export function createFibonacciState(n, orientation = 0, mode = 'restart',
     colorAdvance = DEFAULT_FIBONACCI_COLOR_ADVANCE, seed = 0,
-    version = mode === 'bloom' ? EDGE_BLOOM_VERSION
+    version = mode === 'golden-waves' ? GOLDEN_WAVE_VERSION : mode === 'bloom' ? EDGE_BLOOM_VERSION
         : isRecursiveFibonacciMode(mode) ? CONTINUOUS_RECURSION_VERSION : FIBONACCI_VERSION) {
     if (mode === 'corners') orientation = 0;
     return { version, n, orientation, mode, frame: 0, origin: initialFibonacciOrigin(n, mode), colorAdvance, seed, generation: 0,
@@ -516,6 +517,7 @@ function validateBranch(n, primary, branch) {
 
 export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
     if (state.mode === mode) return;
+    if (state.mode === 'golden-waves') state.version = FIBONACCI_VERSION;
     delete state.roundness;
     const resetOrigin = [state.mode, mode].some(value => value === 'corners' || value === 'bloom');
     if (resetOrigin || isRecursiveFibonacciMode(state.mode) || isRecursiveFibonacciMode(mode)) {
@@ -552,6 +554,11 @@ export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
     }
     if (FIBONACCI_MAPS.includes(mode)) state.map = createFibonacciMap(mode, layoutSeed);
     else delete state.map;
+    if (mode === 'golden-waves') {
+        state.version = GOLDEN_WAVE_VERSION;
+        state.frame = 0;
+        for (const key of ['branch', 'outgoing', 'filledAt', 'recursiveSettings', 'roundBranching']) delete state[key];
+    }
     state.mode = mode;
 }
 
@@ -572,12 +579,13 @@ export function applyRecursiveSpiralSettings(state, settings) {
 }
 
 export function validateFibonacciState(state) {
+    const goldenWaves = state?.mode === 'golden-waves' && state.version === GOLDEN_WAVE_VERSION;
     const continuous = isRecursiveFibonacciMode(state?.mode) && state.version === CONTINUOUS_RECURSION_VERSION;
     const edgeBloom = state?.mode === 'bloom' && BLOOM_VERSIONS.includes(state.version);
     const originalBloom = state?.mode === 'bloom' && state.version === ORIGINAL_BLOOM_VERSION;
-    const legacy = state?.mode !== 'corners' && state?.mode !== 'bloom' &&
+    const legacy = state?.mode !== 'corners' && state?.mode !== 'bloom' && state?.mode !== 'golden-waves' &&
         (state?.version === FIBONACCI_VERSION || (state?.version === 7 && state.mode !== 'recursive'));
-    if ((!continuous && !legacy && !edgeBloom && !originalBloom) || !Number.isSafeInteger(state.n) || state.n < 1 || state.n > 327 ||
+    if ((!continuous && !legacy && !edgeBloom && !originalBloom && !goldenWaves) || !Number.isSafeInteger(state.n) || state.n < 1 || state.n > 327 ||
         !recordedModes.has(state.mode) ||
         !Number.isSafeInteger(state.frame) || state.frame < 0 || state.frame > 4 * state.n ** 2 ||
         normalizeFibonacciColorAdvance(state.colorAdvance) === undefined ||
@@ -615,6 +623,10 @@ export function validateFibonacciState(state) {
     }
     if (FIBONACCI_MAPS.includes(mode)) copy.map = validateFibonacciMap(mode, n, state.map);
     else if (state.map !== undefined) throw new Error('Unexpected Fibonacci map state');
+    if (goldenWaves) {
+        if (frame !== 0 || state.branch !== undefined || state.outgoing !== undefined) throw new Error('Invalid Golden Waves checkpoint');
+        return copy;
+    }
     if (edgeBloom || originalBloom) {
         const plan = edgeBloom ? getEdgeBloomPlan : getFibonacciBloomPlan;
         if (state.branch !== undefined || state.outgoing !== undefined ||
@@ -851,6 +863,7 @@ export function runFibonacciGeneration({ currentBoardState, currentPalette, grow
     const colorCount = currentPalette.length;
     const groups = getColorAdvanceGroups(state);
     state.generation = (state.generation + 1) >>> 0;
+    if (state.mode === 'golden-waves') return advanceGoldenWaves(currentBoardState, colorCount, state, groups);
     if (state.mode === 'bloom') {
         if (state.version === ORIGINAL_BLOOM_VERSION) {
             const { cells, frameEnds } = getFibonacciBloomPlan(state.n, state.seed);

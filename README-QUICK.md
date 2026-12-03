@@ -25,6 +25,8 @@ Game of Life and Chi Flow each have three configurable cycle positions, shown wi
 
 The default **Gravity** cycle is Up → Right → Horizontal Gravity → Diagonal Gravity ↘ → Center. **Geometric Flow** defaults to Diamond → Hexagon → Pinwheel. **Circular Modes** defaults to Turbine 2 → Color Vortices → Turbine. Circle (π) can be enabled in Circular Modes settings.
 
+Fibonacci cycles Corner Spirals → Recursive Spirals → Golden Bloom → Golden Waves (φ). Golden Waves crosses two moving color waves whose wavelengths have the golden ratio; its Color Advance setting follows the existing history and profile behavior.
+
 Brightness smoothing starts at 10%. Cracks defaults to whole-board growth; its button cycles between whole-board and dead-cell growth, with Off available while paused. Cracks always uses the selected brush color and starts with Fibonacci Bloom growth defaults. Its settings use manual controls followed by colored preset tiles.
 
 **Resonance** starts in the second drawer. Its default cycle is Circular Empathy → Interference → Diagonals → Heart → Cosmological Empathy. Crosshatch and Clouds are available in the same settings dialog. Each map remembers its own Frequency and Strength, and Phase motion is shared.
