@@ -4,6 +4,12 @@ import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {CYMATICS_RESONANCE_MAPS as resonanceMap} from '../js/cymatics-settings.js';
+import {DEFAULT_RESONANCE_CYCLE} from '../js/resonance-cycle.js';
+
+const [firstResonance, recordedResonance, manualResonance] = DEFAULT_RESONANCE_CYCLE;
+const legacyRememberedResonance = DEFAULT_RESONANCE_CYCLE.find(mode => mode !== resonanceMap.diagonal && mode !== resonanceMap.heart);
+const resonanceName = version => Object.keys(resonanceMap).find(name => resonanceMap[name] === version);
+
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 let source=await readFile(root+'js/app.js','utf8');
@@ -27,7 +33,7 @@ const cases=[
  ['brightnessEvo','btnBrightnessEvo','brightness','contrast','.mode-contrast'],['dla','btnDla','genetics','no-genetics','.mode-no-genetics'],
  ['breathe','btnShowBreatheMenu','solo','group','.mode-group'],['erosion','btnErosion','channels','channels-solid','svg#iconErosionSolid'],
  ['islands','btnIslands','classic','oil','.mode-oil'],['contour','btnContour','all','dead','[data-cracks-area="dead"]'],
- ['cymatics','btnCymatics',resonanceMap.interference,resonanceMap.heart,'[data-cymatics-map="heart"]'],['nudgeBrighter','btnNudgeBrighter','nudgeBrighter','nudgeDarker','[data-nudge-mode="darker"]'],
+ ['cymatics','btnCymatics',firstResonance,recordedResonance,'[data-cymatics-map="'+resonanceName(recordedResonance)+'"]'],['nudgeBrighter','btnNudgeBrighter','nudgeBrighter','nudgeDarker','[data-nudge-mode="darker"]'],
  ['gameOfLife','btnGameOfLife','personal','shuffle','stars'],['sandpile','btnSandpile','personal','ripples','stars']
 ];
 await mkdir('/tmp/evolution-mode-memory',{recursive:true});
@@ -167,23 +173,29 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  // A live handoff keeps the established Play behavior, including Nudge's shared button.
  await setup();await tap('btnNudgeBrighter');await tap('btnNudgeBrighter');await tap('btnGravitationalSort');await tap('btnGravitationalSort');await tap('btnPlayPauseLife');await page.waitForFunction(()=>memoryTest.state().generation>=3);await tap('btnNudgeBrighter');assert.equal((await state()).armed,'nudgeDarker');assert((await state()).playing);await page.evaluate(()=>memoryTest.pause());
  // A newly recorded recall uses existing context commands, and replays independently of the toggle.
- await setup();await tap('btnCymatics');await tap('btnCymatics');await tap('btnTuring');await tap('btnCymatics');await tap('btnPlayPauseLife');await page.waitForFunction(()=>memoryTest.state().generation>=15);await tap('btnPlayPauseLife');const expected=await state(),recipe=await page.evaluate(()=>memoryTest.recipe());assert(recipe.includes('SIMULATION_RULES'));
- await tap('btnCymatics');await tap('btnTuring');const manualMode=await page.evaluate(()=>memoryTest.remembered('cymatics'));assert.equal(manualMode,resonanceMap.interference);
+ await setup();await tap('btnCymatics');await tap('btnCymatics');await tap('btnTuring');await tap('btnCymatics');await tap('btnPlayPauseLife');await page.waitForFunction(()=>memoryTest.state().generation>=15);await tap('btnPlayPauseLife');const expected=await state(),recipe=await page.evaluate(()=>memoryTest.recipe());assert.equal(expected.mode,recordedResonance);assert(recipe.includes('SIMULATION_RULES'));
+ await tap('btnCymatics');await tap('btnTuring');const manualMode=await page.evaluate(()=>memoryTest.remembered('cymatics'));assert.equal(manualMode,manualResonance);
+ assert.notEqual(manualMode,expected.mode,'playback must hold the recorded mode despite a different remembered choice');
  async function replay(){await page.locator('#projectFileInput').setInputFiles({name:'remembered-cycle.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});await page.waitForFunction(()=>memoryTest.state().loaded);await tap('btnMacroPlay');await page.waitForFunction(()=>!memoryTest.state().loaded);const replayed=await state();assert.deepEqual(replayed.board,expected.board);assert.deepEqual(replayed.runtime,expected.runtime);}
- await replay();assert.equal(await page.evaluate(()=>memoryTest.remembered('cymatics')),manualMode,'macro cannot replace memory');await tap('btnTuring');assert.equal(await page.locator('#btnCymatics').getAttribute('data-cymatics-map'),'interference');await tap('btnCymatics');assert.equal((await state()).mode,manualMode);
+ await replay();assert.equal(await page.evaluate(()=>memoryTest.remembered('cymatics')),manualMode,'macro cannot replace memory');await tap('btnTuring');assert.equal(await page.locator('#btnCymatics').getAttribute('data-cymatics-map'),resonanceName(manualMode));await tap('btnCymatics');assert.equal((await state()).mode,manualMode);
  await toggle(false);await replay();await toggle(true);
  // Legacy Resonance rules omit the map/phase markers; their Diagonal fallback must win.
- await setup();await tap('btnCymatics');await tap('btnCymatics');assert.equal((await state()).mode,resonanceMap.grid);await tap('btnTuring');
+ await setup();
+ assert.notEqual(legacyRememberedResonance,undefined,'the default cycle offers a mode distinct from both Diagonal and Heart');
+ for(let count=0;count<=DEFAULT_RESONANCE_CYCLE.indexOf(legacyRememberedResonance);count++)await tap('btnCymatics');
+ assert.equal((await state()).mode,legacyRememberedResonance);
+ await tap('btnTuring');
  const legacyRules=await page.evaluate(()=>memoryTest.legacy());
  const legacy='[00:00:00.000] INIT_STATE -> {"recipeVersion":2,"n":9,"pal":0,"sort":"luminance","sep":0,"board":"81x0"}\n[00:00:00.010] PLAY -> Armed: cymatics | Rules: '+JSON.stringify(legacyRules)+'\n[00:00:01.010] [GEN:60] PAUSE -> ---';
  async function oldReplay(){await page.locator('#projectFileInput').setInputFiles({name:'legacy.txt',mimeType:'text/plain',buffer:Buffer.from(legacy)});await page.waitForFunction(()=>memoryTest.state().loaded);await tap('btnMacroPlay');await page.waitForFunction(mode=>memoryTest.state().playing&&memoryTest.state().mode===mode,resonanceMap.diagonal);await page.waitForFunction(()=>!memoryTest.state().loaded);return state();}
- const oldOn=await oldReplay();assert.equal(await page.evaluate(()=>memoryTest.remembered('cymatics')),resonanceMap.grid); // A manual settings choice after replay is eligible for memory again.
+ const oldOn=await oldReplay();assert.equal(await page.evaluate(()=>memoryTest.remembered('cymatics')),legacyRememberedResonance,'legacy playback preserves the remembered choice');
+ // A manual settings choice after replay is eligible for memory again.
  const resonance=page.locator('#btnCymatics');
  if(!(await resonance.isVisible()))await nativeTap('btnEvolutionDrawerInternal');
  await resonance.waitFor({state:'visible'});
  if((await state()).armed!=='cymatics')await nativeTap('btnCymatics');
  const icon=await resonance.boundingBox();await page.mouse.move(icon.x+icon.width/2,icon.y+icon.height/2);await page.mouse.down();await page.mouse.move(icon.x+icon.width/2,icon.y+icon.height/2-35,{steps:5});await page.mouse.up();
- const dialog=page.locator('#cymaticsSettingsDialog');await dialog.waitFor({state:'visible'});await dialog.locator('[data-cymatics-map=interference]').click();await dialog.locator('[type=submit]').click();await tap('btnTuring');assert.equal(await page.evaluate(()=>memoryTest.remembered('cymatics')),resonanceMap.interference,'manual settings after replay replace memory');
+ const dialog=page.locator('#cymaticsSettingsDialog');await dialog.waitFor({state:'visible'});await dialog.locator('[data-cymatics-map=heart]').click();await dialog.locator('[type=submit]').click();await tap('btnTuring');assert.equal(await page.evaluate(()=>memoryTest.remembered('cymatics')),resonanceMap.heart,'manual settings after replay replace memory');
 await toggle(false);const oldOff=await oldReplay();assert.deepEqual(oldOn.board,oldOff.board);assert.deepEqual(oldOn.runtime,oldOff.runtime);await toggle(true);
  await page.evaluate(()=>memoryTest.reset());assert.equal(await page.evaluate(()=>memoryTest.remembered('cymatics')),undefined,'reset clears session modes');
  await page.evaluate(()=>memoryTest.tech());assert(await page.locator('#rememberEvolutionModesToggle').isChecked());await toggle(false);
