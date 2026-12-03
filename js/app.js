@@ -574,7 +574,7 @@ currentSortMethod,
         return true;
       }
 
-      function applyState(state, { preserveCracksPreferences = false, preserveBrightnessPreferences = false, preserveCymaticsPreferences = false, preserveFibonacciPreferences = false, preserveDlaPreferences = false } = {}) {
+      function applyState(state, { preserveCracksPreferences = false, preserveBrightnessPreferences = false, preserveCymaticsPreferences = false, preserveFibonacciPreferences = false, preserveDlaPreferences = false, preserveNetworkPreferences = false } = {}) {
         const brightnessPreferences = preserveBrightnessPreferences ? { rules:{...evolutionTuning.brightnessEvo}, mode:brightnessEvoMode } : null;
         const dlaPreferences = preserveDlaPreferences ? {
             tuning: { ...evolutionTuning.dla },
@@ -682,7 +682,7 @@ k: tileState.k,
         if(state.cymaticsState)restoreCymaticsSnapshot(state.cymaticsState,{preservePreferences:preserveCymaticsPreferences});
         if(state.inkState)restoreInkSnapshot(state.inkState);
         if(state.oilState)restoreOilSnapshot(state.oilState);
-        if(state.networkState)restoreNetworkSnapshot(state.networkState);
+        if (state.networkState) restoreNetworkSnapshot(state.networkState, { preservePreferences: preserveNetworkPreferences });
         if (fibonacci) restoreFibonacciState(fibonacci);
         else if (armedSimulation === 'fibonacci') {
             resetFibonacciRuntime();
@@ -726,7 +726,11 @@ k: tileState.k,
         const lastAction = history.pop();
         future.push(lastAction);
         applyArtworkHistoryState(lastAction.before);
-        window.logArtEvent('UNDO', JSON.stringify({ recipeVersion: 2, id: lastAction.id, settings: getHistorySettings(getCurrentState()) }), isExecutingMacroCommand);
+        const settings = getHistorySettings(getCurrentState());
+        const networkStart = lastAction.before.networkState;
+        lastAction.networkRulesKeptOnUndo = Boolean(networkStart &&
+            JSON.stringify(networkStart.rules) !== JSON.stringify(settings.networkState?.rules));
+        window.logArtEvent('UNDO', JSON.stringify({ recipeVersion: 2, id: lastAction.id, settings }), isExecutingMacroCommand);
         historyRecipeCursor = artRecipeLog.length;
         updateUndoRedoButtons();
       }
@@ -737,9 +741,12 @@ k: tileState.k,
         if (isLifePlaying) pauseLife();
         if (future.length === 0) return;
         const nextAction = future.pop();
+        const networkBeforeRedo = nextAction.networkRulesKeptOnUndo ? nextAction.before.networkState : undefined;
         history.push(nextAction);
         applyArtworkHistoryState(nextAction.after);
-        window.logArtEvent('REDO', JSON.stringify({ recipeVersion: 2, id: nextAction.id, settings: getHistorySettings(getCurrentState()) }), isExecutingMacroCommand);
+        window.logArtEvent('REDO', JSON.stringify({
+            recipeVersion: 2, id: nextAction.id, settings: getHistorySettings(getCurrentState()), networkBeforeRedo
+        }), isExecutingMacroCommand);
         historyRecipeCursor = artRecipeLog.length;
         updateUndoRedoButtons();
       }
@@ -751,7 +758,8 @@ k: tileState.k,
             preserveBrightnessPreferences: preservePreferences,
             preserveCymaticsPreferences: preservePreferences,
             preserveFibonacciPreferences: preservePreferences,
-            preserveDlaPreferences: preservePreferences
+            preserveDlaPreferences: preservePreferences,
+            preserveNetworkPreferences: preservePreferences
         });
       }
 
@@ -2227,7 +2235,7 @@ function handleEvolutionTap(simulation, onTap) {
     if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
 }
 
-function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry } = {}) {
+function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preserveNetworkPreferences = false } = {}) {
     if (isLifePlaying) return;
     if (!isExecutingMacroCommand) { replayInkRules=null; replayOilRules=null; replayNetworkRules=null; replayCymaticsRules=null; replayCracksMaterial = null; replayCracksGrowth = null; replayCracksBrush = null; }
 
@@ -2286,7 +2294,12 @@ if (!isTogglingOff && simulationName !== null) {
         resetFibonacciRuntime({ orientation: seed & 3, seed, crystalSettings: fibonacciCrystalSettings }, fibonacciEntry);
     }
     if (simulationName === 'oil')oilState=createOilState(n);
-    if (simulationName === 'network'){networkState=createNetworkState(n);if(!isExecutingMacroCommand&&!isMacroPlaying)networkRules=validateNetworkRules({...networkRules,mode:'spatial'});}
+    if (simulationName === 'network') {
+        networkState = createNetworkState(n);
+        if (!isExecutingMacroCommand && !isMacroPlaying && !preserveNetworkPreferences) {
+            networkRules = validateNetworkRules({ ...networkRules, mode: 'spatial' });
+        }
+    }
     if (simulationName === 'cymatics')cymaticsState=createCymaticsState(n);
     if (simulationName === 'contour') {
         contourMode = 'cracks';
@@ -4339,7 +4352,7 @@ function getNetworkRules(){return replayNetworkRules??networkRules;}
 function getNetworkSnapshot(){return {networkVersion:1,rules:{...getNetworkRules()},state:restoreNetworkState(networkState?.n===n?networkState:createNetworkState(n))};}
 function restoreNetworkSnapshot(value,{preservePreferences=false}={}){
     const snapshot=validateNetworkSnapshot(value);
-    if(armedSimulation!=='network')armSimulation('network');
+    if (armedSimulation !== 'network') armSimulation('network', { preserveNetworkPreferences: preservePreferences });
     networkState=snapshot.state;
     if(isMacroPlaying||isExecutingMacroCommand)replayNetworkRules=snapshot.rules;
     else {replayNetworkRules=null;if(!preservePreferences)networkRules=snapshot.rules;}
@@ -5375,7 +5388,7 @@ function parseHistoryMacro(lines) {
                 const start = visible.findIndex(item => item.historyId === target.id);
                 if (start !== -1) {
                     const removed = visible.splice(start);
-                    cancelledActions.set(target.id, removed.filter(item => item.historyId === target.id));
+                    cancelledActions.set(target.id, removed.filter(item => item.historyId === target.id && !item.redoNetworkSetup));
                     const continuation = removed.find(item => item.eventName === 'BRUSH_CONTINUE');
                     if (continuation) {
                         // Retain simulation generations up to the cancelled brush.
@@ -5387,6 +5400,14 @@ function parseHistoryMacro(lines) {
                 const restored = cancelledActions.get(target.id) || [];
                 const startTime = visibleTime(event.time);
                 const originalStart = restored[0]?.time ?? startTime;
+                // Undo kept the user's new rules. A restored segment needs its
+                // original Network rules before replaying its first generation.
+                if (target.networkBeforeRedo !== undefined && restored.length) {
+                    const network = validateNetworkSnapshot(target.networkBeforeRedo);
+                    visible.push({ ...event, eventName: 'SIMULATION_RULES',
+                        details: 'Armed: network | Rules: ' + JSON.stringify(network),
+                        time: startTime, historyId: target.id, isGenBased: false, targetGen: null, redoNetworkSetup: true });
+                }
                 // Relocate the action as a block, preserving all internal
                 // offsets (including time-based simulations and Wind).
                 visible.push(...restored.map(item => ({ ...item, time: startTime + item.time - originalStart, restoredTiming: true,
