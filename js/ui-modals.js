@@ -2292,14 +2292,15 @@ app.dom.btnChiPresetElectric.addEventListener('click', (e) => applyChiPreset('El
 // ====================== MAGNET SETTINGS MODAL ======================
 let tempMagnetRules = { method: 'magnet', anchorColorIndex: -1 };
 let tempMagnetAnchorLimit = 300;
-// Fixed tile colors from the 23-color Hearts palette.
+// The six accents are shared with the Save actions: copper, slate, ochre,
+// burgundy, olive and muted gold. Keep tile colors independent of artwork.
 const magnetMethodStyles = {
-    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#D6684C'},
-    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#522339'},
-    magnet: {iconId: 'iconModeMagnet', color: '#B5363B'},
-    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#852238'},
-    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#EDA165'},
-    expand: {iconId: 'iconModeExpand', color: '#F9DA8A'}
+    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#556B2F'},
+    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#607D8B'},
+    magnet: {iconId: 'iconModeMagnet', color: '#D2691E'},
+    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#CD853F'},
+    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#8B3A3A'},
+    expand: {iconId: 'iconModeExpand', color: '#C2A14A'}
 };
 
 function closeMagnetSettingsModal() {

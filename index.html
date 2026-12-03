@@ -1608,11 +1608,14 @@
 <!-- === MAGNET SETTINGS MODAL === -->
 <div id="magnetSettingsModal" class="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-4 z-50" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="magnetSettingsTitle">
   <div class="magnet-settings-panel">
-    <button id="btnMagnetModalClose" class="absolute top-3 right-3 text-gray-400 hover:text-white">
+    <button id="btnMagnetModalClose" type="button" class="modal-dismiss">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
     </button>
     
-    <h2 id="magnetSettingsTitle" data-debug-text="magnet_modal_title">הגדרות מגנט</h2>
+    <header class="magnet-settings-header">
+      <svg class="magnet-settings-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v9a7 7 0 0 0 14 0V4h-4v9a3 3 0 0 1-6 0V4Z"/><path d="M5 8h4m6 0h4"/></svg>
+      <h2 id="magnetSettingsTitle" data-debug-text="magnet_modal_title">הגדרות מגנט</h2>
+    </header>
 
     <div class="magnet-settings-body">
     <div class="magnet-settings-section">
