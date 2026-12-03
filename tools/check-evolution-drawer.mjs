@@ -28,6 +28,31 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.drawerTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  assert.deepEqual((await page.evaluate(()=>drawerTest.state())).slots,DEFAULT_EVOLUTION_LAYOUT,'first launch uses the requested layout before any test setup');
+ if (process.env.FIBONACCI_CYCLE_ONLY === '1') {
+  const tap=async locator=>config.width<600 ? locator.tap() : locator.click();
+  await page.evaluate(()=>drawerTest.setup());
+  const button=page.locator('#btnFibonacci');
+  for(let index=0;index<2 && !await button.isVisible();index++) await tap(page.locator('#btnEvolutionDrawerInternal'));
+  assert.equal(await button.locator('[data-fibonacci-icon]').count(),3);
+  for(const mode of ['corners','recursive','bloom']) {
+   await tap(button);
+   assert.equal(await button.getAttribute('data-mode'),mode);
+   assert(await button.locator('[data-fibonacci-icon="'+mode+'"]').isVisible());
+   assert.equal((await page.evaluate(()=>drawerTest.fibonacciCheckpoint())).fibonacciState.mode,mode);
+  }
+  await tap(button);assert.equal((await page.evaluate(()=>drawerTest.state())).armed,null);
+  await tap(button);assert.equal(await button.getAttribute('data-mode'),'corners');
+  await page.evaluate(()=>drawerTest.play());
+  for(const mode of ['recursive','bloom','corners']) {
+   await tap(button);
+   assert.equal(await button.getAttribute('data-mode'),mode);
+   assert((await page.evaluate(()=>drawerTest.state())).playing);
+  }
+  await page.evaluate(()=>drawerTest.pause());
+  assert.deepEqual(errors,[]);
+  console.log('Fibonacci cycle passed',config.lang);
+  await context.close();continue;
+ }
  if (process.env.FIBONACCI_CORNERS_ONLY === '1') {
   const tap=async locator=>config.width<600 ? locator.tap() : locator.click();
   await page.evaluate(()=>drawerTest.setup());

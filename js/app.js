@@ -4286,10 +4286,12 @@ function updateFibonacciButtonUI() {
     const control = activeEvolutionControl();
     const active = control === 'fibonacci';
     const mode = active ? getFibonacciState().mode : cycleMemory.entry('fibonacci') ?? FIBONACCI_MODES[0];
-    dom.btnFibonacci.dataset.mode = mode;
+    // Legacy checkpoints keep their engine mode and use the current spiral symbol.
+    const displayMode = FIBONACCI_MODES.includes(mode) ? mode : 'recursive';
+    dom.btnFibonacci.dataset.mode = displayMode;
     dom.btnFibonacci.classList.toggle('simulation-active', active);
     dom.btnFibonacci.setAttribute('aria-pressed', String(active));
-    dom.btnFibonacci.title = `${getText('help_fibonacci')} · ${getText('fibonacci_' + mode)}`;
+    dom.btnFibonacci.title = `${getText('help_fibonacci')} · ${getText('fibonacci_' + displayMode)}`;
     dom.btnFibonacci.setAttribute('aria-label', dom.btnFibonacci.title);
     for (const { id, button, key } of PATTERN_EVOLUTIONS) {
         const element = document.getElementById(button);

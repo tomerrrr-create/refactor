@@ -4,9 +4,9 @@ import { growFibonacciCrystal, validateCrystalSettings } from './fibonacci-cryst
 import { MIN_PATTERN_GROWTH_SPEED } from './pattern-growth.js';
 import { createFibonacciMap, FIBONACCI_MAPS, growFibonacciMap, validateFibonacciMap } from './fibonacci-maps.js';
 
-export const FIBONACCI_MODES = Object.freeze(['recursive', 'corners', 'bloom', 'restart', 'branching']);
+export const FIBONACCI_MODES = Object.freeze(['corners', 'recursive', 'bloom']);
 export const isRecursiveFibonacciMode = mode => mode === 'recursive' || mode === 'corners';
-const recordedModes = new Set([...FIBONACCI_MODES, 'continuous', 'crystal', ...FIBONACCI_MAPS]);
+const recordedModes = new Set([...FIBONACCI_MODES, 'restart', 'branching', 'continuous', 'crystal', ...FIBONACCI_MAPS]);
 export const DEFAULT_FIBONACCI_COLOR_ADVANCE = 95;
 export const FIBONACCI_COLOR_ADVANCE_RANGE = Object.freeze([90, 100, 1]);
 
