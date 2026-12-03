@@ -853,3 +853,44 @@ test('Rotated Golden Bloom changes how pixels join and still covers the entire r
     assert.equal(rotated.state.generation, generation);
     assert.equal(rotated.state.filledAt, undefined);
 });
+
+test('Golden Bloom Orbit leads inward by radius and sweeps across a band by angle', () => {
+    const n = 249, center = 124;
+    const seed = 916529411;
+    const orbit = simulate(n, 0, 'bloom', 100, seed);
+    const rotated = simulate(n, 0, 'bloom', 100, seed);
+    setBloomRotation(orbit.state, 2);
+    setBloomRotation(rotated.state, 1);
+    orbit.step();
+    rotated.step();
+    assert.deepEqual(orbit.occupied(), rotated.occupied());
+
+    const cardinalPoints = distance => [
+        center * n + center - distance, center * n + center + distance,
+        (center - distance) * n + center, (center + distance) * n + center
+    ];
+    const outer = cardinalPoints(100), inner = cardinalPoints(74);
+    const arrivals = new Map();
+    const pixels = [...outer, ...inner, center * n + center];
+    for (let step = 2; step < 2000 && orbit.state.filledAt === undefined; step++) {
+        orbit.step();
+        for (const index of pixels) {
+            if (!arrivals.has(index) && orbit.currentBoardState[index].k) arrivals.set(index, step);
+        }
+    }
+    const outerTimes = outer.map(index => arrivals.get(index));
+    const innerTimes = inner.map(index => arrivals.get(index));
+    assert(Math.max(...outerTimes) < Math.min(...innerTimes), 'the outer band develops before the inner band');
+    assert(Math.max(...innerTimes) - Math.min(...innerTimes) > 100, 'the equally distant sectors enter at different times');
+    assert(arrivals.get(center * n + center) > Math.max(...innerTimes));
+    assert.notEqual(orbit.state.filledAt, undefined);
+    assert.equal(orbit.occupied().length, n * n);
+
+    const replay = validateFibonacciState(JSON.parse(JSON.stringify(orbit.state)));
+    const board = structuredClone(orbit.currentBoardState);
+    assert.equal(replay.version, 13);
+    orbit.step();
+    runFibonacciGeneration({ currentBoardState: board, currentPalette: orbit.currentPalette }, replay);
+    assert.deepEqual(board, orbit.currentBoardState);
+    assert.deepEqual(replay, orbit.state);
+});

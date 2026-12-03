@@ -128,6 +128,19 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const rotatedRecipe=await page.evaluate(()=>drawerTest.recipe());
   assert.match(rotatedRecipe,/"version":12,[^}]*"mode":"bloom"/);
 
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());
+  await rotation.fill('2');
+  assert.equal(await rotation.getAttribute('aria-valuetext'),translations.tuning_rotation_2[config.lang]);
+  await tap(settings.locator('[type=submit]'));
+  const orbitStart=await checkpoint();
+  assert.deepEqual(orbitStart.tiles,rotatedBloom.tiles);
+  assert.equal(orbitStart.fibonacciState.version,13);
+  assert.equal(orbitStart.fibonacciState.frame,0);
+  for(let count=0;count<12;count++) await tap(step);
+  const orbitBloom=await checkpoint();
+  const orbitRecipe=await page.evaluate(()=>drawerTest.recipe());
+  assert.match(orbitRecipe,/"version":13,[^}]*"mode":"bloom"/);
+
   await tap(button);
   assert.equal(await button.getAttribute('data-mode'),'restart');
   await tap(button);
@@ -136,7 +149,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.equal(await button.getAttribute('aria-pressed'),'false');
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),painted);
   assert.deepEqual(await checkpoint(),painted);
-  for (const [name, recording, expected] of [['corner-spirals',recipe,painted],['golden-bloom',bloomRecipe,blooming],['rotated-bloom',rotatedRecipe,rotatedBloom]]) {
+  for (const [name, recording, expected] of [['corner-spirals',recipe,painted],['golden-bloom',bloomRecipe,blooming],['rotated-bloom',rotatedRecipe,rotatedBloom],['orbit-bloom',orbitRecipe,orbitBloom]]) {
    await page.locator('#projectFileInput').setInputFiles({name:name+'.txt',mimeType:'text/plain',buffer:Buffer.from(recording)});
    await page.waitForFunction(()=>drawerTest.state().loaded);
    await page.evaluate(()=>drawerTest.macro());
@@ -147,7 +160,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   }
   await page.reload();
   await page.waitForFunction(()=>window.drawerTest?.ready);
-  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciBloomRotation,1);
+  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciBloomRotation,2);
   assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciCornerRoundness,1);
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({config,cornerSpirals:true,goldenBloom:true,roundnessPersists:true,undoRedo:true,project:true,macro:true}));

@@ -28,6 +28,8 @@ const CONTINUOUS_RECURSION_VERSION = 9;
 const ORIGINAL_BLOOM_VERSION = 10;
 const EDGE_BLOOM_VERSION = 11;
 const ROTATED_BLOOM_VERSION = 12;
+const ORBIT_BLOOM_VERSION = 13;
+const BLOOM_VERSIONS = [EDGE_BLOOM_VERSION, ROTATED_BLOOM_VERSION, ORBIT_BLOOM_VERSION];
 const EDGE_BLOOM_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const EDGE_BLOOM_DELAYS = [0, 8, 13, 21, 34];
 const EDGE_BLOOM_ROUNDNESS = 2;
@@ -42,13 +44,13 @@ export const RECURSIVE_BRANCH_STARTS = Object.freeze(RECURSIVE_BRANCH_SIDES.slic
 export const DEFAULT_RECURSIVE_SPIRAL_SETTINGS = Object.freeze({ branchStart: 1, branchLimit: 4, backgroundPace: 2 });
 export const DEFAULT_CORNER_ROUNDNESS = 2;
 export const DEFAULT_BLOOM_ROTATION = 0;
-export const BLOOM_ROTATION_RANGE = Object.freeze([0, 1, 1]);
-export const isBloomRotation = value => value === 0 || value === 1;
-export const getBloomRotation = state => state.version === ROTATED_BLOOM_VERSION ? 1 : 0;
+export const BLOOM_ROTATION_RANGE = Object.freeze([0, BLOOM_VERSIONS.length - 1, 1]);
+export const isBloomRotation = value => Number.isInteger(value) && value >= 0 && value < BLOOM_VERSIONS.length;
+export const getBloomRotation = state => Math.max(0, BLOOM_VERSIONS.indexOf(state.version));
 
 export function setBloomRotation(state, rotation) {
     if (getBloomRotation(state) === rotation) return;
-    state.version = rotation ? ROTATED_BLOOM_VERSION : EDGE_BLOOM_VERSION;
+    state.version = BLOOM_VERSIONS[rotation];
     state.frame = 0;
     delete state.filledAt;
 }
@@ -386,15 +388,46 @@ function addRotatedBloomSpirals(n, source, arrivals) {
     }
 }
 
-function getEdgeBloomPlan(n, seed, rotated) {
-    const cached = edgeBloomPlans.find(plan => plan.n === n && plan.seed === seed && plan.rotated === rotated);
+function getOrbitArrivals(n, seed) {
+    const { cells, frameEnds } = getEdgeBloomPlan(n, seed, 1);
+    const arrivals = new Uint32Array(n * n);
+    const center = (n - 1) / 2;
+    const scale = 1 / Math.max(1, center);
+    const rotation = seed / 2 ** 32 * 2 * Math.PI;
+    for (let frame = 1; frame < frameEnds.length; frame++) {
+        for (let i = frameEnds[frame - 1]; i < frameEnds[frame]; i++) {
+            const cell = cells[i];
+            const x = (cell % n - center) * scale;
+            const y = (Math.floor(cell / n) - center) * scale;
+            const radius = Math.hypot(x, y);
+            let release = frame;
+            if (n > 1 && radius < 1 && frame > 1) {
+                // The open edge admits the original seeds. Within it, concentric
+                // fronts move inward as the leading sector winds around the center.
+                const depth = 1 - radius;
+                const phase = Math.atan2(y, x) - rotation - Math.PI * 1.5 * depth;
+                const sweep = (1 - Math.cos(phase)) / 2;
+                const centerFade = Math.min(1, radius * 5);
+                release = Math.round(n * (7 * Math.sqrt(depth) + 1.3 * depth ** .3 * sweep * centerFade));
+            }
+            // A tile needs both its rotated Fibonacci rectangle and the shared front.
+            arrivals[cell] = Math.max(frame, release);
+        }
+    }
+    return arrivals;
+}
+
+function getEdgeBloomPlan(n, seed, rotation) {
+    const cached = edgeBloomPlans.find(plan => plan.n === n && plan.seed === seed && plan.rotation === rotation);
     if (cached) return cached;
 
     // Keep the first arrival at each cell so overlapping spirals advance color once.
-    const arrivals = new Uint32Array(n * n).fill(0xffffffff);
-    for (const source of edgeBloomSources(n, seed)) {
-        if (rotated) addRotatedBloomSpirals(n, source, arrivals);
-        else addBloomSpirals(n, source, arrivals);
+    const arrivals = rotation === 2 ? getOrbitArrivals(n, seed) : new Uint32Array(n * n).fill(0xffffffff);
+    if (rotation !== 2) {
+        for (const source of edgeBloomSources(n, seed)) {
+            if (rotation) addRotatedBloomSpirals(n, source, arrivals);
+            else addBloomSpirals(n, source, arrivals);
+        }
     }
 
     const frameCounts = [];
@@ -406,7 +439,7 @@ function getEdgeBloomPlan(n, seed, rotated) {
     const cells = new Uint32Array(n * n);
     const offsets = frameEnds.slice();
     arrivals.forEach((frame, cell) => { cells[offsets[frame - 1]++] = cell; });
-    const plan = { n, seed, rotated, cells, frameEnds };
+    const plan = { n, seed, rotation, cells, frameEnds };
     if (edgeBloomPlans.length === 3) edgeBloomPlans.shift();
     edgeBloomPlans.push(plan);
     return plan;
@@ -472,7 +505,7 @@ export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
         delete state.roundBranching;
         if (mode === 'bloom') state.version = EDGE_BLOOM_VERSION;
         else if (isRecursiveFibonacciMode(mode)) state.version = CONTINUOUS_RECURSION_VERSION;
-        else if (state.version === CONTINUOUS_RECURSION_VERSION || state.version === ORIGINAL_BLOOM_VERSION || state.version === EDGE_BLOOM_VERSION || state.version === ROTATED_BLOOM_VERSION) {
+        else if (state.version === CONTINUOUS_RECURSION_VERSION || state.version === ORIGINAL_BLOOM_VERSION || BLOOM_VERSIONS.includes(state.version)) {
             state.version = FIBONACCI_VERSION;
         }
     } else if (state.mode === 'branching' && mode !== 'branching') {
@@ -511,8 +544,7 @@ export function applyRecursiveSpiralSettings(state, settings) {
 
 export function validateFibonacciState(state) {
     const continuous = isRecursiveFibonacciMode(state?.mode) && state.version === CONTINUOUS_RECURSION_VERSION;
-    const rotatedBloom = state?.mode === 'bloom' && state.version === ROTATED_BLOOM_VERSION;
-    const edgeBloom = rotatedBloom || state?.mode === 'bloom' && state.version === EDGE_BLOOM_VERSION;
+    const edgeBloom = state?.mode === 'bloom' && BLOOM_VERSIONS.includes(state.version);
     const originalBloom = state?.mode === 'bloom' && state.version === ORIGINAL_BLOOM_VERSION;
     const legacy = state?.mode !== 'corners' && state?.mode !== 'bloom' &&
         (state?.version === FIBONACCI_VERSION || (state?.version === 7 && state.mode !== 'recursive'));
@@ -557,7 +589,7 @@ export function validateFibonacciState(state) {
     if (edgeBloom || originalBloom) {
         const plan = edgeBloom ? getEdgeBloomPlan : getFibonacciBloomPlan;
         if (state.branch !== undefined || state.outgoing !== undefined ||
-            (frame && frame >= plan(n, seed, rotatedBloom).frameEnds.length)) {
+            (frame && frame >= plan(n, seed, getBloomRotation(state)).frameEnds.length)) {
             throw new Error('Invalid Golden Bloom checkpoint');
         }
         return copy;
@@ -777,7 +809,7 @@ export function runFibonacciGeneration({ currentBoardState, currentPalette, grow
             state.frame = Math.min(state.frame + 1, frameEnds.length - 1);
             for (let i = 0; i < frameEnds[state.frame]; i++) advanceColor(currentBoardState, cells[i], colorCount, groups);
         } else {
-            const plan = getEdgeBloomPlan(state.n, state.seed, state.version === ROTATED_BLOOM_VERSION);
+            const plan = getEdgeBloomPlan(state.n, state.seed, getBloomRotation(state));
             if (state.n > 1 && state.frame === plan.frameEnds.length - 1) {
                 state.filledAt ??= state.generation;
                 state.frame = 0;
