@@ -76,6 +76,76 @@ try {
             }
         }
         const visibleMaps=()=>menu.locator('[data-cymatics-map]:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.cymaticsMap).sort());
+        async function checkGravityCycle() {
+            const gravity = '#btnGravitationalSort';
+            const gravityMenu = page.locator('#gravitationalSortSettingsModal');
+            const modes = gravityMenu.locator('.gs-direction-btn[data-direction]');
+            const included = () => modes.evaluateAll(buttons =>
+                buttons.filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.dataset.direction));
+            const direction = async () => (await state()).project.gravityRules.direction;
+            const open = async () => { await swipeUp(gravity); await gravityMenu.waitFor({state:'visible'}); };
+            const close = async action => {
+                await dialogAction('#btnGsSettings' + action);
+                await gravityMenu.waitFor({state:'hidden'});
+            };
+            const toggle = mode => tap('#gravityDirection-' + mode);
+
+            await showDrawerOf(gravity);
+            if ((await state()).control !== 'gravitationalSort') await tap(gravity);
+            await open();
+            assert.deepEqual(await modes.evaluateAll(buttons => buttons.map(button => button.dataset.direction)), GRAVITY_TOOLBAR_MODES);
+            assert.deepEqual(await included(), DEFAULT_GRAVITY_CYCLE);
+            assert.equal(await gravityMenu.locator('#gravityCycleOptions input').count(), 0);
+            const colors = await modes.evaluateAll(buttons => buttons.slice(0, 6).map(button => getComputedStyle(button).backgroundColor));
+            assert.deepEqual(colors.slice(0, 5), Array(5).fill('rgb(255, 215, 0)'));
+            assert.notEqual(colors[5], colors[0]);
+            await toggle('reverse_up');
+            await close('Cancel');
+            await open();
+            assert.deepEqual(await included(), DEFAULT_GRAVITY_CYCLE);
+
+            await toggle('reverse_up');
+            for (const mode of DEFAULT_GRAVITY_CYCLE) await toggle(mode);
+            const last = gravityMenu.locator('#gravityDirection-reverse_up');
+            assert.equal(await last.getAttribute('aria-disabled'), 'true');
+            await last.dispatchEvent('click');
+            assert.deepEqual(await included(), ['reverse_up']);
+            await toggle('reverse_right');
+            assert.deepEqual(await included(), ['reverse_up', 'reverse_right']);
+            const before = await direction();
+            await close('Save');
+            assert.equal(await direction(), before, 'Editing membership preserves the active direction');
+
+            await page.reload();
+            await page.waitForFunction(() => window.circularTest?.ready);
+            await page.evaluate(() => {document.querySelectorAll('dialog[open]').forEach(d=>d.close());circularTest.enter();});
+            await showDrawerOf(gravity);
+            await tap(gravity);
+            assert.equal(await direction(), 'reverse_up');
+            await open();
+            assert.deepEqual(await included(), ['reverse_up', 'reverse_right']);
+            await close('Cancel');
+            await tap('#btnStepForward');
+            await tap(gravity);
+            assert.equal(await direction(), 'reverse_right');
+            await tap('#btnStepForward');
+            const reverseSteps = await state();
+            await tap(gravity);
+            assert.equal((await state()).control, null);
+
+            await page.locator('#projectFileInput').setInputFiles({name:'gravity.txt',mimeType:'text/plain',buffer:Buffer.from(reverseSteps.logs.join('\n'))});
+            await page.waitForFunction(() => circularTest.state().loaded);
+            await tap('#btnMacroPlay');
+            await page.waitForFunction(() => !circularTest.state().loaded && !circularTest.state().animated, null, {timeout:30000});
+            assert.deepEqual((await state()).project.tiles, reverseSteps.project.tiles);
+        }
+        if (process.env.GRAVITY_CYCLE_ONLY === '1') {
+            await checkGravityCycle();
+            assert.deepEqual(errors, []);
+            console.log('PASS Gravity cycle buttons, save, cancel, reload and replay', lang);
+            await context.close();
+            continue;
+        }
         const order=CIRCULAR_TOOLBAR_MODES;
         const defaultOrder=DEFAULT_VORTICES_CYCLE;
         await showDrawerOf(hub);
@@ -289,53 +359,7 @@ try {
         assert.deepEqual(await checkedModes(),defaultOrder,'saved defaults survive reload');
         await dialogAction(cycleDialog+' [data-cancel]');
 
-        const gravityChecks=()=>gravityMenu.locator('input[type=checkbox]:checked').evaluateAll(nodes=>nodes.map(input=>input.value));
-        const readDirection=async()=>(await state()).project.gravityRules.direction;
-        const openGravity=async()=>{await swipeUp(gravity);await gravityMenu.waitFor({state:'visible'});};
-        await showDrawerOf(gravity);
-        await tap(gravity);await openGravity();
-        assert.deepEqual(await gravityChecks(),DEFAULT_GRAVITY_CYCLE);
-        await dialogAction('#gravityDirection-reverse_up');
-        await dialogAction('#btnGsSettingsSave');
-        await gravityMenu.waitFor({state:'hidden'});
-        assert.equal(await readDirection(),'reverse_up','unchecked directions can still be selected from the modal');
-        assert(await page.locator('#iconGsReverseUp').isVisible());
-        await tap('#btnStepForward');
-        await openGravity();
-        await dialogAction('#gravityDirection-reverse_right');
-        await dialogAction('#btnGsSettingsSave');
-        await gravityMenu.waitFor({state:'hidden'});
-        assert.equal(await readDirection(),'reverse_right');
-        assert(await page.locator('#iconGsReverseRight').isVisible());
-        await tap('#btnStepForward');
-        const reverseSteps=await state();
-        await page.locator('#projectFileInput').setInputFiles({name:'gravity.txt',mimeType:'text/plain',buffer:Buffer.from(reverseSteps.logs.join('\n'))});
-        await page.waitForFunction(()=>circularTest.state().loaded);
-        await tap('#btnMacroPlay');
-        await page.waitForFunction(()=>!circularTest.state().loaded&&!circularTest.state().animated,null,{timeout:30000});
-        assert.deepEqual((await state()).project.tiles,reverseSteps.project.tiles,'both reversed directions replay while excluded from the cycle');
-
-        if ((await state()).control !== 'gravitationalSort') await tap(gravity);
-        await openGravity();
-        const gravityDot=mode=>gravityMenu.locator(`input[value="${mode}"]`);
-        await gravityDot('reverse_up').check();await gravityDot('reverse_right').check();
-        for(const mode of DEFAULT_GRAVITY_CYCLE)await gravityDot(mode).uncheck();
-        await dialogAction('#btnGsSettingsCancel');await gravityMenu.waitFor({state:'hidden'});
-        await openGravity();assert.deepEqual(await gravityChecks(),DEFAULT_GRAVITY_CYCLE);
-        await gravityDot('reverse_up').check();await gravityDot('reverse_right').check();
-        for(const mode of DEFAULT_GRAVITY_CYCLE)await gravityDot(mode).uncheck();
-        const beforeMembership=await state();
-        await dialogAction('#btnGsSettingsSave');await gravityMenu.waitFor({state:'hidden'});
-        assert.equal(await readDirection(),beforeMembership.project.gravityRules.direction);
-        await page.reload();await page.waitForFunction(()=>window.circularTest?.ready);
-        await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());circularTest.enter();});
-        await showDrawerOf(gravity);
-        assert(await page.locator('#iconGsReverseUp').isVisible(),'inactive preview shows the first enabled direction');
-        await tap(gravity);assert.equal(await readDirection(),'reverse_up');
-        await openGravity();assert.deepEqual(await gravityChecks(),['reverse_up','reverse_right']);
-        await dialogAction('#btnGsSettingsCancel');await gravityMenu.waitFor({state:'hidden'});
-        await tap(gravity);assert.equal(await readDirection(),'reverse_right');
-        await tap(gravity);assert.equal((await state()).control,null);
+        await checkGravityCycle();
         assert.deepEqual(errors,[]);console.log('PASS circular mode cycle',lang);await context.close();
     }
 }finally{await browser.close();server.close();}

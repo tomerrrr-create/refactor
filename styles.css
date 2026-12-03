@@ -1163,7 +1163,14 @@ body {
 
 
 #gravitationalSortSettingsModal .gravity-directions { display:grid; grid-template-columns:repeat(3, minmax(44px, 1fr)); width:min(100%,240px); margin-inline:auto; }
-.gravity-direction { display:grid; justify-items:center; min-width:0; }
+#gravityCycleOptions .gs-direction-btn { justify-self:center; }
+#gravityCycleOptions .gs-direction-btn[aria-pressed="true"] {
+  color: #17130a;
+  background-color: var(--gold);
+  border-color: var(--gold);
+}
+#gravityCycleOptions .gs-direction-btn[aria-disabled="true"] { cursor: default; }
+#gravityCycleOptions .gs-direction-btn:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 [data-gravity-strength].gravity-strength-inactive { opacity:.35; }
 #gsStrength:disabled { cursor:not-allowed; }
 

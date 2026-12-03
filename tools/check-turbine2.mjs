@@ -26,7 +26,7 @@ try{for(const config of [{width:1440,height:1000,lang:'en'},{width:390,height:84
  const boot=async reload=>{await(reload?page.reload():page.goto(base));await page.waitForFunction(()=>window.turbineTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));};
  const state=()=>page.evaluate(()=>turbineTest.state());
  const open=async()=>{await page.evaluate(()=>turbineTest.open());await page.locator('#gravitationalSortSettingsModal').waitFor({state:'visible'});await page.waitForTimeout(330);};
- const choose=async(direction,strength=60,save=true)=>{await open();await tap('.gs-direction-btn[data-direction="'+direction+'"]');if(!(await page.locator('#gsStrength').isDisabled()))await page.locator('#gsStrength').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));},strength);await tap(save?'#btnGsSettingsSave':'#btnGsSettingsCancel');await page.waitForTimeout(350);};
+ const setStrength=async(strength)=>{await open();if(!(await page.locator('#gsStrength').isDisabled()))await page.locator('#gsStrength').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));},strength);await tap('#btnGsSettingsSave');await page.waitForTimeout(350);};
  const replay=async text=>{await page.locator('#projectFileInput').setInputFiles({name:'turbine2.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await page.waitForFunction(()=>turbineTest.state().loaded);await tap('#btnMacroPlay');await page.waitForFunction(()=>!turbineTest.state().loaded&&!turbineTest.state().animating,{timeout:20000});};
  const replayCircle=async text=>{await replay(text);return (await state()).tiles;};
  const nav='#btnEvolutionDrawerInternal';
@@ -37,7 +37,7 @@ try{for(const config of [{width:1440,height:1000,lang:'en'},{width:390,height:84
   assert.equal((await state()).vortices,mode);
  };
  await boot(false);await page.evaluate(()=>turbineTest.setup());await first();
- await tap('#btnGravitationalSort');await choose('right',27);
+ await tap('#btnGravitationalSort');await tap('#btnGravitationalSort');await setStrength(27);
  await selectCircular('turbine2');
  assert.deepEqual((await state()).gravity,{direction:'turbine2',strength:.6});
  assert(await page.locator('#btnInk #iconGsTurbine2').isVisible());
