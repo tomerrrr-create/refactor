@@ -1,7 +1,7 @@
 import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js';
 import {MAGNET_CYCLE,isCombinedMagnetMode} from './magnet-modes.js';
 import {createExperimentalSimulationFlags,initializeExperimentalSimulationControls} from './experimental-simulations.js';
-import {FIBONACCI_MODES,isRecursiveFibonacciMode,DEFAULT_CORNER_ROUNDNESS,isCornerRoundness,setCornerRoundness,DEFAULT_FIBONACCI_COLOR_ADVANCE,DEFAULT_RECURSIVE_SPIRAL_SETTINGS,validateRecursiveSpiralSettings,applyRecursiveSpiralSettings,isFibonacciColorAdvance,normalizeFibonacciColorAdvance,createFibonacciState,setFibonacciMode,validateFibonacciState,runFibonacciGeneration} from './simulations/fibonacci.js';
+import {FIBONACCI_MODES,isRecursiveFibonacciMode,DEFAULT_CORNER_ROUNDNESS,isCornerRoundness,setCornerRoundness,DEFAULT_BLOOM_ROTATION,isBloomRotation,getBloomRotation,setBloomRotation,DEFAULT_FIBONACCI_COLOR_ADVANCE,DEFAULT_RECURSIVE_SPIRAL_SETTINGS,validateRecursiveSpiralSettings,applyRecursiveSpiralSettings,isFibonacciColorAdvance,normalizeFibonacciColorAdvance,createFibonacciState,setFibonacciMode,validateFibonacciState,runFibonacciGeneration} from './simulations/fibonacci.js';
 import {CLASSIC_CRYSTAL_SETTINGS,DEFAULT_CRYSTAL_PREFERENCES,validateCrystalSettings} from './simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, addVoronoiSeed, seedFibonacciMap, validateMapSettings } from './simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from './simulations/pattern-growth.js';
@@ -97,6 +97,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let fibonacciState = null, fibonacciColorAdvance = DEFAULT_FIBONACCI_COLOR_ADVANCE;
       let fibonacciRecursiveSettings = DEFAULT_RECURSIVE_SPIRAL_SETTINGS;
       let fibonacciCornerRoundness = DEFAULT_CORNER_ROUNDNESS;
+      let fibonacciBloomRotation = DEFAULT_BLOOM_ROTATION;
       let fibonacciCrystalSettings = DEFAULT_CRYSTAL_PREFERENCES;
       let fibonacciMapSettings = { ...DEFAULT_MAP_PREFERENCES };
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
@@ -2612,7 +2613,7 @@ if (simulationName === 'magnet') {
                 fibonacciVisible: experimentalSimulations.visible('fibonacci'),
                 fibonacciColorAdvance,
                 fibonacciRecursive: { ...fibonacciRecursiveSettings },
-                fibonacciCornerRoundness,
+                fibonacciCornerRoundness, fibonacciBloomRotation,
                 fibonacciCrystal: { ...fibonacciCrystalSettings },
                 fibonacciMaps: structuredClone(fibonacciMapSettings),
                 rememberSimulationModes: cycleMemory.enabled()
@@ -2667,6 +2668,12 @@ if (simulationName === 'magnet') {
             fibonacciCornerRoundness = preferences.fibonacciCornerRoundness;
             if (fibonacciState?.mode === 'corners' && !isMacroPlaying && !isExecutingMacroCommand) {
                 setCornerRoundness(fibonacciState, fibonacciCornerRoundness);
+            }
+        }
+        if (preferences.fibonacciBloomRotation !== undefined) {
+            fibonacciBloomRotation = preferences.fibonacciBloomRotation;
+            if (fibonacciState?.mode === 'bloom' && !isMacroPlaying && !isExecutingMacroCommand) {
+                setBloomRotation(fibonacciState, fibonacciBloomRotation);
             }
         }
         if (preferences.fibonacciCrystal) {
@@ -4227,6 +4234,9 @@ function resetFibonacciRuntime(previous = fibonacciState, mode = previous?.mode 
             : isMacroPlaying || isExecutingMacroCommand ? undefined : fibonacciCornerRoundness;
         if (roundness !== undefined) fibonacciState.roundness = roundness;
     }
+    if (mode === 'bloom' && previous?.mode !== 'bloom' && !isMacroPlaying && !isExecutingMacroCommand) {
+        setBloomRotation(fibonacciState, fibonacciBloomRotation);
+    }
     if (mode === 'crystal') {
         const settings = previous ? previous.crystalSettings : fibonacciCrystalSettings;
         if (settings) fibonacciState.crystalSettings = settings;
@@ -4301,6 +4311,9 @@ function selectFibonacciMode(mode) {
     if (changed && mode === 'corners' && !isMacroPlaying && !isExecutingMacroCommand) {
         setCornerRoundness(state, fibonacciCornerRoundness);
     }
+    if (changed && mode === 'bloom' && !isMacroPlaying && !isExecutingMacroCommand) {
+        setBloomRotation(state, fibonacciBloomRotation);
+    }
     if (changed && state.map) state.map.settings = fibonacciMapSettings[mode];
     updateFibonacciButtonUI();
 }
@@ -4320,6 +4333,10 @@ function saveFibonacciSettings(draft) {
         }
         fibonacciRecursiveSettings = settings;
         applyRecursiveSpiralSettings(state, settings);
+    } else if (state.mode === 'bloom') {
+        if (!isBloomRotation(draft.rotation)) return false;
+        fibonacciBloomRotation = draft.rotation;
+        setBloomRotation(state, fibonacciBloomRotation);
     } else if (state.mode === 'crystal') {
         let crystalSettings;
         try { crystalSettings = validateCrystalSettings(draft); } catch { return false; }
@@ -6892,6 +6909,7 @@ else if (action.eventName === 'Invert Colors') {
             getEvolutionTuning: () => ({ ...structuredClone(evolutionTuning), fibonacci: {
                 colorAdvance: normalizeFibonacciColorAdvance(fibonacciState?.colorAdvance) ?? fibonacciColorAdvance,
                 ...(fibonacciState?.mode === 'corners' ? { roundness: fibonacciState.roundness ?? 0 } : {}),
+                ...(fibonacciState?.mode === 'bloom' ? { rotation: getBloomRotation(fibonacciState) } : {}),
                 ...(isRecursiveFibonacciMode(fibonacciState?.mode)
                     ? fibonacciState.recursiveSettings ?? fibonacciRecursiveSettings
                     : fibonacciState?.map?.settings ??

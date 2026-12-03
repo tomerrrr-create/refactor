@@ -103,10 +103,15 @@ test('old and new macro rule formats restore resolved values instead of inheriti
 test('recursive spiral settings round trip through profiles and settings TXT', () => {
     const settings = defaultWorkspaceSettings();
     const recursive = { branchStart: 0, branchLimit: 6, backgroundPace: 1 };
-    settings.simulationPreferences = { fibonacciRecursive: recursive, fibonacciCornerRoundness: 1 };
+    settings.simulationPreferences = { fibonacciRecursive: recursive, fibonacciCornerRoundness: 1, fibonacciBloomRotation: 1 };
     const roundTrip = deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
     assert.deepEqual(roundTrip.simulationPreferences.fibonacciRecursive, recursive);
     assert.equal(roundTrip.simulationPreferences.fibonacciCornerRoundness, 1);
+    assert.equal(roundTrip.simulationPreferences.fibonacciBloomRotation, 1);
+    assert.equal(factoryProfileSnapshot(0).settings.simulationPreferences.fibonacciBloomRotation, 0);
+    assert.throws(() => serializeWorkspaceSettings({
+        ...settings, simulationPreferences: { fibonacciBloomRotation: 2 }
+    }), /Golden Bloom rotation/);
     assert.equal(validateProfileSnapshot({ settings }).settings.simulationPreferences.fibonacciCornerRoundness, 1);
     assert.equal(factoryProfileSnapshot(0).settings.simulationPreferences.fibonacciCornerRoundness, DEFAULT_CORNER_ROUNDNESS);
     assert.throws(() => serializeWorkspaceSettings({
