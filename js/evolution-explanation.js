@@ -3,10 +3,10 @@ import { getCurrentLang, onLanguageChange } from './i18n.js';
 // Display copy only. Simulation names, rules and recorded events stay untouched.
 export const evolutionExplanations = {
     fibonacci: [
-        ['Fibonacci', 'Grow a spiral of squares or let it branch into two spirals.'],
-        ['פיבונאצ׳י', 'הצמיחו ספירלת ריבועים אחת, או תנו לה להתפצל לשתי ספירלות.'],
-        ['Фибоначчи', 'Выращивайте спираль из квадратов или позвольте ей разделиться на две.'],
-        ['Fibonacci', 'Laat een spiraal van vierkanten groeien of splits haar in twee spiralen.']
+        ['Fibonacci', 'Grow Fibonacci spirals or explore crossing color waves whose wavelengths follow the golden ratio.'],
+        ['פיבונאצ׳י', 'הצמיחו ספירלות פיבונאצ׳י או גלו גלי צבע חוצים שאורכי הגל שלהם מקיימים את יחס הזהב.'],
+        ['Фибоначчи', 'Выращивайте спирали Фибоначчи или исследуйте пересекающиеся цветовые волны с золотым отношением длин волн.'],
+        ['Fibonacci', 'Laat Fibonacci-spiralen groeien of ontdek kruisende kleurgolven met golflengten in de gulden snede.']
     ],
     crystal: [
         ['Penrose Crystal', 'Grow a fivefold mosaic through the colors on the board.'],

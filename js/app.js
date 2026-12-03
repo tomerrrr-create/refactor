@@ -519,7 +519,7 @@ currentSortMethod,
             ...(armedSimulation === 'ink' ? {inkState:getInkSnapshot()} : {}),
             ...(armedSimulation === 'oil' ? {oilState:getOilSnapshot()} : {}),
             ...(armedSimulation === 'network' ? {networkState:getNetworkSnapshot()} : {}),
-            ...(armedSimulation === 'fibonacci' ? {fibonacciState:{ ...getFibonacciState() }} : {}),
+            ...(armedSimulation === 'fibonacci' ? {fibonacciState:getFibonacciSnapshot()} : {}),
             ...(armedSimulation === 'islands' && islandsSession ? { islandsState: restoreIslandsSession(islandsSession) } : {}),
             tiles: boardState.map(tile => ({ 
                 k: tile.k, 
@@ -4259,6 +4259,12 @@ function resetFibonacciRuntime(previous = fibonacciState, mode = previous?.mode 
 function getFibonacciState() {
     if (fibonacciState?.n !== n) resetFibonacciRuntime();
     return fibonacciState;
+}
+
+function getFibonacciSnapshot() {
+    const state = getFibonacciState();
+    // Wave buffers evolve in place. History/project snapshots own their arrays.
+    return state.waves ? validateFibonacciState(state) : { ...state };
 }
 
 function runFibonacciEvolution(context) {
