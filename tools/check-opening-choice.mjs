@@ -16,6 +16,7 @@ app = app.replace('      initializeApp();', `window.openingTest = {
         brushSize, separator: separatorPx, settings: {...simulationInitSettings}
     }),
     openTechnicians: () => modals.openTechnicianMenu(),
+    openEvolutionMap: () => evolutionDrawer.open(),
     brushMode: () => ({wind:windMode, continuous:isContinuousBrushOn, rainbow:isRainbowModeActive}),
     setIntroTestProfile: () => {
         startupSettings = {...startupSettings, paletteName:'Journey', boardSize:35, separatorPx:2, sortMethod:'reversed',
@@ -47,6 +48,7 @@ if (!process.env.REAL_SPLASH) {
 
 const testUpdates = process.env.OPENING_UPDATE_ONLY === '1';
 const testIntro = process.env.OPENING_INTRO_ONLY === '1';
+const testDrawerNames = process.env.OPENING_DRAWER_NAMES_ONLY === '1';
 let deployment = 1;
 let breakInstall = false;
 const server = createServer(async (req, res) => {
@@ -115,6 +117,85 @@ try {
         await boot();
         assert(await gate.isVisible());
         assert(await page.locator('#openingChoiceToggle').isChecked());
+        if (testDrawerNames) {
+            page.setDefaultTimeout(10000);
+            if (mobile) await page.setViewportSize({width:320, height:844});
+            const tutorial = page.locator('.technician-primary-actions #btnTechnicianUpdate + #btnShowIntroStartMenu');
+            const guide = page.locator('#startupIntro');
+            const name = mobile ? 'שם מגירה ארוך לבדיקה {n} $&' : 'Custom long drawer {n} $& <b>';
+            const compact = page.locator('#btnEvolutionDrawerInternal .drawer-compact-symbol');
+            const trigger = page.locator('#btnEvolutionDrawerInternal');
+            const editor = page.locator('#drawerNameEditor1');
+            const input = editor.locator('input');
+            const custom = page.locator('button[aria-controls="drawerNameEditor1"]');
+            const save = editor.locator('button');
+            const openNames = async () => {
+                await page.evaluate(() => openingTest.openTechnicians());
+                await tap(page.locator('#btnConfigureAbTest'));
+                await tap(page.locator('#technicianEvolutionDrawerEntry > summary'));
+            };
+            await tap(gate);
+            await page.keyboard.press('Escape');
+            await page.evaluate(() => openingTest.openTechnicians());
+            assert.equal(await tutorial.innerText(), mobile ? 'הדרכה' : 'Tutorial');
+            const aligned = await tutorial.evaluate(button =>
+                Math.abs(button.getBoundingClientRect().top - button.previousElementSibling.getBoundingClientRect().top) < 2);
+            assert(aligned, 'Tutorial is alongside Update at 320px and desktop');
+            await tap(tutorial);
+            await guide.waitFor({state:'visible'});
+            await tap(page.locator('#startupIntroSkip'));
+            await openNames();
+            await tap(custom);
+            await input.fill(' ');
+            assert(await save.isDisabled());
+            await input.fill('  ' + name + '  ');
+            if (mobile) await tap(save);
+            else await input.press('Enter');
+            assert(await editor.isHidden());
+            assert.equal(await custom.getAttribute('aria-pressed'),'true');
+            assert.equal(await custom.getAttribute('title'),name);
+            const second = page.locator('button[aria-controls="drawerNameEditor2"]');
+            await tap(second);
+            await page.locator('#drawerCustomName2').fill('Orb');
+            await tap(page.locator('#drawerNameEditor2 button'));
+            assert.equal(await second.getAttribute('aria-pressed'),'true');
+            assert.equal(await page.locator('#technicianDrawerNames fieldset').nth(1).locator('button[value="Orb"]').getAttribute('aria-pressed'),'false');
+            await tap(page.locator('#evolutionDrawerLayout button[value="tall"]'));
+            const footerName = page.locator('.drawer-footer-name');
+            assert(await footerName.isVisible());
+            assert.equal(await footerName.innerText(),name);
+            assert(!(await compact.isVisible()));
+            await tap(page.locator('#evolutionDrawerLayout button[value="below-frame"]'));
+            assert(await compact.isVisible());
+            assert(!(await footerName.isVisible()));
+            await tap(page.locator('#evolutionDrawerLayout button[value="compact"]'));
+            await tap(page.locator('#btnTechnicianCloseTop'));
+            assert.equal(await compact.innerText(),name);
+            assert((await trigger.getAttribute('aria-label')).startsWith(name + ','));
+            assert(await compact.evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis'));
+            await page.evaluate(() => openingTest.openEvolutionMap());
+            const map = page.locator('#evolutionDrawerDialog');
+            await map.waitFor({state:'visible'});
+            assert.deepEqual(await map.locator('.drawer-pages h3').allTextContents(),[name,'Orb',mobile?'מגירה 3':'Drawer 3']);
+            assert.equal(await map.locator('.drawer-pages h3 b').count(),0);
+            await tap(map.locator('[data-cancel]'));
+            await boot(true);
+            await tap(gate);
+            await page.keyboard.press('Escape');
+            await openNames();
+            await tap(custom);
+            assert.equal(await input.inputValue(),name);
+            await input.fill('Discard me');
+            await input.press('Escape');
+            assert(await editor.isHidden());
+            assert.equal(await custom.getAttribute('title'),name);
+            await tap(page.locator('#technicianDrawerNames fieldset').first().locator('button[value=""]'));
+            assert.equal(await custom.getAttribute('aria-pressed'),'false');
+            assert.deepEqual(errors,[]);
+            console.log(JSON.stringify({mobile,customDrawerNames:true,tutorial:true}));
+            await context.close();
+            continue;
+        }
         if (testIntro) {
             page.setDefaultTimeout(10000);
             const guide = page.locator('#startupIntro');
@@ -200,6 +281,8 @@ try {
                     }
                     await touchSession.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
                     await touchSession.detach();
+                    // Let Chromium finish the synthetic touch sequence before tapping in the picker.
+                    await page.waitForTimeout(300);
                 } else {
                     await page.mouse.move(start.x, start.y);
                     await page.mouse.down();

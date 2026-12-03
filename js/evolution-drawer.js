@@ -2,7 +2,7 @@ import { SIMULATION_DRAWER_COLORS, getDrawerColor, getThemeColorLabel, resetDraw
 import { focusSettingsHeading } from './dialog-focus.js';
 import { bindPickerGestures } from './picker-gestures.js';
 import { PALETTES } from './data/palettes.js';
-import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, evolutionSlotOrder, DRAWER_NAME_OPTIONS, loadDrawerNames, persistDrawerNames } from './evolution-drawer-settings.js';
+import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, evolutionSlotOrder, DRAWER_NAME_OPTIONS, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames } from './evolution-drawer-settings.js';
 
 export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
     const trigger=document.createElement('button');
@@ -12,11 +12,11 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const mapSymbol = document.createElement('span');
     mapSymbol.className = 'drawer-internal-symbol';
     mapSymbol.setAttribute('aria-hidden', 'true');
-    mapSymbol.innerHTML = '<span class="drawer-page-dot"></span><span class="drawer-page-name drawer-page-full-name"></span>';
+    mapSymbol.innerHTML = '<span class="drawer-page-dot"></span><span class="drawer-page-name drawer-page-full-name" dir="auto"></span>';
     const compactSymbol = document.createElement('span');
     compactSymbol.className = 'drawer-compact-symbol';
     compactSymbol.setAttribute('aria-hidden', 'true');
-    compactSymbol.lang = 'en';
+    compactSymbol.dir = 'auto';
     trigger.append(compactSymbol);
     const backdrop = controls.querySelector('#simModeBackground');
     const layoutButtons = [...document.querySelectorAll('#evolutionDrawerLayout button')];
@@ -42,7 +42,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     footer.setAttribute('aria-hidden', 'true');
     const currentName = document.createElement('span');
     currentName.className = 'drawer-footer-name';
-    currentName.lang = 'en';
+    currentName.dir = 'auto';
     footer.append(pager, currentName);
     backdrop.append(footer);
     controls.append(trigger);
@@ -63,11 +63,16 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const entry=id=>EVOLUTION_CATALOG.find(e=>e.id===evolutionControlId(id));
     const label=id=>getText(entry(id).key).split('\n')[0];
     const drawerNames=loadDrawerNames();
-    const pageLabel=index=>drawerNames[index];
+    const customDrawerName = index => drawerNames[index]?.custom ?? '';
+    const pageLabel = index => customDrawerName(index) || drawerNames[index];
     const drawerTitle = index => pageLabel(index) || getText('drawer_number').replace('{n}', index + 1);
-    function setDrawerName(index,name){
-        if(!DRAWER_NAME_OPTIONS[index]?.includes(name)||pageLabel(index)===name)return;
-        drawerNames[index]=name;
+    function setDrawerName(index, name, { custom = false } = {}) {
+        const options = DRAWER_NAME_OPTIONS[index];
+        if (!options) return;
+        const customName = custom ? normalizeCustomDrawerName(name) : '';
+        if (custom ? !customName : !options.includes(name)) return;
+        if (pageLabel(index) === (custom ? customName : name) && custom === Boolean(customDrawerName(index))) return;
+        drawerNames[index] = custom ? { custom: customName } : name;
         persistDrawerNames(drawerNames);
         refresh();
         invalidateLayers();
@@ -121,7 +126,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         const otherPage=at>=0&&isVisible(evolutionControlId(active))&&Math.floor(at/EVOLUTION_PAGE_SIZE)!==page;
         const name = pageLabel(page);
         const text=getText(name ? 'drawer_navigation' : 'drawer_navigation_unnamed')
-            .replace('{name}',name).replace('{n}',page+1).replace('{total}',pageCount());
+            .replace('{n}',page+1).replace('{total}',pageCount()).replace('{name}', () => name);
         const activeText=otherPage?getText(isRunning()?'drawer_running_elsewhere':'drawer_selected_elsewhere').replace('{name}',label(active)).replace('{n}',Math.floor(at/EVOLUTION_PAGE_SIZE)+1):'';
         trigger.disabled=!navigateAllowed();trigger.dataset.parkedActive=String(otherPage);trigger.dataset.page=String(page);
         if (currentName.textContent !== name) currentName.textContent = name;
@@ -155,7 +160,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
 
     function drawerCompactName(index) {
         const name = pageLabel(index);
-        return name === 'Geometry' &&
+        return !customDrawerName(index) && name === 'Geometry' &&
             (matchMedia('(max-width:360px)').matches || (trigger.clientWidth > 0 && trigger.clientWidth <= 43))
             ? 'Geo' : name;
     }
@@ -458,7 +463,10 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         for(let drawer=0;drawer<pageCount();drawer++){
             const section=document.createElement('section'),heading=document.createElement('h3'),grid=document.createElement('div');
             heading.id=`drawerPageTitle${drawer}`;
-            if (pageLabel(drawer)) heading.lang='en';
+            if (pageLabel(drawer)) {
+                heading.dir = 'auto';
+                if (!customDrawerName(drawer)) heading.lang = 'en';
+            }
             heading.textContent=drawerTitle(drawer);
             section.append(heading);
             grid.className='drawer-slots';grid.setAttribute('role','group');grid.setAttribute('aria-labelledby',heading.id);
@@ -620,5 +628,5 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     ] });
     onLanguageChange(()=>{refresh();if(dialog.open)render();});
     updatePresentation();
-    applyLayout();return {applyLayout,followMacro,refresh,open,dialog,trigger,swipePage,previewSwipe,shouldCommitHorizontalDrag,endSwipe,getDrawerName:pageLabel,setDrawerName};
+    applyLayout();return {applyLayout,followMacro,refresh,open,dialog,trigger,swipePage,previewSwipe,shouldCommitHorizontalDrag,endSwipe,getDrawerName:pageLabel,getCustomDrawerName:customDrawerName,setDrawerName};
 }

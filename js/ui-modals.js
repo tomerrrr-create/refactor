@@ -21,7 +21,7 @@ import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS } from './constants.js';
 import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { RELATIVE_SEPARATOR_LEVELS, relativeSeparatorLevel } from './relative-separators.js';
 import { DEFAULT_SIM_INIT } from './sim-init-settings.js';
-import { DRAWER_NAME_OPTIONS } from './evolution-drawer-settings.js';
+import { DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
 import { DEFAULT_SORT_CYCLE, moveSortMethod } from './sort-cycle-settings.js';
 // js/ui-modals.js
 
@@ -1754,7 +1754,7 @@ export function initializeModals(appContext) {
     });
     const evolutionDrawerEntry = document.getElementById('technicianEvolutionDrawerEntry');
     const drawerNamesControl = document.getElementById('technicianDrawerNames');
-    const drawerNameButtons = DRAWER_NAME_OPTIONS.map((options, index) => {
+    const drawerNameControls = DRAWER_NAME_OPTIONS.map((options, index) => {
         const fieldset = document.createElement('fieldset');
         const legend = document.createElement('legend');
         const label = document.createElement('span');
@@ -1772,21 +1772,89 @@ export function initializeModals(appContext) {
             button.textContent = name || app.getText('technician_drawer_blank');
             button.addEventListener('click', () => {
                 app.setDrawerName(index, name);
+                closeEditor();
                 refreshDrawerNameChoices();
             });
             choices.append(button);
             return button;
         });
-        fieldset.append(legend, choices);
+        const customButton = document.createElement('button');
+        customButton.type = 'button';
+        customButton.dataset.debugText = 'technician_drawer_custom';
+        customButton.textContent = app.getText('technician_drawer_custom');
+        const editor = document.createElement('div');
+        editor.id = `drawerNameEditor${index + 1}`;
+        editor.className = 'drawer-name-editor';
+        editor.hidden = true;
+        customButton.setAttribute('aria-controls', editor.id);
+        customButton.setAttribute('aria-expanded', 'false');
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.dir = 'auto';
+        input.maxLength = MAX_DRAWER_NAME_LENGTH;
+        input.autocomplete = 'off';
+        const inputLabel = document.createElement('label');
+        input.id = `drawerCustomName${index + 1}`;
+        inputLabel.htmlFor = input.id;
+        inputLabel.className = 'sr-only';
+        inputLabel.dataset.debugText = 'technician_drawer_custom_label';
+        inputLabel.textContent = app.getText('technician_drawer_custom_label');
+
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.dataset.debugText = 'technician_drawer_name_save';
+        save.textContent = app.getText('technician_drawer_name_save');
+        const updateSave = () => { save.disabled = !normalizeCustomDrawerName(input.value); };
+        function closeEditor() {
+            editor.hidden = true;
+            customButton.setAttribute('aria-expanded', 'false');
+        }
+        customButton.addEventListener('click', () => {
+            if (editor.hidden) {
+                input.value = app.getCustomDrawerName(index);
+                updateSave();
+                editor.hidden = false;
+                customButton.setAttribute('aria-expanded', 'true');
+            }
+            input.focus();
+            input.select();
+        });
+        input.addEventListener('input', updateSave);
+        save.addEventListener('click', () => {
+            const name = normalizeCustomDrawerName(input.value);
+            if (!name) return;
+            app.setDrawerName(index, name, { custom: true });
+            closeEditor();
+            refreshDrawerNameChoices();
+            customButton.focus();
+        });
+        input.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' || event.isComposing) return;
+            event.preventDefault();
+            save.click();
+        });
+        editor.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.isComposing) return;
+            event.preventDefault();
+            closeEditor();
+            customButton.focus();
+        });
+        choices.append(customButton);
+        editor.append(inputLabel, input, save);
+        fieldset.append(legend, choices, editor);
         drawerNamesControl.append(fieldset);
-        return buttons;
+        return { buttons, customButton, closeEditor };
     });
 
     function refreshDrawerNameChoices() {
-        drawerNameButtons.forEach((buttons, index) => {
+        drawerNameControls.forEach(({ buttons, customButton }, index) => {
+            const customName = app.getCustomDrawerName(index);
             const activeName = app.getDrawerName(index);
+            customButton.title = customName;
+            customButton.setAttribute('aria-pressed', String(Boolean(customName)));
             for (const button of buttons) {
-                button.setAttribute('aria-pressed', String(button.value === activeName));
+                button.setAttribute('aria-pressed', String(!customName && button.value === activeName));
             }
         });
     }
@@ -1800,6 +1868,7 @@ export function initializeModals(appContext) {
         workspaceResetStatus.textContent = '';
         delete workspaceResetStatus.dataset.debugText;
         evolutionDrawerEntry.open = false;
+        drawerNameControls.forEach(({ closeEditor }) => closeEditor());
         refreshDrawerNameChoices();
         rememberModesToggle.checked = app.getRememberEvolutionModes();
         macroActivityToggle.checked = app.getMacroActivity();

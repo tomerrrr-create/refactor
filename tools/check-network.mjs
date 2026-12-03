@@ -5,7 +5,10 @@ const artifacts='/tmp/network-check';await mkdir(artifacts,{recursive:true});
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(await readFile(path.join(root,file)));}catch{res.writeHead(404);res.end();}});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 try{for(const touch of [false,true]){
- const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});await context.addInitScript(()=>{if(!localStorage.getItem('colorGridExperimentalSimulationsV1'))localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({ink:true,oil:true,network:true}));});await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),touch?'he':'en');
+ const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});await context.addInitScript(()=>{if(!localStorage.getItem('colorGridExperimentalSimulationsV1'))localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({ink:true,oil:true,network:true}));});await context.addInitScript(lang=>{
+  localStorage.setItem('colorGridOpeningChoice','false');
+  localStorage.setItem('userLanguage',lang);
+ },touch?'he':'en');
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let source=await readFile(path.join(root,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.networkTest={
  setup:(size=61)=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=C.PALETTES.findIndex(p=>p.originalName==='Autumn into Winter 264');if(activePaletteIndex<0)activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,currentSortMethod));n=size;restoreSeparatorWidth(0);initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{const x=i%n,y=Math.floor(i/n),inside=(x-n*.4)**2+(y-n*.5)**2<n*n*.055;t.k=t.v=inside?Math.floor(paletteLen()*.6)+i%Math.max(1,Math.floor(paletteLen()*.35)):0;t.isGold=i===0;});brushSize=3;brushShape='diamond';symmetryMode='off';selectedColorIndex=paletteLen()-1;selectedColor=palette().at(-1);setBrushMode(true,true);history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');renderToScreen(null);},
@@ -34,6 +37,71 @@ try{for(const touch of [false,true]){
  const open=async()=>{await page.evaluate(()=>networkTest.open());await page.locator('#networkSettingsDialog').waitFor({state:'visible'});await page.waitForTimeout(240);};
  const replay=async text=>{await page.evaluate(text=>networkTest.replay(text),text);await page.waitForFunction(()=>networkTest.done(),null,{timeout:20000});return state();};
  await boot(false);
+ if(process.env.NETWORK_HISTORY_SETTINGS_ONLY){
+  await page.evaluate(()=>networkTest.backgroundScene());
+  await tap('#btnEvolutionDrawerInternal');
+  await tap('#btnNetwork');
+  const originalProject=await page.evaluate(()=>networkTest.project());
+  const before=await state();
+  await tap('#btnStepForward');
+  const stepped=await state();
+  assert.equal(stepped.runtime.frame,before.runtime.frame+1);
+
+  const dialog=page.locator('#networkSettingsDialog');
+  await open();
+  await tap('[data-network-mode="palette"]');
+  await tap('[data-network-background="first"]');
+  for(const [key,value] of [['growth','85'],['branching','37'],['persistence','25']]){
+   await dialog.locator('#network-'+key).fill(value);
+  }
+  await tap('#networkSettingsDialog [type=submit]');
+  const chosen={growth:85,branching:37,persistence:25,backgroundMode:'first'};
+  assert.deepEqual((await state()).personal,chosen);
+
+  await tap('#btnUndo');
+  let restored=await state();
+  assert.deepEqual(restored.tiles,before.tiles);
+  assert.deepEqual(restored.runtime,before.runtime);
+  assert.deepEqual(restored.rules,chosen,'Undo retains all Network settings');
+
+  await tap('#btnTuring');
+  assert.equal((await state()).armed,'turing');
+  await tap('#btnRedo');
+  restored=await state();
+  assert.equal(restored.armed,'network');
+  assert.deepEqual(restored.tiles,stepped.tiles);
+  assert.deepEqual(restored.runtime,stepped.runtime);
+  assert.deepEqual(restored.rules,chosen,'Redo can rearm Network without forcing Spatial');
+
+  await tap('#btnTuring');
+  await tap('#btnUndo');
+  restored=await state();
+  assert.equal(restored.armed,'network');
+  assert.deepEqual(restored.tiles,before.tiles);
+  assert.deepEqual(restored.runtime,before.runtime);
+  assert.deepEqual(restored.rules,chosen,'Undo can rearm Network without forcing Spatial');
+
+  await open();
+  assert.equal(await dialog.locator('[data-network-mode="palette"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await dialog.locator('[data-network-background="first"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await dialog.locator('#network-growth').inputValue(),'85');
+  await tap('#networkSettingsDialog [data-cancel]');
+  await tap('#btnRedo');
+  await tap('#btnStepForward');
+  const drawn=await state();
+  assert.equal(drawn.runtime.background,0);
+  const recorded=await replay(drawn.logs.join('\n'));
+  assert.deepEqual(recorded.tiles,drawn.tiles);
+  assert.deepEqual(recorded.runtime,drawn.runtime);
+  assert.deepEqual(recorded.personal,chosen);
+
+  await page.evaluate(project=>networkTest.restore(project),originalProject);
+  assert.deepEqual((await state()).rules,before.rules,'loading a project restores its saved Network rules');
+  assert.deepEqual(errors,[]);
+  console.log('PASS Network settings through Undo, Redo, project and replay',touch);
+  await context.close();
+  continue;
+ }
  if(process.env.NETWORK_SPATIAL_ONLY){
   await page.evaluate(()=>networkTest.setup());await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);await tap('#btnNetwork');
   const before=await state();assert.equal(before.rules.mode,'spatial');assert.equal(before.rules.backgroundMode,'luminance');

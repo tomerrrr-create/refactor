@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { SORT_MODES, normalizeSortMethod, sortColorsArray } from '../js/colors.js';
 import { nextSortMethod } from '../js/sort-cycle-settings.js';
-import { createFibonacciState, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
+import { createFibonacciState, isRecursiveFibonacciMode, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
 import { MAP_DEFAULTS } from '../js/simulations/fibonacci-maps.js';
 
 const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
@@ -18,7 +18,7 @@ function harness() {
         C: { PALETTES: [
             { originalName: 'First', originalColors: colors, colors: sortColorsArray(colors, 'luminance') },
             { originalName: 'Second', originalColors: ['#ff0000', '#ffffff'], colors: ['#ff0000', '#ffffff'] }
-        ] }, SORT_MODES, normalizeSortMethod, sortColorsArray,
+        ] }, SORT_MODES, normalizeSortMethod, sortColorsArray, isRecursiveFibonacciMode,
         currentSortMethod: 'luminance', activePaletteIndex: 0,
         selectedColor: '#000000', selectedColorIndex: 0, isRainbowModeActive: false,
         boardState: [{ k: 0, v: 0, prevK: 1 }], magnetRules: { anchorColorIndex: -1 },

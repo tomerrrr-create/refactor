@@ -82,7 +82,7 @@ try {
             await page.locator('#technicianDialog').waitFor({state:'visible'});
             if (checkMenu) {
                 const panel = page.locator('#technicianSettingsScroll');
-                const actionIds = ['btnTechnicianUpdate', 'btnSimulationModeEditor'];
+                const actionIds = ['btnTechnicianUpdate', 'btnShowIntroStartMenu', 'btnSimulationModeEditor'];
                 const tabIds = ['btnConfigureAbTest', 'btnConfigureDisplay', 'btnConfigureMacro', 'btnConfigureFeatures'];
                 const ids = await panel.locator([...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace'].map(id => '#' + id).join(',')).evaluateAll(nodes => nodes.map(node => node.id));
                 assert.deepEqual(ids, [...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace']);
@@ -385,6 +385,32 @@ try {
         await replay(resonanceRecording, 'reassigned-resonance.txt');
         assert.deepEqual(await browserLayout(), reassigned);
 
+        if (!touch) {
+            await page.evaluate(() => modeLayoutTest.enter());
+            await visibleControl(resonanceControl);
+            await tap(resonanceControl);
+            await tap(play);
+            await page.waitForFunction(() => modeLayoutTest.state().gen >= 3);
+            const runningMode = (await state()).mode;
+            await visibleControl(geo);
+            const geometry = page.locator(geo);
+            const enabled = reassigned.families.spiral.filter(entry => entry.inCycle).map(entry => entry.id);
+            let preview = await geometry.getAttribute('data-mode-layout');
+            for (let index = 0; index < enabled.length; index++) {
+                const next = enabled[(enabled.indexOf(preview) + 1) % enabled.length];
+                await geometry.click({button:'right'});
+                assert.equal(await geometry.getAttribute('data-mode-layout'), next);
+                assert.equal((await state()).mode, runningMode);
+                assert((await state()).playing);
+                preview = next;
+                if (preview === 'circular') break;
+            }
+            assert.equal(preview, 'circular', 'Right-click can prepare an assigned Resonance mode on Geometry');
+            await tap(geo);
+            await assertMode(geo, 'circular', 'cymatics');
+            assert((await state()).playing);
+            await tap(play);
+        }
         assert.deepEqual(errors, []);
         console.log(lang + ': four-family editing, native tuning and old/new recipe replay passed');
         await context.close();

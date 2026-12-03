@@ -2,7 +2,8 @@ import { growFibonacciCrystal, validateCrystalSettings } from './fibonacci-cryst
 import { MIN_PATTERN_GROWTH_SPEED } from './pattern-growth.js';
 import { createFibonacciMap, FIBONACCI_MAPS, growFibonacciMap, validateFibonacciMap } from './fibonacci-maps.js';
 
-export const FIBONACCI_MODES = Object.freeze(['recursive', 'restart', 'branching']);
+export const FIBONACCI_MODES = Object.freeze(['recursive', 'corners', 'restart', 'branching']);
+export const isRecursiveFibonacciMode = mode => mode === 'recursive' || mode === 'corners';
 const recordedModes = new Set([...FIBONACCI_MODES, 'continuous', 'crystal', ...FIBONACCI_MAPS]);
 export const DEFAULT_FIBONACCI_COLOR_ADVANCE = 95;
 export const FIBONACCI_COLOR_ADVANCE_RANGE = Object.freeze([90, 100, 1]);
@@ -52,11 +53,17 @@ let branchingCells;
 
 export function createFibonacciState(n, orientation = 0, mode = 'restart',
     colorAdvance = DEFAULT_FIBONACCI_COLOR_ADVANCE, seed = 0,
-    version = mode === 'recursive' ? CONTINUOUS_RECURSION_VERSION : FIBONACCI_VERSION) {
-    const center = Math.floor((n - 1) / 2);
-    return { version, n, orientation, mode, frame: 0, origin: center * n + center, colorAdvance, seed, generation: 0,
+    version = isRecursiveFibonacciMode(mode) ? CONTINUOUS_RECURSION_VERSION : FIBONACCI_VERSION) {
+    if (mode === 'corners') orientation = 0;
+    return { version, n, orientation, mode, frame: 0, origin: initialFibonacciOrigin(n, mode), colorAdvance, seed, generation: 0,
         ...(mode === 'crystal' ? { crystalFrame: 0 } : {}),
         ...(FIBONACCI_MAPS.includes(mode) ? { map: createFibonacciMap(mode, seed) } : {}) };
+}
+
+function initialFibonacciOrigin(n, mode) {
+    if (mode === 'corners') return 0;
+    const center = Math.floor((n - 1) / 2);
+    return center * n + center;
 }
 
 const wrap = (coordinate, n) => (coordinate % n + n) % n;
@@ -239,15 +246,21 @@ function validateBranch(n, primary, branch) {
 
 export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
     if (state.mode === mode) return;
-    if (state.mode === 'recursive' || mode === 'recursive') {
-        const plan = getPlan(state.n, state);
-        state.frame = Math.min(state.frame, plan.frameEnds.length - 1);
+    if (isRecursiveFibonacciMode(state.mode) || isRecursiveFibonacciMode(mode)) {
+        if (state.mode === 'corners' || mode === 'corners') {
+            state.origin = initialFibonacciOrigin(state.n, mode);
+            state.orientation = mode === 'corners' ? 0 : state.seed & 3;
+            state.frame = 0;
+        } else {
+            const plan = getPlan(state.n, state);
+            state.frame = Math.min(state.frame, plan.frameEnds.length - 1);
+        }
         delete state.branch;
         delete state.outgoing;
         delete state.filledAt;
         delete state.recursiveSettings;
         delete state.roundBranching;
-        if (mode === 'recursive') state.version = CONTINUOUS_RECURSION_VERSION;
+        if (isRecursiveFibonacciMode(mode)) state.version = CONTINUOUS_RECURSION_VERSION;
         else if (state.version === CONTINUOUS_RECURSION_VERSION) state.version = FIBONACCI_VERSION;
     } else if (state.mode === 'branching' && mode !== 'branching') {
         const plan = getPlan(state.n, state);
@@ -284,8 +297,9 @@ export function applyRecursiveSpiralSettings(state, settings) {
 }
 
 export function validateFibonacciState(state) {
-    const continuous = state?.mode === 'recursive' && state.version === CONTINUOUS_RECURSION_VERSION;
-    const legacy = state?.version === FIBONACCI_VERSION || (state?.version === 7 && state.mode !== 'recursive');
+    const continuous = isRecursiveFibonacciMode(state?.mode) && state.version === CONTINUOUS_RECURSION_VERSION;
+    const legacy = state?.mode !== 'corners' &&
+        (state?.version === FIBONACCI_VERSION || (state?.version === 7 && state.mode !== 'recursive'));
     if ((!continuous && !legacy) || !Number.isSafeInteger(state.n) || state.n < 1 || state.n > 327 ||
         !recordedModes.has(state.mode) ||
         !Number.isSafeInteger(state.frame) || state.frame < 0 || state.frame > 4 * state.n ** 2 ||
@@ -398,6 +412,34 @@ function uniqueSpiralAdvance(board, colorCount, groups) {
     };
 }
 
+function fourCornerAdvance(board, colorCount, groups, n) {
+    if (branchingCells?.length !== board.length) branchingCells = new Uint8Array(board.length);
+    else branchingCells.fill(0);
+
+    let remaining = board.length;
+    const last = n - 1;
+    const visit = index => {
+        if (!branchingCells[index]) {
+            branchingCells[index] = 1;
+            remaining--;
+            advanceColor(board, index, colorCount, groups);
+        }
+    };
+    // Rotate the same recursive paths about the board center so all four
+    // corners grow together. Intersections advance each pigment only once.
+    return (plan, count) => {
+        for (let i = 0; i < count && remaining; i++) {
+            const cell = plan.cells[i];
+            const row = Math.floor(cell / n);
+            const column = cell % n;
+            visit(cell);
+            visit(column * n + last - row);
+            visit(board.length - 1 - cell);
+            visit((last - column) * n + row);
+        }
+    };
+}
+
 function runBranchingGeneration(board, colorCount, groups, state, primary) {
     let secondary = state.branch && getPlan(state.n, state.branch);
     let timing = handoffTiming(state.version, primary, secondary);
@@ -470,7 +512,8 @@ function runRecursiveGeneration(board, colorCount, groups, state) {
     }
     state.frame = Math.min(state.frame + 1, primary.frameEnds.length - 1);
 
-    const advance = uniqueSpiralAdvance(board, colorCount, groups);
+    const advance = state.mode === 'corners' ? fourCornerAdvance(board, colorCount, groups, state.n)
+        : uniqueSpiralAdvance(board, colorCount, groups);
 
     advance(primary, primary.frameEnds[state.frame]);
     for (const branch of branches) {
@@ -504,7 +547,7 @@ export function runFibonacciGeneration({ currentBoardState, currentPalette, grow
         growFibonacciMap(state, index => advanceColor(currentBoardState, index, colorCount, groups), growthPaletteSize);
         return currentBoardState;
     }
-    if (state.mode === 'recursive') return runRecursiveGeneration(currentBoardState, colorCount, groups, state);
+    if (isRecursiveFibonacciMode(state.mode)) return runRecursiveGeneration(currentBoardState, colorCount, groups, state);
     let plan = getPlan(state.n, state);
     if (state.mode === 'branching' && state.n > 1) {
         return runBranchingGeneration(currentBoardState, colorCount, groups, state, plan);

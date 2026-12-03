@@ -81,7 +81,7 @@ try{for(const touch of [false,true]){
  else await drawerSummary.press('Enter');
  assert(await drawerControls.isVisible());
  assert.deepEqual(await drawerControls.evaluate(section => Array.from(
-  section.querySelectorAll('input, #evolutionDrawerLayout, #technicianDrawerNames'),control=>control.id
+  section.querySelectorAll('input[type=checkbox], #evolutionDrawerLayout, #technicianDrawerNames'),control=>control.id
  )),['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle','evolutionDrawerLayout','technicianDrawerNames']);
  assert.equal(await names.getByRole('group').count(),3);
  assert.equal(await page.locator('.technician-reset-actions #btnReopenOpeningChoice').count(),1);
