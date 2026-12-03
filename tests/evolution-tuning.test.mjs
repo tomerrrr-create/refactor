@@ -6,7 +6,7 @@ import { createIslandsSession, restoreIslandsSession, runIslandsGeneration } fro
 import { runBrightnessEvolution, runContrastGeneration } from '../js/simulations/brightness.js';
 import { getBreatheBrightnessFactor, createRandomBreatheSession } from '../js/simulations/breathe.js';
 import { runDlaGeneration } from '../js/simulations/dla.js';
-import { DEFAULT_RECURSIVE_SPIRAL_SETTINGS } from '../js/simulations/fibonacci.js';
+import { DEFAULT_RECURSIVE_SPIRAL_SETTINGS, DEFAULT_CORNER_ROUNDNESS } from '../js/simulations/fibonacci.js';
 import { factoryProfileSnapshot, validateProfileSnapshot } from '../js/profile-state.js';
 
 const board = () => [0, 4, 8, 2].map(k => ({ k, v: k, isGold: false }));
@@ -103,9 +103,15 @@ test('old and new macro rule formats restore resolved values instead of inheriti
 test('recursive spiral settings round trip through profiles and settings TXT', () => {
     const settings = defaultWorkspaceSettings();
     const recursive = { branchStart: 0, branchLimit: 6, backgroundPace: 1 };
-    settings.simulationPreferences = { fibonacciRecursive: recursive };
+    settings.simulationPreferences = { fibonacciRecursive: recursive, fibonacciCornerRoundness: 2 };
     const roundTrip = deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
     assert.deepEqual(roundTrip.simulationPreferences.fibonacciRecursive, recursive);
+    assert.equal(roundTrip.simulationPreferences.fibonacciCornerRoundness, 2);
+    assert.equal(validateProfileSnapshot({ settings }).settings.simulationPreferences.fibonacciCornerRoundness, 2);
+    assert.equal(factoryProfileSnapshot(0).settings.simulationPreferences.fibonacciCornerRoundness, DEFAULT_CORNER_ROUNDNESS);
+    assert.throws(() => serializeWorkspaceSettings({
+        ...settings, simulationPreferences: { fibonacciCornerRoundness: -1 }
+    }), /corner roundness/);
     assert.deepEqual(validateProfileSnapshot({ settings }).settings.simulationPreferences.fibonacciRecursive, recursive);
     assert.deepEqual(factoryProfileSnapshot(0).settings.simulationPreferences.fibonacciRecursive, DEFAULT_RECURSIVE_SPIRAL_SETTINGS);
     assert.throws(() => serializeWorkspaceSettings({

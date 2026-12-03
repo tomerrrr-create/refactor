@@ -33,6 +33,10 @@ const GOLDEN_RATIO = (1 + Math.sqrt(5)) / 2;
 const RECURSIVE_BRANCH_SIDES = [13, 21, 34, 55, 89];
 export const RECURSIVE_BRANCH_STARTS = Object.freeze(RECURSIVE_BRANCH_SIDES.slice(0, 3));
 export const DEFAULT_RECURSIVE_SPIRAL_SETTINGS = Object.freeze({ branchStart: 1, branchLimit: 4, backgroundPace: 2 });
+export const DEFAULT_CORNER_ROUNDNESS = 1;
+export const CORNER_ROUNDNESS_RANGE = Object.freeze([0, 2, 1]);
+export const isCornerRoundness = value => Number.isInteger(value) &&
+    value >= CORNER_ROUNDNESS_RANGE[0] && value <= CORNER_ROUNDNESS_RANGE[1];
 export const RECURSIVE_SPIRAL_LIMITS = Object.freeze({ branchStart: [0, 2, 1], branchLimit: [2, 6, 1], backgroundPace: [1, 3, 1] });
 
 export function validateRecursiveSpiralSettings(settings) {
@@ -48,6 +52,7 @@ const MAX_BRANCH_OVERLAP = .12;
 const recursiveSchedules = [];
 // Two incoming and two outgoing spirals can overlap during a handoff.
 const plans = [];
+const roundedPlans = new WeakMap();
 let colorGroups;
 let branchingCells;
 
@@ -128,6 +133,46 @@ function getPlan(n, { orientation, origin }, maxSide = Infinity) {
     if (plans.length === 4) plans.shift();
     plans.push(plan);
     return plan;
+}
+
+function getRoundedPlan(plan, roundness) {
+    let variants = roundedPlans.get(plan);
+    if (!variants) roundedPlans.set(plan, variants = new Map());
+    if (variants.has(roundness)) return variants.get(roundness);
+
+    const lastFrame = plan.frameEnds.length - 1;
+    const batches = Array.from({ length: lastFrame + 1 }, () => []);
+    const radiusRatio = roundness === 1 ? .18 : .42;
+    // Delay the outer ends of each strip along a circular arc. Each cell still
+    // joins once, and the original square milestones continue to drive branching.
+    for (let frame = 1; frame <= lastFrame; frame++) {
+        const start = plan.frameEnds[frame - 1], width = plan.frameEnds[frame] - start;
+        const radius = Math.floor(width * radiusRatio);
+        for (let along = 0; along < width; along++) {
+            const inset = Math.max(0, radius - Math.min(along, width - 1 - along));
+            const delay = Math.floor(radius - Math.sqrt(radius ** 2 - inset ** 2));
+            batches[Math.min(lastFrame, frame + delay)].push(plan.cells[start + along]);
+        }
+    }
+    const cells = [], frameEnds = [0];
+    for (let frame = 1; frame <= lastFrame; frame++) {
+        cells.push(...batches[frame]);
+        frameEnds.push(cells.length);
+    }
+    const rounded = { cells, frameEnds };
+    variants.set(roundness, rounded);
+    return rounded;
+}
+
+export function setCornerRoundness(state, roundness) {
+    if ((state.roundness ?? 0) !== roundness) {
+        state.origin = 0;
+        state.orientation = 0;
+        state.frame = 0;
+        delete state.filledAt;
+        delete state.roundBranching;
+    }
+    state.roundness = roundness;
 }
 
 function outwardCorners({ direction, top, bottom, left, right }) {
@@ -246,6 +291,7 @@ function validateBranch(n, primary, branch) {
 
 export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
     if (state.mode === mode) return;
+    delete state.roundness;
     if (isRecursiveFibonacciMode(state.mode) || isRecursiveFibonacciMode(mode)) {
         if (state.mode === 'corners' || mode === 'corners') {
             state.origin = initialFibonacciOrigin(state.n, mode);
@@ -310,6 +356,10 @@ export function validateFibonacciState(state) {
     const { version, n, mode, frame, colorAdvance, seed, generation } = state;
     const { origin, orientation } = validateOrigin(n, state);
     const copy = { version, n, orientation, mode, frame, origin, colorAdvance, seed, generation };
+    if (state.roundness !== undefined) {
+        if (mode !== 'corners' || !isCornerRoundness(state.roundness)) throw new Error('Invalid Corner Spirals roundness');
+        copy.roundness = state.roundness;
+    }
     if (state.filledAt !== undefined) {
         if (!continuous || !frame || state.filledAt !== (state.filledAt >>> 0)) throw new Error('Invalid Fibonacci background');
         copy.filledAt = state.filledAt;
@@ -515,10 +565,14 @@ function runRecursiveGeneration(board, colorCount, groups, state) {
     const advance = state.mode === 'corners' ? fourCornerAdvance(board, colorCount, groups, state.n)
         : uniqueSpiralAdvance(board, colorCount, groups);
 
-    advance(primary, primary.frameEnds[state.frame]);
+    const shape = state.roundness ? getRoundedPlan(primary, state.roundness) : primary;
+    advance(shape, shape.frameEnds[state.frame]);
     for (const branch of branches) {
         const frame = Math.min(state.frame - branch.start + 1, branch.plan.frameEnds.length - 1);
-        if (frame > 0) advance(branch.plan, branch.plan.frameEnds[frame]);
+        if (frame > 0) {
+            const branchShape = state.roundness ? getRoundedPlan(branch.plan, state.roundness) : branch.plan;
+            advance(branchShape, branchShape.frameEnds[frame]);
+        }
     }
     if (state.filledAt !== undefined) advanceRecursiveBackground(board, colorCount, groups, state);
     if (state.outgoing) {

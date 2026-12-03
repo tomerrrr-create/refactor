@@ -26,7 +26,7 @@ import { MAGNET_ANCHOR_LIMITS, DEFAULT_MAGNET_ANCHOR_PREFERENCE } from './magnet
 import { normalizeWindSettings } from './wind-settings.js';
 import { DEFAULT_EXPERIMENT_VISIBILITY } from './experimental-simulations.js';
 import { DEFAULT_REMEMBER_SIMULATION_MODES } from './evolution-mode-memory.js';
-import { DEFAULT_FIBONACCI_COLOR_ADVANCE, normalizeFibonacciColorAdvance, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, validateRecursiveSpiralSettings } from './simulations/fibonacci.js';
+import { DEFAULT_FIBONACCI_COLOR_ADVANCE, normalizeFibonacciColorAdvance, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, validateRecursiveSpiralSettings, DEFAULT_CORNER_ROUNDNESS, isCornerRoundness } from './simulations/fibonacci.js';
 import { DEFAULT_CRYSTAL_PREFERENCES, validateCrystalSettings } from './simulations/fibonacci-crystal.js';
 import { FIBONACCI_MAPS, DEFAULT_MAP_PREFERENCES, validateMapSettings } from './simulations/fibonacci-maps.js';
 
@@ -39,6 +39,7 @@ export function defaultSimulationPreferences() {
         fibonacciVisible: DEFAULT_EXPERIMENT_VISIBILITY.fibonacci,
         fibonacciColorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE, fibonacciCrystal: { ...DEFAULT_CRYSTAL_PREFERENCES },
         fibonacciRecursive: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS },
+        fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS,
         rememberSimulationModes: DEFAULT_REMEMBER_SIMULATION_MODES, fibonacciMaps: structuredClone(DEFAULT_MAP_PREFERENCES)
     };
 }
@@ -84,6 +85,10 @@ function validateSimulationPreferences(value) {
         const colorAdvance = normalizeFibonacciColorAdvance(value.fibonacciColorAdvance);
         if (colorAdvance === undefined) throw new Error('Invalid Fibonacci color advance');
         result.fibonacciColorAdvance = colorAdvance;
+    }
+    if (Object.hasOwn(value, 'fibonacciCornerRoundness')) {
+        if (!isCornerRoundness(value.fibonacciCornerRoundness)) throw new Error('Invalid Fibonacci corner roundness');
+        result.fibonacciCornerRoundness = value.fibonacciCornerRoundness;
     }
     if (Object.hasOwn(value, 'fibonacciRecursive')) {
         result.fibonacciRecursive = validateRecursiveSpiralSettings(value.fibonacciRecursive);

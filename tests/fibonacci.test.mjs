@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createFibonacciState, getFibonacciBranchSchedule, applyRecursiveSpiralSettings, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, setFibonacciMode, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
+import { createFibonacciState, getFibonacciBranchSchedule, applyRecursiveSpiralSettings, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, setFibonacciMode, setCornerRoundness, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
 import { CLASSIC_CRYSTAL_SETTINGS, DEFAULT_CRYSTAL_PREFERENCES, DEFAULT_CRYSTAL_SETTINGS, growFibonacciCrystal } from '../js/simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, FIBONACCI_MAPS, seedFibonacciMap } from '../js/simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from '../js/simulations/pattern-growth.js';
@@ -689,4 +689,37 @@ test('Corner Spirals resets its origins when selected and reproduces tuned check
     assert.equal(sim.state.frame, 0);
     assert.equal(sim.state.version, 8);
     assert.equal(sim.state.recursiveSettings, undefined);
+});
+
+test('Corner Spirals rounds the growth front by degree and replays the recorded geometry', () => {
+    const [legacy, square, soft, round] = Array.from({ length: 4 }, () => simulate(249, 0, 'corners'));
+    [square, soft, round].forEach((sim, index) => setCornerRoundness(sim.state, index));
+    for (let i = 0; i < 110; i++) {
+        for (const sim of [legacy, square, soft, round]) sim.step();
+    }
+    assert.deepEqual(square.currentBoardState, legacy.currentBoardState);
+    assert(soft.occupied().length < square.occupied().length);
+    assert(round.occupied().length < soft.occupied().length);
+    for (const sim of [soft, round]) {
+        const restored = validateFibonacciState(JSON.parse(JSON.stringify(sim.state)));
+        const restoredBoard = structuredClone(sim.currentBoardState);
+        const { primary } = getFibonacciBranchSchedule(sim.state.n, sim.state);
+        const stepsThroughRollover = primary.frameEnds.length - sim.state.frame;
+        for (let i = 0; i < stepsThroughRollover; i++) {
+            sim.step();
+            runFibonacciGeneration({ currentBoardState: restoredBoard, currentPalette: sim.currentPalette }, restored);
+        }
+        assert.equal(sim.state.frame, 1);
+        assert.deepEqual(sim.currentBoardState, restoredBoard);
+        assert.deepEqual(sim.state, restored);
+        assert.equal(sim.occupied().length, 249 ** 2);
+    }
+    const previousGeneration = round.state.generation;
+    setCornerRoundness(round.state, 1);
+    assert.equal(round.state.generation, previousGeneration);
+    assert.equal(round.state.origin, 0);
+    assert.equal(round.state.frame, 0);
+    assert.equal(round.state.filledAt, undefined);
+    assert.throws(() => validateFibonacciState({ ...round.state, roundness: 3 }), /roundness/);
+    assert.throws(() => validateFibonacciState({ ...createFibonacciState(249, 0, 'recursive'), roundness: 1 }), /roundness/);
 });
