@@ -64,7 +64,7 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 16;
+const PROFILE_DEFAULTS_VERSION = 17;
 
 function chiFlowPresetSlots(sources, reachPercent) {
     return sources.map(name => ({
@@ -90,7 +90,7 @@ function applyProfileOneDefaults(snapshot) {
 }
 
 // Profile 1 supplies every unspecified setting; named rules remain snapshots.
-export function defaultProfileSnapshots(initial) {
+export function defaultProfileSnapshots(initial, { legacySecond = false } = {}) {
     const first = validateProfileSnapshot(initial);
     first.settings.simulationTheme = 'gold';
     const profiles = [first, clone(first), clone(first)];
@@ -135,11 +135,17 @@ export function defaultProfileSnapshots(initial) {
         delete snapshot.settings.rules.erosion.erosionPace;
     });
     applyProfileOneDefaults(profiles[0]);
+    if (!legacySecond) {
+        profiles[0].settings.startup.skipOpeningChoice = false;
+        profiles[2].settings.startup.skipOpeningChoice = false;
+        profiles[1] = clone(profiles[0]);
+        Object.assign(profiles[1].settings.startup, { boardSize:249, separatorPx:0, fill:'random', interfaceMode:'simulation', brushColor:'first', skipOpeningChoice:true });
+    }
     return profiles.map(validateProfileSnapshot);
 }
 
 // Reset uses application defaults, never another profile's saved personal settings.
-export function factoryProfileSnapshot(index) {
+export function factoryProfileSnapshot(index, options = {}) {
     if (!Number.isInteger(index) || index < 0 || index > 2) throw Error('Invalid profile');
     const settings = defaultWorkspaceSettings();
     settings.cycles.gameOfLife[0] = clone(defaultGameOfLifeRules);
@@ -158,7 +164,24 @@ export function factoryProfileSnapshot(index) {
         identity[name] = { index: 0, sources: inferCycleSources(settings.cycles[name], presets),
             yoursRules: clone(settings.cycles[name][0]) };
     }
-    return defaultProfileSnapshots({ settings, identity })[index];
+    return defaultProfileSnapshots({ settings, identity }, options)[index];
+}
+
+// Upgrade matching factory values and introduce new fields without replacing personal choices.
+function upgradeFactoryValues(current, previous, next) {
+    if (equal(current, previous)) return clone(next);
+    if (!object(current) || !object(previous) || !object(next)) return clone(current);
+    const result = clone(current);
+    for (const key of new Set([...Object.keys(previous), ...Object.keys(next)])) {
+        if (!Object.hasOwn(next, key)) {
+            if (equal(current[key], previous[key])) delete result[key];
+        } else if (!Object.hasOwn(current, key) && !Object.hasOwn(previous, key)) {
+            result[key] = clone(next[key]);
+        } else if (Object.hasOwn(current, key) && Object.hasOwn(previous, key)) {
+            result[key] = upgradeFactoryValues(current[key], previous[key], next[key]);
+        }
+    }
+    return result;
 }
 
 // Merge only manual changes since the last observation. Replay can change runtime
@@ -218,7 +241,7 @@ function withSavedSessionPreferences(draft, saved) {
 
 export function createProfileState(initial, storage) {
     initial = validateProfileSnapshot(initial);
-    const factories = [0, 1, 2].map(factoryProfileSnapshot);
+    const factories = [0, 1, 2].map(index => factoryProfileSnapshot(index));
     const defaults = factories.map(value => defaultComparable(value, value));
     let state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, selected: 0,
         profiles: defaultProfileSnapshots(initial).map((snapshot, index) => {
@@ -439,10 +462,22 @@ export function createProfileState(initial, storage) {
                     }
                 }
             }
+            if ((value.defaultsVersion || 0) < 17) {
+                const previous = factoryProfileSnapshot(1, { legacySecond:true });
+                for (const kind of ['saved','draft']) state.profiles[1][kind] = validateProfileSnapshot(upgradeFactoryValues(state.profiles[1][kind],previous,factories[1]));
+            }
             for (const profile of state.profiles) {
                 profile.draft = withSavedSessionPreferences(profile.draft, profile.saved);
             }
+            if ((value.defaultsVersion || 0) < 17) for(const index of [0,2]) for(const kind of ['saved','draft']) {
+                if(state.profiles[index][kind].settings.startup.skipOpeningChoice===undefined) state.profiles[index][kind].settings.startup.skipOpeningChoice=storage.getItem('colorGridOpeningChoice')==='false';
+            }
             restored = true;
+        }
+    } catch { storageError = true; }
+    try {
+        if (!restored && !storageError && storage?.getItem('colorGridOpeningChoice') === 'false') {
+            for (const index of [0, 2]) for (const kind of ['saved', 'draft']) state.profiles[index][kind].settings.startup.skipOpeningChoice = true;
         }
     } catch { storageError = true; }
     // Older profiles shared these preferences via browser storage. Start them

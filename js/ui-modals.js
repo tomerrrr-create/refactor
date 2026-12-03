@@ -1957,7 +1957,12 @@ export function initializeModals(appContext) {
     addStartupOptions('startupBrushColor', ['none', 'first', 'darkest', 'lightest', 'rainbow'].map(value => [value, '', 'startup_color_' + value]));
     addStartupOptions('startupSymmetry', app.C.SYMMETRY_MODES.map(value => [value, '', 'symmetry_' + value]));
     addStartupOptions('startupInterface', ['creative', 'simulation'].map(value => [value, '', 'startup_mode_' + value]));
+    let startupSkipChoiceDraft = false;
+    document.getElementById('openingChoiceToggle').addEventListener('change', event => {
+        startupSkipChoiceDraft = !event.target.checked;
+    });
     function fillStartupForm(settings) {
+        startupSkipChoiceDraft = settings.skipOpeningChoice === true;
         document.getElementById('startupProfile').value = app.getStartupProfile();
         Object.entries(startupFields).forEach(([key, id]) => { document.getElementById(id).value = key === 'separatorPx' ? relativeSeparatorLevel(settings[key]) : settings[key]; });
         document.getElementById('startupBrushValue').value = brushSizeLabel(settings.brushSize);
@@ -1982,6 +1987,7 @@ export function initializeModals(appContext) {
             const value = document.getElementById(id).value;
             return [key, ['boardSize', 'separatorPx', 'brushSize'].includes(key) ? Number(value) : value];
         }));
+        settings.skipOpeningChoice = startupSkipChoiceDraft;
         const persisted = app.saveStartupSettings(settings);
         const profilePersisted = app.saveStartupProfile(Number(document.getElementById('startupProfile').value));
         startupStatus.textContent = app.getText(persisted && profilePersisted ? 'startup_saved' : 'startup_saved_session');
@@ -2298,14 +2304,15 @@ app.dom.btnChiPresetElectric.addEventListener('click', (e) => applyChiPreset('El
 // ====================== MAGNET SETTINGS MODAL ======================
 let tempMagnetRules = { method: 'magnet', anchorColorIndex: -1 };
 let tempMagnetAnchorLimit = 300;
-// Fixed tile colors from the 23-color Hearts palette.
+// The six accents are shared with the Save actions: copper, slate, ochre,
+// burgundy, olive and muted gold. Keep tile colors independent of artwork.
 const magnetMethodStyles = {
-    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#D6684C'},
-    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#522339'},
-    magnet: {iconId: 'iconModeMagnet', color: '#B5363B'},
-    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#852238'},
-    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#EDA165'},
-    expand: {iconId: 'iconModeExpand', color: '#F9DA8A'}
+    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#556B2F'},
+    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#607D8B'},
+    magnet: {iconId: 'iconModeMagnet', color: '#D2691E'},
+    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#CD853F'},
+    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#8B3A3A'},
+    expand: {iconId: 'iconModeExpand', color: '#C2A14A'}
 };
 
 function closeMagnetSettingsModal() {

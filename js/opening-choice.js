@@ -24,7 +24,7 @@ export function revealOpeningWorkspace(cover) {
     }).finished;
 }
 
-export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen }) {
+export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen, getEnabled, setEnabled }) {
     const app = document.getElementById('appContainer');
     const toggle = document.getElementById('openingChoiceToggle');
     const gate = document.getElementById('openingChoiceGate');
@@ -49,9 +49,11 @@ export function initializeOpeningChoice({ onEvolve, onCreate, getMode, canReopen
     let selectedMode = null;
 
     toggle.checked = true;
-    try { toggle.checked = localStorage.getItem(STORAGE_KEY) !== 'false'; } catch {}
+    if(getEnabled)toggle.checked=getEnabled();
+    else try { toggle.checked = localStorage.getItem(STORAGE_KEY) !== 'false'; } catch {}
     toggle.addEventListener('change', () => {
-        try { localStorage.setItem(STORAGE_KEY, String(toggle.checked)); } catch {}
+        if(setEnabled)setEnabled(toggle.checked);
+        else try { localStorage.setItem(STORAGE_KEY, String(toggle.checked)); } catch {}
     });
 
     function openChoice() {

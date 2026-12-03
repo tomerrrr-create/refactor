@@ -3,19 +3,25 @@ import {readFile} from 'node:fs/promises';import {createServer} from 'node:http'
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright'),root=fileURLToPath(new URL('../dist/',import.meta.url));
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(await readFile(path.join(root,file)));}catch{res.writeHead(404);res.end();}});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
-try{for(const touch of [false,true]){
+try{for(const touch of process.env.MAGNET_REFERENCE_ONLY?[false]:[false,true]){
  const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
- await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');Math.random=()=>.25;},touch?'he':'en');
+ await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');Math.random=()=>.25;},process.env.MAGNET_LANG||(touch?'he':'en'));
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let source=await readFile(path.join(root,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.fieldTest={
  setup:()=>{stopMacro();pauseLife();resetArmedState();n=31;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%11===0?0:i%paletteLen();t.isGold=i%139===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();},
- open:()=>modals.openMagnetSettingsModal(),tech:()=>modals.openTechnicianMenu(),
+ savePreview:openSaveModalWithPreview,map:()=>evolutionDrawer.open(),open:()=>modals.openMagnetSettingsModal(),tech:()=>modals.openTechnicianMenu(),
  state:()=>({mode:magnetMode,method:magnetRules.method,field:effectiveMagnetCombinedField(),limit:effectiveMagnetAnchorLimit(),playing:isLifePlaying,gen:currentGenerationCount,tiles:boardState.map(t=>({k:t.k,v:t.v,isGold:!!t.isGold})),logs:[...artRecipeLog],settings:getWorkspaceSettings()}),
  replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;isMacroLoaded=true;playMacro();},done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded,
  };initializeApp().then(()=>fieldTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>fieldTest.ready);
  await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());fieldTest.setup();});
+ if(process.env.MAGNET_REFERENCE_ONLY){
+  await page.evaluate(()=>fieldTest.savePreview());await page.locator('#saveModal').waitFor({state:'visible'});await page.waitForTimeout(400);
+  await page.screenshot({path:'/tmp/magnet-reference-save.png'});await page.locator('#btnModalClose').click();await page.locator('#saveModal').waitFor({state:'hidden'});
+  await page.evaluate(()=>fieldTest.map());await page.locator('#evolutionDrawerDialog').waitFor({state:'visible'});await page.waitForTimeout(400);
+  await page.screenshot({path:'/tmp/magnet-reference-map.png'});await context.close();continue;
+ }
  const state=()=>page.evaluate(()=>fieldTest.state()),tap=selector=>touch?page.locator(selector).tap():page.locator(selector).click();
  const open=async()=>{await page.evaluate(()=>fieldTest.open());await page.locator('#magnetSettingsModal').waitFor({state:'visible'});await page.waitForTimeout(250);};
  const save=()=>tap('#btnMagnetSettingsSave'),cancel=()=>tap('#btnMagnetSettingsCancel');
@@ -32,27 +38,22 @@ try{for(const touch of [false,true]){
  }
  await tap('#btnMagnetModes');await open();assert.equal(await page.locator('#magnetCombinedField').count(),0);assert.deepEqual(await page.locator('#magnetAnchorLimit button').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.limit))),[300,600,1000]);
  assert.equal(await page.locator('#magnetMethodContainer button').count(),6);
- const names=touch?['קוסמי משולב','קוסמי','רגיל','רגיל משולב','מגנט זמן','התרחבות']:
+ const names=(process.env.MAGNET_LANG|| (touch?'he':'en'))==='he'?['קוסמי משולב','קוסמי','רגיל','רגיל משולב','מגנט זמן','התרחבות']:
   ['Combined Cosmic','Cosmic','Regular','Combined Regular','Time Magnet','Expand'];
  assert.deepEqual(await page.locator('#magnetMethodContainer .magnet-method-label').allTextContents(),names);
  const tileLayout=await page.locator('#magnetMethodContainer').evaluate(async container=>{
-  const {PALETTES}=await import('/js/data/palettes.js');
-  const hearts=PALETTES.find(palette=>palette.originalName==='Hearts').colors;
-  const colors=new Set(hearts.map(color=>{
-   const sample=document.createElement('span');
-   sample.style.backgroundColor=color;
-   return sample.style.backgroundColor;
-  }));
+  const colors=new Set([...document.querySelectorAll('#saveModal .save-tile')].map(tile=>tile.style.backgroundColor));
   return [...container.querySelectorAll('button')].map(button=>{
    const tile=button.querySelector('.magnet-method-tile');
    const rect=tile.getBoundingClientRect();
    const label=button.querySelector('bdi').getBoundingClientRect();
-   return {square:rect.width===50&&rect.height===50, labelBelow:label.top>=rect.bottom,
-    hearts:colors.has(tile.style.backgroundColor), color:tile.style.backgroundColor};
+   return {square:Math.abs(rect.width-rect.height)<1&&rect.width>=44&&rect.width<=66, labelBelow:label.top>=rect.bottom,
+    savePalette:colors.has(tile.style.backgroundColor), color:tile.style.backgroundColor};
   });
  });
- assert(tileLayout.every(tile=>tile.square&&tile.labelBelow&&tile.hearts));
+ assert(tileLayout.every(tile=>tile.square&&tile.labelBelow&&tile.savePalette));
  assert.equal(new Set(tileLayout.map(tile=>tile.color)).size,6);
+ await page.screenshot({path:touch?'/tmp/magnet-redesign-touch.png':'/tmp/magnet-redesign-desktop.png'});
  const limits=await page.locator('#magnetAnchorLimit button').evaluateAll(buttons=>buttons.map(button=>[button.offsetWidth,button.offsetHeight]));
  assert.deepEqual(limits,[[44,44],[44,44],[44,44]]);
  assert.equal(await page.locator('#magnetMethodContainer').getByRole('button',{name:names[0],exact:true}).getAttribute('aria-pressed'),'true');
@@ -90,6 +91,14 @@ try{for(const touch of [false,true]){
     tile.left>=bounds.left&&tile.right<=bounds.right+1&&label.scrollWidth<=label.clientWidth+1;
   });
  }));
+ await page.screenshot({path:touch?'/tmp/magnet-redesign-narrow-touch.png':'/tmp/magnet-redesign-narrow.png'});
+ await page.locator('#btnMagnetAnchorColor').scrollIntoViewIfNeeded();
+ if(await page.locator('#btnMagnetAnchorColor').getAttribute('aria-checked')==='true')await tap('#btnMagnetAnchorColor');
+ await page.locator('.magnet-anchor-swatch').first().scrollIntoViewIfNeeded();
+ await tap('.magnet-anchor-swatch:first-child');
+ assert(await page.locator('#btnMagnetSettingsSave').evaluate(button=>{const r=button.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Save remains in the viewport while manual colors scroll');
+ await page.screenshot({path:touch?'/tmp/magnet-redesign-manual-touch.png':'/tmp/magnet-redesign-manual.png'});
+
  await cancel();
  assert.deepEqual(errors,[]);console.log('PASS Magnet types',JSON.stringify({touch,cycle:true,drafts:true,icons:true,live:true,replay:true,legacy:true,profile:true}));await context.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

@@ -1,4 +1,4 @@
-// App-wide opening preference, independent of the last profile used in a session.
+// Opening profile: updated by manual profile selection or the Startup form.
 export const STARTUP_PROFILE_KEY = 'colorGridStartupProfile';
 export function loadStartupProfile(storage = globalThis.localStorage) {
     try {

@@ -1,4 +1,4 @@
-import { loadStartupProfile } from './startup-profile.js';
+import { loadStartupProfile, saveStartupProfile } from './startup-profile.js';
 import { createProfileState, readProfileFile, factoryProfileSnapshot } from './profile-state.js';
 
 export function initializeProfileControls({ capture, apply, exportSettings, canUse, getText }) {
@@ -69,13 +69,15 @@ export function initializeProfileControls({ capture, apply, exportSettings, canU
         captureNow();
         busy = true;
         closeActions();
+        const previousOpeningProfile = loadStartupProfile();
         try {
+            const openingStored = saveStartupProfile(index);
             const stored = apply(state.draft(index));
             state.observe(capture());
             const selectedStored = state.select(index);
             status.textContent = ''; delete status.dataset.debugText;
-            if (!stored || !selectedStored) message('profile_session_only');
-        } catch { message('settings_load_error'); }
+            if (!stored || !selectedStored || !openingStored) message('profile_session_only');
+        } catch { saveStartupProfile(previousOpeningProfile); message('settings_load_error'); }
         finally { busy = false; refresh(); button.focus({ preventScroll: true }); }
     }));
     dots.forEach((dot, index) => dot.addEventListener('click', () => {
