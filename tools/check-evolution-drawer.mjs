@@ -42,10 +42,12 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.equal((await checkpoint()).fibonacciState.origin,220);
   const settings=page.locator('#fibonacciTuningDialog');
   const roundness=settings.locator('#fibonacciTuning_roundness');
-  const rotation=settings.locator('#fibonacciTuning_rotation');
+  const patterns=settings.locator('[data-bloom-pattern]');
+  const pattern=value=>patterns.locator('button[value="'+value+'"]');
+  const selectedPattern=()=>patterns.locator('button[aria-pressed=true]').getAttribute('value');
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
   assert(!(await roundness.isVisible()),'roundness is exclusive to Corner Spirals');
-  assert(!(await rotation.isVisible()),'rotation is exclusive to Golden Bloom');
+  assert(!(await patterns.isVisible()),'growth patterns are exclusive to Golden Bloom');
   await tap(settings.locator('[data-cancel]'));
   await tap(button);
   assert.equal(await button.getAttribute('data-mode'),'corners');
@@ -100,7 +102,11 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.deepEqual(bloomStart.tiles,painted.tiles);
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
   assert(!(await roundness.isVisible()),'Golden Bloom has its own geometry');
-  assert.equal(await rotation.getAttribute('aria-valuetext'),translations.tuning_rotation_0[config.lang]);
+  assert.equal(await selectedPattern(),'0');
+  assert.equal(await patterns.locator('button').count(),4);
+  assert.equal(await patterns.locator('input[type=range]').count(),0);
+  assert.deepEqual(await patterns.locator('button').allTextContents(),
+   [0,1,2,3].map(value=>translations['tuning_rotation_'+value][config.lang]));
   await tap(settings.locator('[data-cancel]'));
   await tap(step);
   const firstBloom=await checkpoint();
@@ -115,8 +121,9 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.match(bloomRecipe,/"version":11,[^}]*"mode":"bloom"/);
 
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
-  await rotation.fill('1');
-  assert.equal(await rotation.getAttribute('aria-valuetext'),translations.tuning_rotation_1[config.lang]);
+  if(config.width<600) await tap(pattern(1));
+  else await pattern(1).press('Space');
+  assert.equal(await selectedPattern(),'1');
   await tap(settings.locator('[type=submit]'));
   const rotatedStart=await checkpoint();
   assert.deepEqual(rotatedStart.tiles,blooming.tiles);
@@ -129,8 +136,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.match(rotatedRecipe,/"version":12,[^}]*"mode":"bloom"/);
 
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
-  await rotation.fill('2');
-  assert.equal(await rotation.getAttribute('aria-valuetext'),translations.tuning_rotation_2[config.lang]);
+  await tap(pattern(2));
+  assert.equal(await selectedPattern(),'2');
   await tap(settings.locator('[type=submit]'));
   const orbitStart=await checkpoint();
   assert.deepEqual(orbitStart.tiles,rotatedBloom.tiles);
@@ -141,6 +148,24 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const orbitRecipe=await page.evaluate(()=>drawerTest.recipe());
   assert.match(orbitRecipe,/"version":14,[^}]*"mode":"bloom"/);
 
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());
+  await tap(pattern(3));
+  assert.equal(await selectedPattern(),'3');
+  await tap(settings.locator('[data-cancel]'));
+  assert.deepEqual(await checkpoint(),orbitBloom);
+  await page.evaluate(()=>drawerTest.openFibonacciSettings());
+  assert.equal(await selectedPattern(),'2');
+  await tap(pattern(3));
+  await tap(settings.locator('[type=submit]'));
+  const classicStart=await checkpoint();
+  assert.deepEqual(classicStart.tiles,orbitBloom.tiles);
+  assert.equal(classicStart.fibonacciState.version,13);
+  assert.equal(classicStart.fibonacciState.frame,0);
+  for(let count=0;count<10;count++) await tap(step);
+  const classicBloom=await checkpoint();
+  const classicRecipe=await page.evaluate(()=>drawerTest.recipe());
+  assert.match(classicRecipe,/"version":13,[^}]*"mode":"bloom"/);
+
   await tap(button);
   assert.equal(await button.getAttribute('data-mode'),'restart');
   await tap(button);
@@ -149,7 +174,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.equal(await button.getAttribute('aria-pressed'),'false');
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),painted);
   assert.deepEqual(await checkpoint(),painted);
-  for (const [name, recording, expected] of [['corner-spirals',recipe,painted],['golden-bloom',bloomRecipe,blooming],['rotated-bloom',rotatedRecipe,rotatedBloom],['orbit-bloom',orbitRecipe,orbitBloom]]) {
+  for (const [name, recording, expected] of [['corner-spirals',recipe,painted],['golden-bloom',bloomRecipe,blooming],['rotated-bloom',rotatedRecipe,rotatedBloom],['orbit-bloom',orbitRecipe,orbitBloom],['classic-bloom',classicRecipe,classicBloom]]) {
    await page.locator('#projectFileInput').setInputFiles({name:name+'.txt',mimeType:'text/plain',buffer:Buffer.from(recording)});
    await page.waitForFunction(()=>drawerTest.state().loaded);
    await page.evaluate(()=>drawerTest.macro());
@@ -160,10 +185,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   }
   await page.reload();
   await page.waitForFunction(()=>window.drawerTest?.ready);
-  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciBloomRotation,2);
+  assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciBloomRotation,3);
   assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciCornerRoundness,1);
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({config,cornerSpirals:true,goldenBloom:true,roundnessPersists:true,undoRedo:true,project:true,macro:true}));
+  console.log(JSON.stringify({config,cornerSpirals:true,goldenBloom:true,orbitClassic:true,roundnessPersists:true,undoRedo:true,project:true,macro:true}));
   await context.close();
   continue;
  }

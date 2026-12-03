@@ -2112,6 +2112,9 @@ button, .ctrl {
 .tuning-modes[hidden] { display:none; }
 .tuning-modes button { padding:8px 12px; border:1px solid #b28b3645; border-radius:20px; background:#101110; color:#bcb7ab; font:inherit; font-size:12px; cursor:pointer; }
 .tuning-modes button[aria-pressed="true"] { border-color:#d4b865; background:#b28b3620; color:#e3c677; }
+.tuning-bloom-pattern p { margin:0 0 8px; color:#e3c677; font-size:13px; text-align:center; }
+.tuning-bloom-pattern .tuning-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.tuning-bloom-pattern .tuning-modes button { min-height:44px; border-radius:10px; padding-inline:6px; }
 .tuning-field { margin:20px 0; }
 .tuning-field output { display:block; text-align:center; margin:10px 0; color:#e3c677; font-size:21px; font-variant-numeric:tabular-nums; direction:ltr; }
 .tuning-field > input { display:block; width:100%; margin:0; direction:ltr; accent-color:#e3c677; }

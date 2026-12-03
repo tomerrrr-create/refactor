@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createFibonacciState, getFibonacciBranchSchedule, applyRecursiveSpiralSettings, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, setFibonacciMode, setCornerRoundness, setBloomRotation, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
+import { createFibonacciState, getFibonacciBranchSchedule, applyRecursiveSpiralSettings, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, setFibonacciMode, setCornerRoundness, setBloomRotation, getBloomRotation, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
 import { spiralOrbitArrivals } from '../js/simulations/fibonacci-orbit.js';
 import { CLASSIC_CRYSTAL_SETTINGS, DEFAULT_CRYSTAL_PREFERENCES, DEFAULT_CRYSTAL_SETTINGS, growFibonacciCrystal } from '../js/simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, FIBONACCI_MAPS, seedFibonacciMap } from '../js/simulations/fibonacci-maps.js';
@@ -858,7 +858,11 @@ test('Rotated Golden Bloom changes how pixels join and still covers the entire r
 test('version 13 Golden Bloom Orbit retains the original radial timing', () => {
     const n = 249, center = 124;
     const seed = 916529411;
-    const orbit = simulate(n, 0, 'bloom', 100, seed, 13);
+    const orbit = simulate(n, 0, 'bloom', 100, seed);
+    const recordedOrbit = simulate(n, 0, 'bloom', 100, seed, 13);
+    setBloomRotation(orbit.state, 3);
+    assert.deepEqual(orbit.state, recordedOrbit.state);
+    assert.equal(getBloomRotation(orbit.state), 3);
     const rotated = simulate(n, 0, 'bloom', 100, seed);
     setBloomRotation(rotated.state, 1);
     orbit.step();

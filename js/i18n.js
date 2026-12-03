@@ -179,6 +179,7 @@ export const translations = {
   tuning_rotation_0: {en:'Grid-aligned',he:'מיושר לגריד',ru:'По сетке',nl:'Langs het raster'},
   tuning_rotation_1: {en:'Rotated',he:'מסובב',ru:'Под углом',nl:'Gedraaid'},
   tuning_rotation_2: {en:'Orbit',he:'מסלול מעגלי',ru:'Орбита',nl:'Omloop'},
+  tuning_rotation_3: {en:'Orbit Classic',he:'מסלול קלאסי',ru:'Классическая орбита',nl:'Klassieke omloop'},
   tuning_corners_title: {en:'Corner Spirals',he:'ספירלות מהפינות',ru:'Спирали из углов',nl:'Hoekspiralen'},
   tuning_roundness: {en:'Roundness',he:'עיגול פינות',ru:'Скругление',nl:'Rondheid'},
   tuning_roundness_0: {en:'Square',he:'מרובע',ru:'Квадратный',nl:'Vierkant'},

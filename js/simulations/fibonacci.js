@@ -33,7 +33,7 @@ const ORIGINAL_ORBIT_BLOOM_VERSION = 13;
 const ORBIT_BLOOM_VERSION = 14;
 const ORBIT_WAVE_PERIOD = 128;
 const ORBIT_WAVE_CREST = 44;
-const BLOOM_VERSIONS = [EDGE_BLOOM_VERSION, ROTATED_BLOOM_VERSION, ORBIT_BLOOM_VERSION];
+const BLOOM_VERSIONS = [EDGE_BLOOM_VERSION, ROTATED_BLOOM_VERSION, ORBIT_BLOOM_VERSION, ORIGINAL_ORBIT_BLOOM_VERSION];
 const EDGE_BLOOM_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const EDGE_BLOOM_DELAYS = [0, 8, 13, 21, 34];
 const EDGE_BLOOM_ROUNDNESS = 2;
@@ -48,10 +48,9 @@ export const RECURSIVE_BRANCH_STARTS = Object.freeze(RECURSIVE_BRANCH_SIDES.slic
 export const DEFAULT_RECURSIVE_SPIRAL_SETTINGS = Object.freeze({ branchStart: 1, branchLimit: 4, backgroundPace: 2 });
 export const DEFAULT_CORNER_ROUNDNESS = 2;
 export const DEFAULT_BLOOM_ROTATION = 0;
-export const BLOOM_ROTATION_RANGE = Object.freeze([0, BLOOM_VERSIONS.length - 1, 1]);
+export const BLOOM_ROTATION_OPTIONS = Object.freeze(BLOOM_VERSIONS.map((_, index) => index));
 export const isBloomRotation = value => Number.isInteger(value) && value >= 0 && value < BLOOM_VERSIONS.length;
-export const getBloomRotation = state => state.version === ORIGINAL_ORBIT_BLOOM_VERSION
-    ? 2 : Math.max(0, BLOOM_VERSIONS.indexOf(state.version));
+export const getBloomRotation = state => Math.max(0, BLOOM_VERSIONS.indexOf(state.version));
 
 export function setBloomRotation(state, rotation) {
     if (getBloomRotation(state) === rotation) return;
@@ -423,6 +422,7 @@ function getOrbitArrivals(n, seed) {
 }
 
 function getEdgeBloomPlan(n, seed, rotation, curved = false) {
+    if (rotation === 3) rotation = 2; // Orbit Classic uses the timed-rectangle plan.
     const cached = edgeBloomPlans.find(plan => plan.n === n && plan.seed === seed &&
         plan.rotation === rotation && plan.curved === curved);
     if (cached) return cached;
@@ -534,7 +534,7 @@ export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
         delete state.roundBranching;
         if (mode === 'bloom') state.version = EDGE_BLOOM_VERSION;
         else if (isRecursiveFibonacciMode(mode)) state.version = CONTINUOUS_RECURSION_VERSION;
-        else if (state.version === CONTINUOUS_RECURSION_VERSION || state.version === ORIGINAL_BLOOM_VERSION || state.version === ORIGINAL_ORBIT_BLOOM_VERSION || BLOOM_VERSIONS.includes(state.version)) {
+        else if (state.version === CONTINUOUS_RECURSION_VERSION || state.version === ORIGINAL_BLOOM_VERSION || BLOOM_VERSIONS.includes(state.version)) {
             state.version = FIBONACCI_VERSION;
         }
     } else if (state.mode === 'branching' && mode !== 'branching') {
@@ -573,8 +573,7 @@ export function applyRecursiveSpiralSettings(state, settings) {
 
 export function validateFibonacciState(state) {
     const continuous = isRecursiveFibonacciMode(state?.mode) && state.version === CONTINUOUS_RECURSION_VERSION;
-    const edgeBloom = state?.mode === 'bloom' &&
-        (state.version === ORIGINAL_ORBIT_BLOOM_VERSION || BLOOM_VERSIONS.includes(state.version));
+    const edgeBloom = state?.mode === 'bloom' && BLOOM_VERSIONS.includes(state.version);
     const originalBloom = state?.mode === 'bloom' && state.version === ORIGINAL_BLOOM_VERSION;
     const legacy = state?.mode !== 'corners' && state?.mode !== 'bloom' &&
         (state?.version === FIBONACCI_VERSION || (state?.version === 7 && state.mode !== 'recursive'));
