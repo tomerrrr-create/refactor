@@ -1,24 +1,25 @@
-import {DEFAULT_TREE_RULES,TREE_CONTROLS,validateTreeRules} from './tree-settings.js';
+import {DEFAULT_TREE_RULES,DEFAULT_TREE_LIVING_RULES,TREE_CONTROLS,TREE_LIVING_CONTROLS,validateTreeRules} from './tree-settings.js';
 import {focusSettingsHeading} from './dialog-focus.js';
 export function createTreeSettingsDialog({getRules,saveRules,canOpen,getText,getLang,onLanguageChange,button}){
     const dialog=document.createElement('dialog');dialog.id='treeSettingsDialog';dialog.className='cracks-settings-dialog';dialog.setAttribute('aria-labelledby','treeSettingsTitle');
-    dialog.innerHTML=`<form><header class="cracks-settings-header"><h2 id="treeSettingsTitle"></h2><button type="button" data-close>×</button></header><div class="cracks-settings-body"><section class="cracks-settings-panel cracks-growth-panel">${TREE_CONTROLS.map(c=>`<div class="cracks-control"><label for="tree-${c.key}"></label><output for="tree-${c.key}"></output><input id="tree-${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}"></div>`).join('')}</section></div><footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer></form>`;
+    dialog.innerHTML='<form><header class="cracks-settings-header"><h2 id="treeSettingsTitle"></h2><button type="button" data-close>×</button></header><div class="cracks-settings-body"><section class="cracks-settings-panel cracks-growth-panel"></section></div><footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer></form>';
     document.body.append(dialog);let draft;
+    const controls=()=>draft?.mode==='living'?TREE_LIVING_CONTROLS:TREE_CONTROLS;
     function render(){
-        dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('tree_settings_title');
+        dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('tree_settings_title')+' · '+getText('tree_mode_'+(draft.mode??'classic'));
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
         for(const [selector,key] of [['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-reset]','evolution_reset_default']])dialog.querySelector(selector).textContent=getText(key);
-        for(const c of TREE_CONTROLS){const input=dialog.querySelector('#tree-'+c.key),text=draft[c.key]+(c.key==='branchInterval'?'':'%');
+        for(const c of controls()){const input=dialog.querySelector('#tree-'+c.key),text=draft[c.key]+(c.key==='branchInterval'?'':'%');
             dialog.querySelector(`label[for="${input.id}"]`).textContent=getText(c.label);input.value=draft[c.key];input.setAttribute('aria-valuetext',text);
             input.style.setProperty('--range-fill',((draft[c.key]-c.min)/(c.max-c.min)*100)+'%');dialog.querySelector(`output[for="${input.id}"]`).value=text;
         }
     }
-    for(const c of TREE_CONTROLS)dialog.querySelector('#tree-'+c.key).addEventListener('input',e=>{draft[c.key]=Number(e.target.value);render();});
+    dialog.querySelector('.cracks-settings-body').addEventListener('input',e=>{const key=e.target.dataset.treeSetting;if(key){draft[key]=Number(e.target.value);render();}});
     for(const selector of ['[data-close]','[data-cancel]'])dialog.querySelector(selector).addEventListener('click',()=>dialog.close());
-    dialog.querySelector('[data-reset]').addEventListener('click',()=>{draft={...DEFAULT_TREE_RULES};render();});
+    dialog.querySelector('[data-reset]').addEventListener('click',()=>{draft={...(draft.mode==='living'?DEFAULT_TREE_LIVING_RULES:DEFAULT_TREE_RULES)};render();});
     dialog.querySelector('form').addEventListener('submit',e=>{e.preventDefault();if(saveRules(validateTreeRules(draft))!==false)dialog.close();});
     let outside=false;const isOutside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};
     dialog.addEventListener('pointerdown',e=>{outside=isOutside(e);});dialog.addEventListener('click',e=>{if(outside&&isOutside(e))dialog.close();outside=false;});
     dialog.addEventListener('close',()=>{draft=null;button.focus({preventScroll:true});});onLanguageChange(()=>{if(dialog.open)render();});
-    return {open(){if(dialog.open||!canOpen())return;draft=validateTreeRules(getRules());render();dialog.showModal();focusSettingsHeading(dialog);}};
+    return {open(){if(dialog.open||!canOpen())return;draft=validateTreeRules(getRules());dialog.querySelector('.cracks-settings-panel').innerHTML=controls().map(c=>`<div class="cracks-control"><label for="tree-${c.key}"></label><output for="tree-${c.key}"></output><input id="tree-${c.key}" data-tree-setting="${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}"></div>`).join('');render();dialog.showModal();focusSettingsHeading(dialog);}};
 }

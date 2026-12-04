@@ -1,4 +1,4 @@
-import {DEFAULT_TREE_RULES,validateTreeRules} from './tree-settings.js';
+import {DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
 import {createTreeState,createTreeSession,restoreTreeState,validateTreeSnapshot,runTreeGeneration,queueTreeGrowth} from './simulations/tree.js';
 import {createTreeSettingsDialog} from './tree-settings-dialog.js';
 import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js';
@@ -462,6 +462,7 @@ const previewCycleModes = {
     islands: ['classic', 'oil'],
     network: ['spatial', 'palette'],
     contour: ['all', 'dead'],
+    tree: ['classic','living'],
     nudgeBrighter: ['nudgeBrighter', 'nudgeDarker'],
     magnet: MAGNET_CYCLE.filter(mode => mode !== 'off'),
     fibonacci: FIBONACCI_MODES
@@ -2046,6 +2047,7 @@ function currentCycleMode(simulation) {
         spiral:armedSimulation==='gravitationalSort'&&gsMode==='pinwheel'?'pinwheel':spiralMode,magnet:magnetMode,brightnessEvo:brightnessEvoMode,dla:dlaMode,
         breathe:breatheEvoMode,erosion:erosionRules.mode,islands:islandsSession?.mode??'classic',
         ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,network:getNetworkRules().mode??'palette',contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
+        tree:getTreeRules().mode??'classic',
         fibonacci: typeof fibonacciState === 'undefined' ? undefined : fibonacciState?.mode,
         nudgeBrighter:armedSimulation,nudgeDarker:armedSimulation})[simulation];
 }
@@ -2083,7 +2085,7 @@ function evolutionPreviewModeLabel(id, mode, index) {
         brightnessEvo: 'tuning_mode_' + mode, dla: 'tuning_mode_' + mode,
         erosion: { channels: 'erosion_channels', 'channels-solid': 'erosion_solid', legacy: 'erosion_legacy' }[mode],
         islands: mode === 'oil' ? 'tooltip_islands_oil' : 'tooltip_islands',
-        contour: 'cracks_area_' + mode, network: 'network_mode_' + mode,
+        contour: 'cracks_area_' + mode, tree:'tree_mode_'+mode, network: 'network_mode_' + mode,
         magnet: 'magnet_method_' + mode, fibonacci: 'fibonacci_' + mode,
         nudgeBrighter: mode === 'nudgeDarker' ? 'help_nudge_backward' : 'help_nudge_forward',
         gravitationalSort: 'gs_direction_' + mode,
@@ -2142,6 +2144,7 @@ function restoreCycleMode(simulation, mode) {
             break;
         case 'spiral':spiralMode=mode;spiralRules.method=mode;spiralRules.tornadoVersion=3;spiralRules.tornadoFrame=0;restorePolygonFlowPhase(spiralRules);break;
         case 'magnet':selectMagnetMode(mode);break;
+        case 'tree':selectTreeMode(mode);break;
         case 'network':saveNetworkSettings({...networkRules,mode});break;
         case 'fibonacci': selectFibonacciMode(mode); break;
         case 'brightnessEvo':brightnessEvoMode=mode;break;
@@ -2327,7 +2330,7 @@ if (!isTogglingOff && simulationName !== null) {
         }
     }
     if (simulationName === 'cymatics')cymaticsState=createCymaticsState(n);
-    if (simulationName === 'tree') treeState = isMacroPlaying || isExecutingMacroCommand ? createTreeState(n) : createTreeSession(n);
+    if (simulationName === 'tree'){treeState=isMacroPlaying||isExecutingMacroCommand?createTreeState(n):createTreeSession(n);if(!isMacroPlaying&&!isExecutingMacroCommand)treeRules=selectTreePreferencesMode(treeRules,'classic');}
     if (simulationName === 'contour') {
         contourMode = 'cracks';
         cracksState = isMacroPlaying || isExecutingMacroCommand ? null : createCracksSession(n);
@@ -2760,7 +2763,7 @@ if (simulationName === 'magnet') {
         inkRules=validateInkRules(settings.rules.ink ?? DEFAULT_INK_PREFERENCES);
         oilRules=validateOilRules(settings.rules.oil);
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
-        treeRules=validateTreeRules(settings.rules.tree??DEFAULT_TREE_RULES);
+        treeRules=validateTreePreferences(settings.rules.tree??DEFAULT_TREE_RULES);
         const activeMap = armedSimulation === 'cymatics' ? getCymaticsRules().resonanceVersion : undefined;
         cymaticsRules=validateCymaticsRules(settings.rules.cymatics??INITIAL_CYMATICS_RULES);
         if(settings.rules.cymatics===undefined){
@@ -4451,15 +4454,15 @@ function togglePattern(mode) {
     window.logArtEvent('SIMULATION_RULES', getSimulationRecordingDetails());
 }
 
-function getTreeRules(){return replayTreeRules??treeRules;}
+function getTreeRules(){return replayTreeRules??treeModeRules(treeRules);}
 function getTreeBrush(){return replayTreeBrush??{color:selectedColor??null,rainbow:isRainbowModeActive};}
 function getTreeSnapshot(){return {treeVersion:1,rules:{...getTreeRules()},brush:{...getTreeBrush()},state:restoreTreeState(treeState?.n===n?treeState:createTreeState(n))};}
 function restoreTreeSnapshot(value,{preservePreferences=false}={}){
     const snapshot=validateTreeSnapshot(value);
     if(armedSimulation!=='tree')armSimulation('tree');
-    treeState=snapshot.state;
+    treeState=preservePreferences&&(getTreeRules().mode??'classic')!==(snapshot.rules.mode??'classic')?createTreeState(n,snapshot.state.random):snapshot.state;
     if(isMacroPlaying||isExecutingMacroCommand){replayTreeRules=snapshot.rules;replayTreeBrush=snapshot.brush;}
-    else {replayTreeRules=null;replayTreeBrush=null;if(!preservePreferences){treeRules=snapshot.rules;restoreCracksBrush(snapshot.brush);}}
+    else {replayTreeRules=null;replayTreeBrush=null;if(!preservePreferences){treeRules=updateTreePreferences(treeRules,snapshot.rules);restoreCracksBrush(snapshot.brush);}}
     updateTreeButtonUI();
 }
 function runTreeEvolution(context){
@@ -4469,18 +4472,28 @@ function updateTreeButtonUI(){
     if(!dom.btnTree)return;
     dom.btnTree.classList.toggle('simulation-active',armedSimulation==='tree');
     dom.btnTree.setAttribute('aria-pressed',String(armedSimulation==='tree'));
-    dom.btnTree.title=getText('help_tree');dom.btnTree.setAttribute('aria-label',dom.btnTree.title);
+    const mode=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??'classic';
+    dom.btnTree.dataset.treeMode=mode;
+    dom.btnTree.title=getText('help_tree')+' · '+getText('tree_mode_'+mode);dom.btnTree.setAttribute('aria-label',dom.btnTree.title);
+}
+function selectTreeMode(mode){
+    if(!['classic','living'].includes(mode))throw Error('Invalid Tree mode');
+    const changed=(getTreeRules().mode??'classic')!==mode;
+    treeRules=selectTreePreferencesMode(treeRules,mode);
+    if(changed)treeState=createTreeState(n,treeState?.random);
+    updateTreeButtonUI();
 }
 function toggleTreeSimulation(){
-    // Like the other single-mode engines, tapping during playback retains it.
-    if(armedSimulation==='tree'&&isLifePlaying)return;
-    if(armedSimulation==='tree'){const snapshot=getTreeSnapshot();armSimulation(null);window.logArtEvent('Tree Mode Changed',JSON.stringify({mode:'off',...snapshot}));}
-    else {armSimulation('tree');window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
+    if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
+    const current=armedSimulation==='tree'?(getTreeRules().mode??'classic'):'off';
+    const next=nextEvolutionMode(current,['off','classic','living']);
+    if(next==='off'){const snapshot=getTreeSnapshot();armSimulation(null);window.logArtEvent('Tree Mode Changed',JSON.stringify({mode:'off',...snapshot}));}
+    else {if(armedSimulation!=='tree')armSimulation('tree');selectTreeMode(next);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
     updateTreeButtonUI();
 }
 function saveTreeSettings(value){
     if(armedSimulation!=='tree'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
-    treeRules=validateTreeRules(value);recordLiveSimulationRules('tree');
+    treeRules=updateTreePreferences(treeRules,validateTreeRules(value));recordLiveSimulationRules('tree');
     persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;
 }
 

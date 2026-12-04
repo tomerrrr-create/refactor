@@ -1,3 +1,4 @@
+import {runLivingTreeGrowth,restoreLivingTree} from './tree-living.js';
 import {validateTreeRules,validateTreeBrush} from '../tree-settings.js';
 import {runTreeGrowth} from './tree-growth.js';
 export function createTreeState(n,seed=0x51f15e){
@@ -12,8 +13,9 @@ export function restoreTreeState(value){
        !Array.isArray(value.tips)||value.tips.length>48||value.tips.some(t=>
          ![t.x,t.y,t.angle,t.width,t.budget,t.segment,t.remaining].every(Number.isFinite)||t.x<0||t.x>=value.n||t.y<0||t.y>=value.n||
          t.width<=0||t.width>64||t.budget<0||t.budget>value.n*4||t.segment<=0||t.segment>value.n*2||t.remaining<0||t.remaining>value.n*2||
+         (t.node!==undefined&&(!Number.isInteger(t.node)||t.node< -1||!value.living||!Array.isArray(value.living.nodes)||t.node>=value.living.nodes.length))||
          !Number.isSafeInteger(t.age)||t.age<0||!Number.isInteger(t.depth)||t.depth<0||t.depth>12))throw Error('Invalid Tree runtime');
-    return {...value,tips:value.tips.map(t=>({...t}))};
+    return {...value,tips:value.tips.map(t=>({...t})),...(value.living?{living:restoreLivingTree(value.living,value.n)}:{})};
 }
 export function validateTreeSnapshot(value){
     if(!value||value.treeVersion!==1)throw Error('Invalid Tree snapshot');
@@ -21,7 +23,8 @@ export function validateTreeSnapshot(value){
 }
 export function runTreeGeneration(context,previous,rules,brush){
     const state=restoreTreeState(previous?.n===context.n?previous:createTreeState(context.n));
-    return runTreeGrowth({...context,treeRules:validateTreeRules(rules),treeBrush:validateTreeBrush(brush)},state);
+    const nextContext={...context,treeRules:validateTreeRules(rules),treeBrush:validateTreeBrush(brush)};
+    return nextContext.treeRules.mode==='living'?runLivingTreeGrowth(nextContext,state):runTreeGrowth(nextContext,state);
 }
 export function queueTreeGrowth(context,previous,changes,rules,brush){
     validateTreeRules(rules);const selected=validateTreeBrush(brush);

@@ -36,6 +36,7 @@ export function runTreeGrowth(context, state) {
             const segment = Math.max(1, n*.2);
             state.tips.push({ x,y,angle:-Math.PI/2+(random()-.5)*.12,age:0,
                 width:Math.max(1,n*((context.treeRules?.trunkWidth??4.5)/100)),budget:Math.max(1,n*((context.treeRules?.lengthBudget??160)/100)),segment,remaining:segment,depth:0 });
+            if(context.onRoot)state.tips[state.tips.length-1].node=context.onRoot(state.tips[state.tips.length-1]);
             state.roots++;
             stroke(x,y,Math.max(1,n*((context.treeRules?.trunkWidth??4.5)/100)));
         } else state.roots++; // A blocked seed waits for a new painted nucleus.
@@ -55,6 +56,7 @@ export function runTreeGrowth(context, state) {
         stroke(x,y,width);
         const budget = Math.max(0,tip.budget-.8), remaining = Math.max(0,tip.remaining-.8);
         const limb = {...tip,x,y,angle,width,budget,remaining,age:tip.age+1};
+        if(context.onSegment)limb.node=context.onSegment(tip,limb);
         if (!remaining && tip.depth<7 && budget>4 && growth.branchChance>0 &&
             (tip.depth===0 || random()<growth.branchChance/100)) {
             const share = .42+random()*.16;
