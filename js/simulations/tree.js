@@ -24,9 +24,11 @@ export function runTreeGeneration(context,previous,rules,brush){
     return runTreeGrowth({...context,treeRules:validateTreeRules(rules),treeBrush:validateTreeBrush(brush)},state);
 }
 export function queueTreeGrowth(context,previous,changes,rules,brush){
-    validateTreeRules(rules);validateTreeBrush(brush);
+    validateTreeRules(rules);const selected=validateTreeBrush(brush);
     const state=previous?.n===context.n?previous:createTreeState(context.n);
-    let seed=state.pendingSeed;
-    for(const change of changes)if(Number.isInteger(change.i)&&change.i>=0&&change.i<context.n*context.n&&!context.currentBoardState[change.i].isGold&&(seed===null||change.i<seed))seed=change.i;
-    return seed===state.pendingSeed?state:{...state,pendingSeed:seed};
+    const line=Math.max(0,context.currentPalette.indexOf(selected.color));
+    const available=i=>Number.isInteger(i)&&i>=0&&i<context.n*context.n&&!context.currentBoardState[i].isGold&&(selected.rainbow||context.currentBoardState[i].k!==line);
+    let seed=available(state.pendingSeed)?state.pendingSeed:null;
+    for(const change of changes)if(available(change.i)&&(seed===null||change.i<seed))seed=change.i;
+    return seed===null?state:{...state,roots:0,pendingSeed:seed};
 }

@@ -35,9 +35,9 @@ export function runTreeGrowth(context, state) {
         if (!board[index].isGold) {
             const segment = Math.max(1, n*.2);
             state.tips.push({ x,y,angle:-Math.PI/2+(random()-.5)*.12,age:0,
-                width:Math.max(1,n*(context.treeRules?.trunkWidth??4.5)/100),budget:Math.max(1,n*(context.treeRules?.lengthBudget??160)/100),segment,remaining:segment,depth:0 });
+                width:Math.max(1,n*((context.treeRules?.trunkWidth??4.5)/100)),budget:Math.max(1,n*((context.treeRules?.lengthBudget??160)/100)),segment,remaining:segment,depth:0 });
             state.roots++;
-            stroke(x,y,Math.max(1,n*(context.treeRules?.trunkWidth??4.5)/100));
+            stroke(x,y,Math.max(1,n*((context.treeRules?.trunkWidth??4.5)/100)));
         } else state.roots++; // A blocked seed waits for a new painted nucleus.
     }
     const next = [];
@@ -48,6 +48,9 @@ export function runTreeGrowth(context, state) {
         const x = tip.x+Math.cos(angle)*.8, y = tip.y+Math.sin(angle)*.8;
         const col = Math.round(x), row = Math.round(y);
         if (x<0 || y<0 || x>n-1 || y>n-1 || board[row*n+col].isGold) continue;
+        // The original growth drew for material slowdown even at 0% influence.
+        // Retain that draw so later branch angles and splits use the same sequence.
+        random();
         const width = Math.max(.4,tip.width*.997);
         stroke(x,y,width);
         const budget = Math.max(0,tip.budget-.8), remaining = Math.max(0,tip.remaining-.8);

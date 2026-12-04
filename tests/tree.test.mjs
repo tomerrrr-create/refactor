@@ -1,11 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {DEFAULT_TREE_RULES,validateTreeRules} from '../js/tree-settings.js';
 import {createTreeState,restoreTreeState,runTreeGeneration,validateTreeSnapshot,queueTreeGrowth} from '../js/simulations/tree.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
 const brush={color:'#ffffff',rainbow:false};
 const context=()=>({n:121,currentPalette:['#000000','#777777','#ffffff'],currentBoardState:Array.from({length:121*121},()=>({k:0,v:0,isGold:false}))});
 function advance(ctx,state,rules,count){for(let i=0;i<count;i++){const r=runTreeGeneration(ctx,state,rules,brush);ctx={...ctx,currentBoardState:r.nextBoardState};state=r.nextTreeState;}return {ctx,state};}
+// Captured from the original Tree in 48e90d8: 121 cells, neutral material,
+// 180 generations, default growth, normalized only to Tree's own runtime version.
+const originalGrowth = [
+ [false,1234,'46c7f9f066a971922bf1ba815530befdceed900717980c12d61981217f8c25c7'],
+ [false,789,'94aea035f17cf7bead5db6159a958d7c386398705f208ccfbd2f5122fcd1b385'],
+ [false,31415,'121cb546e79b53145ea49312e7a237ba0a0dbd7d042d75f649544c99d030ff4e'],
+ [false,53,'7d3d13235c5e34d9d195f0812da6b7b4de5bdbbf63d74d659d984ddb25bf7423'],
+ [true,1234,'0db888c662a840c9ad7da66336f5ed670824f0e2cd87129622eede2b6163bf0f'],
+ [true,789,'d1456e62387c2cbff651f151e35da07e6e9e8abf7ba70e613747cc4dd0a242c7'],
+ [true,31415,'c9a0ded6740af895bc927f4570cf1b7541c8dd2b54309a526c960f2bd9f3ccd1'],
+ [true,53,'a997295e08b3e562c1fd1cab314b55ab99d00de73a01431a3d725cb41ca55d91']
+];
+test('default Tree reproduces the original solid and Rainbow trees',()=>{
+ for(const [rainbow,seed,expected] of originalGrowth){
+  let ctx=context(),state=createTreeState(ctx.n,seed);
+  for(let i=0;i<180;i++){const r=runTreeGeneration(ctx,state,DEFAULT_TREE_RULES,{...brush,rainbow});ctx={...ctx,currentBoardState:r.nextBoardState};state=r.nextTreeState;}
+  assert.equal(createHash('sha256').update(JSON.stringify({board:ctx.currentBoardState,state})).digest('hex'),expected,`rainbow=${rainbow}, seed=${seed}`);
+ }
+});
+test('painting keeps the original nucleus eligibility without changing Tree preferences or live tips',()=>{
+ const ctx=context(),state={...createTreeState(ctx.n,53),steps:20,roots:1};
+ ctx.currentBoardState[30]={k:2,v:2,isGold:false};ctx.currentBoardState[31]={k:1,v:1,isGold:true};
+ assert.equal(queueTreeGrowth(ctx,state,[{i:30},{i:31}],DEFAULT_TREE_RULES,brush).pendingSeed,null,'line-colored and gold cells do not seed new trunks');
+ const queued=queueTreeGrowth(ctx,state,[{i:50},{i:40}],DEFAULT_TREE_RULES,brush);
+ assert.equal(queued.pendingSeed,40);assert.equal(queued.roots,0);assert.equal(queued.random,state.random);assert.equal(state.pendingSeed,null);assert.equal(state.roots,1);
+ assert.equal(queueTreeGrowth(ctx,state,[{i:30}],DEFAULT_TREE_RULES,{...brush,rainbow:true}).pendingSeed,30,'Rainbow accepts any unprotected painted color');
+});
 test('initial width and length change only the Tree run and longer budgets extend its growth',()=>{
  const ctx=context(),saved=structuredClone(ctx),seed=createTreeState(121,53),rules={...DEFAULT_TREE_RULES,trunkWidth:10,lengthBudget:300};
  const wide=advance(ctx,seed,rules,1),normal=advance(ctx,seed,DEFAULT_TREE_RULES,1);
