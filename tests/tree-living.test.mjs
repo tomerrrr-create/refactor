@@ -23,8 +23,8 @@ for(const rainbow of [false,true])test(`Living starts with exactly the Classic t
  assert.deepEqual({ctx,state},initial,'continuation leaves old history immutable');
 });
 test('renewal and thickening can be controlled independently',()=>{
- const foundation=advance(context(),createTreeState(81,1234),DEFAULT_TREE_LIVING_RULES,100);
- const off=advance(foundation.ctx,foundation.state,{...DEFAULT_TREE_LIVING_RULES,renewal:0,thickening:0},400);
+ const foundation=advance(context(),createTreeState(81,1234),{...DEFAULT_TREE_LIVING_RULES,bending:0},100);
+ const off=advance(foundation.ctx,foundation.state,{...DEFAULT_TREE_LIVING_RULES,renewal:0,thickening:0,bending:0},400);
  assert.deepEqual(off.ctx.currentBoardState,foundation.ctx.currentBoardState);assert.equal(off.state.living.nodes.length,foundation.state.living.nodes.length);
  const buds=advance(foundation.ctx,foundation.state,{...DEFAULT_TREE_LIVING_RULES,renewal:100,thickening:0},400);
  assert(buds.state.living.nodes.length>foundation.state.living.nodes.length);

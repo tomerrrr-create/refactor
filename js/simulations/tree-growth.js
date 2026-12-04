@@ -20,6 +20,8 @@ export function runTreeGrowth(context, state) {
                 const index = row*n+col;
                 if (board[index].isGold) continue;
                 const color = rainbow ? Math.floor(random()*currentPalette.length) : line;
+                if(context.suppressPaint)continue;
+                if(context.onPaint)context.onPaint(index,board[index],color);
                 if (board[index].k === color && board[index].v === color) continue;
                 if (board === currentBoardState) board = currentBoardState.slice();
                 board[index] = { ...board[index], k:color, v:color };

@@ -12,6 +12,7 @@ export const translations = {
   tree_mode_classic: {en:'Classic',he:'קלאסי',ru:'Классический',nl:'Klassiek'},
   tree_mode_living: {en:'Living',he:'חי',ru:'Живой',nl:'Levend'},
   tree_renewal: {en:'New buds',he:'ניצנים חדשים',ru:'Новые почки',nl:'Nieuwe knoppen'},
+  tree_bending: {en:'Branch bending',he:'כיפוף ענפים',ru:'Изгиб ветвей',nl:'Buiging van takken'},
   tree_thickening: {en:'Branch thickening',he:'התעבות ענפים',ru:'Утолщение ветвей',nl:'Dikker wordende takken'},
   help_tree: {en:'Tree',he:'עץ',ru:'Дерево',nl:'Boom'},
   tree_settings_title: {en:'Tree settings',he:'הגדרות עץ',ru:'Настройки дерева',nl:'Boominstellingen'},

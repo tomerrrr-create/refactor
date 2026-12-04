@@ -28,7 +28,8 @@ try{for(const touch of [false,true]){
  await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),5);await dialog.locator('#tree-curvature').fill('90');await tap(dialog.locator('[type=submit]'));
  const canvas=(await state()).project.tiles;await tap(button);assert.equal((await state()).rules.mode,'living');assert.deepEqual((await state()).project.tiles,canvas);
  assert.equal(await button.getAttribute('data-tree-mode'),'living');assert(await button.locator('.tree-living-mark').isVisible());
- await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),7);assert.equal(await dialog.locator('#tree-curvature').inputValue(),'130','Living has its own values');
+ await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),8);assert.equal(await dialog.locator('#tree-curvature').inputValue(),'130','Living has its own values');
+ assert.equal(await dialog.locator('#tree-bending').inputValue(),'45','bending is enabled by default');
  await dialog.locator('#tree-renewal').fill('100');await dialog.locator('#tree-thickening').fill('70');await tap(dialog.locator('[type=submit]'));
  assert.equal((await state()).prefs.rules.tree.curvature,90);assert.equal((await state()).prefs.rules.tree.living.renewal,100);
  await tap(button);assert.equal((await state()).active,null);await tap(button);assert.equal((await state()).rules.mode??'classic','classic');assert.equal((await state()).rules.curvature,90);await tap(button);assert.equal((await state()).rules.renewal,100);
@@ -38,6 +39,7 @@ try{for(const touch of [false,true]){
  assert(trunkCells(grown)>trunkCells(foundation),'lower trunk visibly gains pixels');
  const newNodes=grown.project.treeState.state.living.nodes.slice(foundation.project.treeState.state.living.nodes.length);assert(newNodes.every(node=>node.order>0),'no automatic buds on the trunk');
  assert(grown.project.treeState.state.living.nodes.length>foundation.project.treeState.state.living.nodes.length);assert(grown.project.treeState.state.living.nodes.some(node=>node.width>node.base));assert.notDeepEqual(grown.project.tiles,foundation.project.tiles);
+ assert(grown.project.treeState.state.living.nodes.some(node=>node.order>0&&node.py>node.y+.05),'branches visibly droop');
  await mkdir('/tmp/tree-living',{recursive:true});await page.screenshot({path:'/tmp/tree-living/'+(touch?'touch':'mouse')+'.png'});
  await page.evaluate(()=>livingTest.settings());await dialog.locator('#tree-curvature').fill('95');await tap(dialog.locator('[type=submit]'));const kept=(await state()).rules;
  await tap(page.locator('#btnUndo'));assert.deepEqual((await state()).rules,kept);await tap(page.locator('#btnRedo'));assert.deepEqual((await state()).rules,kept);assert.deepEqual((await state()).project.tiles,grown.project.tiles);

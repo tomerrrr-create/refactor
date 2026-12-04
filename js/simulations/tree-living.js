@@ -1,12 +1,13 @@
 import {runTreeGrowth} from './tree-growth.js';
+import {createTreeLayer,bendTree,compactTree} from './tree-bending.js';
 export const MAX_TREE_NODES=8192;
 export function restoreLivingTree(value,n){
-    if(!value||![1,2].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
+    if(!value||![1,2,3].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
        !Number.isSafeInteger(value.clock)||value.clock<0||!Number.isSafeInteger(value.thickenCursor)||value.thickenCursor<0||
        !Array.isArray(value.nodes)||value.nodes.length>MAX_TREE_NODES||value.nodes.some((v,i)=>
          ![v.x,v.y,v.width,v.base].every(Number.isFinite)||v.x<0||v.y<0||v.x>=n||v.y>=n||v.width<=0||v.width>64||v.base<=0||v.base>64||
          !Number.isInteger(v.parent)||v.parent< -1||v.parent>=i))throw Error('Invalid living Tree structure');
-    if(value.version===2){
+    if(value.version>=2){
         if(!Number.isSafeInteger(value.woodCursor)||value.woodCursor<0)throw Error('Invalid Tree wood cursor');
         for(const [i,node] of value.nodes.entries()){
             if(!Number.isInteger(node.order)||node.order<0||node.order>7||!Number.isInteger(node.root)||node.root<0||node.root>i||
@@ -15,23 +16,36 @@ export function restoreLivingTree(value,n){
             if(parent?(node.root!==parent.root||node.order<parent.order):(node.order!==0||node.root!==i))throw Error('Invalid Tree branch ancestry');
         }
     }
-    return {...value,nodes:value.nodes.map(node=>({...node}))};
+    if(value.version===3){
+        if(typeof value.hasBent!=='boolean'||!Array.isArray(value.palette)||!value.palette.length||value.palette.length>1024||value.palette.some(c=>typeof c!=='string'||!/^#[0-9a-f]{6}$/i.test(c))||
+           !Array.isArray(value.owned)||value.owned.length>n*n||!Array.isArray(value.pinned)||value.pinned.length>n*n)throw Error('Invalid Tree bending layer');
+        const validIndex=i=>Number.isInteger(i)&&i>=0&&i<n*n;
+        if(new Set(value.pinned).size!==value.pinned.length||value.pinned.some(i=>!validIndex(i))||
+           new Set(value.owned.map(e=>e?.[0])).size!==value.owned.length||value.owned.some(e=>!Array.isArray(e)||e.length!==5||!validIndex(e[0])||e.slice(1).some(k=>!Number.isFinite(k)||k<0||k>=value.palette.length)))throw Error('Invalid Tree bending pixels');
+        for(const node of value.nodes)if(![node.px,node.py,node.bend].every(Number.isFinite)||Math.abs(node.px)>n*16384||Math.abs(node.py)>n*16384||Math.abs(node.bend)>1.5||!Number.isInteger(node.ink)||node.ink<0||node.ink>=value.palette.length)throw Error('Invalid Tree branch pose');
+    }
+    return {...value,nodes:value.nodes.map(node=>({...node})),...(value.version===3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{})};
 }
 export function runLivingTreeGrowth(context,state){
     const {n,treeRules:rules,currentPalette,treeBrush}=context;
-    const living=state.living??{version:2,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[]};
+    const living=state.living??{version:3,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[]};
     state.living=living;
+    const layer=living.version===3?createTreeLayer(context,living):null;
+    const projecting=living.version===3&&living.phase==='renewal'&&(rules.bending>0||living.hasBent);
+    if(projecting){living.hasBent=true;context={...context,currentBoardState:layer.erase()};}
+    if(living.version===3)compactTree(living,state.tips);
     const append=(tip,parent=-1)=>{
         if(living.nodes.length===MAX_TREE_NODES)return parent;
         const id=living.nodes.length,ancestor=living.nodes[parent];
         living.nodes.push({x:tip.x,y:tip.y,width:tip.width,base:tip.width,parent,
-            ...(living.version===2?{order:ancestor?Math.max(ancestor.order,tip.depth):0,root:ancestor?ancestor.root:id,born:living.clock}:{})});return id;
+            ...(living.version===3?{px:tip.x,py:tip.y,bend:ancestor?.bend??0,ink:treeBrush.rainbow?((Math.imul(id+1,2654435761)>>>0)%currentPalette.length):Math.max(0,currentPalette.indexOf(treeBrush.color))}:{}),
+            ...(living.version>=2?{order:ancestor?Math.max(ancestor.order,tip.depth):0,root:ancestor?ancestor.root:id,born:living.clock}:{})});return id;
     };
-    const traced={...context,onRoot:tip=>append(tip),onSegment:(before,after)=>append(after,before.node??-1)};
+    const traced={...context,suppressPaint:projecting,onPaint:layer?.capture,onRoot:tip=>append(tip),onSegment:(before,after)=>append(after,before.node??-1)};
     if(living.phase==='foundation'){
         const result=runTreeGrowth(traced,state);
         if(!state.tips.length&&state.roots>0)living.phase='renewal';
-        return result;
+        layer?.finish();return result;
     }
     living.clock++;
     const random=()=>{let x=state.random;x^=x<<13;x^=x>>>17;x^=x<<5;state.random=x>>>0;return state.random/0x100000000;};
@@ -40,7 +54,7 @@ export function runLivingTreeGrowth(context,state){
     if(rules.renewal>0&&living.clock%interval===0&&state.tips.length<32){
         for(let attempt=0;attempt<12&&living.nodes.length;attempt++){
             const nodeIndex=Math.floor(random()*living.nodes.length),node=living.nodes[nodeIndex];
-            if(living.version===2&&node.order===0)continue;
+            if(living.version>=2&&node.order===0)continue;
             if(node.y<2||node.x<1||node.x>n-2||context.currentBoardState[Math.round(node.y)*n+Math.round(node.x)].isGold)continue;
             const parent=living.nodes[node.parent],heading=parent?Math.atan2(node.y-parent.y,node.x-parent.x):-Math.PI/2;
             const angle=Math.max(-Math.PI+.12,Math.min(-.12,heading+(random()<.5?-1:1)*(.45+random()*.6)));
@@ -81,16 +95,21 @@ export function runLivingTreeGrowth(context,state){
             }
             if(width<=node.width)continue;
             node.width=width;
+            if(living.version===3)node.ink=treeBrush.rainbow?((Math.imul(index+1,2654435761)>>>0)%currentPalette.length):line;
+            if(projecting)continue;
             const radius=Math.max(.55,width/2);
             for(let y=Math.max(0,Math.ceil(node.y-radius));y<=Math.min(n-1,Math.floor(node.y+radius));y++)
                 for(let x=Math.max(0,Math.ceil(node.x-radius));x<=Math.min(n-1,Math.floor(node.x+radius));x++){
                     const at=y*n+x;if((x-node.x)**2+(y-node.y)**2>radius**2+.25||board[at].isGold)continue;
                     const color=treeBrush.rainbow?Math.floor(random()*currentPalette.length):line;
+                    layer?.capture(at,board[at],color);
                     if(board[at].k===color&&board[at].v===color)continue;
                     if(board===context.currentBoardState||board===result.nextBoardState)board=board.slice();
                     board[at]={...board[at],k:color,v:color};
                 }
         }
     }
+    if(projecting){bendTree(living,n,rules.bending);board=layer.render();}
+    layer?.finish();
     return {...result,nextBoardState:board};
 }
