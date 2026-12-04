@@ -91,3 +91,5 @@ Undo/Redo retains up to twenty artwork actions. Undo during playback pauses the 
 Preserve existing JSON/recipe compatibility and internal engine IDs: Chi Flow uses `sandpile`, Cracks uses the legacy `contour` identity, and Resonance uses `cymatics`. Drawer layout is a profile/settings preference. Current layouts have thirty places across three drawers. Older ten- and twenty-place layouts remain readable.
 
 Follow [AGENTS.md](AGENTS.md) and the extended guide before repository work. Apply relevant application/shared tests and browser checks for UI changes; exclude experimental Studio work unless requested. Update all four languages when changing interface text. For build, PWA cache maintenance and the validation matrix, use the [maintenance section](Readme.md#local-development-and-maintenance) of the extended guide.
+
+Technicians → A/B Test groups its switches into four independent submenus: Drawing & Color, Modes & Gestures, Startup & Intro, and Evolution Drawer. They start collapsed whenever Technicians opens. Existing defaults and saved choices are unchanged.

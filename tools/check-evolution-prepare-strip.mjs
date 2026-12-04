@@ -30,7 +30,7 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
  async function hold(id,ms=1350){const box=await page.locator('#'+id).boundingBox();if(mouse){await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await new Promise(resolve=>setTimeout(resolve,ms));await page.mouse.up();return;}const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});await new Promise(resolve=>setTimeout(resolve,ms));await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  const tap = locator => mouse ? locator.click() : locator.tap();
  const switchId = mouse ? '#prepareStripMouseToggle' : '#prepareStripTouchToggle';
- async function switches(){await page.evaluate(()=>stripTest.pause());await page.evaluate(()=>stripTest.tech());await page.locator('#btnConfigureAbTest').click();}
+ async function switches(){await page.evaluate(()=>stripTest.pause());await page.evaluate(()=>stripTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#technicianModesEntry > summary').click();}
  await switches();assert.equal(await page.locator('#prepareStripTouchToggle').isChecked(),true);assert.equal(await page.locator('#prepareStripMouseToggle').isChecked(),false);
  assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),false,'factory autoplay Off');
  await page.locator(switchId).setChecked(true);await page.locator('#btnTechnicianCloseTop').click();

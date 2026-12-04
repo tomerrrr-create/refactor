@@ -1,0 +1,68 @@
+// Real menu interaction: grouping, keyboard/touch access and existing persistence.
+import { readFile, mkdir } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const root = fileURLToPath(new URL('../dist/', import.meta.url));
+let source = await readFile(root + 'js/app.js', 'utf8');
+source = source.replace('      initializeApp();', `window.abTest={tech:()=>modals.openTechnicianMenu(),settings:getWorkspaceSettings};initializeApp().then(()=>abTest.ready=true);`);
+for (const ms of [5000,1500,2000]) source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
+const server = createServer(async (req,res) => {
+ try {
+  const file = new URL(req.url,'http://local').pathname.slice(1) || 'index.html';
+  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');
+  res.end(file==='js/app.js'?source:await readFile(root+file));
+ } catch { res.writeHead(404);res.end(); }
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+const groups={
+ technicianColorEntry:['compactColorsToggle','brushWindSelectorToggle','luminanceAnchorToggle'],
+ technicianModesEntry:['prepareStripTouchToggle','prepareStripMouseToggle','simulationStripAutoplayToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
+ technicianIntroEntry:['openingChoiceToggle','introQuickStartToggle','introShowToggle'],
+ technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle']
+};
+try {
+ for (const touch of [false,true]) {
+  const context=await browser.newContext({viewport:touch?{width:320,height:667}:{width:1280,height:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
+  await context.addInitScript(()=>{localStorage.setItem('userLanguage','en');localStorage.setItem('colorGridOpeningChoice','false');});
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const tap=locator=>touch?locator.tap():locator.click();
+  const boot=async reload=>{await(reload?page.reload():page.goto('http://127.0.0.1:'+server.address().port));await page.waitForFunction(()=>window.abTest?.ready);};
+  const open=async()=>{await page.evaluate(()=>abTest.tech());await tap(page.locator('#btnConfigureAbTest'));};
+  await boot(false);await open();
+  const settings=await page.evaluate(()=>abTest.settings());
+  assert.deepEqual(await page.locator('#abTestSettings > details').evaluateAll(es=>es.map(e=>e.id)),Object.keys(groups));
+  assert.equal(await page.locator('#abTestSettings details details').count(),0);
+  assert.equal(await page.locator('#abTestSettings details[open]').count(),0);
+  for (const [id,controls] of Object.entries(groups)) {
+   assert.deepEqual(await page.locator('#'+id+' input[type=checkbox]').evaluateAll(es=>es.map(e=>e.id)),controls);
+   const summary=page.locator('#'+id+' > summary');
+   if(touch)await tap(summary);else {await summary.focus();await page.keyboard.press('Enter');}
+   for(const control of controls)assert(await page.locator('#'+control).isVisible(),control+' accessible');
+  }
+  assert.equal(await page.locator('#abTestSettings details[open]').count(),4,'groups stay independently open');
+  assert.deepEqual(await page.evaluate(()=>abTest.settings()),settings,'opening groups changes no preferences');
+  assert(await page.locator('#introShowToggle').isDisabled());
+  await page.locator('#introQuickStartToggle').check();assert(!(await page.locator('#introShowToggle').isDisabled()));
+  await page.locator('#introQuickStartToggle').uncheck();assert(await page.locator('#introShowToggle').isDisabled());
+  await page.locator('#compactColorsToggle').uncheck();
+  await page.locator('#simulationStripAutoplayToggle').check();
+  await tap(page.locator('#btnTechnicianCloseTop'));await open();
+  assert.equal(await page.locator('#abTestSettings details[open]').count(),0,'reopening collapses all groups');
+  await tap(page.locator('#technicianModesEntry > summary'));
+  assert(await page.locator('#simulationStripAutoplayToggle').isChecked());
+  await tap(page.locator('[data-profile-choice="1"]'));assert(!(await page.locator('#simulationStripAutoplayToggle').isChecked()));
+  await tap(page.locator('[data-profile-choice="0"]'));assert(await page.locator('#simulationStripAutoplayToggle').isChecked());
+  await tap(page.locator('#btnTechnicianCloseTop'));await boot(true);await open();
+  await tap(page.locator('#technicianColorEntry > summary'));assert(!(await page.locator('#compactColorsToggle').isChecked()),'device preference survives reload');
+  await tap(page.locator('#technicianModesEntry > summary'));assert(await page.locator('#simulationStripAutoplayToggle').isChecked(),'profile preference survives reload');
+  await tap(page.locator('#technicianColorEntry > summary'));await tap(page.locator('#technicianModesEntry > summary'));
+  assert(await page.locator('#technicianDialog').evaluate(e=>e.scrollWidth<=e.clientWidth),'no horizontal dialog overflow');
+  await mkdir('/tmp/ab-test-groups',{recursive:true});await page.screenshot({path:'/tmp/ab-test-groups/'+(touch?'touch':'mouse')+'.png'});
+  assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse + keyboard')+': four groups, independent expansion, intro dependency, unchanged settings and persistence passed');
+  await context.close();
+ }
+} finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
