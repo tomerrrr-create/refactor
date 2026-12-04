@@ -300,7 +300,7 @@ function getNextPaletteGroupIndex(currentIndex) {
 // --- שלב 2: לוגיקת המיפוי (Remapping) ---
 function applySortMethod(newMethod) {
     newMethod = normalizeSortMethod(newMethod);
-    if (currentSortMethod === newMethod) return; // לא עושים כלום אם זו כבר השיטה הפעילה
+    if (currentSortMethod === newMethod) { updateSortButtonUI(); return; }
     window.logArtEvent('Sort by', newMethod); // תיעוד שינוי מיון
 
           // 1. שומרים את צבע ה-Hex המדויק של כל תא לפני השינוי
@@ -315,6 +315,7 @@ function applySortMethod(newMethod) {
 
           // 2. מעדכנים את השיטה הפעילה וממיינים את כל הפלטות מחדש
           currentSortMethod = newMethod;
+          updateSortButtonUI();
           C.PALETTES.forEach(palette => {
               palette.colors = sortColorsArray(palette.originalColors, currentSortMethod);
           });
@@ -5143,7 +5144,7 @@ function cycleSortMethod() {
 }
 
 function selectSortMethod(nextMethod) {
-    if (nextMethod === currentSortMethod) return;
+    if (nextMethod === currentSortMethod) { updateSortButtonUI(); return; }
     // 1. עוצרים לולאות ציור כפולות כדי לשחרר את המעבד
     if (animationLoopId) {
         cancelAnimationFrame(animationLoopId);

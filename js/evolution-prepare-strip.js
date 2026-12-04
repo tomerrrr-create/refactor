@@ -99,6 +99,12 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         strip.hidden = shade.hidden = false;
         const panel = controls.getBoundingClientRect(), anchor = button.getBoundingClientRect();
         Object.assign(shade.style, { left: panel.left + 'px', top: panel.top + 'px', width: panel.width + 'px', height: panel.height + 'px' });
+        // Four shaded rectangles leave the actual source control unobscured.
+        // The full shade element still catches dismissal taps over that hole.
+        for (const [edge, value] of Object.entries({
+            left: Math.max(0, anchor.left - panel.left), right: Math.min(panel.width, anchor.right - panel.left),
+            top: Math.max(0, anchor.top - panel.top), bottom: Math.min(panel.height, anchor.bottom - panel.top)
+        })) shade.style.setProperty('--source-' + edge, value + 'px');
         strip.style.maxWidth = Math.max(44, Math.min(panel.width, innerWidth - 16)) + 'px';
         const width = strip.getBoundingClientRect().width;
         const left = Math.max(8, Math.min(innerWidth - width - 8, anchor.left + anchor.width / 2 - width / 2));

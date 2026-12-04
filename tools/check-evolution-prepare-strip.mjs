@@ -46,7 +46,8 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
   const bounds=await strip.boundingBox(),board=await page.locator('#boardCanvas').boundingBox();assert(bounds.y>=board.y+board.height,sim+' leaves board clear');assert(bounds.x>=0&&bounds.x+bounds.width<=width,sim+' fits viewport');assert(bounds.height<=48);
   if(sim==='fibonacci'){await strip.waitFor({state:'visible'});await page.screenshot({path:'/tmp/evolution-prepare-strip/'+width+'.png'});}
   assert.equal(await strip.locator('button[data-mode="'+modes[0]+'"]').count(),0,'current mode is omitted');
-  assert.equal(await page.locator('.evolution-prepare-shade').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0.6)');
+  assert((await page.locator('.evolution-prepare-shade').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('rgba(0, 0, 0, 0.6)'));
+  assert(await page.locator('#'+id).evaluate(button=>{const shade=document.querySelector('.evolution-prepare-shade'),b=button.getBoundingClientRect(),s=shade.getBoundingClientRect(),css=getComputedStyle(shade);return Math.abs(parseFloat(css.getPropertyValue('--source-left'))-(b.left-s.left))<1&&Math.abs(parseFloat(css.getPropertyValue('--source-right'))-(b.right-s.left))<1&&document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)===shade;}),'source stays inside the visual hole, with dismissal contact intercepted');
   const mode=modes.at(-1);await tap(strip.locator('button').last());
   if(sim==='fibonacci'){
    await page.evaluate(()=>{for(const e of [document.getElementById('evolutionPrepareStrip'),document.querySelector('.evolution-prepare-shade')])for(const a of e.getAnimations()){a.pause();a.currentTime=90;}});
@@ -67,7 +68,7 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
   }
  }
  // Dismissal does not consume the run, and Pause closes an open strip.
- await setup('gravitationalSort');await show('btnFibonacci');await hold('btnFibonacci',650);await page.locator('.evolution-prepare-shade').click({position:{x:8,y:8}});await strip.waitFor({state:'hidden'});assert((await state()).playing);
+ await setup('gravitationalSort');await show('btnFibonacci');await hold('btnFibonacci',650);const anchor=await page.locator('#btnFibonacci').boundingBox();if(mouse)await page.mouse.click(anchor.x+anchor.width/2,anchor.y+anchor.height/2);else await page.touchscreen.tap(anchor.x+anchor.width/2,anchor.y+anchor.height/2);await strip.waitFor({state:'hidden'});assert((await state()).playing);
  await hold('btnFibonacci',650);await page.evaluate(()=>stripTest.pause());await strip.waitFor({state:'hidden'});
  // A paused hold retains the old reset behavior and does not open the strip.
  await hold('btnFibonacci',650);await strip.waitFor({state:'hidden'});
