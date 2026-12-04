@@ -20,7 +20,8 @@ import { createMacroPaletteContext } from './macro-palette-context.js';
 import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesModeFor,loadVorticesCycle,persistVorticesCycle,nextVorticesMode} from './vortices-modes.js';
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
-import { createMacroActivity } from './macro-activity.js';
+import { createMacroActivity, captureMacroActivityIcon } from './macro-activity.js';
+import { createEvolutionPrepareStrip } from './evolution-prepare-strip.js';
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
@@ -7444,6 +7445,37 @@ dom.btnWind.addEventListener('keydown', event => {
             if(event.altKey && ['ArrowUp','ArrowDown'].includes(event.key) && !isBreathing && !isMacroLoaded){event.preventDefault();modals.openContourSettingsModal();}
         });
         const evolutionPickerButtons = new Set([...evolutionPickers.map(([button]) => button), dom.btnContoursAction]);
+        const canPrepareEvolution = simulation => isSimModeActive && isLifePlaying && !isBreathing &&
+            !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand &&
+            !startupIntro.active() && !evolutionExplanation.isOpen() &&
+            experimentalSimulations.visible(simulation) && !matchesEvolutionControl(simulation);
+        const prepareStrip = createEvolutionPrepareStrip({
+            controls: dom.controlsContainer, board: dom.boardCanvas,
+            canPrepare: canPrepareEvolution, modes: evolutionPreviewCycle,
+            current: simulation => cycleMemory.entry(simulation, evolutionPreviewCycle(simulation)[0]) ?? evolutionPreviewCycle(simulation)[0],
+            label: (simulation, mode, index) => evolutionPreviewModeLabel(simulation, mode, index) ||
+                getText('evolution_next_mode').replace('{n}', index + 1).replace('{total}', evolutionPreviewCycle(simulation).length),
+            icon: (button, simulation, mode) => {
+                // Render the existing control icon synchronously, without entering
+                // the engine or changing its rules, then restore its prior preview.
+                const previous = cycleMemory.previewFor(simulation);
+                try {
+                    cycleMemory.preview(simulation, mode);
+                    refreshCycleIcons();
+                    const symbol = captureMacroActivityIcon(button)?.node;
+                    if (symbol) for (const node of [symbol, ...symbol.querySelectorAll('[id]')]) node.removeAttribute('id');
+                    return symbol;
+                } finally {
+                    if (previous === undefined) cycleMemory.clearPreview(simulation);
+                    else cycleMemory.preview(simulation, previous);
+                    refreshCycleIcons();
+                }
+            },
+            prepare: (simulation, mode) => {
+                cycleMemory.preview(simulation, mode);
+                refreshCycleIcons();
+            }
+        });
         evolutionPickers.forEach(([button, simulation, onTap, onOpen]) => {
             button.addEventListener('contextmenu', event => {
                 if (!isRightMouseClick(event) || button.disabled || !isSimModeActive || !isLifePlaying ||
@@ -7461,7 +7493,11 @@ dom.btnWind.addEventListener('keydown', event => {
                 onHorizontalDrag: evolutionDrawer.previewSwipe,
                 shouldCommitHorizontalDrag: evolutionDrawer.shouldCommitHorizontalDrag,
                 onEnd: evolutionDrawer.endSwipe,
-                onHold: () => resetEvolutionCycle(simulation),
+                onHold: ({ touch }) => {
+                    if (touch && !button.disabled && prepareStrip.open(button, simulation)) return true;
+                    resetEvolutionCycle(simulation);
+                    return false;
+                },
                 onExtendedHold: () => evolutionExplanation.show(button, isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),
                 canOpen: () => Boolean(onOpen) && (simulation!=='islands'||islandsSession?.mode!=='oil'||canEditIslandsOil()) && (!['brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||['ink','cymatics'].includes(armedSimulation)||canEditVorticesCycle()),

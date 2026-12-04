@@ -2104,6 +2104,16 @@ button, .ctrl {
   .sim-mode-active .ctrl[data-evolution-id]::before { animation: none; transition: none; }
 }
 
+/* Next-mode preparation stays over the controls, leaving the live board clear. */
+.evolution-prepare-strip { position:fixed; z-index:1201; display:flex; direction:ltr; gap:2px; padding:3px; box-sizing:border-box; overflow-x:auto; overscroll-behavior:contain; scrollbar-width:none; border:1px solid #a78d5266; border-radius:9px; background:#171a18; box-shadow:0 4px 16px #0009; touch-action:pan-x; }
+.evolution-prepare-strip[hidden], .evolution-prepare-shade[hidden] { display:none; }
+.evolution-prepare-strip::-webkit-scrollbar { display:none; }
+.evolution-prepare-strip button { display:grid; place-items:center; width:44px; height:38px; flex:0 0 44px; padding:5px; border:1px solid transparent; border-radius:5px; color:#c8bb9c; background:transparent; touch-action:manipulation; }
+.evolution-prepare-strip button[aria-pressed="true"] { border-color:#d4b86588; background:#b28b3620; }
+.evolution-prepare-strip button:focus-visible { outline:2px solid #e3c677; outline-offset:-2px; }
+.evolution-prepare-strip svg { width:24px; height:24px; pointer-events:none; }
+.evolution-prepare-shade { position:fixed; z-index:1200; background:#0007; border-radius:8px; touch-action:none; }
+
 /* Evolution tuning uses the same bronze dialog and gold controls as erosion. */
 .evolution-tuning-dialog { width: min(440px, calc(100vw - 32px)); }
 .tuning-heading-icon { display:flex; justify-content:center; height:32px; margin-bottom:12px; color:var(--gold); }

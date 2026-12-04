@@ -72,11 +72,11 @@ export function bindPickerGestures(button, {
             if (!active || active.moved) return;
             if (button.disabled || !canInteract() || swipeOnly()) { cancel(); return; }
             active.held = true; clearGlow();
-            onHold?.();
+            active.suppressExtendedHold = onHold?.({ touch: active.touch }) === true;
         }, holdMs);
         if (onExtendedHold) {
             extendedHoldTimer = setTimeout(() => {
-                if (!active || active.moved || !active.held) return;
+                if (!active || active.moved || !active.held || active.suppressExtendedHold) return;
                 if (button.disabled || !canInteract() || swipeOnly()) { cancel(); return; }
                 onExtendedHold();
             }, extendedHoldMs);
