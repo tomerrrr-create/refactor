@@ -27,7 +27,7 @@ export function createCracksSettingsDialog(app) {
 
         <section class="cracks-settings-panel cracks-area-panel" aria-labelledby="cracksAreaLabel">
           <h3 id="cracksAreaLabel"></h3>
-          <div class="cracks-area-options" role="group" aria-labelledby="cracksAreaLabel"><button type="button" data-cracks-area="all"></button><button type="button" data-cracks-area="dead"></button></div>
+          <div class="cracks-area-options" role="group" aria-labelledby="cracksAreaLabel"><button type="button" data-cracks-area="all"></button><button type="button" data-cracks-area="dead"></button><button type="button" data-cracks-area="tree"></button></div>
         </section>
         <section class="cracks-settings-panel cracks-growth-panel">
           ${growthControls.map(c=>`<div class="cracks-control"><label for="${c.id}"></label><output for="${c.id}"></output><input id="${c.id}" type="range" min="${c.min}" max="${c.max}" step="${c.step}"></div>`).join('')}

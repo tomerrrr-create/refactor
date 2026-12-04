@@ -1,3 +1,4 @@
+import { runTreeCracksGeneration } from './tree-cracks.js';
 import { DEFAULT_CRACKS_GROWTH } from '../cracks-settings.js';
 // The selected brush is the sole color source for Cracks.
 export function getCracksLineIndex({currentPalette,cracksBrush}) {
@@ -46,7 +47,8 @@ export function restoreCracksState(value) {
         !validTrail(value.rainbowTrail,value.n) ||
         !Array.isArray(value.tips) || value.tips.length > 48 || value.tips.some(t =>
             ![t.x,t.y,t.angle].every(Number.isFinite) || t.x < 0 || t.x >= value.n || t.y < 0 || t.y >= value.n ||
-            !Number.isSafeInteger(t.age) || t.age < 0)) throw new Error('Invalid cracks state');
+            !Number.isSafeInteger(t.age) || t.age < 0 ||
+            (t.width !== undefined && (![t.width,t.budget,t.segment,t.remaining].every(Number.isFinite) || t.width<=0 || t.width>32 || t.budget<0 || t.budget>value.n*3 || t.segment<=0 || t.segment>value.n*2 || t.remaining<0 || t.remaining>value.n*2 || !Number.isInteger(t.depth) || t.depth<0 || t.depth>12)))) throw new Error('Invalid cracks state');
     return { ...value, ...(value.rainbowTrail ? {rainbowTrail:{...value.rainbowTrail}} : {}), tips: value.tips.map(t => ({...t})) };
 }
 function materialResistance(state, rules, paletteLength, k) {
@@ -58,6 +60,7 @@ function inGrowthArea(context,state,index){return state.version<3||context.conto
 // Explicit Play/settings changes can revive an exhausted run. Search only on
 // those actions, never per frame, and leave surviving tips/old recipes intact.
 export function prepareCracksResume(context, previous) {
+    if (context.contourRules.growth?.area==='tree') return previous;
     if (!previous || previous.version < 3 || previous.steps === 0 || previous.tips.length || previous.pendingSeed !== null) return previous;
     const {n,currentBoardState:board,currentPalette,contourRules}=context;
     if (previous.n !== n) return previous;
@@ -93,6 +96,7 @@ export function runCracksGeneration(context, previous) {
     const {n,currentBoardState,currentPalette,contourRules}=context;
     const state = previous?.n === n ? restoreCracksState(previous) : createCracksState(n);
     const growth = state.version>=3 ? contourRules.growth ?? DEFAULT_CRACKS_GROWTH : DEFAULT_CRACKS_GROWTH;
+    if (state.version>=3 && growth.area==='tree') return runTreeCracksGeneration(context,state);
     const random = () => { let x=state.random; x^=x<<13;x^=x>>>17;x^=x<<5;state.random=x>>>0;return state.random/0x100000000; };
     const line = getCracksLineIndex(context),rainbow=rainbowMode(context),editTrail=trailEditor(state);
     let board=currentBoardState;

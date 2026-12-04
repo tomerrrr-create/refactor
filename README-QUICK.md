@@ -30,7 +30,7 @@ The default **Gravity** cycle is Up → Right → Horizontal Gravity → Diagona
 
 Fibonacci cycles Golden Waves → Corner Spirals → Recursive Spirals → Golden Bloom (φ). Golden Waves evolves two waves driven in the golden ratio: encounters leave a fading trail that bends later propagation, and painting perturbs the waves. Swipe up to choose 2–8 sources or optional Smart source randomization; two sources remain the default, and Undo/Redo retains current source settings. Fixed sources remain the default, and Pause/Play retains the chosen pair. Undo/Redo, artwork files and recipes retain the wave memory; Color Advance keeps the existing profile behavior.
 
-Brightness smoothing starts at 10%. Cracks defaults to whole-board growth; its button cycles between whole-board and dead-cell growth, with Off available while paused. Cracks always uses the selected brush color and starts with Fibonacci Bloom growth defaults. Its settings use manual controls followed by colored preset tiles.
+Brightness smoothing starts at 10%. Cracks defaults to whole-board growth; its button cycles through Whole board → Dead cells only → Tree, with Off available while paused. Tree grows a thick trunk upward into thinner, asymmetric branches, using the brush color. Its finite growth and seeded branch state survive history and recipe restoration. Cracks always uses the selected brush color and starts with Fibonacci Bloom growth defaults. Its settings use manual controls followed by colored preset tiles.
 
 **Resonance** starts in the second drawer. Its default cycle is Circular Empathy → Interference → Diagonals → Heart → Cosmological Empathy. Crosshatch and Clouds are available in the same settings dialog. Each map remembers its own Frequency and Strength, and Phase motion is shared.
 

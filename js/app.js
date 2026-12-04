@@ -28,7 +28,7 @@ import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCym
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
 import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,isPatternEvolution} from './evolution-drawer-settings.js';
 import {createEvolutionDrawer} from './evolution-drawer.js';
-import { CONTOUR_LINE_COLORS, CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, validateCracksBrush, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
+import { CONTOUR_LINE_COLORS, CRYSTAL_PATHS_ICON_PATH, TREE_CRACKS_ICON_PATH, INITIAL_CRACKS_GROWTH, validateCracksBrush, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { createCracksState, createCracksSession, restoreCracksState, runCracksGeneration, queueCracksGrowth, prepareCracksResume } from './simulations/cracks.js';
 import { getBrushTiles, BRUSH_SIZES, BRUSH_SHAPES, brushSizeLabel } from './brush-footprint.js';
 import { capturePaletteColors, showPaletteColorTransition, clearPaletteColorTransition } from './palette-color-transition.js';
@@ -457,7 +457,7 @@ const previewCycleModes = {
     erosion: ['channels', 'channels-solid', 'legacy'],
     islands: ['classic', 'oil'],
     network: ['spatial', 'palette'],
-    contour: ['all', 'dead'],
+    contour: ['all', 'dead', 'tree'],
     nudgeBrighter: ['nudgeBrighter', 'nudgeDarker'],
     magnet: MAGNET_CYCLE.filter(mode => mode !== 'off'),
     fibonacci: FIBONACCI_MODES
@@ -2735,7 +2735,7 @@ if (simulationName === 'magnet') {
         contourRules = { ...settings.rules.contour };
         contourActionRules = validateContourActionRules(settings.contourAction ?? {sensitivity:contourRules.sensitivity,lineColor:['darkest','lightest'].includes(contourRules.lineColor)?contourRules.lineColor:'darkest'});
         contourRules.lineColor='brush';
-        if(startup){contourRules.growth={...INITIAL_CRACKS_GROWTH,...(contourRules.growth?.area==='dead'?{area:'dead'}:{})};}
+        if(startup){contourRules.growth={...INITIAL_CRACKS_GROWTH,...(contourRules.growth?.area?{area:contourRules.growth.area}:{})};}
         turingRules = { ...settings.rules.turing };
         inkRules=validateInkRules(settings.rules.ink ?? DEFAULT_INK_PREFERENCES);
         oilRules=validateOilRules(settings.rules.oil);
@@ -4723,6 +4723,7 @@ function updateContourButtonUI() {
     dom.btnContour.classList.toggle('cracks-active', true);
     const area = active ? (getCracksGrowth().area ?? 'all') : (typeof cycleMemory!=='undefined'?cycleMemory.entry('contour'):undefined)??'all';
     dom.btnContour.dataset.cracksArea = area;
+    dom.btnContour.querySelector('.contour-cracks-icon')?.setAttribute('d', area==='tree' ? TREE_CRACKS_ICON_PATH : CRYSTAL_PATHS_ICON_PATH);
     dom.btnContour.querySelector('.cracks-area-mark')?.setAttribute('opacity', area==='dead' ? '1' : '0');
     const title = getText('tooltip_cracks');
     dom.btnContour.title = title;
@@ -4736,7 +4737,7 @@ function toggleCracksSimulation() {
     if (isMacroLoaded && !isExecutingMacroCommand) stopMacro();
     const active = armedSimulation === 'contour' && contourMode === 'cracks';
     const current = active ? (getCracksGrowth().area ?? 'all') : 'off';
-    const next = nextEvolutionMode(current, ['off', 'all', 'dead']);
+    const next = nextEvolutionMode(current, ['off', 'all', 'dead', 'tree']);
     if (next === 'off') {
         armSimulation(null);
         window.logArtEvent('Cracks Mode Changed', JSON.stringify({version:1,mode:'off'}));

@@ -1,3 +1,4 @@
+export const TREE_CRACKS_ICON_PATH = 'M18 38C20 31 20 25 21 19M26 38C24 31 24 25 23 19M22 24 12 15 7 14M22 20 31 11 37 9M13 16 12 8M30 12 29 5M22 20 21 7M10 12 6 7';
 export const CRYSTAL_PATHS_ICON_PATH = 'M22 37V8M22 20 12 10M22 28 34 16M22 33 11 26M22 12 29 6';
 
 // Shared file metadata: Contours uses palette endpoints; Cracks always uses brush.
@@ -13,7 +14,7 @@ export function validateCracksMaterial(value = DEFAULT_CRACKS_MATERIAL) {
 }
 
 export function validateCracksArea(value = 'all') {
-    if (!['all','dead'].includes(value)) throw new Error('Invalid cracks growth area');
+    if (!['all','dead','tree'].includes(value)) throw new Error('Invalid cracks growth area');
     return value;
 }
 
@@ -25,7 +26,7 @@ export function validateCracksGrowth(value = DEFAULT_CRACKS_GROWTH) {
         !Number.isInteger(value.branchInterval) || value.branchInterval<1 || value.branchInterval>40 ||
         !Number.isInteger(value.curvature) || value.curvature<0 || value.curvature>200) throw new Error('Invalid cracks growth settings');
     const area=validateCracksArea(value.area);
-    return { branchChance:value.branchChance, branchInterval:value.branchInterval, curvature:value.curvature, ...(area==='dead'?{area}: {}) };
+    return { branchChance:value.branchChance, branchInterval:value.branchInterval, curvature:value.curvature, ...(area!=='all'?{area}: {}) };
 }
 
 export const CRACKS_GROWTH_PRESETS = Object.freeze([
