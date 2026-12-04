@@ -128,6 +128,8 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     const [one, two, three] = snapshots.map(snapshot => snapshot.settings);
     const expected = initial().settings;
     expected.simulationTheme = 'gold';
+    expected.sortStripAllMethods = false;
+    expected.simulationStripAutoplay = false;
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
     Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'none', separatorPx: 2, boardSize: 21, symmetry: 'off', skipOpeningChoice:false });
@@ -491,7 +493,7 @@ test('version 11 updates former profile-one defaults without losing custom draft
     disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:10,selected:0,profiles}));
     const state=createProfileState(initial(),disk);state.persist();
     const saved=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
-    assert.equal(saved.defaultsVersion,17);
+    assert.equal(saved.defaultsVersion,18);
     assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0).settings.startup);
     assert.deepEqual(state.draft(),profiles[0].draft);
     assert.deepEqual(state.draft(1),profiles[1].draft);assert.deepEqual(state.draft(2),profiles[2].draft);
@@ -639,4 +641,29 @@ test('profile 2 copies factory profile 1 except its direct random simulation ope
  assert.equal(upgraded.draft(1).settings.startup.sortMethod,'reversed');
  assert.deepEqual(upgraded.draft(0),profiles[0].draft);assert.deepEqual(upgraded.draft(2),profiles[2].draft);
  upgraded.persist();assert.deepEqual(createProfileState(initial(),disk).draft(1),upgraded.draft(1));
+});
+
+test('sort strip defaults Off per profile, autosaves independent drafts and migrates only an explicit legacy On',()=>{
+ for(const index of [0,1,2])assert.equal(factoryProfileSnapshot(index).settings.sortStripAllMethods,false);
+ for(const legacy of [null,'false','true']){
+  const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+  for(const profile of profiles)for(const kind of ['saved','draft'])delete profile[kind].settings.sortStripAllMethods;
+  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:17,selected:1,profiles}));disk.setItem(STARTUP_PROFILE_KEY,'1');if(legacy!==null)disk.setItem('colorGridSortStripAllMethods',legacy);
+  const state=createProfileState(initial(),disk);
+  assert.deepEqual([0,1,2].map(i=>state.draft(i).settings.sortStripAllMethods),[false,legacy==='true',false]);
+  state.select(0);state.observe(state.draft());const custom=change(state.draft(),s=>{s.sortStripAllMethods=true;});state.capture(custom);
+  const reopened=createProfileState(initial(),disk);assert.equal(reopened.draft(0).settings.sortStripAllMethods,true);assert.equal(reopened.draft(2).settings.sortStripAllMethods,false);
+  reopened.select(1);reopened.replace(factoryProfileSnapshot(1));assert.equal(createProfileState(initial(),disk).draft(1).settings.sortStripAllMethods,false,'Reset stays Off even with the old global On key');
+ }
+});
+
+
+test('simulation strip autoplay defaults Off and persists independently in each profile',()=>{
+ for(const i of [0,1,2])assert.equal(factoryProfileSnapshot(i).settings.simulationStripAutoplay,false);
+ const disk=storage(),state=createProfileState(initial(),disk);
+ state.select(0);state.observe(state.draft());state.capture(change(state.draft(),s=>{s.simulationStripAutoplay=true;}));
+ const reopened=createProfileState(initial(),disk);
+ assert.deepEqual([0,1,2].map(i=>reopened.draft(i).settings.simulationStripAutoplay),[true,false,false]);
+ reopened.select(0);reopened.replace(factoryProfileSnapshot(0));
+ assert.equal(createProfileState(initial(),disk).draft(0).settings.simulationStripAutoplay,false);
 });

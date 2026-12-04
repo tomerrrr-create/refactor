@@ -1748,7 +1748,7 @@ export function initializeModals(appContext) {
         }
         technicianUpdate.disabled = false;
     });
-    const evolutionDrawerEntry = document.getElementById('technicianEvolutionDrawerEntry');
+    const abTestGroups = document.querySelectorAll('#abTestSettings > .technician-ab-group');
     const drawerNamesControl = document.getElementById('technicianDrawerNames');
     const drawerNameControls = DRAWER_NAME_OPTIONS.map((options, index) => {
         const fieldset = document.createElement('fieldset');
@@ -1863,7 +1863,7 @@ export function initializeModals(appContext) {
         hideWorkspaceResetConfirmation();
         workspaceResetStatus.textContent = '';
         delete workspaceResetStatus.dataset.debugText;
-        evolutionDrawerEntry.open = false;
+        abTestGroups.forEach(group => { group.open = false; });
         drawerNameControls.forEach(({ closeEditor }) => closeEditor());
         refreshDrawerNameChoices();
         rememberModesToggle.checked = app.getRememberEvolutionModes();

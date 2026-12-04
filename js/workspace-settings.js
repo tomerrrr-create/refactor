@@ -190,6 +190,11 @@ function mergeKnown(defaults, overrides, path = '') {
             result[key] = value;
             continue;
         }
+        if (path === '' && ['sortStripAllMethods', 'simulationStripAutoplay'].includes(key)) {
+            if (typeof value !== 'boolean') throw new Error('Invalid mode strip preference');
+            result[key] = value;
+            continue;
+        }
         if (path === 'simulationInit' && ['symmetry', 'brushColor'].includes(key)) { result[key] = clone(value); continue; }
         if (path === 'smoothing' && ['bloom', 'bloomIntensity'].includes(key)) { result[key] = clone(value); continue; }
         if (path === 'rules.magnet' && key === 'anchorColor') { result[key] = clone(value); continue; }

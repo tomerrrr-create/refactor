@@ -20,7 +20,8 @@ import { createMacroPaletteContext } from './macro-palette-context.js';
 import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesModeFor,loadVorticesCycle,persistVorticesCycle,nextVorticesMode} from './vortices-modes.js';
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
-import { createMacroActivity } from './macro-activity.js';
+import { createMacroActivity, captureMacroActivityIcon } from './macro-activity.js';
+import { createEvolutionPrepareStrip, createPrepareStripPreferences, createSortStripPreference } from './evolution-prepare-strip.js';
 import { MODE_LAYOUT_KEY, MODE_FAMILIES, MODE_FAMILY_IDS, LAYOUT_MODES, createModeLayout, loadModeLayout, validateModeLayout, nextLayoutMode, modeLayoutIcon } from './simulation-mode-layout.js';
 import { createSimulationModeEditor } from './simulation-mode-editor.js';
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
@@ -244,6 +245,8 @@ window.logArtEvent = function(eventName, details, forceLog = false) {
 
       let currentSortIndex = 0;
       let sortCycleMethods = loadSortCycle();
+      let sortStripAllMethods = false;
+      let simulationStripAutoplay = false;
 
 
 
@@ -302,7 +305,7 @@ function getNextPaletteGroupIndex(currentIndex) {
 // --- שלב 2: לוגיקת המיפוי (Remapping) ---
 function applySortMethod(newMethod) {
     newMethod = normalizeSortMethod(newMethod);
-    if (currentSortMethod === newMethod) return; // לא עושים כלום אם זו כבר השיטה הפעילה
+    if (currentSortMethod === newMethod) { updateSortButtonUI(); return; }
     window.logArtEvent('Sort by', newMethod); // תיעוד שינוי מיון
 
           // 1. שומרים את צבע ה-Hex המדויק של כל תא לפני השינוי
@@ -317,6 +320,7 @@ function applySortMethod(newMethod) {
 
           // 2. מעדכנים את השיטה הפעילה וממיינים את כל הפלטות מחדש
           currentSortMethod = newMethod;
+          updateSortButtonUI();
           C.PALETTES.forEach(palette => {
               palette.colors = sortColorsArray(palette.originalColors, currentSortMethod);
           });
@@ -2741,7 +2745,7 @@ if (simulationName === 'magnet') {
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
             simulationPlaybackTheme: SIMULATION_PLAYBACK_THEME,
-            sortCycle: [...sortCycleMethods], nudgeIntervalMs, nudgeAuto,
+            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, nudgeIntervalMs, nudgeAuto,
             ...(gameOfLifeRules.genetics === 'palette-order' ? { gameOfLifeGenetics: 'palette-order' } : {}),
             ...(gameOfLifeRules.deadColor === 'luminance' ? { gameOfLifeDeadColor: 'luminance' } : {}),
             ...(JSON.stringify(evolutionTuning) === JSON.stringify(DEFAULT_EVOLUTION_TUNING) ? {} : { evolutionTuning: structuredClone(evolutionTuning) }),
@@ -2818,6 +2822,10 @@ if (simulationName === 'magnet') {
 
       // Applies preferences only. No board, palette, sort, history or macro state is restored.
       function applyWorkspacePreferences(settings, { startup = false } = {}) {
+        sortStripAllMethods = settings.sortStripAllMethods ?? false;
+        document.getElementById('sortStripAllMethodsToggle').checked = sortStripAllMethods;
+        simulationStripAutoplay = settings.simulationStripAutoplay ?? false;
+        document.getElementById('simulationStripAutoplayToggle').checked = simulationStripAutoplay;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         evolutionSlots = validateEvolutionSlots(settings.evolutionSlots);
         evolutionDrawer?.applyLayout();
@@ -5259,7 +5267,7 @@ function cycleSortMethod() {
 }
 
 function selectSortMethod(nextMethod) {
-    if (nextMethod === currentSortMethod) return;
+    if (nextMethod === currentSortMethod) { updateSortButtonUI(); return; }
     // 1. עוצרים לולאות ציור כפולות כדי לשחרר את המעבד
     if (animationLoopId) {
         cancelAnimationFrame(animationLoopId);
@@ -7410,10 +7418,43 @@ dom.btnPalette.addEventListener('contextmenu', event => {
             onOpen: () => { symmetryMode = 'off'; updateSymmetryUI(); },
             canInteract: () => !windMode && !isBreathing, beforeStart: hideLongPressDisplay
         });
+const canUseSortControl = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
+const sortStripPreference = createSortStripPreference({
+    toggle: document.getElementById('sortStripAllMethodsToggle'),
+    getEnabled: () => sortStripAllMethods,
+    setEnabled: enabled => {
+        sortStripAllMethods = enabled;
+        settingsProfiles?.scheduleCapture();
+    },
+    onChange: () => sortModeStrip.close()
+});
+const sortModeStrip = createEvolutionPrepareStrip({
+    stripId: 'sortModeStrip', controls: dom.controlsContainer, board: dom.boardCanvas,
+    minimumModes: 1, currentFirst: () => sortStripPreference.enabled(),
+    canPrepare: () => canUseSortControl() && !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
+    modes: () => sortStripPreference.enabled() ? SORT_MODES.map(mode => mode.method) : [...sortCycleMethods], current: () => currentSortMethod,
+    label: (_, method) => getText('startup_sort_' + method),
+    icon: (_, __, method) => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.innerHTML = SORT_MODES.find(mode => mode.method === method).icon;
+        return svg;
+    },
+    prepare: (_, method) => {
+        if (dom.colorPickerModal.classList.contains('modal-visible')) transitionPickerSort(() => selectSortMethod(method));
+        else selectSortMethod(method);
+    }
+});
+const openSortModeStrip = button => sortModeStrip.open(button, 'sorting', {
+    surface: button.closest('.brush-picker-panel') ?? dom.controlsContainer,
+    keepBoardClear: !button.closest('.brush-picker-panel')
+});
 bindPickerGestures(dom.btnCycleSort, {
     onTap: cycleSortMethod, onOpen: modals.openSortCycleModal,
-    onHold: () => selectSortMethod(sortCycleMethods[0]),
-    canInteract: () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe'), beforeStart: hideLongPressDisplay,
+    onHold: () => openSortModeStrip(dom.btnCycleSort),
+    onSwipeSide: () => selectSortMethod('luminance'),
+    canInteract: canUseSortControl, beforeStart: hideLongPressDisplay,
     holdMs: C.LONG_PRESS_SHOW_MS
 });
 dom.btnCycleSort.addEventListener('keydown', e => {
@@ -7442,8 +7483,9 @@ initializeBrushPickerNavigation({
     usesSeparators: () => isSimModeActive && dom.controlsContainer.classList.contains('sim-separator-control'),
     sortGestures: {
         onTap: () => transitionPickerSort(cycleSortMethod), onOpen: modals.openSortCycleModal,
-        onHold: () => transitionPickerSort(() => selectSortMethod(sortCycleMethods[0])),
-        canInteract: () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe'),
+        onHold: () => openSortModeStrip(document.getElementById('btnColorPickerSort')),
+        onSwipeSide: () => transitionPickerSort(() => selectSortMethod('luminance')),
+        canInteract: canUseSortControl,
         beforeStart: hideLongPressDisplay, holdMs: C.LONG_PRESS_SHOW_MS
     },
     symmetryGestures: {
@@ -7607,6 +7649,52 @@ dom.btnWind.addEventListener('keydown', event => {
             if(event.altKey && ['ArrowUp','ArrowDown'].includes(event.key) && !isBreathing && !isMacroLoaded){event.preventDefault();modals.openContourSettingsModal();}
         });
         const evolutionPickerButtons = new Set([...evolutionPickers.map(([button]) => button), dom.btnContoursAction]);
+        const canPrepareEvolution = simulation => isSimModeActive && isLifePlaying && !isBreathing &&
+            !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand &&
+            !startupIntro.active() && !evolutionExplanation.isOpen() &&
+            experimentalSimulations.visible(simulation) && !matchesEvolutionControl(simulation);
+        const prepareStripPreferences = createPrepareStripPreferences({
+            touchToggle: document.getElementById('prepareStripTouchToggle'),
+            mouseToggle: document.getElementById('prepareStripMouseToggle'),
+            onChange: () => prepareStrip.close()
+        });
+        const simulationStripPlayToggle = document.getElementById('simulationStripAutoplayToggle');
+        simulationStripPlayToggle.checked = simulationStripAutoplay;
+        simulationStripPlayToggle.addEventListener('change', () => {
+            simulationStripAutoplay = simulationStripPlayToggle.checked;
+            settingsProfiles?.scheduleCapture();
+            prepareStrip.close();
+        });
+        const prepareStrip = createEvolutionPrepareStrip({
+            controls: dom.controlsContainer, board: dom.boardCanvas,
+            canPrepare: canPrepareEvolution, modes: evolutionPreviewCycle,
+            current: simulation => cycleMemory.entry(simulation, evolutionPreviewCycle(simulation)[0]) ?? evolutionPreviewCycle(simulation)[0],
+            label: (simulation, mode, index) => evolutionPreviewModeLabel(simulation, mode, index) ||
+                getText('evolution_next_mode').replace('{n}', index + 1).replace('{total}', evolutionPreviewCycle(simulation).length),
+            icon: (button, simulation, mode) => {
+                // Render the existing control icon synchronously, without entering
+                // the engine or changing its rules, then restore its prior preview.
+                const previous = cycleMemory.previewFor(simulation);
+                try {
+                    cycleMemory.preview(simulation, mode);
+                    refreshCycleIcons();
+                    const symbol = captureMacroActivityIcon(button)?.node;
+                    if (symbol) for (const node of [symbol, ...symbol.querySelectorAll('[id]')]) node.removeAttribute('id');
+                    return symbol;
+                } finally {
+                    if (previous === undefined) cycleMemory.clearPreview(simulation);
+                    else cycleMemory.preview(simulation, previous);
+                    refreshCycleIcons();
+                }
+            },
+            prepare: (simulation, mode) => {
+                cycleMemory.preview(simulation, mode);
+                if (simulationStripAutoplay) {
+                    const picker = evolutionPickers.find(([, id]) => id === simulation);
+                    handleEvolutionTap(simulation, picker[2]);
+                } else refreshCycleIcons();
+            }
+        });
         evolutionPickers.forEach(([button, simulation, onTap, onOpen]) => {
             const openAssignedFamily = () => modeLayoutUI.openFamily(simulation);
             const canOpenAssignedFamily = () => canUseModeLayout() && !evolutionExplanation.isOpen();
@@ -7632,7 +7720,11 @@ dom.btnWind.addEventListener('keydown', event => {
                 onHorizontalDrag: evolutionDrawer.previewSwipe,
                 shouldCommitHorizontalDrag: evolutionDrawer.shouldCommitHorizontalDrag,
                 onEnd: evolutionDrawer.endSwipe,
-                onHold: () => resetEvolutionCycle(simulation),
+                onHold: ({ touch }) => {
+                    if (prepareStripPreferences.enabled(touch) && !button.disabled && prepareStrip.open(button, simulation)) return true;
+                    resetEvolutionCycle(simulation);
+                    return false;
+                },
                 onExtendedHold: () => evolutionExplanation.show(button, isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),
                 canOpen: () => assignedModes(simulation) ? canOpenAssignedFamily() : Boolean(onOpen) && (simulation!=='islands'||islandsSession?.mode!=='oil'||canEditIslandsOil()) && (!['brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||['ink','cymatics'].includes(armedSimulation)||canEditVorticesCycle()),
