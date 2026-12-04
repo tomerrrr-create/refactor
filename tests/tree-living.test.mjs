@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {DEFAULT_TREE_RULES,DEFAULT_TREE_LIVING_RULES,treeModeRules,updateTreePreferences,selectTreePreferencesMode,validateTreePreferences} from '../js/tree-settings.js';
 import {createTreeState,runTreeGeneration,validateTreeSnapshot} from '../js/simulations/tree.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -48,4 +49,35 @@ test('late Living snapshots, gold protection and structure validation survive se
  assert.deepEqual(advance(grown.ctx,checkpoint.state,checkpoint.rules,100),advance(grown.ctx,grown.state,DEFAULT_TREE_LIVING_RULES,100));
  assert.deepEqual(grown.ctx.currentBoardState[40*81+40],ctx.currentBoardState[40*81+40]);
  const bad=structuredClone(checkpoint);bad.state.living.nodes[0].parent=0;assert.throws(()=>validateTreeSnapshot(bad));
+});
+
+test('thickening visibly widens a 249-cell trunk promptly and keeps developing',()=>{
+ let grown={ctx:context(249),state:createTreeState(249,1234)};
+ const rules={...DEFAULT_TREE_LIVING_RULES,renewal:0};
+ while(grown.state.living?.phase!=='renewal')grown=advance(grown.ctx,grown.state,rules,1);
+ const rowWidth=ctx=>ctx.currentBoardState.slice(244*249,245*249).filter(t=>t.k===2).length;
+ const before=rowWidth(grown.ctx),early=advance(grown.ctx,grown.state,rules,100),later=advance(early.ctx,early.state,rules,400);
+ assert(rowWidth(early.ctx)>=before+2,'actual trunk pixels widen within 100 renewal steps');
+ assert(rowWidth(later.ctx)>rowWidth(early.ctx),'trunk continues to mature after the first widening');
+ assert(later.state.living.nodes[0].width>later.state.living.nodes[0].base*1.315,'growth exceeds the old 31.5% ceiling');
+});
+
+test('automatic buds originate only on branches, never the trunk or its base',()=>{
+ for(const seed of [1234,99,53]){
+  let grown={ctx:context(),state:createTreeState(81,seed)};
+  const rules={...DEFAULT_TREE_LIVING_RULES,renewal:100};
+  while(grown.state.living?.phase!=='renewal')grown=advance(grown.ctx,grown.state,rules,1);
+  const before=grown.state.living.nodes.length;
+  grown=advance(grown.ctx,grown.state,rules,700);
+  const added=grown.state.living.nodes.slice(before);assert(added.length>0);
+  for(const node of added){assert(node.order>0);assert(grown.state.living.nodes[node.parent].order>0,'sprout parent belongs to the crown');}
+  assert.equal(grown.state.roots,1,'renewal does not create a second trunk');
+ }
+});
+
+test('version-1 Living recordings retain their original continuation',()=>{
+ const initial={...createTreeState(81,1234),living:{version:1,phase:'foundation',clock:0,thickenCursor:0,nodes:[]}};
+ const result=advance(context(),initial,DEFAULT_TREE_LIVING_RULES,380);
+ // Captured from the d6c5a41 Living engine, before wood-priority growth.
+ assert.equal(createHash('sha256').update(JSON.stringify({board:result.ctx.currentBoardState,state:result.state})).digest('hex'),'fc3b29cd6bd3785242acd85482b0afaa12d1e5c4da69254b6fc41c061d974a96');
 });

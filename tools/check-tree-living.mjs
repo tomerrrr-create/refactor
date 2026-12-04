@@ -34,6 +34,9 @@ try{for(const touch of [false,true]){
  await tap(button);assert.equal((await state()).active,null);await tap(button);assert.equal((await state()).rules.mode??'classic','classic');assert.equal((await state()).rules.curvature,90);await tap(button);assert.equal((await state()).rules.renewal,100);
  await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>livingTest.state().project.treeState?.state.living?.phase==='renewal');const foundation=await state();
  await page.waitForFunction(gen=>livingTest.state().gen>=gen+120,foundation.gen);await page.evaluate(()=>livingTest.pause());const grown=await state();
+ const trunkCells=s=>s.project.tiles.slice((s.project.n-8)*s.project.n).filter(t=>t.k!==0).length;
+ assert(trunkCells(grown)>trunkCells(foundation),'lower trunk visibly gains pixels');
+ const newNodes=grown.project.treeState.state.living.nodes.slice(foundation.project.treeState.state.living.nodes.length);assert(newNodes.every(node=>node.order>0),'no automatic buds on the trunk');
  assert(grown.project.treeState.state.living.nodes.length>foundation.project.treeState.state.living.nodes.length);assert(grown.project.treeState.state.living.nodes.some(node=>node.width>node.base));assert.notDeepEqual(grown.project.tiles,foundation.project.tiles);
  await mkdir('/tmp/tree-living',{recursive:true});await page.screenshot({path:'/tmp/tree-living/'+(touch?'touch':'mouse')+'.png'});
  await page.evaluate(()=>livingTest.settings());await dialog.locator('#tree-curvature').fill('95');await tap(dialog.locator('[type=submit]'));const kept=(await state()).rules;
