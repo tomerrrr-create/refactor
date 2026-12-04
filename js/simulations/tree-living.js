@@ -2,7 +2,7 @@ import {runTreeGrowth} from './tree-growth.js';
 import {createTreeLayer,bendTree,compactTree} from './tree-bending.js';
 export const MAX_TREE_NODES=8192;
 export function restoreLivingTree(value,n){
-    if(!value||![1,2,3].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
+    if(!value||![1,2,3,4].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
        !Number.isSafeInteger(value.clock)||value.clock<0||!Number.isSafeInteger(value.thickenCursor)||value.thickenCursor<0||
        !Array.isArray(value.nodes)||value.nodes.length>MAX_TREE_NODES||value.nodes.some((v,i)=>
          ![v.x,v.y,v.width,v.base].every(Number.isFinite)||v.x<0||v.y<0||v.x>=n||v.y>=n||v.width<=0||v.width>64||v.base<=0||v.base>64||
@@ -16,7 +16,7 @@ export function restoreLivingTree(value,n){
             if(parent?(node.root!==parent.root||node.order<parent.order):(node.order!==0||node.root!==i))throw Error('Invalid Tree branch ancestry');
         }
     }
-    if(value.version===3){
+    if(value.version>=3){
         if(typeof value.hasBent!=='boolean'||!Array.isArray(value.palette)||!value.palette.length||value.palette.length>1024||value.palette.some(c=>typeof c!=='string'||!/^#[0-9a-f]{6}$/i.test(c))||
            !Array.isArray(value.owned)||value.owned.length>n*n||!Array.isArray(value.pinned)||value.pinned.length>n*n)throw Error('Invalid Tree bending layer');
         const validIndex=i=>Number.isInteger(i)&&i>=0&&i<n*n;
@@ -24,21 +24,25 @@ export function restoreLivingTree(value,n){
            new Set(value.owned.map(e=>e?.[0])).size!==value.owned.length||value.owned.some(e=>!Array.isArray(e)||e.length!==5||!validIndex(e[0])||e.slice(1).some(k=>!Number.isFinite(k)||k<0||k>=value.palette.length)))throw Error('Invalid Tree bending pixels');
         for(const node of value.nodes)if(![node.px,node.py,node.bend].every(Number.isFinite)||Math.abs(node.px)>n*16384||Math.abs(node.py)>n*16384||Math.abs(node.bend)>1.5||!Number.isInteger(node.ink)||node.ink<0||node.ink>=value.palette.length)throw Error('Invalid Tree branch pose');
     }
-    return {...value,nodes:value.nodes.map(node=>({...node})),...(value.version===3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{})};
+    return {...value,nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{})};
 }
 export function runLivingTreeGrowth(context,state){
     const {n,treeRules:rules,currentPalette,treeBrush}=context;
-    const living=state.living??{version:3,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[]};
+    const living=state.living??{version:4,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[]};
     state.living=living;
-    const layer=living.version===3?createTreeLayer(context,living):null;
-    const projecting=living.version===3&&living.phase==='renewal'&&(rules.bending>0||living.hasBent);
+    const layer=living.version>=3?createTreeLayer(context,living):null;
+    // A new tree first has time to mature visibly. Old recordings retain
+    // their earlier onset; once moving, a tree can still ease back at 0%.
+    const mature=living.version<4||(living.clock>=240&&living.nodes.some(node=>
+        node.width>node.base*1.05||(node.born>0&&living.clock-node.born>=240)));
+    const projecting=living.version>=3&&living.phase==='renewal'&&((rules.bending>0&&mature)||living.hasBent);
     if(projecting){living.hasBent=true;context={...context,currentBoardState:layer.erase()};}
-    if(living.version===3)compactTree(living,state.tips);
+    if(living.version>=3)compactTree(living,state.tips);
     const append=(tip,parent=-1)=>{
         if(living.nodes.length===MAX_TREE_NODES)return parent;
         const id=living.nodes.length,ancestor=living.nodes[parent];
         living.nodes.push({x:tip.x,y:tip.y,width:tip.width,base:tip.width,parent,
-            ...(living.version===3?{px:tip.x,py:tip.y,bend:ancestor?.bend??0,ink:treeBrush.rainbow?((Math.imul(id+1,2654435761)>>>0)%currentPalette.length):Math.max(0,currentPalette.indexOf(treeBrush.color))}:{}),
+            ...(living.version>=3?{px:tip.x,py:tip.y,bend:ancestor?.bend??0,ink:treeBrush.rainbow?((Math.imul(id+1,2654435761)>>>0)%currentPalette.length):Math.max(0,currentPalette.indexOf(treeBrush.color))}:{}),
             ...(living.version>=2?{order:ancestor?Math.max(ancestor.order,tip.depth):0,root:ancestor?ancestor.root:id,born:living.clock}:{})});return id;
     };
     const traced={...context,suppressPaint:projecting,onPaint:layer?.capture,onRoot:tip=>append(tip),onSegment:(before,after)=>append(after,before.node??-1)};
@@ -95,7 +99,7 @@ export function runLivingTreeGrowth(context,state){
             }
             if(width<=node.width)continue;
             node.width=width;
-            if(living.version===3)node.ink=treeBrush.rainbow?((Math.imul(index+1,2654435761)>>>0)%currentPalette.length):line;
+            if(living.version>=3)node.ink=treeBrush.rainbow?((Math.imul(index+1,2654435761)>>>0)%currentPalette.length):line;
             if(projecting)continue;
             const radius=Math.max(.55,width/2);
             for(let y=Math.max(0,Math.ceil(node.y-radius));y<=Math.min(n-1,Math.floor(node.y+radius));y++)

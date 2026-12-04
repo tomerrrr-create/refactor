@@ -60,20 +60,31 @@ export function createTreeLayer(context,living){
 }
 
 export function bendTree(living,n,strength){
-    const nodes=living.nodes,loads=nodes.map(()=>0);
+    const nodes=living.nodes,loads=nodes.map(()=>0),originalLoads=nodes.map(()=>0);
     for(let i=nodes.length-1;i>=0;i--){
         const node=nodes[i],parent=nodes[node.parent];
-        if(parent){loads[i]+=Math.hypot(node.x-parent.x,node.y-parent.y)*node.width**2;loads[node.parent]+=loads[i];}
+        if(parent){
+            const length=Math.hypot(node.x-parent.x,node.y-parent.y);
+            loads[i]+=length*node.width**2;loads[node.parent]+=loads[i];
+            // The foundation is the supported baseline. Thickening and new
+            // descendants add weight; elapsed time alone adds none.
+            originalLoads[i]+=node.born===0?length*node.base**2:0;
+            originalLoads[node.parent]+=originalLoads[i];
+        }
     }
     for(let i=0;i<nodes.length;i++){
         const node=nodes[i],parent=nodes[node.parent];
         if(!parent||node.order===0){node.bend=0;node.px=node.x;node.py=node.y;continue;}
         const dx=node.x-parent.x,dy=node.y-parent.y,length=Math.hypot(dx,dy);
-        const age=Math.min(1,(living.clock-node.born)/100);
+        const elapsed=living.clock-node.born;
+        const age=living.version>=4?Math.max(0,Math.min(1,(elapsed-240)/240)):Math.min(1,elapsed/100);
+        const maturity=age*age*(3-2*age);
+        const addedLoad=living.version>=4?Math.max(0,Math.min(1,
+            (loads[i]-originalLoads[i])/Math.max(1,originalLoads[i]*.5))):1;
         const flex=1/(1+(node.width/Math.max(1,n*.018))**3);
         const load=Math.min(2,Math.sqrt(loads[i]+1)/Math.max(1,n*.12));
         const heading=Math.atan2(dy,dx)+parent.bend;
-        const torque=.065*(strength/100)*flex*load*Math.cos(heading)*length*age;
+        const torque=.065*(strength/100)*flex*load*Math.cos(heading)*length*(living.version>=4?maturity*addedLoad:age);
         const target=Math.max(-1.5,Math.min(1.5,parent.bend+torque));
         node.bend+=(target-node.bend)*.12;
         const c=Math.cos(node.bend),s=Math.sin(node.bend);

@@ -34,7 +34,7 @@ export function queueTreeGrowth(context,previous,changes,rules,brush){
     let seed=available(state.pendingSeed)?state.pendingSeed:null;
     const samples=[...changes];
     for(const change of samples)if(available(change.i)&&(seed===null||change.i<seed))seed=change.i;
-    if(state.living?.version===3){
+    if(state.living?.version>=3){
         const pinned=new Set(state.living.pinned);
         for(const change of samples)if(Number.isInteger(change.i)&&change.i>=0&&change.i<context.n*context.n)pinned.add(change.i);
         // Copy the sidecar: a brush action must not mutate an older checkpoint.

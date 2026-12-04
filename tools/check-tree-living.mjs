@@ -34,7 +34,7 @@ try{for(const touch of [false,true]){
  assert.equal((await state()).prefs.rules.tree.curvature,90);assert.equal((await state()).prefs.rules.tree.living.renewal,100);
  await tap(button);assert.equal((await state()).active,null);await tap(button);assert.equal((await state()).rules.mode??'classic','classic');assert.equal((await state()).rules.curvature,90);await tap(button);assert.equal((await state()).rules.renewal,100);
  await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>livingTest.state().project.treeState?.state.living?.phase==='renewal');const foundation=await state();
- await page.waitForFunction(gen=>livingTest.state().gen>=gen+120,foundation.gen);await page.evaluate(()=>livingTest.pause());const grown=await state();
+ await page.waitForFunction(gen=>livingTest.state().gen>=gen+650,foundation.gen);await page.evaluate(()=>livingTest.pause());const grown=await state();
  const trunkCells=s=>s.project.tiles.slice((s.project.n-8)*s.project.n).filter(t=>t.k!==0).length;
  assert(trunkCells(grown)>trunkCells(foundation),'lower trunk visibly gains pixels');
  const newNodes=grown.project.treeState.state.living.nodes.slice(foundation.project.treeState.state.living.nodes.length);assert(newNodes.every(node=>node.order>0),'no automatic buds on the trunk');

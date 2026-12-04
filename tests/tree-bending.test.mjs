@@ -7,10 +7,10 @@ import {bendTree,createTreeLayer,compactTree} from '../js/simulations/tree-bendi
 const brush={color:'#ffffff',rainbow:false};
 function setup(n=81){return {n,currentPalette:['#000000','#888888','#ffffff'],currentBoardState:Array.from({length:n*n},()=>({k:0,v:0,isGold:false}))};}
 function advance(ctx,state,rules,count){for(let i=0;i<count;i++){const next=runTreeGeneration(ctx,state,rules,brush);ctx={...ctx,currentBoardState:next.nextBoardState};state=next.nextTreeState;}return {ctx,state};}
-const rules={...DEFAULT_TREE_LIVING_RULES,renewal:0,thickening:0};
+const rules={...DEFAULT_TREE_LIVING_RULES,renewal:0,thickening:35};
 
 test('bending is on by default, moves the crown down, anchors the trunk and retains connected edge lengths',()=>{
- const grown=advance(setup(),createTreeState(81,1234),rules,450),nodes=grown.state.living.nodes;
+ const grown=advance(setup(),createTreeState(81,1234),rules,800),nodes=grown.state.living.nodes;
  assert.equal(DEFAULT_TREE_LIVING_RULES.bending,45);
  assert(nodes.some(v=>v.order>0&&v.py>v.y+2),'actual downward displacement');
  for(const node of nodes){
@@ -18,7 +18,7 @@ test('bending is on by default, moves the crown down, anchors the trunk and reta
   const parent=nodes[node.parent];
   if(parent)assert(Math.abs(Math.hypot(node.px-parent.px,node.py-parent.py)-Math.hypot(node.x-parent.x,node.y-parent.y))<1e-8,'descendants stay attached');
  }
- const still=advance(setup(),createTreeState(81,1234),{...rules,bending:0},450);
+ const still=advance(setup(),createTreeState(81,1234),{...rules,bending:0},800);
  assert.notDeepEqual(grown.ctx.currentBoardState,still.ctx.currentBoardState,'bending moves visible pixels');
  assert(still.state.living.nodes.every(v=>v.px===v.x&&v.py===v.y));
  const restored=restoreTreeState(JSON.parse(JSON.stringify(grown.state)));
@@ -77,4 +77,44 @@ test('version-2 recordings keep their original unbent renewal even with new defa
  const initial={...createTreeState(81,1234),living:{version:2,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[]}};
  const grown=advance(setup(),initial,DEFAULT_TREE_LIVING_RULES,380);
  assert.equal(createHash('sha256').update(JSON.stringify({board:grown.ctx.currentBoardState,state:grown.state})).digest('hex'),'629e830bebc6c65cee05ebb1cbab8817e600e62a28d6f28c3446bde0756885f7');
+});
+
+
+test('maturation leaves the original crown upright before accumulated weight gradually bends it',()=>{
+ let grown={ctx:setup(),state:createTreeState(81,1234)};
+ while(grown.state.living?.phase!=='renewal')grown=advance(grown.ctx,grown.state,rules,1);
+ const young=advance(grown.ctx,grown.state,rules,240);
+ assert(young.state.living.nodes.some(node=>node.width>node.base),'wood thickens before bending');
+ assert(young.state.living.nodes.every(node=>node.bend===0&&node.px===node.x&&node.py===node.y),'no bending during the 240-step maturation period');
+ const onset=advance(young.ctx,young.state,rules,60),mature=advance(onset.ctx,onset.state,rules,500);
+ const sag=s=>Math.max(...s.living.nodes.map(node=>node.py-node.y));
+ assert(sag(onset.state)<1,'onset is gentle');assert(sag(mature.state)>sag(onset.state)+2,'weight bends the mature crown');
+ const noGrowth=advance(grown.ctx,grown.state,{...rules,thickening:0,renewal:0},1000);
+ assert(noGrowth.state.living.nodes.every(node=>node.bend===0),'waiting alone cannot bend a tree without added mass');
+});
+
+test('fresh thin limbs follow their parent but do not bend locally before maturing',()=>{
+ const living={version:4,clock:600,nodes:[
+ {x:10,y:20,px:10,py:20,width:10,base:5,parent:-1,order:0,bend:0,born:0},
+ {x:16,y:14,px:16,py:14,width:2,base:1,parent:0,order:1,bend:0,born:500}]};
+ for(let i=0;i<200;i++)bendTree(living,81,80);
+ assert.equal(living.nodes[1].bend,0);
+ living.clock=1100;for(let i=0;i<200;i++)bendTree(living,81,80);
+ assert(living.nodes[1].py>14,'the same limb responds to its added mass after maturing');
+});
+
+test('version-3 recipes retain the original early bending trajectory',()=>{
+ const initial={...createTreeState(81,1234),living:{version:3,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:setup().currentPalette,owned:[],pinned:[]}};
+ const grown=advance(setup(),initial,DEFAULT_TREE_LIVING_RULES,600);
+ assert.equal(createHash('sha256').update(JSON.stringify({board:grown.ctx.currentBoardState,state:grown.state})).digest('hex'),'79d78d977c6dc09811faf92be2c62482a3aa0c3f8814635b2c36cfc16d7f0d22');
+});
+
+test('extra descendant weight bends a supporting limb without requiring it to thicken',()=>{
+ const tree=width=>({version:4,clock:800,nodes:[
+  {x:10,y:20,px:10,py:20,width:10,base:10,parent:-1,order:0,bend:0,born:0},
+  {x:16,y:14,px:16,py:14,width:2,base:2,parent:0,order:1,bend:0,born:0},
+  {x:22,y:8,px:22,py:8,width,base:1,parent:1,order:2,bend:0,born:0}]});
+ const original=tree(1),heavier=tree(3);
+ for(let i=0;i<200;i++){bendTree(original,81,80);bendTree(heavier,81,80);}
+ assert.equal(original.nodes[1].bend,0);assert(heavier.nodes[1].bend>0);
 });
