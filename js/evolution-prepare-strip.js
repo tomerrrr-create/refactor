@@ -1,6 +1,21 @@
 // A nonmodal, single-row picker. Only the control panel is dimmed; the board
 // remains visible and its simulation continues while a next mode is prepared.
 export const PREPARE_STRIP_KEYS = { touch: 'colorGridPrepareStripTouch', mouse: 'colorGridPrepareStripMouse' };
+export const SORT_STRIP_ALL_KEY = 'colorGridSortStripAllMethods';
+export function createSortStripPreference({ toggle, storage, onChange = () => {} }) {
+    let enabled = true;
+    try {
+        storage ??= globalThis.localStorage;
+        enabled = storage?.getItem(SORT_STRIP_ALL_KEY) !== 'false';
+    } catch {}
+    toggle.checked = enabled;
+    toggle.addEventListener('change', () => {
+        enabled = toggle.checked;
+        try { storage?.setItem(SORT_STRIP_ALL_KEY, String(enabled)); } catch {}
+        onChange();
+    });
+    return { enabled: () => enabled };
+}
 export function createPrepareStripPreferences({ touchToggle, mouseToggle, storage, onChange = () => {} }) {
     const values = { touch: true, mouse: false };
     try { storage ??= globalThis.localStorage; } catch {}
@@ -19,7 +34,7 @@ export function createPrepareStripPreferences({ touchToggle, mouseToggle, storag
     return { enabled: touch => values[touch ? 'touch' : 'mouse'] };
 }
 
-export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes, current, icon, label, prepare, stripId = 'evolutionPrepareStrip' }) {
+export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes, current, icon, label, prepare, stripId = 'evolutionPrepareStrip', minimumModes = 2, currentFirst = () => true }) {
     const strip = document.createElement('div');
     strip.id = stripId;
     strip.className = 'evolution-prepare-strip';
@@ -70,7 +85,7 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         else animateOpacity(from, 0, 220).then(finish);
     }
     function open(button, id, { surface = controls, keepBoardClear = true } = {}) {
-        if (!canPrepare(id) || modes(id).length < 2) return false;
+        if (!canPrepare(id) || modes(id).length < minimumModes) return false;
         close({ immediate: true });
         target = button; simulation = id;
         pressedChoice = null;
@@ -83,7 +98,7 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         button.setAttribute('aria-expanded', 'true');
         const selected = current(id);
         const cycle = modes(id);
-        const ordered = cycle.includes(selected) ? [selected, ...cycle.filter(mode => mode !== selected)] : cycle;
+        const ordered = currentFirst(id) && cycle.includes(selected) ? [selected, ...cycle.filter(mode => mode !== selected)] : cycle;
         for (const mode of ordered) {
             const index = cycle.indexOf(mode);
             const choice = document.createElement('button');

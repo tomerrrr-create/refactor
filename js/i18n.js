@@ -9,6 +9,7 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  sort_strip_all_methods: {en:'Sort Strip: Show All Methods',he:'פס המיון: הצגת כל השיטות',ru:'Панель сортировки: все способы',nl:'Sorteerbalk: alle methoden tonen'},
   prepare_strip_touch: {en:'Mode Strip: Touch Hold',he:'פס מצבים: לחיצה ארוכה במגע',ru:'Панель режимов: удержание пальцем',nl:'Modibalk: aanraking vasthouden'},
   prepare_strip_mouse: {en:'Mode Strip: Mouse Hold',he:'פס מצבים: לחיצה ארוכה בעכבר',ru:'Панель режимов: удержание мышью',nl:'Modibalk: muisknop vasthouden'},
   intro_title: {en:'Intro',he:'הדרכה',ru:'Знакомство',nl:'Intro'},

@@ -10,7 +10,7 @@ let source = await readFile(root + 'js/app.js', 'utf8');
 source = source.replace('      initializeApp();', `window.sortStripTest={
  setup(live=false,creation=false){pauseLife();setWindMode(false);resetArmedState();sortCycleMethods=['reversed','hue'];selectSortMethod('reversed');n=13;activePaletteIndex=0;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=i===0;});selectedColor=palette()[5];syncSelectedColorWithPalette();isSimModeActive=!creation;dom.controlsContainer.classList.toggle('sim-mode-active',!creation);dom.btnPlayPauseLife.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();if(live){armSimulation('gravitationalSort');togglePlayPauseLife();}},
  state:()=>({method:currentSortMethod,cycle:[...sortCycleMethods],playing:isLifePlaying,engine:armedSimulation,gen:currentGenerationCount,colors:[...palette()],original:[...C.PALETTES[activePaletteIndex].originalColors],pixels:boardState.map(t=>[palette()[t.k],t.isGold]),selected:selectedColor,logs:[...artRecipeLog],history:history.length,loaded:isMacroLoaded}),
- brush:()=>modals.openColorPickerModal(),pause:pauseLife,recipe:async()=>await createArtRecipeFile().text()
+ tech:()=>modals.openTechnicianMenu(),select:selectSortMethod,cycle:methods=>{sortCycleMethods=methods;},start:()=>{armSimulation('gravitationalSort');togglePlayPauseLife();},brush:()=>modals.openColorPickerModal(),pause:pauseLife,recipe:async()=>await createArtRecipeFile().text()
  };initializeApp().then(()=>sortStripTest.ready=true);`);
 for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(file==='js/app.js'?source:await readFile(root+file));}catch{res.writeHead(404);res.end();}});
@@ -32,7 +32,7 @@ try{for(const touch of (process.env.SORT_STRIP_TOUCH_ONLY ? [true] : [false,true
  }
  async function open(id='btnCycleSort'){const before=await state();await gesture(id,'hold');await strip.waitFor({state:'visible'});const after=await state();assert.equal(after.method,before.method);assert.equal(after.playing,before.playing);assert.deepEqual(after.logs,before.logs);assert.equal(after.history,before.history);assert.equal(await strip.locator('button').count(),10);assert.equal(await strip.locator('button').first().getAttribute('data-mode'),before.method);return before;}
  function ordered(s){assert.deepEqual(s.colors,sortColorsArray(s.original,s.method));}
- for(const live of (process.env.SORT_STRIP_MIRROR_ONLY ? [] : [false,true])){
+ for(const live of ((process.env.SORT_STRIP_MIRROR_ONLY||process.env.SORT_STRIP_FILTER_ONLY) ? [] : [false,true])){
   await setup(live);
   for(const {method} of SORT_MODES){
    const before=await open();const box=await strip.boundingBox(),board=await page.locator('#boardCanvas').boundingBox();assert(box.y>=board.y+board.height);assert(box.x>=0&&box.x+box.width<=(touch?390:1280));
@@ -47,7 +47,8 @@ try{for(const touch of (process.env.SORT_STRIP_TOUCH_ONLY ? [true] : [false,true
   if(live){await page.evaluate(()=>sortStripTest.pause());const expected=await state(),recipe=await page.evaluate(()=>sortStripTest.recipe());await page.locator('#projectFileInput').setInputFiles({name:'sort-strip.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});await page.waitForFunction(()=>sortStripTest.state().loaded);await tap(page.locator('#btnMacroPlay'));await page.waitForFunction(()=>!sortStripTest.state().loaded,null,{timeout:45000});assert.deepEqual((await state()).pixels,expected.pixels);assert.equal((await state()).method,expected.method);}
  }
  // Creation uses the same fixed hold without starting playback.
- if(!process.env.SORT_STRIP_MIRROR_ONLY){await setup(false,true);await open();await page.screenshot({path:'/tmp/sort-strip/'+(touch?'touch':'mouse')+'.png'});await page.keyboard.press('Escape');await strip.waitFor({state:'hidden'});}
+ if(!process.env.SORT_STRIP_MIRROR_ONLY&&!process.env.SORT_STRIP_FILTER_ONLY){await setup(false,true);await open();await page.screenshot({path:'/tmp/sort-strip/'+(touch?'touch':'mouse')+'.png'});await page.keyboard.press('Escape');await strip.waitFor({state:'hidden'});}
+ if(!process.env.SORT_STRIP_FILTER_ONLY){
  // The mirror must expose the same strip above its own controls and refresh swatches.
  await setup();await page.evaluate(()=>sortStripTest.brush());await page.locator('#colorPickerModal').waitFor({state:'visible'});
  await open('btnColorPickerSort');await strip.locator('[data-mode="dark-rainbow"]').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1})));assert.equal((await state()).method,'reversed','opening release without a fresh press cannot choose');await tap(strip.locator('[data-mode="dark-rainbow"]'));await strip.waitFor({state:'hidden'});assert.equal((await state()).method,'dark-rainbow');ordered(await state());
@@ -55,6 +56,25 @@ try{for(const touch of (process.env.SORT_STRIP_TOUCH_ONLY ? [true] : [false,true
  for(const side of ['left','right']){await tap(page.locator('#btnColorPickerSort'));await gesture('btnColorPickerSort',side);assert.equal((await state()).method,'luminance');}
  await open('btnColorPickerSort');await strip.locator('[data-mode="hue"]').focus();await page.keyboard.press('Enter');await strip.waitFor({state:'hidden'});assert.equal((await state()).method,'hue','keyboard activation remains available');
  await gesture('btnColorPickerSort','up');await page.locator('#sortCycleDialog').waitFor({state:'visible'});await tap(page.locator('#btnCancelSortCycle'));await page.locator('#sortCycleDialog').waitFor({state:'hidden'});await page.keyboard.press('Escape');
- assert.deepEqual(errors,[]);console.log((touch?'touch':'mouse')+(process.env.SORT_STRIP_MIRROR_ONLY?' mirror focus':'')+': fixed holds, all methods paused/live, horizontal Luminance, upward settings, Creation, mirror, uninterrupted playback and recipe replay passed');
+ }
+ if(process.env.SORT_STRIP_FILTER_ONLY){
+  async function technician(){await page.evaluate(()=>sortStripTest.pause());await page.evaluate(()=>sortStripTest.tech());await tap(page.locator('#btnConfigureAbTest'));}
+  async function filtered(id,expected){const before=await state();await gesture(id,'hold');await strip.waitFor({state:'visible'});assert.deepEqual(await strip.locator('button').evaluateAll(nodes=>nodes.map(n=>n.dataset.mode)),expected);const after=await state();assert.equal(after.method,before.method);assert.equal(after.playing,before.playing);assert.deepEqual(after.logs,before.logs);}
+  await setup();await technician();assert(await page.locator('#sortStripAllMethodsToggle').isChecked(),'factory default retains all methods');await page.locator('#sortStripAllMethodsToggle').uncheck();await tap(page.locator('#btnTechnicianCloseTop'));
+  await page.evaluate(()=>sortStripTest.select('hue'));await filtered('btnCycleSort',['reversed','hue']);await tap(strip.locator('[data-mode="reversed"]'));await strip.waitFor({state:'hidden'});assert.equal((await state()).method,'reversed');assert(!(await state()).playing);
+  // Sorting Cycles order is used verbatim, even if the active method is later.
+  await gesture('btnCycleSort','up');await page.locator('#sortCycleDialog').waitFor({state:'visible'});await tap(page.locator('#btnSortOrder'));await page.locator('#sort-position-hue').selectOption('0');await tap(page.locator('#sortCycleForm [type=submit]'));await page.locator('#sortCycleDialog').waitFor({state:'hidden'});
+  await page.evaluate(()=>sortStripTest.start());await filtered('btnCycleSort',['hue','reversed']);await tap(strip.locator('[data-mode="hue"]'));await strip.waitFor({state:'hidden'});assert.equal((await state()).method,'hue');assert((await state()).playing);
+  await gesture('btnCycleSort','right');assert.equal((await state()).method,'luminance');await filtered('btnCycleSort',['hue','reversed']);assert.equal(await strip.locator('[data-mode="luminance"]').count(),0,'excluded current method is not added back');await page.keyboard.press('Escape');await strip.waitFor({state:'hidden'});
+  await page.evaluate(()=>sortStripTest.cycle(['hue']));await filtered('btnCycleSort',['hue']);await tap(strip.locator('button'));await strip.waitFor({state:'hidden'});assert((await state()).playing);assert.equal((await state()).method,'hue');
+  await page.evaluate(()=>{sortStripTest.pause();sortStripTest.brush();});await page.locator('#colorPickerModal').waitFor({state:'visible'});await filtered('btnColorPickerSort',['hue']);await tap(strip.locator('button'));await strip.waitFor({state:'hidden'});await page.keyboard.press('Escape');
+  await page.reload();await page.waitForFunction(()=>window.sortStripTest?.ready);await technician();assert(!(await page.locator('#sortStripAllMethodsToggle').isChecked()),'Off persists after reopening');
+  await tap(page.locator('[data-profile-choice="1"]'));assert(!(await page.locator('#sortStripAllMethodsToggle').isChecked()),'switch stays browser-local across profiles');await tap(page.locator('#btnTechnicianCloseTop'));await filtered('btnCycleSort',(await state()).cycle);await page.keyboard.press('Escape');await strip.waitFor({state:'hidden'});
+  await technician();await page.locator('#sortStripAllMethodsToggle').check();await tap(page.locator('#btnTechnicianCloseTop'));await open();await page.keyboard.press('Escape');await strip.waitFor({state:'hidden'});
+  await page.reload();await page.waitForFunction(()=>window.sortStripTest?.ready);await technician();assert(await page.locator('#sortStripAllMethodsToggle').isChecked(),'On persists too');await tap(page.locator('#btnTechnicianCloseTop'));
+ }
+ assert.deepEqual(errors,[]);
+ const summary=process.env.SORT_STRIP_FILTER_ONLY?'all/cycle switch, exact cycle order, one entry, paused/live selection, mirror and persistence':process.env.SORT_STRIP_MIRROR_ONLY?'mirror gestures, swatch refresh, fresh-press guard and keyboard':'fixed holds, all methods paused/live, horizontal Luminance, upward settings, Creation, mirror, uninterrupted playback and recipe replay';
+ console.log((touch?'touch':'mouse')+': '+summary+' passed');
  await context.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

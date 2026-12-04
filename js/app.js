@@ -21,7 +21,7 @@ import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesMode
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
 import { createMacroActivity, captureMacroActivityIcon } from './macro-activity.js';
-import { createEvolutionPrepareStrip, createPrepareStripPreferences } from './evolution-prepare-strip.js';
+import { createEvolutionPrepareStrip, createPrepareStripPreferences, createSortStripPreference } from './evolution-prepare-strip.js';
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
@@ -7285,10 +7285,15 @@ dom.btnPalette.addEventListener('contextmenu', event => {
             canInteract: () => !windMode && !isBreathing, beforeStart: hideLongPressDisplay
         });
 const canUseSortControl = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
+const sortStripPreference = createSortStripPreference({
+    toggle: document.getElementById('sortStripAllMethodsToggle'),
+    onChange: () => sortModeStrip.close()
+});
 const sortModeStrip = createEvolutionPrepareStrip({
     stripId: 'sortModeStrip', controls: dom.controlsContainer, board: dom.boardCanvas,
+    minimumModes: 1, currentFirst: () => sortStripPreference.enabled(),
     canPrepare: () => canUseSortControl() && !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
-    modes: () => SORT_MODES.map(mode => mode.method), current: () => currentSortMethod,
+    modes: () => sortStripPreference.enabled() ? SORT_MODES.map(mode => mode.method) : [...sortCycleMethods], current: () => currentSortMethod,
     label: (_, method) => getText('startup_sort_' + method),
     icon: (_, __, method) => {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

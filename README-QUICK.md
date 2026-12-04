@@ -13,7 +13,7 @@ For complete interactions, engine behavior, compatibility and maintenance instru
 - In the palette catalogue, tap an icon/name to reveal its color preview. Tap again to show its icon/name while keeping it selected, or choose another tile. A single gold border follows your latest choice. **Apply** changes the artwork palette; closing the picker discards the preview.
 - Palette sorting preserves visible board colors and the selected paint color while changing their palette indices.
 - A single board-size button starts at **+**. Tap to resize in its displayed direction; swipe down to toggle **+ / −** without resizing, or up for the exact-size dialog. It returns to + on a fresh app load.
-- Hold Sort to choose any sorting method from a compact strip, while paused or running. Swipe/drag Sort left or right to select Luminance; swipe up for Sorting Cycles. Tap still cycles your enabled methods. The brush picker’s mirrored Sort uses the same gestures.
+- Hold Sort to choose a sorting method from a compact strip, while paused or running. Technicians → A/B Test → **Sort Strip: Show All Methods** defaults to on; off shows only the enabled cycle methods in their configured order. The switch is remembered in this browser. Swipe/drag Sort left or right to select Luminance; swipe up for Sorting Cycles. Tap still cycles your enabled methods. The brush picker’s mirrored Sort uses the same gestures.
 - Holding Symmetry for 600 ms selects Kaleidoscope directly. Ordinary taps still cycle symmetry modes.
 
 ## Select and run an evolution
