@@ -211,6 +211,7 @@ body {
 #btnErosion,
 #btnDla,
 #btnContour,
+#btnTree,
 #btnSandpile,
 #btnTuring, 
 #btnSpiral,
@@ -318,6 +319,7 @@ body {
 .sim-mode-active #btnErosion,
 .sim-mode-active #btnDla,
 .sim-mode-active #btnContour,
+.sim-mode-active #btnTree,
 .sim-mode-active #btnSandpile,
 .sim-mode-active #btnTuring,
 .sim-mode-active #btnSpiral,
@@ -924,6 +926,7 @@ body {
 #btnErosion.simulation-active svg,
 #btnDla.simulation-active svg,
 #btnContour.simulation-active svg,
+#btnTree.simulation-active svg,
 #btnSpiral.simulation-active svg,
 #btnSandpile.simulation-active svg,
 #btnNudgeBrighter.simulation-active svg,
@@ -938,7 +941,7 @@ body {
    available controls. */
 :root[data-simulation-running][data-simulation-effective-theme="gold"] .sim-mode-active :is(
   #btnGameOfLife, #btnMagnetModes, #btnBrightnessEvo, #btnShowBreatheMenu,
-  #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour,
+  #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour, #btnTree,
   #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnNudgeBrighter
 ):not(.simulation-active):not(:disabled) > svg {
   stroke: var(--sim-color);
@@ -1062,6 +1065,7 @@ body {
 #btnGravitationalSort svg,
 #btnErosion svg,
 #btnContour svg,
+#btnTree svg,
 #btnSpiral svg,
 #btnSandpile svg,
 #btnTuring svg,
@@ -1426,7 +1430,7 @@ button, .ctrl {
   text-shadow: 0 0 8px #d5aa4840;
 }
 #btnPalette, #btnColorPicker, #btnWind, #btnCycleSort, #btnResizeUp, #btnResizeDown,
-#btnCymatics, #btnGameOfLife, #btnGravitationalSort, #btnContour, #btnSpiral,
+#btnCymatics, #btnGameOfLife, #btnGravitationalSort, #btnContour, #btnTree, #btnSpiral,
 #btnMagnetModes, #btnSandpile, #btnTuring, #btnNudgeBrighter, #btnNudgeDarker {
   touch-action: none !important;
 }
