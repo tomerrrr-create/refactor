@@ -7284,10 +7284,33 @@ dom.btnPalette.addEventListener('contextmenu', event => {
             onOpen: () => { symmetryMode = 'off'; updateSymmetryUI(); },
             canInteract: () => !windMode && !isBreathing, beforeStart: hideLongPressDisplay
         });
+const canUseSortControl = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
+const sortModeStrip = createEvolutionPrepareStrip({
+    stripId: 'sortModeStrip', controls: dom.controlsContainer, board: dom.boardCanvas,
+    canPrepare: () => canUseSortControl() && !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
+    modes: () => SORT_MODES.map(mode => mode.method), current: () => currentSortMethod,
+    label: (_, method) => getText('startup_sort_' + method),
+    icon: (_, __, method) => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.innerHTML = SORT_MODES.find(mode => mode.method === method).icon;
+        return svg;
+    },
+    prepare: (_, method) => {
+        if (dom.colorPickerModal.classList.contains('modal-visible')) transitionPickerSort(() => selectSortMethod(method));
+        else selectSortMethod(method);
+    }
+});
+const openSortModeStrip = button => sortModeStrip.open(button, 'sorting', {
+    surface: button.closest('.brush-picker-panel') ?? dom.controlsContainer,
+    keepBoardClear: !button.closest('.brush-picker-panel')
+});
 bindPickerGestures(dom.btnCycleSort, {
     onTap: cycleSortMethod, onOpen: modals.openSortCycleModal,
-    onHold: () => selectSortMethod(sortCycleMethods[0]),
-    canInteract: () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe'), beforeStart: hideLongPressDisplay,
+    onHold: () => openSortModeStrip(dom.btnCycleSort),
+    onSwipeSide: () => selectSortMethod('luminance'),
+    canInteract: canUseSortControl, beforeStart: hideLongPressDisplay,
     holdMs: C.LONG_PRESS_SHOW_MS
 });
 dom.btnCycleSort.addEventListener('keydown', e => {
@@ -7316,8 +7339,9 @@ initializeBrushPickerNavigation({
     usesSeparators: () => isSimModeActive && dom.controlsContainer.classList.contains('sim-separator-control'),
     sortGestures: {
         onTap: () => transitionPickerSort(cycleSortMethod), onOpen: modals.openSortCycleModal,
-        onHold: () => transitionPickerSort(() => selectSortMethod(sortCycleMethods[0])),
-        canInteract: () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe'),
+        onHold: () => openSortModeStrip(document.getElementById('btnColorPickerSort')),
+        onSwipeSide: () => transitionPickerSort(() => selectSortMethod('luminance')),
+        canInteract: canUseSortControl,
         beforeStart: hideLongPressDisplay, holdMs: C.LONG_PRESS_SHOW_MS
     },
     symmetryGestures: {

@@ -46,14 +46,14 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
   const bounds=await strip.boundingBox(),board=await page.locator('#boardCanvas').boundingBox();assert(bounds.y>=board.y+board.height,sim+' leaves board clear');assert(bounds.x>=0&&bounds.x+bounds.width<=width,sim+' fits viewport');assert(bounds.height<=48);
   if(sim==='fibonacci'){await strip.waitFor({state:'visible'});await page.screenshot({path:'/tmp/evolution-prepare-strip/'+width+'.png'});}
   assert.equal(await strip.locator('button').first().getAttribute('data-mode'),String(modes[0]),'current button mode is first');assert.equal(await strip.locator('[aria-pressed=true]').count(),0,'no extra selected decoration');
-  assert.equal(await page.locator('.evolution-prepare-shade').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0.6)');
+  assert.equal(await page.locator('[data-strip="evolutionPrepareStrip"]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0.6)');
   const mode=modes.at(-1);await tap(strip.locator('button').last());
   if(sim==='fibonacci'){
-   await page.evaluate(()=>{for(const e of [document.getElementById('evolutionPrepareStrip'),document.querySelector('.evolution-prepare-shade')])for(const a of e.getAnimations()){a.pause();a.currentTime=90;}});
+   await page.evaluate(()=>{for(const e of [document.getElementById('evolutionPrepareStrip'),document.querySelector('[data-strip="evolutionPrepareStrip"]')])for(const a of e.getAnimations()){a.pause();a.currentTime=90;}});
    assert.equal(await strip.getAttribute('data-phase'),'closing');assert(await strip.isVisible());assert(await strip.evaluate(e=>e.inert));assert.equal(await strip.locator('button').count(),modes.length,'content remains through fade-out');
    const opacity=await strip.evaluate(e=>Number(getComputedStyle(e).opacity));assert(opacity>0&&opacity<1);
    await strip.locator('button').first().evaluate(e=>e.click());assert.equal((await state()).mode,mode,'repeated activation cannot switch again while closing');
-   await page.evaluate(()=>{for(const e of [document.getElementById('evolutionPrepareStrip'),document.querySelector('.evolution-prepare-shade')])for(const a of e.getAnimations())a.play();});
+   await page.evaluate(()=>{for(const e of [document.getElementById('evolutionPrepareStrip'),document.querySelector('[data-strip="evolutionPrepareStrip"]')])for(const a of e.getAnimations())a.play();});
   }
   await strip.waitFor({state:'hidden'});assert.equal(await page.evaluate(sim=>stripTest.preview(sim)??null,sim),null,'activated selection is consumed');
   const active=await state();assert(active.playing);assert.equal(active.mode,mode,sim+' starts chosen mode immediately');assert(await page.locator('#'+id).evaluate(e=>e.classList.contains('simulation-active')));

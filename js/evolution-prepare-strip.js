@@ -19,18 +19,22 @@ export function createPrepareStripPreferences({ touchToggle, mouseToggle, storag
     return { enabled: touch => values[touch ? 'touch' : 'mouse'] };
 }
 
-export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes, current, icon, label, prepare }) {
+export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes, current, icon, label, prepare, stripId = 'evolutionPrepareStrip' }) {
     const strip = document.createElement('div');
-    strip.id = 'evolutionPrepareStrip';
+    strip.id = stripId;
     strip.className = 'evolution-prepare-strip';
     strip.setAttribute('role', 'group');
     strip.hidden = true;
     const shade = document.createElement('div');
     shade.className = 'evolution-prepare-shade';
+    shade.dataset.strip = stripId;
     shade.hidden = true;
     shade.setAttribute('aria-hidden', 'true');
     document.body.append(shade, strip);
-    let target = null, simulation = null, phase = 'closed', revision = 0;
+    let target = null, simulation = null, phase = 'closed', revision = 0, pressedChoice = null;
+    // A hold can reveal the strip under the pointer before its opening release.
+    // Only a fresh press on an entry (or keyboard activation) may select it.
+    strip.addEventListener('pointerdown', event => { pressedChoice = event.target.closest('button'); });
     const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     function cancelAnimations() {
         for (const element of [strip, shade]) for (const animation of element.getAnimations()) animation.cancel();
@@ -65,10 +69,11 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         if (immediate || reducedMotion()) finish();
         else animateOpacity(from, 0, 220).then(finish);
     }
-    function open(button, id) {
+    function open(button, id, { surface = controls, keepBoardClear = true } = {}) {
         if (!canPrepare(id) || modes(id).length < 2) return false;
         close({ immediate: true });
         target = button; simulation = id;
+        pressedChoice = null;
         const token = ++revision;
         phase = strip.dataset.phase = 'opening';
         strip.inert = false;
@@ -89,8 +94,10 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
             const symbol = icon(button, id, mode);
             if (symbol) choice.append(symbol);
             else choice.textContent = String(index + 1);
-            choice.addEventListener('click', () => {
+            choice.addEventListener('click', event => {
                 if (phase === 'closing') return;
+                if (event.detail !== 0 && pressedChoice !== choice) return;
+                pressedChoice = null;
                 if (canPrepare(id) && modes(id).includes(mode)) prepare(id, mode);
                 close({ focus: true });
             });
@@ -98,12 +105,12 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         }
         controls.classList.add('mode-preparing');
         strip.hidden = shade.hidden = false;
-        const panel = controls.getBoundingClientRect(), anchor = button.getBoundingClientRect();
+        const panel = surface.getBoundingClientRect(), anchor = button.getBoundingClientRect();
         Object.assign(shade.style, { left: panel.left + 'px', top: panel.top + 'px', width: panel.width + 'px', height: panel.height + 'px' });
         strip.style.maxWidth = Math.max(44, Math.min(panel.width, innerWidth - 16)) + 'px';
         const width = strip.getBoundingClientRect().width;
         const left = Math.max(8, Math.min(innerWidth - width - 8, anchor.left + anchor.width / 2 - width / 2));
-        const top = Math.max(board.getBoundingClientRect().bottom + 4, anchor.top - strip.offsetHeight - 5);
+        const top = Math.max(keepBoardClear ? board.getBoundingClientRect().bottom + 4 : 8, anchor.top - strip.offsetHeight - 5);
         Object.assign(strip.style, { left: left + 'px', top: top + 'px' });
         strip.scrollLeft = 0;
         if (reducedMotion()) phase = strip.dataset.phase = 'open';

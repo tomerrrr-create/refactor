@@ -51,7 +51,7 @@ Desktop tooltips for the drawer switch, Wind, Color/brush, Symmetry, Game of Lif
 | --- | --- | --- | --- | --- |
 | Palette | Next palette in current group. Desktop right-click goes to the previous palette | Palette catalogue | Initialize a random evolution board while paused | 600 ms: next palette group with color adaptation; horizontal: brush size |
 | Color/brush | Next color. Desktop right-click cycles in the opposite direction | Brush picker | Clear selection | 600/1,200 ms: first palette entry/rainbow; horizontal: brush size |
-| Sort | Next enabled method | Sorting settings | — | 600 ms: first enabled method |
+| Sort | Next enabled method | Sorting settings | — | 600 ms: all-method strip; horizontal swipe/drag: Luminance |
 | Symmetry | Next symmetry | Symmetry Off | — | 600 ms: Kaleidoscope |
 | Separators | Next separator value | Separator settings | In simulation interface: return to Contours | — |
 | Contours (simulation panel) | Apply contour lines once | Contour settings | Show Separators in the same position | 1,200 ms: explanation |
@@ -315,6 +315,8 @@ This module strictly handles "pure" functional color processing. It calculates L
     * `outside-in`: Places dark colors at both ends and lighter colors toward the center.
 
 ### Sorting selection and order
+
+Holding Sort for 600 ms opens a compact strip of all ten sorting methods, with the active method first. Choosing one applies it immediately without changing Play/Pause, simulation identity or the configured tap cycle. Horizontal swipes/drags in either direction select Luminance itself, even when excluded from or not first in the configured cycle. Tap continues through the enabled cycle, and swipe up or Alt+ArrowDown still opens Sorting Cycles. These gestures work with touch and mouse while paused or running, in Creation and Evolution, independently of the simulation-strip switches. The same gestures work on the mirrored Sort control in the brush picker; its swatches refresh immediately. A fresh press on a strip entry is required after the opening hold, so its release cannot accidentally select a method. Existing Breathe and loaded-macro restrictions remain. The strip shares the compact presentation, fades, dismissal and reduced-motion behavior of the simulation strip; the simulation-strip availability rules are unchanged.
 
 The active sorting method, toolbar icon and method index stay synchronized, including when Tutorial switches to Luminance or the same method is selected again. Re-selecting the same method refreshes the indicator without reordering pixels or logging an extra sort action. The sort modal lets the user enable methods, arrange their tap-cycle order and reset it to defaults. At least one method remains enabled. With one enabled method, another tap selects that same method; this is expected. `sort-cycle-settings.js` normalizes obsolete/duplicate IDs and stores the selection.
 
@@ -930,7 +932,8 @@ Browser scripts require Playwright and Chromium, support `PLAYWRIGHT_MODULE` / `
 | Macro activity mode icons, frozen outgoing snapshots, gradients, crossfade opacity, rapid bursts and reduced motion | `tools/check-macro-activity-icons.mjs` |
 | Geometric Flow, Breathe and always-visible Living network: persistence, profiles, map visibility and recipe replay | `tools/check-experimental-simulations.mjs` |
 | Touch next-mode strip: native holds, clear grid, all cycles, live handoffs, recipe replay and dismissal | `tools/check-evolution-prepare-strip.mjs` |
-| Sorting regression: Tutorial exit, repeated selection, icon agreement and live holds (English mouse/touch) | `SORT_AUDIT_CASE=Tutorial node tools/check-sort-audit.mjs`; omit the filter for the wider audit |
+| Sort hold strip, direct choice paused/running, both horizontal resets, upward settings, brush mirror and macro | `tools/check-sort-strip.mjs` |
+| Sorting regression: Tutorial exit, repeated selection, icon agreement and live resets (English mouse/touch) | `SORT_AUDIT_CASE=Tutorial node tools/check-sort-audit.mjs`; omit the filter for the wider audit |
 | Profiles and settings sessions | `tools/check-profile-sessions.mjs` |
 | Profile 2 factory startup, remembered profile, per-profile chooser and Startup Save/Reset (desktop and touch) | `tools/check-profile-two-startup.mjs` |
 | Save and panel switch hidden during playback, stable layout, blocked gestures, pending transitions and macro completion | `tools/check-mode-switch-playback.mjs` |
