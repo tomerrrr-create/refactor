@@ -21,7 +21,7 @@ import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesMode
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
 import { createMacroActivity, captureMacroActivityIcon } from './macro-activity.js';
-import { createEvolutionPrepareStrip } from './evolution-prepare-strip.js';
+import { createEvolutionPrepareStrip, createPrepareStripPreferences } from './evolution-prepare-strip.js';
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
@@ -7449,6 +7449,11 @@ dom.btnWind.addEventListener('keydown', event => {
             !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand &&
             !startupIntro.active() && !evolutionExplanation.isOpen() &&
             experimentalSimulations.visible(simulation) && !matchesEvolutionControl(simulation);
+        const prepareStripPreferences = createPrepareStripPreferences({
+            touchToggle: document.getElementById('prepareStripTouchToggle'),
+            mouseToggle: document.getElementById('prepareStripMouseToggle'),
+            onChange: () => prepareStrip.close()
+        });
         const prepareStrip = createEvolutionPrepareStrip({
             controls: dom.controlsContainer, board: dom.boardCanvas,
             canPrepare: canPrepareEvolution, modes: evolutionPreviewCycle,
@@ -7494,7 +7499,7 @@ dom.btnWind.addEventListener('keydown', event => {
                 shouldCommitHorizontalDrag: evolutionDrawer.shouldCommitHorizontalDrag,
                 onEnd: evolutionDrawer.endSwipe,
                 onHold: ({ touch }) => {
-                    if (touch && !button.disabled && prepareStrip.open(button, simulation)) return true;
+                    if (prepareStripPreferences.enabled(touch) && !button.disabled && prepareStrip.open(button, simulation)) return true;
                     resetEvolutionCycle(simulation);
                     return false;
                 },

@@ -9,6 +9,8 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  prepare_strip_touch: {en:'Prepare Modes: Touch Hold',he:'הכנת מצבים: לחיצה ארוכה במגע',ru:'Подготовка режимов: удержание пальцем',nl:'Modi voorbereiden: aanraking vasthouden'},
+  prepare_strip_mouse: {en:'Prepare Modes: Mouse Hold',he:'הכנת מצבים: לחיצה ארוכה בעכבר',ru:'Подготовка режимов: удержание мышью',nl:'Modi voorbereiden: muisknop vasthouden'},
   intro_title: {en:'Intro',he:'הדרכה',ru:'Знакомство',nl:'Intro'},
   intro_quick_start: {en:'Quick Start',he:'פתיחה מהירה',ru:'Быстрый старт',nl:'Snel starten'},
   intro_show: {en:'Show Intro',he:'הצגת הדרכה',ru:'Показывать знакомство',nl:'Intro tonen'},

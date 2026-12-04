@@ -1,5 +1,24 @@
 // A nonmodal, single-row picker. Only the control panel is dimmed; the board
 // remains visible and its simulation continues while a next mode is prepared.
+export const PREPARE_STRIP_KEYS = { touch: 'colorGridPrepareStripTouch', mouse: 'colorGridPrepareStripMouse' };
+export function createPrepareStripPreferences({ touchToggle, mouseToggle, storage, onChange = () => {} }) {
+    const values = { touch: true, mouse: false };
+    try { storage ??= globalThis.localStorage; } catch {}
+    for (const [type, toggle] of [['touch', touchToggle], ['mouse', mouseToggle]]) {
+        try {
+            const saved = storage?.getItem(PREPARE_STRIP_KEYS[type]);
+            if (saved === 'true' || saved === 'false') values[type] = saved === 'true';
+        } catch { /* Keep defaults when browser storage is unavailable. */ }
+        toggle.checked = values[type];
+        toggle.addEventListener('change', () => {
+            values[type] = toggle.checked;
+            try { storage?.setItem(PREPARE_STRIP_KEYS[type], String(toggle.checked)); } catch {}
+            onChange();
+        });
+    }
+    return { enabled: touch => values[touch ? 'touch' : 'mouse'] };
+}
+
 export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes, current, icon, label, prepare }) {
     const strip = document.createElement('div');
     strip.id = 'evolutionPrepareStrip';
@@ -11,26 +30,55 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
     shade.hidden = true;
     shade.setAttribute('aria-hidden', 'true');
     document.body.append(shade, strip);
-    let target = null, simulation = null;
+    let target = null, simulation = null, phase = 'closed', revision = 0;
+    const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function cancelAnimations() {
+        for (const element of [strip, shade]) for (const animation of element.getAnimations()) animation.cancel();
+    }
+    function animateOpacity(from, to, duration) {
+        return Promise.allSettled([strip, shade].map((element, index) => element.animate(
+            [{ opacity: from[index] }, { opacity: to }],
+            { duration, easing: 'ease-in-out', fill: 'forwards' }
+        ).finished));
+    }
 
-    function close({ focus = false } = {}) {
+    function close({ focus = false, immediate = false } = {}) {
+        if (phase === 'closed' || (phase === 'closing' && !immediate)) return;
         const previous = target;
-        target = simulation = null;
-        strip.hidden = shade.hidden = true;
-        strip.replaceChildren();
-        controls.classList.remove('mode-preparing');
+        const token = ++revision;
+        const from = [strip, shade].map(element => getComputedStyle(element).opacity);
+        cancelAnimations();
+        phase = strip.dataset.phase = 'closing';
+        strip.inert = true;
+        strip.setAttribute('aria-hidden', 'true');
         if (previous) previous.setAttribute('aria-expanded', 'false');
         if (focus && previous?.isConnected) previous.focus({ preventScroll: true });
+        const finish = () => {
+            if (revision !== token) return;
+            cancelAnimations();
+            target = simulation = null;
+            phase = strip.dataset.phase = 'closed';
+            strip.hidden = shade.hidden = true;
+            strip.replaceChildren();
+            controls.classList.remove('mode-preparing');
+        };
+        if (immediate || reducedMotion()) finish();
+        else animateOpacity(from, 0, 220).then(finish);
     }
     function open(button, id) {
         if (!canPrepare(id) || modes(id).length < 2) return false;
-        close();
+        close({ immediate: true });
         target = button; simulation = id;
+        const token = ++revision;
+        phase = strip.dataset.phase = 'opening';
+        strip.inert = false;
+        strip.removeAttribute('aria-hidden');
         strip.setAttribute('aria-label', button.getAttribute('aria-label') || button.title);
         button.setAttribute('aria-controls', strip.id);
         button.setAttribute('aria-expanded', 'true');
         const selected = current(id);
         for (const [index, mode] of modes(id).entries()) {
+            if (mode === selected) continue;
             const choice = document.createElement('button');
             choice.type = 'button';
             choice.dataset.mode = String(mode);
@@ -41,6 +89,7 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
             if (symbol) choice.append(symbol);
             else choice.textContent = String(index + 1);
             choice.addEventListener('click', () => {
+                if (phase === 'closing') return;
                 if (canPrepare(id) && modes(id).includes(mode)) prepare(id, mode);
                 close({ focus: true });
             });
@@ -55,8 +104,11 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         const left = Math.max(8, Math.min(innerWidth - width - 8, anchor.left + anchor.width / 2 - width / 2));
         const top = Math.max(board.getBoundingClientRect().bottom + 4, anchor.top - strip.offsetHeight - 5);
         Object.assign(strip.style, { left: left + 'px', top: top + 'px' });
-        const selectedChoice = strip.querySelector('[aria-pressed="true"]');
-        if (selectedChoice) strip.scrollLeft = Math.max(0, selectedChoice.offsetLeft - width / 2 + selectedChoice.offsetWidth / 2);
+        strip.scrollLeft = 0;
+        if (reducedMotion()) phase = strip.dataset.phase = 'open';
+        else animateOpacity([0, 0], 1, 160).then(() => {
+            if (revision === token && phase === 'opening') phase = strip.dataset.phase = 'open';
+        });
         return true;
     }
     shade.addEventListener('pointerdown', event => { event.preventDefault(); close(); });
@@ -74,10 +126,10 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         }
     });
     document.addEventListener('toggle', event => { if (event.target.localName === 'dialog' && event.target.open) close(); }, true);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
-    window.addEventListener('resize', () => close());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) close({ immediate: true }); });
+    window.addEventListener('resize', () => close({ immediate: true }));
     window.addEventListener('blur', () => close());
-    window.addEventListener('scroll', event => { if (!strip.contains(event.target)) close(); }, true);
+    window.addEventListener('scroll', event => { if (!strip.contains(event.target)) close({ immediate: true }); }, true);
     new MutationObserver(() => {
         if (target && (!canPrepare(simulation) || target.getBoundingClientRect().width === 0)) close();
     }).observe(controls, { attributes: true, attributeFilter: ['class', 'data-evolution-page'] });

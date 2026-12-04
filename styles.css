@@ -2112,7 +2112,7 @@ button, .ctrl {
 .evolution-prepare-strip button[aria-pressed="true"] { border-color:#d4b86588; background:#b28b3620; }
 .evolution-prepare-strip button:focus-visible { outline:2px solid #e3c677; outline-offset:-2px; }
 .evolution-prepare-strip svg { width:24px; height:24px; pointer-events:none; }
-.evolution-prepare-shade { position:fixed; z-index:1200; background:#0007; border-radius:8px; touch-action:none; }
+.evolution-prepare-shade { position:fixed; z-index:1200; background:#0009; border-radius:8px; touch-action:none; }
 
 /* Evolution tuning uses the same bronze dialog and gold controls as erosion. */
 .evolution-tuning-dialog { width: min(440px, calc(100vw - 32px)); }
