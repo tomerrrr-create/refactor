@@ -142,7 +142,10 @@ export function defaultProfileSnapshots(initial, { legacySecond = false } = {}) 
         profiles[1] = clone(profiles[0]);
         Object.assign(profiles[1].settings.startup, { boardSize:249, separatorPx:0, fill:'random', interfaceMode:'simulation', brushColor:'first', skipOpeningChoice:true });
     }
-    for (const profile of profiles) profile.settings.sortStripAllMethods ??= false;
+    for (const profile of profiles) {
+        profile.settings.sortStripAllMethods ??= false;
+        profile.settings.simulationStripAutoplay ??= false;
+    }
     return profiles.map(validateProfileSnapshot);
 }
 
@@ -217,6 +220,7 @@ function defaultComparable(value, factory) {
     Object.assign(settings.smoothing, { bloom: bloom.enabled, bloomIntensity: bloom.intensity });
     settings.simulationPreferences = { ...defaultSimulationPreferences(), ...settings.simulationPreferences };
     settings.sortStripAllMethods ??= false;
+    settings.simulationStripAutoplay ??= false;
     const identity = Object.fromEntries(['gameOfLife', 'chiFlow'].map(name => [name, {
         index: snapshot.identity?.[name].index ?? 0,
         yoursRules: snapshot.identity?.[name].yoursRules ?? factory.identity[name].yoursRules

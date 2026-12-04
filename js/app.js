@@ -243,6 +243,7 @@ window.logArtEvent = function(eventName, details, forceLog = false) {
       let currentSortIndex = 0;
       let sortCycleMethods = loadSortCycle();
       let sortStripAllMethods = false;
+      let simulationStripAutoplay = false;
 
 
 
@@ -2631,7 +2632,7 @@ if (simulationName === 'magnet') {
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
             simulationPlaybackTheme: SIMULATION_PLAYBACK_THEME,
-            sortCycle: [...sortCycleMethods], sortStripAllMethods, nudgeIntervalMs, nudgeAuto,
+            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, nudgeIntervalMs, nudgeAuto,
             ...(gameOfLifeRules.genetics === 'palette-order' ? { gameOfLifeGenetics: 'palette-order' } : {}),
             ...(gameOfLifeRules.deadColor === 'luminance' ? { gameOfLifeDeadColor: 'luminance' } : {}),
             ...(JSON.stringify(evolutionTuning) === JSON.stringify(DEFAULT_EVOLUTION_TUNING) ? {} : { evolutionTuning: structuredClone(evolutionTuning) }),
@@ -2710,6 +2711,8 @@ if (simulationName === 'magnet') {
       function applyWorkspacePreferences(settings, { startup = false } = {}) {
         sortStripAllMethods = settings.sortStripAllMethods ?? false;
         document.getElementById('sortStripAllMethodsToggle').checked = sortStripAllMethods;
+        simulationStripAutoplay = settings.simulationStripAutoplay ?? false;
+        document.getElementById('simulationStripAutoplayToggle').checked = simulationStripAutoplay;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         evolutionSlots = validateEvolutionSlots(settings.evolutionSlots);
         evolutionDrawer?.applyLayout();
@@ -7492,6 +7495,13 @@ dom.btnWind.addEventListener('keydown', event => {
             mouseToggle: document.getElementById('prepareStripMouseToggle'),
             onChange: () => prepareStrip.close()
         });
+        const simulationStripPlayToggle = document.getElementById('simulationStripAutoplayToggle');
+        simulationStripPlayToggle.checked = simulationStripAutoplay;
+        simulationStripPlayToggle.addEventListener('change', () => {
+            simulationStripAutoplay = simulationStripPlayToggle.checked;
+            settingsProfiles?.scheduleCapture();
+            prepareStrip.close();
+        });
         const prepareStrip = createEvolutionPrepareStrip({
             controls: dom.controlsContainer, board: dom.boardCanvas,
             canPrepare: canPrepareEvolution, modes: evolutionPreviewCycle,
@@ -7516,8 +7526,10 @@ dom.btnWind.addEventListener('keydown', event => {
             },
             prepare: (simulation, mode) => {
                 cycleMemory.preview(simulation, mode);
-                const picker = evolutionPickers.find(([, id]) => id === simulation);
-                handleEvolutionTap(simulation, picker[2]);
+                if (simulationStripAutoplay) {
+                    const picker = evolutionPickers.find(([, id]) => id === simulation);
+                    handleEvolutionTap(simulation, picker[2]);
+                } else refreshCycleIcons();
             }
         });
         evolutionPickers.forEach(([button, simulation, onTap, onOpen]) => {

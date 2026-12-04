@@ -129,6 +129,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     const expected = initial().settings;
     expected.simulationTheme = 'gold';
     expected.sortStripAllMethods = false;
+    expected.simulationStripAutoplay = false;
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
     Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'none', separatorPx: 2, boardSize: 21, symmetry: 'off', skipOpeningChoice:false });
@@ -654,4 +655,15 @@ test('sort strip defaults Off per profile, autosaves independent drafts and migr
   const reopened=createProfileState(initial(),disk);assert.equal(reopened.draft(0).settings.sortStripAllMethods,true);assert.equal(reopened.draft(2).settings.sortStripAllMethods,false);
   reopened.select(1);reopened.replace(factoryProfileSnapshot(1));assert.equal(createProfileState(initial(),disk).draft(1).settings.sortStripAllMethods,false,'Reset stays Off even with the old global On key');
  }
+});
+
+
+test('simulation strip autoplay defaults Off and persists independently in each profile',()=>{
+ for(const i of [0,1,2])assert.equal(factoryProfileSnapshot(i).settings.simulationStripAutoplay,false);
+ const disk=storage(),state=createProfileState(initial(),disk);
+ state.select(0);state.observe(state.draft());state.capture(change(state.draft(),s=>{s.simulationStripAutoplay=true;}));
+ const reopened=createProfileState(initial(),disk);
+ assert.deepEqual([0,1,2].map(i=>reopened.draft(i).settings.simulationStripAutoplay),[true,false,false]);
+ reopened.select(0);reopened.replace(factoryProfileSnapshot(0));
+ assert.equal(createProfileState(initial(),disk).draft(0).settings.simulationStripAutoplay,false);
 });

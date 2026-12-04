@@ -190,8 +190,8 @@ function mergeKnown(defaults, overrides, path = '') {
             result[key] = value;
             continue;
         }
-        if (path === '' && key === 'sortStripAllMethods') {
-            if (typeof value !== 'boolean') throw new Error('Invalid sort strip preference');
+        if (path === '' && ['sortStripAllMethods', 'simulationStripAutoplay'].includes(key)) {
+            if (typeof value !== 'boolean') throw new Error('Invalid mode strip preference');
             result[key] = value;
             continue;
         }
