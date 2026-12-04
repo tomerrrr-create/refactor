@@ -7,7 +7,7 @@ class Target {
     addEventListener(type, handler) { const list = this.listeners.get(type) || []; list.push(handler); this.listeners.set(type, list); }
     emit(type, event = {}) { for (const handler of this.listeners.get(type) || []) handler(event); }
 }
-function harness(t, { pointerType = 'touch', hold = true, extendedHold = false, swipeDown = false, swipeSide = false, sideDirections = false, sideFallback = false, canSwipeSide = () => true, canSwipeDown = () => true, canOpen = () => true } = {}) {
+function harness(t, { pointerType = 'touch', hold = true, extendedHold = false, consumeHold = false, swipeDown = false, swipeSide = false, sideDirections = false, sideFallback = false, canSwipeSide = () => true, canSwipeDown = () => true, canOpen = () => true } = {}) {
     const original = { document: globalThis.document, window: globalThis.window, setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout };
     t.after(() => Object.assign(globalThis, original));
     const doc = new Target(), win = new Target(), button = new Target();
@@ -28,7 +28,7 @@ function harness(t, { pointerType = 'touch', hold = true, extendedHold = false, 
         onSwipeDown: swipeDown ? () => actions.push('down') : undefined,
         onSwipeSide: swipeSide ? direction => actions.push(sideDirections ? direction : 'side') : undefined, canSwipeSide, canSwipeDown,
         onSwipeSideFallback: sideFallback ? direction => actions.push(`fallback:${direction}`) : undefined,
-        onHold: hold ? () => actions.push('hold') : undefined,
+        onHold: hold ? state => { actions.push('hold'); return consumeHold && state.touch; } : undefined,
         onExtendedHold: extendedHold ? () => actions.push('extendedHold') : undefined, canInteract: () => allowed, canOpen });
     return { actions, button, doc, win, classes, captured,
         block() { allowed = false; },
@@ -253,4 +253,17 @@ test('sideways fallback receives direction without claiming vertical or availabl
     h.event('pointerup', -11, 25);
     h.event('click');
     assert.deepEqual(h.actions, ['fallback:-1', 'fallback:1', -1]);
+});
+
+test('a touch hold picker consumes the extended explanation and release tap only for that gesture', t => {
+    const h = harness(t, { extendedHold: true, consumeHold: true });
+    h.event('pointerdown'); h.advance(1300); h.event('pointerup'); h.event('click');
+    assert.deepEqual(h.actions, ['hold']);
+    h.event('pointerdown'); h.event('pointerup'); h.event('click');
+    assert.deepEqual(h.actions, ['hold', 'tap']);
+});
+test('desktop holds retain the extended action when only touch consumes the hold', t => {
+    const h = harness(t, { pointerType: 'mouse', extendedHold: true, consumeHold: true });
+    h.event('pointerdown'); h.advance(1300); h.event('pointerup'); h.event('click');
+    assert.deepEqual(h.actions, ['hold', 'extendedHold']);
 });

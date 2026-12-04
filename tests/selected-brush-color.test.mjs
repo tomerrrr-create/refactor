@@ -50,26 +50,30 @@ test('all sorting methods keep the exact brush color and visible board colors', 
     }
 });
 
-test('sort hold returns to the first configured method, preserves colors and logs once', () => {
+test('sort holds open choices and either horizontal swipe resets to Luminance without changing the cycle', () => {
     const h = harness(), events = [];
     h.window.logArtEvent = (...args) => events.push(args);
     h.sortCycleMethods = ['reversed', 'temperature', 'luminance'];
     h.nextSortMethod = nextSortMethod;
     h.animationLoopId = null;
     h.hideLongPressDisplay = () => {};
+    h.canUseSortControl = () => true;
+    let opened = 0;
+    h.openSortModeStrip = () => { opened++; return true; };
     h.bindPickerGestures = (_button, options) => { h.sortGestures = options; };
     vm.runInContext(excerpt('function cycleSortMethod(', '// --- Art Logger: Export Functionality ---'), h);
     vm.runInContext(excerpt('bindPickerGestures(dom.btnCycleSort,', "dom.btnCycleSort.addEventListener('keydown'"), h);
+    h.selectSortMethod('temperature'); events.length = 0;
     const color = h.C.PALETTES[0].colors[h.boardState[0].k];
-    h.sortGestures.onHold();
-    assert.equal(h.currentSortMethod, 'reversed');
+    assert.equal(h.sortGestures.onHold(), true); assert.equal(opened, 1);
+    assert.equal(h.currentSortMethod, 'temperature'); assert.equal(events.length, 0);
+    h.sortGestures.onSwipeSide(1);
+    assert.equal(h.currentSortMethod, 'luminance');
     assert.equal(h.C.PALETTES[0].colors[h.boardState[0].k], color);
     assert.equal(h.C.PALETTES[0].colors[h.selectedColorIndex], h.selectedColor);
-    assert.deepEqual(events, [['Sort by', 'reversed']]);
-    h.sortGestures.onHold();
-    assert.equal(events.length, 1);
-    h.sortGestures.onTap();
-    assert.equal(h.currentSortMethod, 'temperature');
+    assert.deepEqual(events, [['Sort by', 'luminance']]);
+    h.sortGestures.onSwipeSide(-1); assert.equal(events.length, 1);
+    h.sortGestures.onTap(); assert.equal(h.currentSortMethod, 'reversed');
     assert.deepEqual(h.sortCycleMethods, ['reversed', 'temperature', 'luminance']);
 });
 

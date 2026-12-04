@@ -159,3 +159,21 @@ test('Golden Waves source count round-trips and rejects unsupported counts',()=>
   assert.throws(()=>serializeWorkspaceSettings(settings));
  }
 });
+
+test('profile sort strip switch round-trips as an optional boolean in older settings format',()=>{
+ const base=defaultWorkspaceSettings();
+ for(const sortStripAllMethods of [false,true]){const settings={...base,sortStripAllMethods};assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)),settings);}
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(base)),base);
+ for(const sortStripAllMethods of ['true',1,null])assert.throws(()=>serializeWorkspaceSettings({...base,sortStripAllMethods}));
+});
+
+
+test('simulation strip autoplay is an optional boolean in portable settings',()=>{
+ const base=defaultWorkspaceSettings();
+ for(const value of [false,true]){
+  const settings={...base,simulationStripAutoplay:value};
+  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)),settings);
+ }
+ for(const value of ['true',1,null])assert.throws(()=>serializeWorkspaceSettings({...base,simulationStripAutoplay:value}));
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(base)),base);
+});

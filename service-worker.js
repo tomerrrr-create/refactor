@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '7b1daa1b6f96b3f8d06d';
+const VERSION = '11687c387e08f09d8fa2';
 const ASSETS = [
     "./",
     "./index.html",
@@ -31,6 +31,7 @@ const ASSETS = [
     "./js/evolution-drawer.js",
     "./js/evolution-explanation.js",
     "./js/evolution-mode-memory.js",
+    "./js/evolution-prepare-strip.js",
     "./js/evolution-tuning-modals.js",
     "./js/evolution-tuning.js",
     "./js/experimental-simulations.js",

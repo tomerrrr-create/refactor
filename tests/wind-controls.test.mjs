@@ -20,7 +20,7 @@ test('Symmetry gestures are unavailable during Wind and retain their normal beha
  bindPickerGestures:(button,options)=>{gestures=options;}});
  vm.runInContext(source.slice(source.indexOf('      function selectKaleidoscope('),source.indexOf('      function cycleSymmetryMode(')),c);
  const start=source.indexOf('        bindPickerGestures(dom.btnSymmetry,');
- vm.runInContext(source.slice(start,source.indexOf('bindPickerGestures(dom.btnCycleSort,',start)),c);
+ vm.runInContext(source.slice(start,source.indexOf('const canUseSortControl =',start)),c);
  assert(!gestures.canInteract());c.windMode=false;assert(gestures.canInteract());assert.equal(gestures.onSwipeDown,undefined);gestures.onTap();gestures.onHold();assert.equal(c.symmetryMode,'kaleidoscope');assert(!c.windMode);gestures.onOpen();assert.equal(c.symmetryMode,'off');assert(!c.windMode);
  assert.deepEqual(events,['cycle','symmetry','symmetry']);
 });

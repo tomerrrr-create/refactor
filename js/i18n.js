@@ -9,6 +9,13 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  ab_drawing_color: {en:'Drawing & Color',he:'ציור וצבע',ru:'Рисование и цвет',nl:'Tekenen en kleur'},
+  ab_modes_gestures: {en:'Modes & Gestures',he:'בחירת מצבים ומחוות',ru:'Режимы и жесты',nl:'Modi en gebaren'},
+  ab_startup_intro: {en:'Startup & Intro',he:'פתיחה והדרכה',ru:'Запуск и знакомство',nl:'Opstarten en introductie'},
+  simulation_strip_autoplay: {en:'Simulation Strip: Play on Selection',he:'פס סימולציות: ניגון בעת בחירה',ru:'Панель симуляций: запуск при выборе',nl:'Simulatiebalk: afspelen bij selectie'},
+  sort_strip_all_methods: {en:'Sort Strip: Show All Methods',he:'פס המיון: הצגת כל השיטות',ru:'Панель сортировки: все способы',nl:'Sorteerbalk: alle methoden tonen'},
+  prepare_strip_touch: {en:'Mode Strip: Touch Hold',he:'פס מצבים: לחיצה ארוכה במגע',ru:'Панель режимов: удержание пальцем',nl:'Modibalk: aanraking vasthouden'},
+  prepare_strip_mouse: {en:'Mode Strip: Mouse Hold',he:'פס מצבים: לחיצה ארוכה בעכבר',ru:'Панель режимов: удержание мышью',nl:'Modibalk: muisknop vasthouden'},
   intro_title: {en:'Intro',he:'הדרכה',ru:'Знакомство',nl:'Intro'},
   intro_quick_start: {en:'Quick Start',he:'פתיחה מהירה',ru:'Быстрый старт',nl:'Snel starten'},
   intro_show: {en:'Show Intro',he:'הצגת הדרכה',ru:'Показывать знакомство',nl:'Intro tonen'},
@@ -491,7 +498,7 @@ export const translations = {
   help_spiral: {en:"Geometric Flow\nTap to switch between Diamond and Hexagon. Swipe up to choose which shapes are included.",he:"זרימה גאומטרית\nלחצו למעבר בין יהלום למשושה. החליקו למעלה כדי לבחור אילו צורות ייכללו.",ru:"Геометрический поток\nНажимайте для смены ромба и шестиугольника. Смахните вверх, чтобы настроить цикл.",nl:"Geometrische stroming\nTik om te wisselen tussen Diamant en Zeshoek. Veeg omhoog om de cyclus aan te passen."},
   help_sim_settings: {"en": "Evolution settings\nAdjust how the selected evolution behaves.", "he": "הגדרות אבולוציה\nשינוי אופן הפעולה של האבולוציה שנבחרה.", "ru": "Настройки эволюции\nИзменить поведение выбранной эволюции.", "nl": "Evolutie-instellingen\nPas het gedrag van de gekozen evolutie aan."},
   help_step: {"en": "Single step\nAdvance the selected evolution by one generation.", "he": "צעד אחד קדימה\nקידום דור אחד באבולוציה שנבחרה.", "ru": "Один шаг вперёд\nПродвинуть выбранную эволюцию на одно поколение.", "nl": "Eén stap vooruit\nGa één generatie vooruit met de gekozen evolutie."},
-  help_sort: {"en": "Sorting method\nTap for the next method. Swipe up for more settings.", "he": "שיטת מיון\nלחיצה לשיטה הבאה. החלקה מעלה להגדרות נוספות.", "ru": "Способ сортировки\nНажатие — следующий способ. Свайп вверх — настройки.", "nl": "Sorteermethode\nTik voor de volgende methode. Veeg omhoog voor meer instellingen."},
+  help_sort: {"en": "Sorting method\nTap for the next method. Hold to choose directly. Swipe left or right for Luminance; swipe up for cycle settings.", "he": "שיטת מיון\nלחיצה לשיטה הבאה. לחיצה ארוכה לבחירה ישירה. החלקה ימינה או שמאלה לאיפוס לפי בהירות; החלקה מעלה להגדרות הסייקל.", "ru": "Способ сортировки\nНажатие — следующий способ. Удержание — прямой выбор. Свайп влево или вправо — яркость; вверх — настройки цикла.", "nl": "Sorteermethode\nTik voor de volgende methode. Houd vast om direct te kiezen. Veeg links of rechts voor luminantie; omhoog voor cyclusinstellingen."},
   "nudge_speed": { en: "Automatic Nudge speed", he: "מהירות Nudge אוטומטי", ru: "Скорость автоматического Nudge", nl: "Automatische Nudge-snelheid" },
   "nudge_auto": { en: "Auto", he: "אוטומטי", ru: "Авто", nl: "Auto" },
   "nudge_fast": { en: "Fastest", he: "הכי מהיר", ru: "Быстрее всего", nl: "Snelst" },

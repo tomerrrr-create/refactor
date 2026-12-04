@@ -64,13 +64,10 @@ try{for(const touch of [false,true]){
  await page.locator('#btnConfigureAbTest').click();
  assert(!(await page.locator('#displaySettings').isVisible()));
  assert.equal(await page.locator('#xlBrushWidth, #brushMotionRecordingToggle, #abTestSettings h3').count(),0);
- assert.deepEqual(await page.locator('#abTestSettings').evaluate(section=>Array.from(
-  section.querySelectorAll(':scope > label input, :scope > details'),control=>control.id
- )),[
-  'compactColorsToggle','rememberEvolutionModesToggle','luminanceAnchorToggle',
-  'openingChoiceToggle','technicianEvolutionDrawerEntry'
- ]);
- assert.equal(await page.locator('#abTestSettings .technician-effect-heading .technician-badge svg').count(),10);
+ assert.deepEqual(await page.locator('#abTestSettings > details').evaluateAll(groups=>groups.map(group=>group.id)),
+  ['technicianColorEntry','technicianModesEntry','technicianIntroEntry','technicianEvolutionDrawerEntry']);
+ assert.equal(await page.locator('#abTestSettings details details').count(),0);
+ assert.equal(await page.locator('#abTestSettings > details[open]').count(),0);
  const drawerEntry = page.locator('#technicianEvolutionDrawerEntry');
  const drawerSummary = drawerEntry.locator('summary');
  const drawerControls = drawerEntry.locator('.technician-evolution-drawer-settings');
@@ -125,7 +122,7 @@ try{for(const touch of [false,true]){
  assert.equal(await page.locator('#btnNetwork').getAttribute('data-evolution-slot'),'13');
  assert.equal(await geometric.getAttribute('data-evolution-slot'),'19');
  assert.equal(await geometric.getAttribute('aria-label'),touch?'זרימה גאומטרית':'Geometric Flow');
- for(const [icon,engine] of [['Radial','spiral'],['Turbine','spiral'],['Down','spiral'],['B','gravitationalSort']]){
+ for(const [icon,engine] of [['Radial','spiral'],['Down','spiral'],['B','gravitationalSort']]){
   await geometric.click();assert.equal((await state()).armed,engine);assert(await page.locator('#iconSpiral'+icon).isVisible());
  }
  await geometric.click();assert.equal((await state()).armed,null);
