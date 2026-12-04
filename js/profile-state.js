@@ -6,6 +6,7 @@ import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-t
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
 import { resolveSavedBloom } from './soft-bloom.js';
 import { loadStartupProfile } from './startup-profile.js';
+import { SORT_STRIP_ALL_KEY } from './evolution-prepare-strip.js';
 import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { validateWorkspaceSettings, readWorkspaceSettingsFile, serializeWorkspaceSettings, defaultWorkspaceSettings, defaultSimulationPreferences, migrateEvolutionSelections } from './workspace-settings.js';
 import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS, defaultGameOfLifeRules } from './constants.js';
@@ -64,7 +65,7 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 17;
+const PROFILE_DEFAULTS_VERSION = 18;
 
 function chiFlowPresetSlots(sources, reachPercent) {
     return sources.map(name => ({
@@ -141,6 +142,7 @@ export function defaultProfileSnapshots(initial, { legacySecond = false } = {}) 
         profiles[1] = clone(profiles[0]);
         Object.assign(profiles[1].settings.startup, { boardSize:249, separatorPx:0, fill:'random', interfaceMode:'simulation', brushColor:'first', skipOpeningChoice:true });
     }
+    for (const profile of profiles) profile.settings.sortStripAllMethods ??= false;
     return profiles.map(validateProfileSnapshot);
 }
 
@@ -214,6 +216,7 @@ function defaultComparable(value, factory) {
     const bloom = resolveSavedBloom(settings.smoothing);
     Object.assign(settings.smoothing, { bloom: bloom.enabled, bloomIntensity: bloom.intensity });
     settings.simulationPreferences = { ...defaultSimulationPreferences(), ...settings.simulationPreferences };
+    settings.sortStripAllMethods ??= false;
     const identity = Object.fromEntries(['gameOfLife', 'chiFlow'].map(name => [name, {
         index: snapshot.identity?.[name].index ?? 0,
         yoursRules: snapshot.identity?.[name].yoursRules ?? factory.identity[name].yoursRules
@@ -248,13 +251,14 @@ export function createProfileState(initial, storage) {
             const baseline = withSavedSessionPreferences(snapshot, factories[index]);
             return { saved: clone(baseline), draft: clone(baseline) };
         }) };
-    let restored = false, storageError = false, suspended = false, observed = clone(initial);
+    let restored = false, previousDefaultsVersion = 0, storageError = false, suspended = false, observed = clone(initial);
     try {
         storage ??= globalThis.localStorage;
         const text = storage.getItem(PROFILE_STORAGE_KEY);
         if (text !== null) {
             if (text.length > 8 * 1024 * 1024) throw Error('Profiles are too large');
             const value = JSON.parse(text);
+            previousDefaultsVersion = value.defaultsVersion || 0;
             if (value?.version !== 1 || !Number.isInteger(value.selected) || value.selected < 0 || value.selected > 2 ||
                 !Array.isArray(value.profiles) || value.profiles.length !== 3) throw Error('Invalid profiles');
             state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, selected: value.selected, profiles: value.profiles.map(profile => ({
@@ -480,6 +484,16 @@ export function createProfileState(initial, storage) {
             for (const index of [0, 2]) for (const kind of ['saved', 'draft']) state.profiles[index][kind].settings.startup.skipOpeningChoice = true;
         }
     } catch { storageError = true; }
+    // Preserve a manually enabled former browser switch only in the opening
+    // profile. An absent old key was merely the former default, not a user edit.
+    let legacySortStrip = false;
+    try { legacySortStrip = (!restored || previousDefaultsVersion < 18) && storage?.getItem(SORT_STRIP_ALL_KEY) === 'true'; } catch {}
+    const openingProfile = loadStartupProfile(storage ?? { getItem: () => null });
+    for (const [index, profile] of state.profiles.entries()) for (const kind of ['saved', 'draft']) {
+        if (!restored || profile[kind].settings.sortStripAllMethods === undefined) {
+            profile[kind].settings.sortStripAllMethods = legacySortStrip && index === openingProfile;
+        }
+    }
     // Older profiles shared these preferences via browser storage. Start them
     // with the current device values, then let each profile retain its own.
     if (initial.settings.simulationPreferences) {

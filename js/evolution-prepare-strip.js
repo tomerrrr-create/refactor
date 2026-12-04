@@ -2,19 +2,13 @@
 // remains visible and its simulation continues while a next mode is prepared.
 export const PREPARE_STRIP_KEYS = { touch: 'colorGridPrepareStripTouch', mouse: 'colorGridPrepareStripMouse' };
 export const SORT_STRIP_ALL_KEY = 'colorGridSortStripAllMethods';
-export function createSortStripPreference({ toggle, storage, onChange = () => {} }) {
-    let enabled = true;
-    try {
-        storage ??= globalThis.localStorage;
-        enabled = storage?.getItem(SORT_STRIP_ALL_KEY) !== 'false';
-    } catch {}
-    toggle.checked = enabled;
+export function createSortStripPreference({ toggle, getEnabled, setEnabled, onChange = () => {} }) {
+    toggle.checked = getEnabled();
     toggle.addEventListener('change', () => {
-        enabled = toggle.checked;
-        try { storage?.setItem(SORT_STRIP_ALL_KEY, String(enabled)); } catch {}
+        setEnabled(toggle.checked);
         onChange();
     });
-    return { enabled: () => enabled };
+    return { enabled: getEnabled };
 }
 export function createPrepareStripPreferences({ touchToggle, mouseToggle, storage, onChange = () => {} }) {
     const values = { touch: true, mouse: false };

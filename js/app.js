@@ -242,6 +242,7 @@ window.logArtEvent = function(eventName, details, forceLog = false) {
 
       let currentSortIndex = 0;
       let sortCycleMethods = loadSortCycle();
+      let sortStripAllMethods = false;
 
 
 
@@ -2630,7 +2631,7 @@ if (simulationName === 'magnet') {
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
             simulationPlaybackTheme: SIMULATION_PLAYBACK_THEME,
-            sortCycle: [...sortCycleMethods], nudgeIntervalMs, nudgeAuto,
+            sortCycle: [...sortCycleMethods], sortStripAllMethods, nudgeIntervalMs, nudgeAuto,
             ...(gameOfLifeRules.genetics === 'palette-order' ? { gameOfLifeGenetics: 'palette-order' } : {}),
             ...(gameOfLifeRules.deadColor === 'luminance' ? { gameOfLifeDeadColor: 'luminance' } : {}),
             ...(JSON.stringify(evolutionTuning) === JSON.stringify(DEFAULT_EVOLUTION_TUNING) ? {} : { evolutionTuning: structuredClone(evolutionTuning) }),
@@ -2707,6 +2708,8 @@ if (simulationName === 'magnet') {
 
       // Applies preferences only. No board, palette, sort, history or macro state is restored.
       function applyWorkspacePreferences(settings, { startup = false } = {}) {
+        sortStripAllMethods = settings.sortStripAllMethods ?? false;
+        document.getElementById('sortStripAllMethodsToggle').checked = sortStripAllMethods;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         evolutionSlots = validateEvolutionSlots(settings.evolutionSlots);
         evolutionDrawer?.applyLayout();
@@ -7287,6 +7290,11 @@ dom.btnPalette.addEventListener('contextmenu', event => {
 const canUseSortControl = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
 const sortStripPreference = createSortStripPreference({
     toggle: document.getElementById('sortStripAllMethodsToggle'),
+    getEnabled: () => sortStripAllMethods,
+    setEnabled: enabled => {
+        sortStripAllMethods = enabled;
+        settingsProfiles?.scheduleCapture();
+    },
     onChange: () => sortModeStrip.close()
 });
 const sortModeStrip = createEvolutionPrepareStrip({
