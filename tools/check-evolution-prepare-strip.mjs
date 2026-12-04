@@ -1,4 +1,4 @@
-// Real Chromium touch holds: preparation leaves the live run and recipe untouched.
+// Real Chromium holds: opening leaves the run untouched; choosing hands off immediately.
 import { readFile, mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -40,25 +40,25 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
  for(const [sim,id] of (process.env.STRIP_LAYOUT_ONLY ? cases.slice(0,1) : cases)){
   await setup(sim==='gravitationalSort'?'turing':'gravitationalSort');await show(id);
   const before=await state(),modes=await page.evaluate(sim=>stripTest.modes(sim),sim);
-  await hold(id);assert(await strip.isVisible(),sim);assert.equal(await strip.locator('button').count(),modes.length-1);
+  await hold(id);assert(await strip.isVisible(),sim);assert.equal(await strip.locator('button').count(),modes.length);
   assert.equal(await page.evaluate(sim=>stripTest.preview(sim)??null,sim),null,'opening does not prepare or reset');
   const after=await state();assert(after.playing);assert.equal(after.active,before.active);assert(after.gen>before.gen);assert.deepEqual(after.logs,before.logs);assert.equal(after.history,before.history);assert.equal(after.future,before.future);
   const bounds=await strip.boundingBox(),board=await page.locator('#boardCanvas').boundingBox();assert(bounds.y>=board.y+board.height,sim+' leaves board clear');assert(bounds.x>=0&&bounds.x+bounds.width<=width,sim+' fits viewport');assert(bounds.height<=48);
   if(sim==='fibonacci'){await strip.waitFor({state:'visible'});await page.screenshot({path:'/tmp/evolution-prepare-strip/'+width+'.png'});}
-  assert.equal(await strip.locator('button[data-mode="'+modes[0]+'"]').count(),0,'current mode is omitted');
-  assert((await page.locator('.evolution-prepare-shade').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('rgba(0, 0, 0, 0.6)'));
-  assert(await page.locator('#'+id).evaluate(button=>{const shade=document.querySelector('.evolution-prepare-shade'),b=button.getBoundingClientRect(),s=shade.getBoundingClientRect(),css=getComputedStyle(shade);return Math.abs(parseFloat(css.getPropertyValue('--source-left'))-(b.left-s.left))<1&&Math.abs(parseFloat(css.getPropertyValue('--source-right'))-(b.right-s.left))<1&&document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)===shade;}),'source stays inside the visual hole, with dismissal contact intercepted');
+  assert.equal(await strip.locator('button').first().getAttribute('data-mode'),String(modes[0]),'current button mode is first');assert.equal(await strip.locator('[aria-pressed=true]').count(),0,'no extra selected decoration');
+  assert.equal(await page.locator('.evolution-prepare-shade').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0.6)');
   const mode=modes.at(-1);await tap(strip.locator('button').last());
   if(sim==='fibonacci'){
    await page.evaluate(()=>{for(const e of [document.getElementById('evolutionPrepareStrip'),document.querySelector('.evolution-prepare-shade')])for(const a of e.getAnimations()){a.pause();a.currentTime=90;}});
-   assert.equal(await strip.getAttribute('data-phase'),'closing');assert(await strip.isVisible());assert(await strip.evaluate(e=>e.inert));assert.equal(await strip.locator('button').count(),modes.length-1,'content remains through fade-out');
+   assert.equal(await strip.getAttribute('data-phase'),'closing');assert(await strip.isVisible());assert(await strip.evaluate(e=>e.inert));assert.equal(await strip.locator('button').count(),modes.length,'content remains through fade-out');
    const opacity=await strip.evaluate(e=>Number(getComputedStyle(e).opacity));assert(opacity>0&&opacity<1);
-   await strip.locator('button').first().evaluate(e=>e.click());assert.equal(await page.evaluate(sim=>stripTest.preview(sim),sim),mode,'repeated activation cannot prepare another mode while closing');
+   await strip.locator('button').first().evaluate(e=>e.click());assert.equal((await state()).mode,mode,'repeated activation cannot switch again while closing');
    await page.evaluate(()=>{for(const e of [document.getElementById('evolutionPrepareStrip'),document.querySelector('.evolution-prepare-shade')])for(const a of e.getAnimations())a.play();});
   }
-  await strip.waitFor({state:'hidden'});assert.equal(await page.evaluate(sim=>stripTest.preview(sim),sim),mode);
-  const prepared=await state();assert.equal(prepared.active,before.active);assert.deepEqual(prepared.logs,before.logs);assert(!await page.locator('#'+id).evaluate(e=>e.classList.contains('simulation-active')));
-  await tap(page.locator('#'+id));const active=await state();assert(active.playing);assert.equal(active.mode,mode,sim+' starts prepared mode');
+  await strip.waitFor({state:'hidden'});assert.equal(await page.evaluate(sim=>stripTest.preview(sim)??null,sim),null,'activated selection is consumed');
+  const active=await state();assert(active.playing);assert.equal(active.mode,mode,sim+' starts chosen mode immediately');assert(await page.locator('#'+id).evaluate(e=>e.classList.contains('simulation-active')));
+  assert.equal(active.logs.filter(l=>l.includes('PAUSE')).length,before.logs.filter(l=>l.includes('PAUSE')).length+1,'old run closes exactly once');
+  assert.equal(active.logs.filter(l=>l.includes('PLAY')&&!l.includes('REPLAY')).length,before.logs.filter(l=>l.includes('PLAY')&&!l.includes('REPLAY')).length+1,'new run starts exactly once');
   if(sim==='fibonacci'){
    await page.waitForFunction(()=>stripTest.state().gen>=2);await page.evaluate(()=>stripTest.pause());
    const drawn=await state();await tap(page.locator('#btnUndo'));await tap(page.locator('#btnRedo'));assert.deepEqual((await state()).tiles,drawn.tiles,'Undo/Redo retain the prepared run');
@@ -67,6 +67,13 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
    const replayed=await state();assert.deepEqual(replayed.tiles,expected.tiles);assert.deepEqual(replayed.project.fibonacciState,expected.project.fibonacciState);
   }
  }
+ await setup('gravitationalSort');await show('btnFibonacci');
+ await page.locator('#btnFibonacci').evaluate(e=>e.dispatchEvent(new PointerEvent('contextmenu',{button:2,pointerType:'mouse',bubbles:true,cancelable:true})));
+ const preparedMode=await page.evaluate(()=>stripTest.preview('fibonacci'));assert(preparedMode);
+ await hold('btnFibonacci',650);assert.equal(await strip.locator('button').first().getAttribute('data-mode'),preparedMode);
+ const cycle=await page.evaluate(()=>stripTest.modes('fibonacci'));
+ assert.deepEqual(await strip.locator('button').evaluateAll(nodes=>nodes.map(n=>n.dataset.mode)),[preparedMode,...cycle.filter(m=>m!==preparedMode)],'remaining entries retain cycle order');
+ await tap(strip.locator('button').first());await strip.waitFor({state:'hidden'});assert.equal((await state()).mode,preparedMode,'first entry activates displayed mode too');assert((await state()).playing);
  // Dismissal does not consume the run, and Pause closes an open strip.
  await setup('gravitationalSort');await show('btnFibonacci');await hold('btnFibonacci',650);const anchor=await page.locator('#btnFibonacci').boundingBox();if(mouse)await page.mouse.click(anchor.x+anchor.width/2,anchor.y+anchor.height/2);else await page.touchscreen.tap(anchor.x+anchor.width/2,anchor.y+anchor.height/2);await strip.waitFor({state:'hidden'});assert((await state()).playing);
  await hold('btnFibonacci',650);await page.evaluate(()=>stripTest.pause());await strip.waitFor({state:'hidden'});
@@ -77,6 +84,6 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
   assert.equal(await strip.getAttribute('data-phase'),'open');assert.equal(await strip.evaluate(e=>e.getAnimations().length),0);
   await tap(strip.locator('button').first());assert(!(await strip.isVisible()),'reduced motion closes immediately');assert((await state()).playing);
  }
- assert.deepEqual(errors,[]);console.log(width+': '+(process.env.STRIP_LAYOUT_ONLY?'short-screen Fibonacci':'all cycles')+', native holds, clear board, live preparation, handoff, Undo/Redo, replay and dismissal passed');
+ assert.deepEqual(errors,[]);console.log(width+': '+(process.env.STRIP_LAYOUT_ONLY?'short-screen Fibonacci':'all cycles')+', native holds, clear board, current-first strip, immediate handoff, Undo/Redo, replay and dismissal passed');
  await context.close();
 }} finally {await browser.close();await new Promise(resolve=>server.close(resolve));}

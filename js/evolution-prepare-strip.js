@@ -77,14 +77,15 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         button.setAttribute('aria-controls', strip.id);
         button.setAttribute('aria-expanded', 'true');
         const selected = current(id);
-        for (const [index, mode] of modes(id).entries()) {
-            if (mode === selected) continue;
+        const cycle = modes(id);
+        const ordered = cycle.includes(selected) ? [selected, ...cycle.filter(mode => mode !== selected)] : cycle;
+        for (const mode of ordered) {
+            const index = cycle.indexOf(mode);
             const choice = document.createElement('button');
             choice.type = 'button';
             choice.dataset.mode = String(mode);
             choice.setAttribute('aria-label', label(id, mode, index));
             choice.title = choice.getAttribute('aria-label');
-            choice.setAttribute('aria-pressed', String(mode === selected));
             const symbol = icon(button, id, mode);
             if (symbol) choice.append(symbol);
             else choice.textContent = String(index + 1);
@@ -99,12 +100,6 @@ export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes
         strip.hidden = shade.hidden = false;
         const panel = controls.getBoundingClientRect(), anchor = button.getBoundingClientRect();
         Object.assign(shade.style, { left: panel.left + 'px', top: panel.top + 'px', width: panel.width + 'px', height: panel.height + 'px' });
-        // Four shaded rectangles leave the actual source control unobscured.
-        // The full shade element still catches dismissal taps over that hole.
-        for (const [edge, value] of Object.entries({
-            left: Math.max(0, anchor.left - panel.left), right: Math.min(panel.width, anchor.right - panel.left),
-            top: Math.max(0, anchor.top - panel.top), bottom: Math.min(panel.height, anchor.bottom - panel.top)
-        })) shade.style.setProperty('--source-' + edge, value + 'px');
         strip.style.maxWidth = Math.max(44, Math.min(panel.width, innerWidth - 16)) + 'px';
         const width = strip.getBoundingClientRect().width;
         const left = Math.max(8, Math.min(innerWidth - width - 8, anchor.left + anchor.width / 2 - width / 2));

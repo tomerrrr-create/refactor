@@ -7479,7 +7479,8 @@ dom.btnWind.addEventListener('keydown', event => {
             },
             prepare: (simulation, mode) => {
                 cycleMemory.preview(simulation, mode);
-                refreshCycleIcons();
+                const picker = evolutionPickers.find(([, id]) => id === simulation);
+                handleEvolutionTap(simulation, picker[2]);
             }
         });
         evolutionPickers.forEach(([button, simulation, onTap, onOpen]) => {
