@@ -1,0 +1,32 @@
+import {validateTreeRules,validateTreeBrush} from '../tree-settings.js';
+import {runTreeGrowth} from './tree-growth.js';
+export function createTreeState(n,seed=0x51f15e){
+    return {version:1,n,random:seed>>>0||1,steps:0,roots:0,tips:[],pendingSeed:null};
+}
+export const createTreeSession=n=>createTreeState(n,globalThis.crypto.getRandomValues(new Uint32Array(1))[0]);
+export function restoreTreeState(value){
+    if(!value||value.version!==1||!Number.isInteger(value.n)||value.n<1||value.n>327||
+       !Number.isInteger(value.random)||value.random<1||value.random>0xffffffff||
+       !Number.isSafeInteger(value.steps)||value.steps<0||!Number.isSafeInteger(value.roots)||value.roots<0||
+       (value.pendingSeed!==null&&(!Number.isInteger(value.pendingSeed)||value.pendingSeed<0||value.pendingSeed>=value.n*value.n))||
+       !Array.isArray(value.tips)||value.tips.length>48||value.tips.some(t=>
+         ![t.x,t.y,t.angle,t.width,t.budget,t.segment,t.remaining].every(Number.isFinite)||t.x<0||t.x>=value.n||t.y<0||t.y>=value.n||
+         t.width<=0||t.width>64||t.budget<0||t.budget>value.n*4||t.segment<=0||t.segment>value.n*2||t.remaining<0||t.remaining>value.n*2||
+         !Number.isSafeInteger(t.age)||t.age<0||!Number.isInteger(t.depth)||t.depth<0||t.depth>12))throw Error('Invalid Tree runtime');
+    return {...value,tips:value.tips.map(t=>({...t}))};
+}
+export function validateTreeSnapshot(value){
+    if(!value||value.treeVersion!==1)throw Error('Invalid Tree snapshot');
+    return {treeVersion:1,rules:validateTreeRules(value.rules),state:restoreTreeState(value.state),brush:validateTreeBrush(value.brush)};
+}
+export function runTreeGeneration(context,previous,rules,brush){
+    const state=restoreTreeState(previous?.n===context.n?previous:createTreeState(context.n));
+    return runTreeGrowth({...context,treeRules:validateTreeRules(rules),treeBrush:validateTreeBrush(brush)},state);
+}
+export function queueTreeGrowth(context,previous,changes,rules,brush){
+    validateTreeRules(rules);validateTreeBrush(brush);
+    const state=previous?.n===context.n?previous:createTreeState(context.n);
+    let seed=state.pendingSeed;
+    for(const change of changes)if(Number.isInteger(change.i)&&change.i>=0&&change.i<context.n*context.n&&!context.currentBoardState[change.i].isGold&&(seed===null||change.i<seed))seed=change.i;
+    return seed===state.pendingSeed?state:{...state,pendingSeed:seed};
+}

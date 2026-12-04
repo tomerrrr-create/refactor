@@ -177,3 +177,10 @@ test('simulation strip autoplay is an optional boolean in portable settings',()=
  for(const value of ['true',1,null])assert.throws(()=>serializeWorkspaceSettings({...base,simulationStripAutoplay:value}));
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(base)),base);
 });
+
+
+test('retiring the Cracks Tree choice preserves other saved preferences',()=>{
+ const settings=defaultWorkspaceSettings();settings.brush.size=7;settings.rules.contour.growth={branchChance:40,branchInterval:15,curvature:90,area:'tree'};
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.equal(restored.brush.size,7);assert.deepEqual(restored.rules.contour.growth,{branchChance:40,branchInterval:15,curvature:90});
+});
