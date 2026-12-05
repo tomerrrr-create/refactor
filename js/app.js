@@ -2263,7 +2263,7 @@ function handleEvolutionTap(simulation, onTap) {
     if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
 }
 
-function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preserveNetworkPreferences = false } = {}) {
+function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preserveNetworkPreferences = false, preserveTreePreferences = false } = {}) {
     if (isLifePlaying) return;
     if (!isExecutingMacroCommand) { replayInkRules=null; replayOilRules=null; replayNetworkRules=null; replayTreeRules=null; replayTreeBrush=null; replayCymaticsRules=null; replayCracksMaterial = null; replayCracksGrowth = null; replayCracksBrush = null; }
 
@@ -2330,7 +2330,11 @@ if (!isTogglingOff && simulationName !== null) {
         }
     }
     if (simulationName === 'cymatics')cymaticsState=createCymaticsState(n);
-    if (simulationName === 'tree'){treeState=isMacroPlaying||isExecutingMacroCommand?createTreeState(n):createTreeSession(n);if(!isMacroPlaying&&!isExecutingMacroCommand)treeRules=selectTreePreferencesMode(treeRules,'classic');}
+    if (simulationName === 'tree') {
+        treeState=isMacroPlaying||isExecutingMacroCommand?createTreeState(n):createTreeSession(n);
+        // History re-entry retains the user's mode, just as Network does.
+        if(!isMacroPlaying&&!isExecutingMacroCommand&&!preserveTreePreferences)treeRules=selectTreePreferencesMode(treeRules,'classic');
+    }
     if (simulationName === 'contour') {
         contourMode = 'cracks';
         cracksState = isMacroPlaying || isExecutingMacroCommand ? null : createCracksSession(n);
@@ -4459,7 +4463,7 @@ function getTreeBrush(){return replayTreeBrush??{color:selectedColor??null,rainb
 function getTreeSnapshot(){return {treeVersion:1,rules:{...getTreeRules()},brush:{...getTreeBrush()},state:restoreTreeState(treeState?.n===n?treeState:createTreeState(n))};}
 function restoreTreeSnapshot(value,{preservePreferences=false}={}){
     const snapshot=validateTreeSnapshot(value);
-    if(armedSimulation!=='tree')armSimulation('tree');
+    if(armedSimulation!=='tree')armSimulation('tree',{preserveTreePreferences:preservePreferences});
     treeState=preservePreferences&&(getTreeRules().mode??'classic')!==(snapshot.rules.mode??'classic')?createTreeState(n,snapshot.state.random):snapshot.state;
     if(isMacroPlaying||isExecutingMacroCommand){replayTreeRules=snapshot.rules;replayTreeBrush=snapshot.brush;}
     else {replayTreeRules=null;replayTreeBrush=null;if(!preservePreferences){treeRules=updateTreePreferences(treeRules,snapshot.rules);restoreCracksBrush(snapshot.brush);}}
