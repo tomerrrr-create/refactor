@@ -1,3 +1,6 @@
+import {DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
+import {createTreeState,createTreeSession,restoreTreeState,validateTreeSnapshot,runTreeGeneration,queueTreeGrowth} from './simulations/tree.js';
+import {createTreeSettingsDialog} from './tree-settings-dialog.js';
 import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js';
 import {MAGNET_CYCLE,isCombinedMagnetMode} from './magnet-modes.js';
 import {createExperimentalSimulationFlags,initializeExperimentalSimulationControls} from './experimental-simulations.js';
@@ -104,6 +107,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let fibonacciSourceCount = 2;
       let fibonacciCrystalSettings = DEFAULT_CRYSTAL_PREFERENCES;
       let fibonacciMapSettings = { ...DEFAULT_MAP_PREFERENCES };
+      let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,lastTreeBrushKey='';
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
@@ -458,6 +462,7 @@ const previewCycleModes = {
     islands: ['classic', 'oil'],
     network: ['spatial', 'palette'],
     contour: ['all', 'dead'],
+    tree: ['classic','living'],
     nudgeBrighter: ['nudgeBrighter', 'nudgeDarker'],
     magnet: MAGNET_CYCLE.filter(mode => mode !== 'off'),
     fibonacci: FIBONACCI_MODES
@@ -526,6 +531,7 @@ currentSortMethod,
             ...(armedSimulation === 'ink' ? {inkState:getInkSnapshot()} : {}),
             ...(armedSimulation === 'oil' ? {oilState:getOilSnapshot()} : {}),
             ...(armedSimulation === 'network' ? {networkState:getNetworkSnapshot()} : {}),
+            ...(armedSimulation === 'tree' ? {treeState:getTreeSnapshot()} : {}),
             ...(armedSimulation === 'fibonacci' ? {fibonacciState:getFibonacciSnapshot()} : {}),
             ...(armedSimulation === 'islands' && islandsSession ? { islandsState: restoreIslandsSession(islandsSession) } : {}),
             tiles: boardState.map(tile => ({ 
@@ -565,6 +571,7 @@ currentSortMethod,
         if(JSON.stringify(stateA.oilState)!==JSON.stringify(stateB.oilState))return false;
         if(JSON.stringify(stateA.islandsState?.oilState)!==JSON.stringify(stateB.islandsState?.oilState) ||
            JSON.stringify(stateA.islandsState?.oilRules)!==JSON.stringify(stateB.islandsState?.oilRules))return false;
+        if(JSON.stringify(stateA.treeState)!==JSON.stringify(stateB.treeState))return false;
         if(JSON.stringify(stateA.networkState)!==JSON.stringify(stateB.networkState))return false;
         if (JSON.stringify(stateA.fibonacciState) !== JSON.stringify(stateB.fibonacciState)) return false;
         if (JSON.stringify(stateA.contourState?.material) !== JSON.stringify(stateB.contourState?.material)) return false;
@@ -583,7 +590,7 @@ currentSortMethod,
         return true;
       }
 
-      function applyState(state, { preserveCracksPreferences = false, preserveBrightnessPreferences = false, preserveCymaticsPreferences = false, preserveFibonacciPreferences = false, preserveDlaPreferences = false, preserveNetworkPreferences = false } = {}) {
+      function applyState(state, { preserveCracksPreferences = false, preserveBrightnessPreferences = false, preserveCymaticsPreferences = false, preserveFibonacciPreferences = false, preserveDlaPreferences = false, preserveNetworkPreferences = false, preserveTreePreferences = false } = {}) {
         const brightnessPreferences = preserveBrightnessPreferences ? { rules:{...evolutionTuning.brightnessEvo}, mode:brightnessEvoMode } : null;
         const dlaPreferences = preserveDlaPreferences ? {
             tuning: { ...evolutionTuning.dla },
@@ -598,6 +605,8 @@ currentSortMethod,
         if(state.inkState){const ink=validateInkSnapshot(state.inkState);if(ink.state.n!==state.n)throw new Error('Ink board size mismatch');}
         if(state.oilState){const oil=validateOilSnapshot(state.oilState);if(oil.state.n!==state.n)throw new Error('Oil board size mismatch');}
         if(state.networkState){const network=validateNetworkSnapshot(state.networkState);if(network.state.n!==state.n)throw new Error('Network board size mismatch');}
+        if(state.treeState){const tree=validateTreeSnapshot(state.treeState);if(tree.state.n!==state.n)throw Error('Tree board size mismatch');}
+        if(!state.treeState && typeof treeState!=='undefined')treeState=null;
         const fibonacci = state.fibonacciState ? validateFibonacciState(state.fibonacciState) : null;
         if (fibonacci && fibonacci.n !== state.n) throw new Error('Fibonacci board size mismatch');
         if(!state.inkState)inkState=null;
@@ -692,6 +701,7 @@ k: tileState.k,
         if(state.inkState)restoreInkSnapshot(state.inkState);
         if(state.oilState)restoreOilSnapshot(state.oilState);
         if (state.networkState) restoreNetworkSnapshot(state.networkState, { preservePreferences: preserveNetworkPreferences });
+        if(state.treeState)restoreTreeSnapshot(state.treeState,{preservePreferences:preserveTreePreferences});
         if (fibonacci) restoreFibonacciState(fibonacci);
         else if (armedSimulation === 'fibonacci') {
             resetFibonacciRuntime();
@@ -739,6 +749,7 @@ k: tileState.k,
         const networkStart = lastAction.before.networkState;
         lastAction.networkRulesKeptOnUndo = Boolean(networkStart &&
             JSON.stringify(networkStart.rules) !== JSON.stringify(settings.networkState?.rules));
+        lastAction.treeRulesKeptOnUndo = Boolean(lastAction.before.treeState && JSON.stringify(lastAction.before.treeState.rules)!==JSON.stringify(settings.treeState?.rules));
         window.logArtEvent('UNDO', JSON.stringify({ recipeVersion: 2, id: lastAction.id, settings }), isExecutingMacroCommand);
         historyRecipeCursor = artRecipeLog.length;
         updateUndoRedoButtons();
@@ -754,7 +765,7 @@ k: tileState.k,
         history.push(nextAction);
         applyArtworkHistoryState(nextAction.after);
         window.logArtEvent('REDO', JSON.stringify({
-            recipeVersion: 2, id: nextAction.id, settings: getHistorySettings(getCurrentState()), networkBeforeRedo
+            recipeVersion: 2, id: nextAction.id, settings: getHistorySettings(getCurrentState()), networkBeforeRedo, treeBeforeRedo: nextAction.treeRulesKeptOnUndo ? nextAction.before.treeState : undefined
         }), isExecutingMacroCommand);
         historyRecipeCursor = artRecipeLog.length;
         updateUndoRedoButtons();
@@ -768,7 +779,8 @@ k: tileState.k,
             preserveCymaticsPreferences: preservePreferences,
             preserveFibonacciPreferences: preservePreferences,
             preserveDlaPreferences: preservePreferences,
-            preserveNetworkPreferences: preservePreferences
+            preserveNetworkPreferences: preservePreferences,
+            preserveTreePreferences: preservePreferences
         });
       }
 
@@ -1160,7 +1172,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         });
 
         dlaState = null;
-        turingState = null; inkState = null; oilState = null; networkState = null;
+        turingState = null; inkState = null; oilState = null; networkState = null; treeState = null;
         if (armedSimulation === 'fibonacci') {
             if (keepFibonacciMode) resetFibonacciRuntime();
             else resetFibonacciRuntime(null, 'restart');
@@ -1477,7 +1489,7 @@ function handlePaletteSwitch(backwards = false) {
                 window.logArtEvent('GRID_RESIZE', newSize);
                 _performResize(newSize);
                 cracksState = null;
-                cymaticsState = null; inkState = null; oilState = null; networkState = null;
+                cymaticsState = null; inkState = null; oilState = null; networkState = null; treeState = null;
             });
             if (resume) togglePlayPauseLife();
         });
@@ -1555,6 +1567,7 @@ case 'brightnessEvo':
                 case 'ink': boardState=runInkEvolution(context); break;
                 case 'oil': boardState=runOilEvolution(context); break;
                 case 'network': boardState=runNetworkEvolution(context); break;
+                case 'tree': boardState=runTreeEvolution(context); break;
                 case 'fibonacci': boardState = runFibonacciEvolution(context); break;
             case 'islands': boardState = runIslandsGeneration(context, islandsSession); break;
             case 'gravitationalSort': nextState = Simulations.runGravitationalSortGeneration({...context, gravitationalSortRules:getActiveGravityRules()}); boardState = nextState; break;
@@ -1658,6 +1671,7 @@ break;
         else if (armedSimulation === 'ink') simDetails=JSON.stringify(getInkSnapshot());
         else if (armedSimulation === 'oil') simDetails=JSON.stringify(getOilSnapshot());
         else if (armedSimulation === 'network') simDetails=JSON.stringify(getNetworkSnapshot());
+        else if (armedSimulation === 'tree') simDetails=JSON.stringify(getTreeSnapshot());
         else if (armedSimulation === 'fibonacci') simDetails = JSON.stringify(getFibonacciState());
         else if (armedSimulation === 'islands') simDetails = JSON.stringify(islandsSession);
         else if (armedSimulation === 'erosion') simDetails = JSON.stringify(getErosionRecordingRules());
@@ -1697,6 +1711,7 @@ case 'brightnessEvo':
                 case 'ink': boardState=runInkEvolution(context); break;
                 case 'oil': boardState=runOilEvolution(context); break;
                 case 'network': boardState=runNetworkEvolution(context); break;
+                case 'tree': boardState=runTreeEvolution(context); break;
                 case 'fibonacci': boardState = runFibonacciEvolution(context); break;
                 case 'islands':
                     boardState = runIslandsGeneration(context, islandsSession);
@@ -1783,7 +1798,7 @@ function pauseLife() {
           
           // מחזירים לפעולה את כל כפתורי הסימולציה
           const simButtons = [
-              dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnFibonacci,
+              dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
               dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, 
               dom.btnContour, dom.btnSandpile, dom.btnTuring, 
               dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker
@@ -1816,7 +1831,7 @@ function pauseLife() {
 
        
           const simButtons = [
-              dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnFibonacci,
+              dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
               dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, 
               dom.btnContour, dom.btnSandpile, dom.btnTuring, 
               dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker
@@ -1882,7 +1897,7 @@ function pauseLife() {
           });
 
           // Install queued generation-one commands before the macro's first frame.
-          if (isExecutingMacroCommand && (deferFirstGeneration || armedSimulation === 'gameOfLife' || armedSimulation === 'sandpile' || armedSimulation === 'islands' || armedSimulation === 'cymatics' || armedSimulation === 'ink' || armedSimulation === 'oil' || armedSimulation === 'network' || armedSimulation === 'fibonacci' || (armedSimulation === 'contour' && typeof contourMode !== 'undefined' && contourMode === 'cracks'))) {
+          if (isExecutingMacroCommand && (deferFirstGeneration || armedSimulation === 'gameOfLife' || armedSimulation === 'sandpile' || armedSimulation === 'islands' || armedSimulation === 'cymatics' || armedSimulation === 'ink' || armedSimulation === 'oil' || armedSimulation === 'network' || armedSimulation === 'tree' || armedSimulation === 'fibonacci' || (armedSimulation === 'contour' && typeof contourMode !== 'undefined' && contourMode === 'cracks'))) {
               animationFrameId = requestAnimationFrame(gameLoop);
           } else {
               gameLoop();
@@ -1898,6 +1913,7 @@ function getSimulationRecordingDetails() {
         else if (armedSimulation === 'ink') simDetails=JSON.stringify(getInkSnapshot());
         else if (armedSimulation === 'oil') simDetails=JSON.stringify(getOilSnapshot());
         else if (armedSimulation === 'network') simDetails=JSON.stringify(getNetworkSnapshot());
+        else if (armedSimulation === 'tree') simDetails=JSON.stringify(getTreeSnapshot());
         else if (armedSimulation === 'fibonacci') simDetails = JSON.stringify(getFibonacciState());
         else if (armedSimulation === 'islands') simDetails = JSON.stringify(islandsSession);
         else if (armedSimulation === 'erosion') simDetails = JSON.stringify(getErosionRecordingRules());
@@ -2031,6 +2047,7 @@ function currentCycleMode(simulation) {
         spiral:armedSimulation==='gravitationalSort'&&gsMode==='pinwheel'?'pinwheel':spiralMode,magnet:magnetMode,brightnessEvo:brightnessEvoMode,dla:dlaMode,
         breathe:breatheEvoMode,erosion:erosionRules.mode,islands:islandsSession?.mode??'classic',
         ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,network:getNetworkRules().mode??'palette',contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
+        tree:getTreeRules().mode??'classic',
         fibonacci: typeof fibonacciState === 'undefined' ? undefined : fibonacciState?.mode,
         nudgeBrighter:armedSimulation,nudgeDarker:armedSimulation})[simulation];
 }
@@ -2068,7 +2085,7 @@ function evolutionPreviewModeLabel(id, mode, index) {
         brightnessEvo: 'tuning_mode_' + mode, dla: 'tuning_mode_' + mode,
         erosion: { channels: 'erosion_channels', 'channels-solid': 'erosion_solid', legacy: 'erosion_legacy' }[mode],
         islands: mode === 'oil' ? 'tooltip_islands_oil' : 'tooltip_islands',
-        contour: 'cracks_area_' + mode, network: 'network_mode_' + mode,
+        contour: 'cracks_area_' + mode, tree:'tree_mode_'+mode, network: 'network_mode_' + mode,
         magnet: 'magnet_method_' + mode, fibonacci: 'fibonacci_' + mode,
         nudgeBrighter: mode === 'nudgeDarker' ? 'help_nudge_backward' : 'help_nudge_forward',
         gravitationalSort: 'gs_direction_' + mode,
@@ -2112,6 +2129,7 @@ function refreshCycleIcons() {
     updateContourButtonUI();updateBreatheEvoButtonUI();updateNudgeButtonUI();updateWindButtonUI();
     if(typeof updateInkButtonUI==='function')updateInkButtonUI();
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
+    if(typeof updateTreeButtonUI==='function')updateTreeButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
     refreshEvolutionPreviewLabels();
 }
@@ -2126,6 +2144,7 @@ function restoreCycleMode(simulation, mode) {
             break;
         case 'spiral':spiralMode=mode;spiralRules.method=mode;spiralRules.tornadoVersion=3;spiralRules.tornadoFrame=0;restorePolygonFlowPhase(spiralRules);break;
         case 'magnet':selectMagnetMode(mode);break;
+        case 'tree':selectTreeMode(mode);break;
         case 'network':saveNetworkSettings({...networkRules,mode});break;
         case 'fibonacci': selectFibonacciMode(mode); break;
         case 'brightnessEvo':brightnessEvoMode=mode;break;
@@ -2244,9 +2263,9 @@ function handleEvolutionTap(simulation, onTap) {
     if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
 }
 
-function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preserveNetworkPreferences = false } = {}) {
+function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preserveNetworkPreferences = false, preserveTreePreferences = false } = {}) {
     if (isLifePlaying) return;
-    if (!isExecutingMacroCommand) { replayInkRules=null; replayOilRules=null; replayNetworkRules=null; replayCymaticsRules=null; replayCracksMaterial = null; replayCracksGrowth = null; replayCracksBrush = null; }
+    if (!isExecutingMacroCommand) { replayInkRules=null; replayOilRules=null; replayNetworkRules=null; replayTreeRules=null; replayTreeBrush=null; replayCymaticsRules=null; replayCracksMaterial = null; replayCracksGrowth = null; replayCracksBrush = null; }
 
     // --- MACRO KILL SWITCH ---
     // אם לחצו על כפתור סימולציה באופן ידני (ולא מתוך פקודת מאקרו), אנחנו משמידים את המאקרו הטעון
@@ -2265,13 +2284,13 @@ function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry 
     brightnessEvoMode = 'off';
     dlaMode = 'off';
     breatheEvoMode = 'off';
-    turingState = null; inkState = null; oilState = null; networkState = null; fibonacciState = null;
+    turingState = null; inkState = null; oilState = null; networkState = null; treeState = null; fibonacciState = null;
     gsMode = 'off'; // איפוס הגרביטציה
     spiralMode = 'off'; // איפוס הספירלה (התיקון לבאג)
 magnetMode = 'off';
 if (typeof updateMagnetButtonUI === 'function') updateMagnetButtonUI();
 
-const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
+const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnTree, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
 
     simButtons.forEach(btn => btn.classList.remove('simulation-active'));
     
@@ -2283,6 +2302,7 @@ const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheM
     if(typeof updateCymaticsButtonUI==='function')updateCymaticsButtonUI();
     if(typeof updateInkButtonUI==='function')updateInkButtonUI();
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
+    if(typeof updateTreeButtonUI==='function')updateTreeButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
     updateBreatheEvoButtonUI();
     if (typeof updateGravitationalSortButtonUI === 'function') updateGravitationalSortButtonUI();
@@ -2310,6 +2330,11 @@ if (!isTogglingOff && simulationName !== null) {
         }
     }
     if (simulationName === 'cymatics')cymaticsState=createCymaticsState(n);
+    if (simulationName === 'tree') {
+        treeState=isMacroPlaying||isExecutingMacroCommand?createTreeState(n):createTreeSession(n);
+        // History re-entry retains the user's mode, just as Network does.
+        if(!isMacroPlaying&&!isExecutingMacroCommand&&!preserveTreePreferences)treeRules=selectTreePreferencesMode(treeRules,'classic');
+    }
     if (simulationName === 'contour') {
         contourMode = 'cracks';
         cracksState = isMacroPlaying || isExecutingMacroCommand ? null : createCracksSession(n);
@@ -2412,6 +2437,7 @@ if (simulationName === 'magnet') {
     if(typeof updateCymaticsButtonUI==='function')updateCymaticsButtonUI();
     if(typeof updateInkButtonUI==='function')updateInkButtonUI();
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
+    if(typeof updateTreeButtonUI==='function')updateTreeButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
     showContourBrushAnchor = false;
     updateBrushAnchorIndicator();
@@ -2646,6 +2672,7 @@ if (simulationName === 'magnet') {
                 ...(JSON.stringify(inkRules)===JSON.stringify(DEFAULT_INK_PREFERENCES)?{}:{ink:{...inkRules}}),
                 ...(JSON.stringify(oilRules)===JSON.stringify(INITIAL_OIL_RULES)?{}:{oil:{...oilRules}}),
                 ...(JSON.stringify(networkRules)===JSON.stringify(DEFAULT_NETWORK_PREFERENCES)?{}:{network:{...networkRules}}),
+                ...(JSON.stringify(treeRules)===JSON.stringify(DEFAULT_TREE_RULES)?{}:{tree:{...treeRules}}),
                 ...(JSON.stringify(cymaticsRules)===JSON.stringify(INITIAL_CYMATICS_RULES)?{}:{cymatics:{...cymaticsRules}}) }
         };
       }
@@ -2735,11 +2762,12 @@ if (simulationName === 'magnet') {
         contourRules = { ...settings.rules.contour };
         contourActionRules = validateContourActionRules(settings.contourAction ?? {sensitivity:contourRules.sensitivity,lineColor:['darkest','lightest'].includes(contourRules.lineColor)?contourRules.lineColor:'darkest'});
         contourRules.lineColor='brush';
-        if(startup){contourRules.growth={...INITIAL_CRACKS_GROWTH,...(contourRules.growth?.area==='dead'?{area:'dead'}:{})};}
+        if(startup){contourRules.growth={...INITIAL_CRACKS_GROWTH,...(contourRules.growth?.area?{area:contourRules.growth.area}:{})};}
         turingRules = { ...settings.rules.turing };
         inkRules=validateInkRules(settings.rules.ink ?? DEFAULT_INK_PREFERENCES);
         oilRules=validateOilRules(settings.rules.oil);
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
+        treeRules=validateTreePreferences(settings.rules.tree??DEFAULT_TREE_RULES);
         const activeMap = armedSimulation === 'cymatics' ? getCymaticsRules().resonanceVersion : undefined;
         cymaticsRules=validateCymaticsRules(settings.rules.cymatics??INITIAL_CYMATICS_RULES);
         if(settings.rules.cymatics===undefined){
@@ -2753,6 +2781,7 @@ if (simulationName === 'magnet') {
         if(typeof updateCymaticsButtonUI==='function')updateCymaticsButtonUI();
     if(typeof updateInkButtonUI==='function')updateInkButtonUI();
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
+    if(typeof updateTreeButtonUI==='function')updateTreeButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
         if (activeEvolutionControl() === 'gravitationalSort') gsMode = gravitationalSortRules.direction;
         if (activeEvolutionControl() === 'spiral') spiralMode = spiralRules.method;
@@ -3043,7 +3072,7 @@ function updateMacroPaletteButtonUI(paletteIndex) {
                 else goDark();
                 // A new board starts a new fracture run, even at the same size.
                 cracksState = null;
-                cymaticsState = null; inkState = null; oilState = null; networkState = null;
+                cymaticsState = null; inkState = null; oilState = null; networkState = null; treeState = null;
                 const currentPalette = palette();
                 const colorChoice = randomize ? 'first' : simulationInitSettings.brushColor || 'last';
                 const firstColorIndex = useBrushAnchor ? brushHoldColorIndex(currentPalette) : 0;
@@ -3287,9 +3316,9 @@ const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, d
         armedSimulation = null;
         updateNudgeButtonUI();
         dlaState = null;
-turingState = null; inkState = null; oilState = null; networkState = null; fibonacciState = null;
+turingState = null; inkState = null; oilState = null; networkState = null; treeState = null; fibonacciState = null;
 
-const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
+const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnTree, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
 
 
         simButtons.forEach(btn => btn.classList.remove('simulation-active'));
@@ -3314,6 +3343,7 @@ gsMode = 'off';
     if(typeof updateCymaticsButtonUI==='function')updateCymaticsButtonUI();
     if(typeof updateInkButtonUI==='function')updateInkButtonUI();
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
+    if(typeof updateTreeButtonUI==='function')updateTreeButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
     if(typeof cycleMemory!=='undefined'&&cycleMemory.active())refreshCycleIcons();
     showContourBrushAnchor = false;
@@ -3629,7 +3659,7 @@ function resumeBrushCheckpoint(record) {
     dom.iconPlay.style.display = 'none';
     dom.iconPause.style.display = 'block';
     dom.btnStepForward.disabled = true;
-    [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnFibonacci,
+    [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
         dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile,
         dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker]
         .filter(Boolean).forEach(button => { button.disabled = armedSimulation === 'breathe'
@@ -3650,6 +3680,7 @@ function flushLiveBrushChanges() {
         cracksState = queueCracksGrowth({ n, currentBoardState: boardState, currentPalette: palette(), originalPalette:C.PALETTES[activePaletteIndex].originalColors, cracksBrush:getCracksBrush(), contourRules: { ...contourRules, lineColor:'brush', material: getCracksMaterial(), growth:getCracksGrowth() } },
             cracksState, pointerState.changes.values());
     }
+    if(pointerState.changes?.size&&armedSimulation==='tree')treeState=queueTreeGrowth({n,currentBoardState:boardState,currentPalette:palette()},treeState,pointerState.changes.values(),getTreeRules(),getTreeBrush());
     if (!pointerState.changes?.size) return;
     if (isLifePlaying && simulationStartState) simulationHasBrushInput = true;
     if (pointerState.pausedMotion && !pointerState.motionStarted) {
@@ -3964,6 +3995,9 @@ function updateWindButtonUI() {
             recordLiveSimulationRules('contour');
         }
         lastCracksBrushKey=brushKey;
+        const treeBrushKey=JSON.stringify(getTreeBrush());
+        if(!isMacroPlaying&&!isExecutingMacroCommand&&armedSimulation==='tree'&&treeBrushKey!==lastTreeBrushKey)recordLiveSimulationRules('tree');
+        lastTreeBrushKey=treeBrushKey;
         updateWindButtonUI();
         if (isRainbowModeActive) {
             dom.btnColorPicker.innerHTML = createRainbowIconSVG(null, true);
@@ -4422,6 +4456,49 @@ function togglePattern(mode) {
     }
     activateFibonacciControl(mode);
     window.logArtEvent('SIMULATION_RULES', getSimulationRecordingDetails());
+}
+
+function getTreeRules(){return replayTreeRules??treeModeRules(treeRules);}
+function getTreeBrush(){return replayTreeBrush??{color:selectedColor??null,rainbow:isRainbowModeActive};}
+function getTreeSnapshot(){return {treeVersion:1,rules:{...getTreeRules()},brush:{...getTreeBrush()},state:restoreTreeState(treeState?.n===n?treeState:createTreeState(n))};}
+function restoreTreeSnapshot(value,{preservePreferences=false}={}){
+    const snapshot=validateTreeSnapshot(value);
+    if(armedSimulation!=='tree')armSimulation('tree',{preserveTreePreferences:preservePreferences});
+    treeState=preservePreferences&&(getTreeRules().mode??'classic')!==(snapshot.rules.mode??'classic')?createTreeState(n,snapshot.state.random):snapshot.state;
+    if(isMacroPlaying||isExecutingMacroCommand){replayTreeRules=snapshot.rules;replayTreeBrush=snapshot.brush;}
+    else {replayTreeRules=null;replayTreeBrush=null;if(!preservePreferences){treeRules=updateTreePreferences(treeRules,snapshot.rules);restoreCracksBrush(snapshot.brush);}}
+    updateTreeButtonUI();
+}
+function runTreeEvolution(context){
+    const result=runTreeGeneration(context,treeState,getTreeRules(),getTreeBrush());treeState=result.nextTreeState;return result.nextBoardState;
+}
+function updateTreeButtonUI(){
+    if(!dom.btnTree)return;
+    dom.btnTree.classList.toggle('simulation-active',armedSimulation==='tree');
+    dom.btnTree.setAttribute('aria-pressed',String(armedSimulation==='tree'));
+    const mode=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??'classic';
+    dom.btnTree.dataset.treeMode=mode;
+    dom.btnTree.title=getText('help_tree')+' · '+getText('tree_mode_'+mode);dom.btnTree.setAttribute('aria-label',dom.btnTree.title);
+}
+function selectTreeMode(mode){
+    if(!['classic','living'].includes(mode))throw Error('Invalid Tree mode');
+    const changed=(getTreeRules().mode??'classic')!==mode;
+    treeRules=selectTreePreferencesMode(treeRules,mode);
+    if(changed)treeState=createTreeState(n,treeState?.random);
+    updateTreeButtonUI();
+}
+function toggleTreeSimulation(){
+    if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
+    const current=armedSimulation==='tree'?(getTreeRules().mode??'classic'):'off';
+    const next=nextEvolutionMode(current,['off','classic','living']);
+    if(next==='off'){const snapshot=getTreeSnapshot();armSimulation(null);window.logArtEvent('Tree Mode Changed',JSON.stringify({mode:'off',...snapshot}));}
+    else {if(armedSimulation!=='tree')armSimulation('tree');selectTreeMode(next);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
+    updateTreeButtonUI();
+}
+function saveTreeSettings(value){
+    if(armedSimulation!=='tree'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
+    treeRules=updateTreePreferences(treeRules,validateTreeRules(value));recordLiveSimulationRules('tree');
+    persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;
 }
 
 function getNetworkRules(){return replayNetworkRules??networkRules;}
@@ -5196,7 +5273,7 @@ function createArtRecipeFile(prefix = '') {
         exportedLog.push(`[${timestamp}] WIND_END -> ${JSON.stringify({ windVersion: 1,
             batch: windBatch.id, elapsed: Math.max(0, performance.now() - windBatch.time), reason: 'stop' })}`);
     }
-    if ((armedSimulation === 'islands' || armedSimulation === 'cymatics' || armedSimulation === 'ink' || armedSimulation === 'oil' || armedSimulation === 'network' || armedSimulation === 'fibonacci' || (armedSimulation === 'contour' && contourMode === 'cracks')) && isLifePlaying) {
+    if ((armedSimulation === 'islands' || armedSimulation === 'cymatics' || armedSimulation === 'ink' || armedSimulation === 'oil' || armedSimulation === 'network' || armedSimulation === 'tree' || armedSimulation === 'fibonacci' || (armedSimulation === 'contour' && contourMode === 'cracks')) && isLifePlaying) {
         const now = new Date();
         const timestamp = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
         exportedLog.push(`[${timestamp}] [GEN:${currentGenerationCount}] PAUSE -> ---`);
@@ -5234,7 +5311,7 @@ function createArtRecipeFile(prefix = '') {
 // Capture live simulation progress without pausing or changing the original log.
 function createStudioRecipeFile() {
     const file = createArtRecipeFile();
-    if (!isLifePlaying || !armedSimulation || armedSimulation === 'islands' || armedSimulation === 'cymatics' || armedSimulation === 'ink' || armedSimulation === 'oil' || armedSimulation === 'network' || armedSimulation === 'fibonacci') return file;
+    if (!isLifePlaying || !armedSimulation || armedSimulation === 'islands' || armedSimulation === 'cymatics' || armedSimulation === 'ink' || armedSimulation === 'oil' || armedSimulation === 'network' || armedSimulation === 'tree' || armedSimulation === 'fibonacci') return file;
     const now = new Date();
     const timestamp = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
     const generation = armedSimulation === 'breathe' ? '' : ` [GEN:${currentGenerationCount}]`;
@@ -5291,6 +5368,7 @@ function getHistorySettings(state) {
         ...(state.inkState ? {inkState:state.inkState} : {}),
         ...(state.oilState ? {oilState:state.oilState} : {}),
         ...(state.networkState ? {networkState:state.networkState} : {}),
+        ...(state.treeState ? {treeState:state.treeState} : {}),
         ...(state.fibonacciState ? {fibonacciState:state.fibonacciState} : {}),
         ...(state.gravityRules ? { gravityRules: { ...state.gravityRules } } : {}),
         ...(state.contourState ? { contourState: state.contourState } : {}) };
@@ -5322,6 +5400,7 @@ function validateHistorySettings(settings) {
     if(settings?.cymaticsState){const c=validateCymaticsSnapshot(settings.cymaticsState);if(c.state.n!==settings.n)throw new Error('Cymatics board size mismatch');}
     if(settings?.inkState){const ink=validateInkSnapshot(settings.inkState);if(ink.state.n!==settings.n)throw new Error('Ink board size mismatch');}
     if(settings?.oilState){const oil=validateOilSnapshot(settings.oilState);if(oil.state.n!==settings.n)throw new Error('Oil board size mismatch');}
+    if(settings?.treeState){const tree=validateTreeSnapshot(settings.treeState);if(tree.state.n!==settings.n)throw Error('Tree board size mismatch');}
     if(settings?.networkState){const network=validateNetworkSnapshot(settings.networkState);if(network.state.n!==settings.n)throw new Error('Network board size mismatch');}
     if (settings?.fibonacciState && validateFibonacciState(settings.fibonacciState).n !== settings.n) {
         throw new Error('Fibonacci board size mismatch');
@@ -5375,6 +5454,7 @@ function applyHistorySettings(settings) {
     if(settings.inkState)restoreInkSnapshot(settings.inkState);
     if(settings.oilState)restoreOilSnapshot(settings.oilState);
     if(settings.networkState)restoreNetworkSnapshot(settings.networkState);
+    if(settings.treeState)restoreTreeSnapshot(settings.treeState);
     if (settings.contourState) restoreContourSnapshot(settings.contourState);
     let changed = false;
     if (currentSortMethod !== settings.currentSortMethod) {
@@ -5464,7 +5544,7 @@ function parseHistoryMacro(lines) {
                 const start = visible.findIndex(item => item.historyId === target.id);
                 if (start !== -1) {
                     const removed = visible.splice(start);
-                    cancelledActions.set(target.id, removed.filter(item => item.historyId === target.id && !item.redoNetworkSetup));
+                    cancelledActions.set(target.id, removed.filter(item => item.historyId === target.id && !item.redoNetworkSetup && !item.redoTreeSetup));
                     const continuation = removed.find(item => item.eventName === 'BRUSH_CONTINUE');
                     if (continuation) {
                         // Retain simulation generations up to the cancelled brush.
@@ -5483,6 +5563,10 @@ function parseHistoryMacro(lines) {
                     visible.push({ ...event, eventName: 'SIMULATION_RULES',
                         details: 'Armed: network | Rules: ' + JSON.stringify(network),
                         time: startTime, historyId: target.id, isGenBased: false, targetGen: null, redoNetworkSetup: true });
+                }
+                if(target.treeBeforeRedo!==undefined&&restored.length){
+                    const tree=validateTreeSnapshot(target.treeBeforeRedo);
+                    visible.push({...event,eventName:'SIMULATION_RULES',details:'Armed: tree | Rules: '+JSON.stringify(tree),time:startTime,historyId:target.id,isGenBased:false,targetGen:null,redoTreeSetup:true});
                 }
                 // Relocate the action as a block, preserving all internal
                 // offsets (including time-based simulations and Wind).
@@ -5528,7 +5612,7 @@ function parseHistoryMacro(lines) {
         if (event.eventName === 'BRUSH_END') brushMotion = false;
         previousBrushElapsed = brushMotion ? event.brushElapsed : null;
         if (event.eventName === 'PLAY') simulationRunning = true;
-        if (['PAUSE','HISTORY_SETTINGS','Cymatics Mode Changed','Cracks Mode Changed','Ink Mode Changed','Oil Mode Changed','Network Mode Changed'].includes(event.eventName)) simulationRunning = false;
+        if (['PAUSE','HISTORY_SETTINGS','Cymatics Mode Changed','Cracks Mode Changed','Ink Mode Changed','Oil Mode Changed','Network Mode Changed','Tree Mode Changed'].includes(event.eventName)) simulationRunning = false;
         return { ...event, delta };
     });
 }
@@ -5621,7 +5705,7 @@ function parseMacroText(text) {
             if (['BRUSH_CHECKPOINT', 'BRUSH_CONTINUE'].includes(action.eventName)) action.orphanedSimulation = true;
         }
         if (action.eventName === 'SIMULATION_RULES') hasSimulationContext = true;
-        if (['PAUSE', 'HISTORY_SETTINGS','Cymatics Mode Changed','Cracks Mode Changed','Ink Mode Changed','Oil Mode Changed','Network Mode Changed'].includes(action.eventName)) simulationRunning = false;
+        if (['PAUSE', 'HISTORY_SETTINGS','Cymatics Mode Changed','Cracks Mode Changed','Ink Mode Changed','Oil Mode Changed','Network Mode Changed','Tree Mode Changed'].includes(action.eventName)) simulationRunning = false;
         actions.push(action);
     }
     for (const action of actions) {
@@ -5644,10 +5728,12 @@ function parseMacroText(text) {
     for(const action of actions){
         if(action.eventName==='Ink Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Ink mode');validateInkSnapshot(value);}
         if(action.eventName==='Oil Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Oil mode');validateOilSnapshot(value);}
+        if(action.eventName==='Tree Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Tree mode');validateTreeSnapshot(value);}
         if(action.eventName==='Network Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Network mode');validateNetworkSnapshot(value);}
         if(['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName)&&action.details.startsWith('Armed: ink |'))validateInkSnapshot(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
         if(['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName)&&action.details.startsWith('Armed: oil |'))validateOilSnapshot(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
         if(['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName)&&action.details.startsWith('Armed: network |'))validateNetworkSnapshot(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
+        if(['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName)&&action.details.startsWith('Armed: tree |'))validateTreeSnapshot(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
         if (['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName) && action.details.startsWith('Armed: fibonacci |')) {
             validateFibonacciState(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
         }
@@ -6031,10 +6117,11 @@ function stopMacro({ preserveFullscreen = false, preserveActivity = false } = {}
     replayNudgeTiming = null;
     replayMagnetAnchorLimit = null;
     replayMagnetCombinedField = null;
-    replayCymaticsRules=null; replayInkRules=null; replayOilRules=null; replayNetworkRules=null;
+    replayCymaticsRules=null; replayInkRules=null; replayOilRules=null; replayNetworkRules=null; replayTreeRules=null; replayTreeBrush=null;
     if(typeof updateCymaticsButtonUI==='function')updateCymaticsButtonUI();
     if(typeof updateInkButtonUI==='function')updateInkButtonUI();
     if(typeof updateNetworkButtonUI==='function')updateNetworkButtonUI();
+    if(typeof updateTreeButtonUI==='function')updateTreeButtonUI();
     if (typeof updateFibonacciButtonUI === 'function') updateFibonacciButtonUI();
     replayCracksMaterial = null; replayCracksGrowth = null; replayCracksBrush = null;
     if(typeof updateContourButtonUI==='function')updateContourButtonUI();
@@ -6153,6 +6240,7 @@ function applyMacroRules(details) {
     const restoredInk=sim==='ink'?validateInkSnapshot(JSON.parse(rulesStr)):null;
     const restoredOil=sim==='oil'?validateOilSnapshot(JSON.parse(rulesStr)):null;
     const restoredNetwork=sim==='network'?validateNetworkSnapshot(JSON.parse(rulesStr)):null;
+    const restoredTree=sim==='tree'?validateTreeSnapshot(JSON.parse(rulesStr)):null;
     const restoredFibonacci = sim === 'fibonacci' ? validateFibonacciState(JSON.parse(rulesStr)) : null;
     const restoredCymatics=sim==='cymatics'?validateCymaticsSnapshot(JSON.parse(rulesStr)):null;
     const restoredIslands = sim === 'islands' ? restoreIslandsSession(JSON.parse(rulesStr)) : null;
@@ -6173,6 +6261,7 @@ if (sortMethod && currentSortMethod !== sortMethod) {
     if(sim==='ink'){restoreInkSnapshot(restoredInk);return sim;}
     if(sim==='oil'){restoreOilSnapshot(restoredOil);return sim;}
     if(sim==='network'){restoreNetworkSnapshot(restoredNetwork);return sim;}
+    if(sim==='tree'){restoreTreeSnapshot(restoredTree);return sim;}
     if (restoredFibonacci) { restoreFibonacciState(restoredFibonacci); return sim; }
     if(sim==='cymatics'){restoreCymaticsSnapshot(restoredCymatics);return sim;}
     if (sim === 'islands') {
@@ -6447,6 +6536,11 @@ function executeMacroAction(action) {
         validateOilSnapshot(JSON.parse(action.details));
         if(armedSimulation==='oil'){if(isLifePlaying)pauseLife();armSimulation(null);}
     }
+    else if(action.eventName==='Tree Mode Changed'){
+        validateTreeSnapshot(JSON.parse(action.details));
+        if(armedSimulation==='tree'){if(isLifePlaying)pauseLife();armSimulation(null);}
+        updateTreeButtonUI();
+    }
     else if (action.eventName === 'Network Mode Changed') {
         validateNetworkSnapshot(JSON.parse(action.details));
         if(armedSimulation==='network'){if(isLifePlaying)pauseLife();armSimulation(null);}
@@ -6673,6 +6767,7 @@ else if (action.eventName === 'Invert Colors') {
                 if (action.eventName === 'DRAW_STROKE' && armedSimulation === 'contour' && contourMode === 'cracks') {
                     cracksState = queueCracksGrowth({ n, currentBoardState: boardState, currentPalette: palette(), originalPalette:C.PALETTES[activePaletteIndex].originalColors, cracksBrush:getCracksBrush(), contourRules: { ...contourRules, lineColor:'brush', material: getCracksMaterial(), growth:getCracksGrowth() } }, cracksState, diff);
                 }
+                if(action.eventName==='DRAW_STROKE'&&armedSimulation==='tree')treeState=queueTreeGrowth({n,currentBoardState:boardState,currentPalette:palette()},treeState,diff,getTreeRules(),getTreeBrush());
                 if (action.eventName === 'DRAW_STROKE' && armedSimulation === 'fibonacci') seedFibonacciMap(getFibonacciState(), diff);
                 if (changed) {
                     renderToScreen(now);
@@ -7136,6 +7231,7 @@ updateBrightnessEvoButtonUI();
             getText,getLang:getCurrentLang,onLanguageChange
         });
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
+        treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
             getCycle:()=>resonanceCycle,
@@ -7456,6 +7552,7 @@ dom.btnWind.addEventListener('keydown', event => {
                 else vorticesCycleUI.open();
             }],
             [dom.btnNetwork,'network',cycleNetworkMode,()=>networkSettingsUI.open()],
+            [dom.btnTree,'tree',toggleTreeSimulation,()=>treeSettingsUI.open()],
             [dom.btnFibonacci, 'fibonacci', cycleFibonacciMode, modals.openFibonacciSettingsModal],
             ...PATTERN_EVOLUTIONS.map(({ id, button }) => [document.getElementById(button), id, () => togglePattern(id), modals.openFibonacciSettingsModal]),
             [dom.btnTuring, 'turing', () => armSimulation('turing'), modals.openTuringSettingsModal],

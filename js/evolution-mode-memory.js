@@ -12,7 +12,7 @@ export const evolutionModeKey = simulation => ['nudgeBrighter','nudgeDarker'].in
 export const DEFAULT_EVOLUTION_CYCLE_MODES = Object.freeze({
     gameOfLife:'personal',sandpile:'personal',gravitationalSort:'up',spiral:DEFAULT_GEOMETRIC_FLOW_CYCLE[0],
     magnet:MAGNET_CYCLE[1],brightnessEvo:'brightness',dla:'genetics',breathe:'solo',
-    ink:'turbine2',network:'spatial',fibonacci:FIBONACCI_MODES[0],erosion:'channels',islands:'classic',contour:'all',cymatics:INITIAL_CYMATICS_RULES.resonanceVersion,nudge:'nudgeBrighter',wind:DEFAULT_WIND_SETTINGS.mode
+    ink:'turbine2',network:'spatial',fibonacci:FIBONACCI_MODES[0],erosion:'channels',islands:'classic',tree:'classic',contour:'all',cymatics:INITIAL_CYMATICS_RULES.resonanceVersion,nudge:'nudgeBrighter',wind:DEFAULT_WIND_SETTINGS.mode
 });
 export const defaultEvolutionCycleMode = simulation => DEFAULT_EVOLUTION_CYCLE_MODES[evolutionModeKey(simulation)];
 export function createEvolutionModeMemory({storage, blocked = () => false} = {}) {
