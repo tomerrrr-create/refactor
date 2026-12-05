@@ -1,3 +1,4 @@
+import {balancedTreeWidths} from './tree-thickening.js';
 import {advanceTreeSeasons} from './tree-seasons.js';
 import {MAX_GROUND_TREE_LEAVES} from './tree-leaf-ground.js';
 import {MAX_FALLING_TREE_LEAVES,updateTreeLeafCycle,drawCyclingTreeLeaves} from './tree-leaf-cycle.js';
@@ -8,7 +9,7 @@ import {runTreeGrowth} from './tree-growth.js';
 import {createTreeLayer,bendTree,compactTree} from './tree-bending.js';
 export const MAX_TREE_NODES=8192;
 export function restoreLivingTree(value,n){
-    if(!value||![1,2,3,4,5,6,7,8,9,10,11,12].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
+    if(!value||![1,2,3,4,5,6,7,8,9,10,11,12,13].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
        !Number.isSafeInteger(value.clock)||value.clock<0||!Number.isSafeInteger(value.thickenCursor)||value.thickenCursor<0||
        !Array.isArray(value.nodes)||value.nodes.length>MAX_TREE_NODES||value.nodes.some((v,i)=>
          ![v.x,v.y,v.width,v.base].every(Number.isFinite)||(value.version>=6?Math.abs(v.x)>n*16384||Math.abs(v.y)>n*16384:v.x<0||v.y<0||v.x>=n||v.y>=n)||v.width<=0||v.width>64||v.base<=0||v.base>64||
@@ -164,9 +165,11 @@ export function runLivingTreeGrowth(context,state){
             for(let i=0;i<Math.min(64,wood.length);i++)selected.push(wood[living.woodCursor++%wood.length]);
             for(let i=0;i<Math.min(16,twigs.length);i++)selected.push(twigs[living.thickenCursor++%twigs.length]);
         }
+        const balanced=living.version>=13?balancedTreeWidths(living,n,rules.thickening):null;
         for(const index of selected){
             const node=living.nodes[index];let width;
-            if(living.version===1){
+            if(balanced)width=Math.max(node.width,balanced[index]);
+            else if(living.version===1){
                 const target=Math.min(64,node.base*(1+.9*rules.thickening/100));
                 width=Math.min(target,node.width+.035+.1*rules.thickening/100);
             }else{
