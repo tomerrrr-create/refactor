@@ -43,6 +43,7 @@ export const dom = {
   btnCymatics: document.getElementById('btnCymatics'),
   btnFibonacci: document.getElementById('btnFibonacci'),
   btnNetwork: document.getElementById('btnNetwork'),
+  btnTree: document.getElementById('btnTree'),
   btnInk: document.getElementById('btnInk'),
   btnIslands: document.getElementById('btnIslands'),
   btnGameOfLife: document.getElementById('btnGameOfLife'),

@@ -211,6 +211,7 @@ body {
 #btnErosion,
 #btnDla,
 #btnContour,
+#btnTree,
 #btnSandpile,
 #btnTuring, 
 #btnSpiral,
@@ -318,6 +319,7 @@ body {
 .sim-mode-active #btnErosion,
 .sim-mode-active #btnDla,
 .sim-mode-active #btnContour,
+.sim-mode-active #btnTree,
 .sim-mode-active #btnSandpile,
 .sim-mode-active #btnTuring,
 .sim-mode-active #btnSpiral,
@@ -924,6 +926,7 @@ body {
 #btnErosion.simulation-active svg,
 #btnDla.simulation-active svg,
 #btnContour.simulation-active svg,
+#btnTree.simulation-active svg,
 #btnSpiral.simulation-active svg,
 #btnSandpile.simulation-active svg,
 #btnNudgeBrighter.simulation-active svg,
@@ -938,7 +941,7 @@ body {
    available controls. */
 :root[data-simulation-running][data-simulation-effective-theme="gold"] .sim-mode-active :is(
   #btnGameOfLife, #btnMagnetModes, #btnBrightnessEvo, #btnShowBreatheMenu,
-  #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour,
+  #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour, #btnTree,
   #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnNudgeBrighter
 ):not(.simulation-active):not(:disabled) > svg {
   stroke: var(--sim-color);
@@ -1062,6 +1065,7 @@ body {
 #btnGravitationalSort svg,
 #btnErosion svg,
 #btnContour svg,
+#btnTree svg,
 #btnSpiral svg,
 #btnSandpile svg,
 #btnTuring svg,
@@ -1426,7 +1430,7 @@ button, .ctrl {
   text-shadow: 0 0 8px #d5aa4840;
 }
 #btnPalette, #btnColorPicker, #btnWind, #btnCycleSort, #btnResizeUp, #btnResizeDown, #btnToggleSimMode,
-#btnCymatics, #btnGameOfLife, #btnGravitationalSort, #btnContour, #btnSpiral,
+#btnCymatics, #btnGameOfLife, #btnGravitationalSort, #btnContour, #btnTree, #btnSpiral,
 #btnMagnetModes, #btnSandpile, #btnTuring, #btnNudgeBrighter, #btnNudgeDarker {
   touch-action: none !important;
 }
@@ -2642,64 +2646,64 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnContour.cracks-active .contour-original-icon { display: none; }
 #btnContour.cracks-active .contour-cracks-icon { display: block; }
 
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) {
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) {
   position:fixed; inset:0; margin:auto; padding:0; box-sizing:border-box;
   width:min(448px, calc(100vw - 32px)); max-height:calc(100dvh - 32px);
   overflow:hidden; border:1px solid #b89a5745; border-radius:16px;
   background:#1c1c1c; color:#eaeaea; font-family:inherit; box-shadow:0 24px 80px #0009;
 }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog)::backdrop { background:#000d; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) form { display:grid; grid-template-rows:auto minmax(0,1fr) auto; max-height:inherit; margin:0; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-header { position:relative; display:flex; align-items:center; justify-content:center; min-height:64px; padding:10px 52px; border-bottom:1px solid #b89a572b; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) h2 { margin:0; font-size:19px; font-weight:500; line-height:1.4; text-align:center; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) [data-close] { position:absolute; top:12px; right:8px; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:transparent; color:#aaa; font-size:24px; cursor:pointer; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) [data-close]:hover { background:#d5aa4810; color:#e3c677; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 20px; display:flex; flex-direction:column; gap:16px; scrollbar-width:thin; scrollbar-color:#756342 transparent; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-panel { margin:0; padding:0; border:0; background:transparent; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) h3 { margin:0 0 10px; font-size:13px; font-weight:500; color:#c8c5bb; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) label { font-size:13px; line-height:1.5; font-weight:400; color:#d5d2c9; text-align:start; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-presets-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) #cracksPresetCustom { font-size:11px; color:#a79774; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-preset-grid { display:grid; grid-template-columns:repeat(4,minmax(44px,1fr)); gap:10px; width:min(100%,344px); margin-inline:auto; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-presets-panel { padding-top:16px; border-top:1px solid #b89a5726; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) :is([data-cracks-preset], [data-cymatics-map]) {
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog)::backdrop { background:#000d; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) form { display:grid; grid-template-rows:auto minmax(0,1fr) auto; max-height:inherit; margin:0; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-header { position:relative; display:flex; align-items:center; justify-content:center; min-height:64px; padding:10px 52px; border-bottom:1px solid #b89a572b; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) h2 { margin:0; font-size:19px; font-weight:500; line-height:1.4; text-align:center; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) [data-close] { position:absolute; top:12px; right:8px; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:transparent; color:#aaa; font-size:24px; cursor:pointer; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) [data-close]:hover { background:#d5aa4810; color:#e3c677; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 20px; display:flex; flex-direction:column; gap:16px; scrollbar-width:thin; scrollbar-color:#756342 transparent; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-panel { margin:0; padding:0; border:0; background:transparent; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) h3 { margin:0 0 10px; font-size:13px; font-weight:500; color:#c8c5bb; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) label { font-size:13px; line-height:1.5; font-weight:400; color:#d5d2c9; text-align:start; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-presets-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) #cracksPresetCustom { font-size:11px; color:#a79774; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-preset-grid { display:grid; grid-template-columns:repeat(4,minmax(44px,1fr)); gap:10px; width:min(100%,344px); margin-inline:auto; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-presets-panel { padding-top:16px; border-top:1px solid #b89a5726; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) :is([data-cracks-preset], [data-cymatics-map]) {
     position:relative; display:flex; align-items:center; justify-content:center;
     width:100%; aspect-ratio:1; min-height:44px; padding:10px;
     border:1px solid #ffffff1c; border-radius:6px;
     background:#141716; color:var(--preset-ink); cursor:pointer;
     transition:background-color .18s, border-color .18s;
 }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) :is([data-cracks-preset], [data-cymatics-map]) > svg { width:40px; height:40px; max-width:100%; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) :is([data-cracks-preset], [data-cymatics-map]) > svg { width:40px; height:40px; max-width:100%; }
 /* Five Cracks symbols share the existing preset-row width; Resonance is unchanged. */
 #cracksSettingsDialog .cracks-preset-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
 #cracksSettingsDialog [data-cracks-preset] { min-width:0; min-height:0; padding:6px; }
 #cracksSettingsDialog [data-cracks-preset] > svg { width:32px; height:32px; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) :is([data-cracks-preset], [data-cymatics-map])[aria-pressed="true"] { border-color:var(--gold); background:#ffd70009; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) :is([data-cracks-preset], [data-cymatics-map])[aria-pressed="true"]::after { content:'✓'; position:absolute; top:3px; right:5px; color:var(--gold); font:12px/1 sans-serif; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) :is([data-cracks-preset], [data-cymatics-map]):not([aria-pressed="true"]):hover { border-color:var(--preset-ink); background:#ffffff06; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-control { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 12px; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-control label { grid-column:1; grid-row:1; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-control output { grid-column:2; grid-row:1; color:#e4d3a4; font-size:13px; font-variant-numeric:tabular-nums; text-align:end; direction:ltr; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-growth-panel .cracks-control + .cracks-control { margin-top:8px; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) input[type="range"] { grid-column:1 / -1; grid-row:2; width:100%; min-width:0; height:44px; margin:0; padding:0 2px; direction:ltr; appearance:none; background:transparent; cursor:pointer; touch-action:pan-y; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) input[type="range"]::-webkit-slider-runnable-track { height:5px; border-radius:5px; background:linear-gradient(to right,#d9ba75 var(--range-fill),#45473d var(--range-fill)); }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) input[type="range"]::-moz-range-track { height:5px; border-radius:5px; background:linear-gradient(to right,#d9ba75 var(--range-fill),#45473d var(--range-fill)); }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) input[type="range"]::-webkit-slider-thumb { appearance:none; width:24px; height:24px; margin-top:-9.5px; border:3px solid #24251e; border-radius:50%; background:#e4c98e; box-shadow:0 0 0 1px #bda365; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) input[type="range"]::-moz-range-thumb { width:18px; height:18px; border:3px solid #24251e; border-radius:50%; background:#e4c98e; box-shadow:0 0 0 1px #bda365; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; padding:14px 20px 10px; border-top:1px solid #607d8b40; background:#151817; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-actions button { min-width:0; min-height:44px; padding:8px; border:1px solid #607d8b80; border-radius:6px; background:transparent; color:#c2cbd0; font:inherit; font-size:13px; line-height:1.4; cursor:pointer; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-actions .save-btn { border-color:var(--gold); background:var(--gold); color:#171717; font-weight:600; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-actions [data-reset] { grid-column:1 / -1; grid-row:2; min-height:36px; padding:4px; border:0; color:#a79774; font-size:12px; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-actions [data-cancel]:hover { background:#607d8b24; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-actions .save-btn:hover { background:#ffe34d; border-color:#ffe34d; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-actions [data-reset]:hover { color:#dfb68f; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog) :is(button,input):focus-visible { outline:2px solid #d9ba75; outline-offset:2px; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) :is([data-cracks-preset], [data-cymatics-map])[aria-pressed="true"] { border-color:var(--gold); background:#ffd70009; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) :is([data-cracks-preset], [data-cymatics-map])[aria-pressed="true"]::after { content:'✓'; position:absolute; top:3px; right:5px; color:var(--gold); font:12px/1 sans-serif; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) :is([data-cracks-preset], [data-cymatics-map]):not([aria-pressed="true"]):hover { border-color:var(--preset-ink); background:#ffffff06; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-control { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 12px; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-control label { grid-column:1; grid-row:1; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-control output { grid-column:2; grid-row:1; color:#e4d3a4; font-size:13px; font-variant-numeric:tabular-nums; text-align:end; direction:ltr; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-growth-panel .cracks-control + .cracks-control { margin-top:8px; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) input[type="range"] { grid-column:1 / -1; grid-row:2; width:100%; min-width:0; height:44px; margin:0; padding:0 2px; direction:ltr; appearance:none; background:transparent; cursor:pointer; touch-action:pan-y; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) input[type="range"]::-webkit-slider-runnable-track { height:5px; border-radius:5px; background:linear-gradient(to right,#d9ba75 var(--range-fill),#45473d var(--range-fill)); }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) input[type="range"]::-moz-range-track { height:5px; border-radius:5px; background:linear-gradient(to right,#d9ba75 var(--range-fill),#45473d var(--range-fill)); }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) input[type="range"]::-webkit-slider-thumb { appearance:none; width:24px; height:24px; margin-top:-9.5px; border:3px solid #24251e; border-radius:50%; background:#e4c98e; box-shadow:0 0 0 1px #bda365; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) input[type="range"]::-moz-range-thumb { width:18px; height:18px; border:3px solid #24251e; border-radius:50%; background:#e4c98e; box-shadow:0 0 0 1px #bda365; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; padding:14px 20px 10px; border-top:1px solid #607d8b40; background:#151817; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-actions button { min-width:0; min-height:44px; padding:8px; border:1px solid #607d8b80; border-radius:6px; background:transparent; color:#c2cbd0; font:inherit; font-size:13px; line-height:1.4; cursor:pointer; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-actions .save-btn { border-color:var(--gold); background:var(--gold); color:#171717; font-weight:600; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-actions [data-reset] { grid-column:1 / -1; grid-row:2; min-height:36px; padding:4px; border:0; color:#a79774; font-size:12px; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-actions [data-cancel]:hover { background:#607d8b24; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-actions .save-btn:hover { background:#ffe34d; border-color:#ffe34d; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-actions [data-reset]:hover { color:#dfb68f; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) :is(button,input):focus-visible { outline:2px solid #d9ba75; outline-offset:2px; }
 @media (max-width:360px) {
-  :is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-body { padding:14px; gap:14px; }
-  :is(#cracksSettingsDialog, #cymaticsSettingsDialog) .cracks-settings-actions { padding-inline:14px; }
+  :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-body { padding:14px; gap:14px; }
+  :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-actions { padding-inline:14px; }
 }
 
-@media (prefers-reduced-motion:reduce) { :is(#cracksSettingsDialog, #cymaticsSettingsDialog) :is([data-cracks-preset], [data-cymatics-map]) { transition:none; } }
+@media (prefers-reduced-motion:reduce) { :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) :is([data-cracks-preset], [data-cymatics-map]) { transition:none; } }
 
 /* Reposition original simulation controls without replacing their listeners. */
 #controlsContainer.sim-mode-active [data-evolution-id]:not([data-evolution-slot]) { display:none !important; }
@@ -3508,3 +3512,5 @@ body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).moda
 
 [data-smart-sources]:not([hidden]) { display:flex; align-items:center; gap:12px; min-height:44px; margin:12px 0; color:#d1d5db; font-size:14px; cursor:pointer; }
 [data-smart-sources] input { width:20px; height:20px; accent-color:var(--gold); flex:none; }
+
+#btnTree:not([data-tree-mode="living"]) .tree-living-mark { display:none; }

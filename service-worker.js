@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '1b7e300023327b2653f8';
+const VERSION = '76e49d26241c18e30e8d';
 const ASSETS = [
     "./",
     "./index.html",
@@ -121,6 +121,10 @@ const ASSETS = [
     "./js/simulations/spiral-turbine.js",
     "./js/simulations/spiral-turbine2.js",
     "./js/simulations/spiral.js",
+    "./js/simulations/tree-bending.js",
+    "./js/simulations/tree-growth.js",
+    "./js/simulations/tree-living.js",
+    "./js/simulations/tree.js",
     "./js/simulations/turing.js",
     "./js/smooth-rendering-settings.js",
     "./js/soft-bloom.js",
@@ -130,6 +134,8 @@ const ASSETS = [
     "./js/startup-settings.js",
     "./js/studio-link.js",
     "./js/toolbar-cycle-storage.js",
+    "./js/tree-settings-dialog.js",
+    "./js/tree-settings.js",
     "./js/ui-modals.js",
     "./js/vortices-cycle-dialog.js",
     "./js/vortices-modes.js",

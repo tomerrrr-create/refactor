@@ -2,6 +2,12 @@ import { getCurrentLang, onLanguageChange } from './i18n.js';
 
 // Display copy only. Simulation names, rules and recorded events stay untouched.
 export const evolutionExplanations = {
+    tree: [
+        ['Tree','Classic grows a finished tree. Living continues with new buds and thicker branches. Swipe up for each mode’s settings.'],
+        ['עץ','קלאסי מצמיח עץ ועוצר. חי ממשיך בניצנים חדשים ובעיבוי ענפים. החליקו למעלה להגדרות המצב.'],
+        ['Дерево','Толстый ствол растёт вверх и делится на тонкие асимметричные ветви. Смахните вверх для настройки роста.'],
+        ['Boom','Een dikke stam groeit omhoog met fijne, asymmetrische takken. Veeg omhoog om de groei in te stellen.']
+    ],
     fibonacci: [
         ['Fibonacci', 'Grow Fibonacci spirals or explore crossing color waves whose wavelengths follow the golden ratio.'],
         ['פיבונאצ׳י', 'הצמיחו ספירלות פיבונאצ׳י או גלו גלי צבע חוצים שאורכי הגל שלהם מקיימים את יחס הזהב.'],

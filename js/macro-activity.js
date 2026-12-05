@@ -20,6 +20,7 @@ const simulations = {
     fibonacci: ['help_fibonacci','btnFibonacci'],
     ...Object.fromEntries(PATTERN_EVOLUTIONS.map(({ id, key, button }) => [id, [key, button]])),
     network: ['help_network','btnNetwork'],
+    tree: ['help_tree','btnTree'],
     oil: ['help_oil','iconIslandsOil'],
     ink: ['help_ink','btnInk'],
     ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,'btnInk']])),

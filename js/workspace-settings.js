@@ -1,3 +1,4 @@
+import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
 import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules} from './simulations/network.js';
@@ -198,7 +199,9 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === 'simulationInit' && ['symmetry', 'brushColor'].includes(key)) { result[key] = clone(value); continue; }
         if (path === 'smoothing' && ['bloom', 'bloomIntensity'].includes(key)) { result[key] = clone(value); continue; }
         if (path === 'rules.magnet' && key === 'anchorColor') { result[key] = clone(value); continue; }
-        if (path === 'rules.contour' && key === 'growth') { result[key] = validateCracksGrowth(value); continue; }
+        if (path === 'rules' && key === 'tree') { result[key] = validateTreePreferences(value); continue; }
+        // Discard only the retired UI selection in saved preferences, not the profile.
+        if (path === 'rules.contour' && key === 'growth') { result[key] = validateCracksGrowth(value?.area==='tree'?{...value,area:'all'}:value); continue; }
         if (path === 'rules.contour' && key === 'material') { result[key] = validateCracksMaterial(value); continue; }
         if (path === 'rules.erosion' && ['erosionEvents', 'erosionPace', 'erosionStages'].includes(key)) { result[key] = clone(value); continue; }
         if (!Object.hasOwn(defaults, key)) throw new Error('Unknown settings field: ' + key);

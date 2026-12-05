@@ -519,9 +519,9 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             {boxShadow:'0 0 10px #ffd70088'}, {boxShadow:getComputedStyle(pager).boxShadow}
         ],{duration:400,easing:'ease-out'});
     }
-    const canSwipePage = () => navigateAllowed() && !document.querySelector(
-        'dialog[open], .modal-visible, .evolution-explanation.is-visible'
-    );
+    // Swipe and selector activation share one availability rule. Modal DOM
+    // markers can outlive their visible UI and must not disable drawer gestures.
+    const canSwipePage = navigateAllowed;
     function shouldCommitHorizontalDrag(distance, velocity) {
         const width = preparedLayers ? preparedLayers.width * preparedLayers.zoom : backdrop.getBoundingClientRect().width;
         const minimum = width * 0.18;

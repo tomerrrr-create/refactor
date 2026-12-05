@@ -9,6 +9,16 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  tree_mode_classic: {en:'Classic',he:'קלאסי',ru:'Классический',nl:'Klassiek'},
+  tree_mode_living: {en:'Living',he:'חי',ru:'Живой',nl:'Levend'},
+  tree_renewal: {en:'New buds',he:'ניצנים חדשים',ru:'Новые почки',nl:'Nieuwe knoppen'},
+  tree_bending: {en:'Branch bending',he:'כיפוף ענפים',ru:'Изгиб ветвей',nl:'Buiging van takken'},
+  tree_thickening: {en:'Branch thickening',he:'התעבות ענפים',ru:'Утолщение ветвей',nl:'Dikker wordende takken'},
+  help_tree: {en:'Tree',he:'עץ',ru:'Дерево',nl:'Boom'},
+  tree_settings_title: {en:'Tree settings',he:'הגדרות עץ',ru:'Настройки дерева',nl:'Boominstellingen'},
+  tree_branch_spacing: {en:'Branch spacing',he:'מרווח בין הסתעפויות',ru:'Расстояние между ветвями',nl:'Afstand tussen vertakkingen'},
+  tree_trunk_width: {en:'Initial trunk width (% of board)',he:'עובי גזע התחלתי (% מרוחב הלוח)',ru:'Начальная толщина ствола (% поля)',nl:'Beginbreedte stam (% van bord)'},
+  tree_length_budget: {en:'Initial growth budget (% of board)',he:'תקציב צמיחה התחלתי (% מרוחב הלוח)',ru:'Начальный запас роста (% поля)',nl:'Beginbudget groei (% van bord)'},
   ab_drawing_color: {en:'Drawing & Color',he:'ציור וצבע',ru:'Рисование и цвет',nl:'Tekenen en kleur'},
   ab_modes_gestures: {en:'Modes & Gestures',he:'בחירת מצבים ומחוות',ru:'Режимы и жесты',nl:'Modi en gebaren'},
   ab_startup_intro: {en:'Startup & Intro',he:'פתיחה והדרכה',ru:'Запуск и знакомство',nl:'Opstarten en introductie'},
@@ -128,7 +138,7 @@ export const translations = {
   drawer_hidden_active: {"en":"Running evolution in the drawer: {name}", "he":"אבולוציה רצה בחניה: {name}", "ru":"Эволюция работает вне панели: {name}", "nl":"Actieve evolutie in de lade: {name}"},
   drawer_cracks_contours: {"en": "Cracks", "he": "סדקים", "ru": "Трещины", "nl": "Scheuren"},
   cracks_settings_title: {"en": "Cracks settings", "he": "הגדרות סדקים", "ru": "Настройки трещин", "nl": "Instellingen voor scheuren"},
-  cracks_area: {en:"Growth area",he:"אזור צמיחה",ru:"Область роста",nl:"Groeigebied"},
+  cracks_area: {en:"Growth mode",he:"אופן הצמיחה",ru:"Режим роста",nl:"Groeimodus"},
   cracks_area_all: {en:"Whole board",he:"כל הלוח",ru:"Всё поле",nl:"Hele bord"},
   cracks_area_dead: {en:"Dead cells only",he:"תאים מתים בלבד",ru:"Только мёртвые клетки",nl:"Alleen dode cellen"},
   cracks_branch_chance: {"en":"Branching chance", "he":"סיכוי להסתעפות", "ru":"Вероятность ветвления", "nl":"Kans op vertakking"},
