@@ -42,7 +42,7 @@ try{for(const touch of [false,true]){
  for(const state of ['selected','playing','paused'])for(const key of ['color','weight','width','height','scale','touch','haloOpacity','haloState'])assert.equal(references.tree[state][key],references.gravity[state][key],state+' '+key+' matches Gravity');
  await page.evaluate(()=>treeButtonTest.living());
  const tree=page.locator('#btnTree');assert(await tree.locator('.tree-living-icon').isVisible());assert(!(await tree.locator('.tree-classic-icon').isVisible()));
- const fill=()=>tree.locator('.tree-living-icon [fill]').evaluate(e=>getComputedStyle(e).fill);
+ const fill=()=>tree.locator('.tree-living-icon path[fill]').evaluate(e=>getComputedStyle(e).fill);
  assert.equal(await fill(),'rgb(255, 215, 0)','Living trunk follows selected gold');
  const captured=await page.evaluate(()=>treeButtonTest.icon());assert(captured.includes('M13.5 40H18'),'macro capture uses Living');assert(!captured.includes('M18 38C20'),'macro capture omits Classic');
  await tap(page.locator('#btnPlayPauseLife'));await page.waitForTimeout(300);assert.equal(await fill(),'rgb(255, 215, 0)');assert.equal((await sample('btnTree')).scale,references.tree.idle.scale);
@@ -52,7 +52,7 @@ try{for(const touch of [false,true]){
  const box=await tree.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  else{await page.mouse.move(x,y);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();}
- const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),2);
+ const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),4);
  const liveIcon=await strip.locator('[data-mode="living"] svg').getAttribute('viewBox');assert.equal(liveIcon,'0 0 44 44');
  assert((await strip.locator('[data-mode="living"]').innerHTML()).includes('M13.5 40H18'));assert(!(await strip.locator('[data-mode="living"]').innerHTML()).includes('M18 38C20'));
  assert((await strip.locator('[data-mode="classic"]').innerHTML()).includes('M18 38C20'));assert(!(await strip.locator('[data-mode="classic"]').innerHTML()).includes('M13.5 40H18'));

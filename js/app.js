@@ -4478,10 +4478,12 @@ function updateTreeButtonUI(){
     dom.btnTree.setAttribute('aria-pressed',String(armedSimulation==='tree'));
     const mode=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??TREE_MODES[0];
     dom.btnTree.dataset.treeMode=mode;
+    const variant=dom.btnTree.querySelector('.tree-variant-label');
+    if(variant)variant.textContent=({'living-a':getCurrentLang()==='he'?'א':'A',living:getCurrentLang()==='he'?'ב':'B','living-c':getCurrentLang()==='he'?'ג':'C'})[mode]??'';
     dom.btnTree.title=getText('help_tree')+' · '+getText('tree_mode_'+mode);dom.btnTree.setAttribute('aria-label',dom.btnTree.title);
 }
 function selectTreeMode(mode){
-    if(!['classic','living'].includes(mode))throw Error('Invalid Tree mode');
+    if(!TREE_MODES.includes(mode))throw Error('Invalid Tree mode');
     const changed=(getTreeRules().mode??'classic')!==mode;
     treeRules=selectTreePreferencesMode(treeRules,mode);
     if(changed)treeState=createTreeState(n,treeState?.random);

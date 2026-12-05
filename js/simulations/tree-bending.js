@@ -96,7 +96,7 @@ export function bendTree(living,n,strength,delay=240){
 // chains when necessary so new branches still have room in bounded snapshots.
 export function compactTree(living,tips){
     if(living.nodes.length<8192-48)return;
-    const children=new Uint16Array(living.nodes.length),active=new Set(tips.map(t=>t.node));
+    const children=new Uint16Array(living.nodes.length),active=new Set([...tips.map(t=>t.node),...(living.version>=6?living.budSites.map(site=>site.node):[])]);
     for(const node of living.nodes)if(node.parent>=0)children[node.parent]++;
     const map=[],nodes=[];
     living.nodes.forEach((node,i)=>{
@@ -105,5 +105,6 @@ export function compactTree(living,tips){
         map[i]=nodes.length;nodes.push({...node,parent:node.parent<0?-1:map[node.parent],root:map[node.root]??nodes.length});
     });
     for(const tip of tips)if(tip.node>=0)tip.node=map[tip.node];
+    if(living.version>=6)for(const site of living.budSites)site.node=map[site.node];
     living.nodes=nodes;
 }

@@ -46,11 +46,11 @@ export function runTreeGrowth(context, state) {
     const next = [];
     for (const tip of state.tips) {
         if (tip.budget < 1 || tip.width < .45) continue;
-        const angle = Math.max(-Math.PI+.12, Math.min(-.12,
-            tip.angle+(random()-.5)*.055*growth.curvature/100));
+        const constrain=context.constrainAngle??((tip,angle)=>Math.max(-Math.PI+.12,Math.min(-.12,angle)));
+        const angle=constrain(tip,tip.angle+(random()-.5)*.055*growth.curvature/100);
         const x = tip.x+Math.cos(angle)*.8, y = tip.y+Math.sin(angle)*.8;
         const col = Math.round(x), row = Math.round(y);
-        if (x<0 || y<0 || x>n-1 || y>n-1 || board[row*n+col].isGold) continue;
+        if(context.canAdvance?!context.canAdvance(tip,x,y):x<0||y<0||x>n-1||y>n-1||board[row*n+col].isGold)continue;
         // The original growth drew for material slowdown even at 0% influence.
         // Retain that draw so later branch angles and splits use the same sequence.
         random();
@@ -67,7 +67,7 @@ export function runTreeGrowth(context, state) {
             const spread = .32+random()*.25;
             for (const [side,fraction] of [[-1,share],[1,1-share]]) {
                 if (next.length>=48) break;
-                next.push({...limb,angle:Math.max(-Math.PI+.12,Math.min(-.12,angle+side*spread*(.85+random()*.3))),
+                next.push({...limb,angle:constrain(limb,angle+side*spread*(.85+random()*.3)),
                     width:width*Math.sqrt(fraction)*.94,budget:budget*(.66+random()*.12),
                     segment,remaining:segment,depth:tip.depth+1});
             }
