@@ -27,7 +27,7 @@ try{for(const touch of [false,true]){
  await tap(button);assert.equal((await state()).rules.mode??'classic','classic');
  await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),5);await dialog.locator('#tree-curvature').fill('90');await tap(dialog.locator('[type=submit]'));
  const canvas=(await state()).project.tiles;await tap(button);assert.equal((await state()).rules.mode,'living');assert.deepEqual((await state()).project.tiles,canvas);
- assert.equal(await button.getAttribute('data-tree-mode'),'living');assert(await button.locator('.tree-living-mark').isVisible());
+ assert.equal(await button.getAttribute('data-tree-mode'),'living');assert(await button.locator('.tree-living-icon').isVisible());
  await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),8);assert.equal(await dialog.locator('#tree-curvature').inputValue(),'130','Living has its own values');
  assert.equal(await dialog.locator('#tree-bending').inputValue(),'45','bending is enabled by default');
  await dialog.locator('#tree-renewal').fill('100');await dialog.locator('#tree-thickening').fill('70');await tap(dialog.locator('[type=submit]'));
