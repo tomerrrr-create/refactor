@@ -26,8 +26,9 @@ export const treeControlsForMode=mode=>hasTreeFoliage(mode)?[...TREE_LIVING_CONT
 export function validateTreeRules(value=DEFAULT_TREE_RULES){
     const living=isLivingTreeMode(value?.mode),controls=treeControlsForMode(value?.mode);
     if(!value||typeof value!=='object'||Array.isArray(value)||
-       (value.mode!==undefined&&!TREE_MODES.includes(value.mode))||Object.keys(value).some(key=>key!=='mode'&&!controls.some(c=>c.key===key)))throw Error('Invalid Tree settings');
+       (value.mode!==undefined&&!TREE_MODES.includes(value.mode))||Object.keys(value).some(key=>key!=='mode'&&key!=='leafColorVersion'&&!controls.some(c=>c.key===key)))throw Error('Invalid Tree settings');
     const rules={...(living?DEFAULT_TREE_LIVING_RULES:DEFAULT_TREE_RULES),...(hasTreeFoliage(value.mode)?{leafDensity:DEFAULT_TREE_LEAF_DENSITY,leafColorVariety:DEFAULT_TREE_LEAF_COLOR_VARIETY,...DEFAULT_TREE_SEASONS}:{}),...value};
+    if(value.leafColorVersion!==undefined&&(!hasTreeFoliage(value.mode)||value.leafColorVersion!==1))throw Error('Invalid Tree leaf color version');
     if(!living)delete rules.mode;
     for(const c of controls)if(c.type==='checkbox'?typeof rules[c.key]!=='boolean':!Number.isFinite(rules[c.key])||rules[c.key]<c.min||rules[c.key]>c.max||Math.abs(rules[c.key]/c.step-Math.round(rules[c.key]/c.step))>1e-8)throw Error('Invalid Tree setting: '+c.key);
     return rules;
@@ -45,7 +46,7 @@ export function validateTreePreferences(value=DEFAULT_TREE_RULES){
 }
 export function treeModeRules(preferences,mode=preferences.mode??'classic'){
     const saved=validateTreePreferences(preferences);
-    return isLivingTreeMode(mode)?validateTreeRules({...saved.living,mode,...(hasTreeFoliage(mode)?{leafDensity:saved.leafDensity??DEFAULT_TREE_LEAF_DENSITY,leafColorVariety:saved.leafColorVariety??DEFAULT_TREE_LEAF_COLOR_VARIETY,seasonsEnabled:saved.seasonsEnabled??DEFAULT_TREE_SEASONS.seasonsEnabled,seasonLength:saved.seasonLength??DEFAULT_TREE_SEASONS.seasonLength}:{})}):validateTreeRules(Object.fromEntries(TREE_CONTROLS.map(c=>[c.key,saved[c.key]])));
+    return isLivingTreeMode(mode)?validateTreeRules({...saved.living,mode,...(hasTreeFoliage(mode)?{leafColorVersion:1,leafDensity:saved.leafDensity??DEFAULT_TREE_LEAF_DENSITY,leafColorVariety:saved.leafColorVariety??DEFAULT_TREE_LEAF_COLOR_VARIETY,seasonsEnabled:saved.seasonsEnabled??DEFAULT_TREE_SEASONS.seasonsEnabled,seasonLength:saved.seasonLength??DEFAULT_TREE_SEASONS.seasonLength}:{})}):validateTreeRules(Object.fromEntries(TREE_CONTROLS.map(c=>[c.key,saved[c.key]])));
 }
 export function selectTreePreferencesMode(preferences,mode){
     if(!TREE_MODES.includes(mode))throw Error('Invalid Tree mode');
@@ -53,7 +54,7 @@ export function selectTreePreferencesMode(preferences,mode){
 }
 export function updateTreePreferences(preferences,rules){
     const saved=validateTreePreferences(preferences),next=validateTreeRules(rules),mode=next.mode??'classic';
-    if(isLivingTreeMode(mode)){if(hasTreeFoliage(mode)){for(const key of ['leafDensity','leafColorVariety','seasonsEnabled','seasonLength']){saved[key]=next[key];delete next[key];}}delete next.mode;saved.living=next;}else Object.assign(saved,next);
+    if(isLivingTreeMode(mode)){if(hasTreeFoliage(mode)){delete next.leafColorVersion;for(const key of ['leafDensity','leafColorVariety','seasonsEnabled','seasonLength']){saved[key]=next[key];delete next[key];}}delete next.mode;saved.living=next;}else Object.assign(saved,next);
     return selectTreePreferencesMode(saved,mode);
 }
 export function validateTreeBrush(value={color:null,rainbow:false}){

@@ -17,7 +17,7 @@ export function fallingTreeLeafPose(leaf,n,clock){
     return {x:leaf.x+(Math.sin(phase+age*.035)-Math.sin(phase))*amplitude+age*drift,
         y:leaf.y+age*speed,angle:leaf.angle+Math.sin(age*.045)*.65+age*.008*(leaf.seed&1?1:-1)};
 }
-export function agingTreeLeafInk(palette,young,wood,background){
+export function agingTreeLeafInk(palette,young,wood,background,variety=0){
     const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),colors=palette.map(rgb);
     let best=young,score=-Infinity;
     for(let i=0;i<colors.length;i++){
@@ -27,6 +27,18 @@ export function agingTreeLeafInk(palette,young,wood,background){
         const value=(r-b)*1.2+(r-g)*.6+Math.sqrt(contrast)*.2;
         if(value>score||(value===score&&palette[i].toLowerCase()<palette[best].toLowerCase())){best=i;score=value;}
     }
+    if(!variety)return best;
+    // Follow the individual starting shade into a muted, warmer palette shade.
+    // Blend from the legacy target so zero remains exactly the old lifecycle.
+    const [r,g,b]=colors[young],light=r*.2126+g*.7152+b*.0722,t=variety/100;
+    const muted=[Math.min(255,r*.78+light*.12+20),Math.min(255,g*.7+light*.1+8),Math.min(255,b*.6+light*.12)];
+    const target=muted.map((c,i)=>colors[best][i]*(1-t)+c*t);
+    score=Infinity;
+    for(let i=0;i<colors.length;i++){
+        if(i===background||colors[i].reduce((sum,c,j)=>sum+(c-colors[background][j])**2,0)<900)continue;
+        const value=colors[i].reduce((sum,c,j)=>sum+(c-target[j])**2,0);
+        if(value<score||(value===score&&palette[i].toLowerCase()<palette[best].toLowerCase())){score=value;best=i;}
+    }
     return best;
 }
 function clusterPose(living,leaf){
@@ -34,7 +46,7 @@ function clusterPose(living,leaf){
     const heading=parent?Math.atan2(node.py-parent.py,node.px-parent.px):-Math.PI/2;
     return {node,heading,x:node.px+Math.cos(heading)*.4,y:node.py+Math.sin(heading)*.4};
 }
-export function updateTreeLeafCycle(living,n,density,palette,background,season=null,variety=0){
+export function updateTreeLeafCycle(living,n,density,palette,background,season=null,variety=0,colorVersion=1){
     if(living.version>=11)updateTreeGroundLeaves(living,n,leaf=>fallingTreeLeafPose(leaf,n,living.clock));
     else living.fallingLeaves=living.fallingLeaves.filter(leaf=>living.clock-leaf.born<=720&&fallingTreeLeafPose(leaf,n,living.clock).y<n+Math.max(3,n*.025));
     for(const leaf of living.leaves){
@@ -44,15 +56,15 @@ export function updateTreeLeafCycle(living,n,density,palette,background,season=n
         const origin=clusterPose(living,leaf);if(origin.x< -n*.025||origin.x>n*1.025||origin.y< -n*.025||origin.y>n)continue;
         const choices=leafPaletteChoices(palette,origin.node.ink,background,variety);
         for(const side of [-1,1]){
-            const young=leafPaletteChoice(choices,leaf.seed,side),ink=agingTreeLeafInk(palette,young,origin.node.ink,background);
+            const young=leafPaletteChoice(choices,leaf.seed,side),ink=agingTreeLeafInk(palette,young,origin.node.ink,background,colorVersion?variety:0);
             const seed=(leaf.seed^Math.imul(cycle.cycle+1,2654435761)^Math.imul(side+2,2246822519))>>>0;
-            living.fallingLeaves.push({x:origin.x,y:origin.y,angle:origin.heading+side*(.8+(leaf.seed%19)/100),born:living.clock,seed,shape:leaf.seed,ink});
+            living.fallingLeaves.push({x:origin.x,y:origin.y,angle:origin.heading+side*(.8+(leaf.seed%19)/100),born:living.clock,seed,shape:leaf.seed,ink,...(colorVersion&&variety?{colorVariety:variety}:{})});
         }
     }
     if(living.fallingLeaves.length>MAX_FALLING_TREE_LEAVES)living.fallingLeaves=living.fallingLeaves.slice(-MAX_FALLING_TREE_LEAVES);
     if(living.version<12||recruitTreeSeasonLeaves(living.clock,season))updateTreeLeaves(living,n,density);
 }
-export function drawCyclingTreeLeaves(living,n,palette,density,background,paint,variety=0){
+export function drawCyclingTreeLeaves(living,n,palette,density,background,paint,variety=0,colorVersion=1){
     if(!density)return;
     if(living.version>=11)drawTreeGroundLeaves(living,n,palette,density,background,paint);
     const inks=new Map();
@@ -67,7 +79,7 @@ export function drawCyclingTreeLeaves(living,n,palette,density,background,paint,
         const inksForWood=inks.get(origin.node.ink);
         for(const side of [-1,1]){
             const young=leafPaletteChoice(inksForWood.choices,leaf.seed,side);
-            if(!inksForWood.old.has(young))inksForWood.old.set(young,agingTreeLeafInk(palette,young,origin.node.ink,background));
+            if(!inksForWood.old.has(young))inksForWood.old.set(young,agingTreeLeafInk(palette,young,origin.node.ink,background,colorVersion?variety:0));
             const old=inksForWood.old.get(young);
             paintTreeLeaf(n,origin,origin.heading+side*(.8+(leaf.seed%19)/100),leaf.seed,cycle.growth,(x,y,u,v)=>{
             const rank=((Math.imul(Math.round(u*8)+leaf.seed,73856093)^Math.imul(Math.round(v*8),19349663))>>>0)/0x100000000;

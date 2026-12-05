@@ -26,13 +26,13 @@ export function updateTreeGroundLeaves(living,n,fallingPose){
         const lift=Math.min(Math.max(.6,n*.012),neighbors*.12)+((leaf.seed>>>19)%31)/100;
         const y=Math.max(0,n-1-lift);
         if(bottom<y){stillFalling.push(leaf);continue;}
-        living.groundLeaves.push({x,y,angle:Math.atan2(Math.sin(pose.angle),Math.cos(pose.angle)),born:living.clock,seed:leaf.seed,shape:leaf.shape,ink:leaf.ink});
+        living.groundLeaves.push({x,y,angle:Math.atan2(Math.sin(pose.angle),Math.cos(pose.angle)),born:living.clock,seed:leaf.seed,shape:leaf.shape,ink:leaf.ink,...(leaf.colorVariety?{colorVariety:leaf.colorVariety}:{})});
     }
     living.fallingLeaves=stillFalling;
     const limit=Math.min(MAX_GROUND_TREE_LEAVES,Math.max(24,n));
     if(living.groundLeaves.length>limit)living.groundLeaves=living.groundLeaves.slice(-limit);
 }
-export function darkGroundLeafInk(palette,ink,background){
+export function darkGroundLeafInk(palette,ink,background,variety=0){
     const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),colors=palette.map(rgb);
     const light=c=>c[0]*.2126+c[1]*.7152+c[2]*.0722,target=light(colors[ink])*.55;
     let best=ink,score=Infinity;
@@ -43,6 +43,15 @@ export function darkGroundLeafInk(palette,ink,background){
         const value=Math.abs(light(colors[i])-target)+distance*.03;
         if(value<score||(value===score&&palette[i].toLowerCase()<palette[best].toLowerCase())){score=value;best=i;}
     }
+    if(!variety)return best;
+    const t=variety/100,targetColor=colors[ink].map((c,j)=>colors[best][j]*(1-t)+c*.55*t);
+    score=Infinity;
+    for(let i=0;i<colors.length;i++){
+        const contrast=colors[i].reduce((sum,c,j)=>sum+(c-colors[background][j])**2,0);
+        if(i===background||light(colors[i])>=light(colors[ink])||contrast<900)continue;
+        const value=colors[i].reduce((sum,c,j)=>sum+(c-targetColor[j])**2,0);
+        if(value<score||(value===score&&palette[i].toLowerCase()<palette[best].toLowerCase())){score=value;best=i;}
+    }
     return best;
 }
 export function drawTreeGroundLeaves(living,n,palette,density,background,paint){
@@ -51,12 +60,13 @@ export function drawTreeGroundLeaves(living,n,palette,density,background,paint){
     for(const leaf of living.groundLeaves){
         if(leaf.shape%100>=density)continue;
         const state=groundTreeLeafState(leaf,living.clock);if(state.fade>=1)continue;
-        if(!inks.has(leaf.ink))inks.set(leaf.ink,darkGroundLeafInk(palette,leaf.ink,background));
+        const key=leaf.ink+'/'+(leaf.colorVariety??0);
+        if(!inks.has(key))inks.set(key,darkGroundLeafInk(palette,leaf.ink,background,leaf.colorVariety??0));
         const pose=groundTreeLeafPose(leaf,n,living.clock);
         paintTreeLeaf(n,pose,pose.angle,leaf.shape,1,(x,y,u,v)=>{
             const hash=(Math.imul(Math.round(u*8)+leaf.seed,73856093)^Math.imul(Math.round(v*8),19349663))>>>0;
             if(state.fade>((hash^0x9e3779b9)>>>0)/0x100000000)return;
-            paint(x,y,state.darkening>hash/0x100000000?inks.get(leaf.ink):leaf.ink);
+            paint(x,y,state.darkening>hash/0x100000000?inks.get(key):leaf.ink);
         });
     }
 }
