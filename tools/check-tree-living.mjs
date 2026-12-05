@@ -23,7 +23,7 @@ try{for(const touch of [false,true]){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.livingTest?.ready);await page.evaluate(()=>livingTest.setup());
  const tap=e=>touch?e.tap():e.click(),state=()=>page.evaluate(()=>livingTest.state()),button=page.locator('#btnTree'),dialog=page.locator('#treeSettingsDialog');
- const choose=async mode=>{for(let i=0;i<6;i++){const now=await state();if(now.active==='tree'&&(now.rules.mode??'classic')===mode)return;await tap(button);}assert.fail('Missing Tree mode '+mode);};
+ const choose=async mode=>{for(let i=0;i<7;i++){const now=await state();if(now.active==='tree'&&(now.rules.mode??'classic')===mode)return;await tap(button);}assert.fail('Missing Tree mode '+mode);};
  for(let i=0;i<3;i++){if(await button.isVisible())break;await tap(page.locator('#btnEvolutionDrawerInternal'));}
  assert.equal(await button.getAttribute('data-tree-mode'),'classic','idle default icon is Classic');
  await tap(button);assert.equal((await state()).rules.mode??'classic','classic','first tap selects Classic');
@@ -77,7 +77,7 @@ try{for(const touch of [false,true]){
  // Cycling a running Tree skips Off and keeps the running generation clock.
  await tap(page.locator('#btnPlayPauseLife'));const before=await state();await choose('classic');const after=await state();assert(after.playing);assert.equal(after.rules.mode??'classic','classic');assert(after.gen>=before.gen);assert.equal(after.logs.filter(l=>l.includes('PAUSE')).length,before.logs.filter(l=>l.includes('PAUSE')).length);
  await choose('living');assert.equal((await state()).rules.mode,'living');await page.evaluate(()=>livingTest.handoff());assert.equal((await state()).active,'gravitationalSort');assert((await state()).playing);
- if(touch){const box=await button.boundingBox(),cdp=await context.newCDPSession(page),x=box.x+box.width/2,y=box.y+box.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),5);await tap(strip.locator('[data-mode="classic"]'));assert.equal((await state()).active,'gravitationalSort','default strip choice only prepares');}
+ if(touch){const box=await button.boundingBox(),cdp=await context.newCDPSession(page),x=box.x+box.width/2,y=box.y+box.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),6);await tap(strip.locator('[data-mode="classic"]'));assert.equal((await state()).active,'gravitationalSort','default strip choice only prepares');}
  await tap(button);assert.equal((await state()).active,'tree');assert((await state()).playing);
  await page.evaluate(()=>livingTest.pause());
  assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse')+': Tree cycle, independent mode settings, renewal/thickening, live handoff, Undo/Redo and full/mid-run replay passed');await context.close();

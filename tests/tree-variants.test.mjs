@@ -16,7 +16,7 @@ for(const [mode,count,version,digest]of [
  assert.equal(createHash('sha256').update(JSON.stringify({board:grown.board,state:grown.state})).digest('hex'),digest);
 });
 test('comparison modes share Living preferences, retain their selection and keep Classic separate',()=>{
- assert.deepEqual(TREE_MODES,['classic','living-d','living-c','living','living-a']);
+ assert.deepEqual(TREE_MODES,['classic','living-e','living-d','living-c','living','living-a']);
  let prefs=updateTreePreferences(DEFAULT_TREE_RULES,{...DEFAULT_TREE_LIVING_RULES,mode:'living-c',bendingDelay:600});
  for(const mode of TREE_MODES.filter(mode=>mode!=='classic')){prefs=selectTreePreferencesMode(prefs,mode);assert.equal(treeModeRules(prefs).mode,mode);assert.equal(treeModeRules(prefs).bendingDelay,600);}
  assert.deepEqual(treeModeRules(prefs,'classic'),DEFAULT_TREE_RULES);
@@ -62,6 +62,23 @@ test('D resumes bent, renewed growth exactly and protects painted gold',()=>{
  const grown=advance(initial,rules,1300);assert.equal(grown.state.living.version,7);
  assert.equal(grown.state.living.phase,'renewal');assert(grown.state.living.nodes.some(node=>node.born>0));
  assert.deepEqual(grown.board[30*81+40],initial.board[30*81+40]);
+ const restored={...structuredClone(grown),state:restoreTreeState(JSON.parse(JSON.stringify(grown.state)))};
+ assert.deepEqual(advance(grown,rules,100),advance(restored,rules,100));
+});
+
+test('E preserves A foundation pixels and random sequence before renewal',()=>{
+ let a=scene(),e=scene(),count=0;
+ const rules={...DEFAULT_TREE_LIVING_RULES};
+ do{a=advance(a,{...rules,mode:'living-a'},1);e=advance(e,{...rules,mode:'living-e'},1);
+  assert.deepEqual(e.board,a.board);assert.equal(e.state.random,a.state.random);assert.deepEqual(e.state.tips,a.state.tips);count++;
+ }while(a.state.living.phase!=='renewal'&&count<500);
+ assert.equal(a.state.living.phase,'renewal');assert.equal(e.state.living.phase,'renewal');assert.equal(e.state.living.version,8);
+});
+test('E renews with A-sized shoots and restores exact bent continuation',()=>{
+ const rules={...DEFAULT_TREE_LIVING_RULES,mode:'living-e'};const grown=advance(scene(),rules,2200);
+ assert(grown.state.living.nodes.some(node=>node.born>0),'spatial filtering still permits renewal');
+ const renewed=grown.state.living.nodes.filter(node=>node.born>0);
+ assert(renewed.some(node=>node.base<1.15),'E does not impose B’s larger minimum shoot width');
  const restored={...structuredClone(grown),state:restoreTreeState(JSON.parse(JSON.stringify(grown.state)))};
  assert.deepEqual(advance(grown,rules,100),advance(restored,rules,100));
 });
