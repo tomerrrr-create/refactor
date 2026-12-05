@@ -15,6 +15,8 @@ export const translations = {
   'tree_mode_living-e': {en:'Living · E',he:'חי · ה׳',ru:'Живой · E',nl:'Levend · E'},
   'tree_mode_living-d': {en:'Living · D',he:'חי · ד׳',ru:'Живой · D',nl:'Levend · D'},
   'tree_mode_living-c': {en:'Living · C',he:'חי · ג׳',ru:'Живой · C',nl:'Levend · C'},
+  tree_leaf_density: {en:'Leaf density',he:'צפיפות עלים',ru:'Густота листвы',nl:'Bladdichtheid'},
+  tree_foliage_group: {en:'Foliage',he:'עלווה',ru:'Листва',nl:'Bladeren'},
   tree_renewal: {en:'New buds',he:'ניצנים חדשים',ru:'Новые почки',nl:'Nieuwe knoppen'},
   tree_growth_group: {en:'Growth',he:'צמיחה',ru:'Рост',nl:'Groei'},
   tree_bending_group: {en:'Bending',he:'כיפוף',ru:'Изгиб',nl:'Buiging'},
