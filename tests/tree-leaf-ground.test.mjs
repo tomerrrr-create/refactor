@@ -42,13 +42,13 @@ test('decomposing ground leaves reveal the underlay without covering wood, gold 
  living.clock=2000;updateTreeGroundLeaves(living,n,()=>null);render();assert.equal(cells[gold].k,2);assert.equal(cells[pinned].k,2);assert(!cells.some(t=>t.k===3));assert(green.some(i=>cells[i].k===0));
 });
 test('ground checkpoints clone and resume exact decay, leaf motion and pixels',()=>{
- const grown=advance(scene(),2400);assert.equal(grown.state.living.version,11);assert(grown.state.living.groundLeaves.length>0);
+ const grown=advance(scene(),2400);assert.equal(grown.state.living.version,12);assert(grown.state.living.groundLeaves.length>0);
  const restored=restoreTreeState(JSON.parse(JSON.stringify(grown.state)));assert.notEqual(restored.living.groundLeaves,grown.state.living.groundLeaves);assert.notEqual(restored.living.groundLeaves[0],grown.state.living.groundLeaves[0]);
  assert.deepEqual(advance({...structuredClone(grown),state:restored},120),advance(grown,120));
  for(const mutate of [s=>s.living.groundLeaves[0].x=-1,s=>s.living.groundLeaves[0].y=81,s=>s.living.groundLeaves[0].ink=99,s=>s.living.groundLeaves[0].angle=Infinity,s=>s.living.groundLeaves[0].born=s.living.clock+1]){const bad=structuredClone(grown.state);mutate(bad);assert.throws(()=>restoreTreeState(bad));}
 });
 test('legacy runtime 10 keeps its exact falling-leaf artwork and does not gain a ground layer',()=>{
- const initial=advance(scene(),1);initial.state.living.version=10;delete initial.state.living.groundLeaves;
+ const initial=advance(scene(),1);initial.state.living.version=10;delete initial.state.living.groundLeaves;delete initial.state.living.seasonClock;delete initial.state.living.seasonLength;
  const grown=advance(initial,2199);assert.equal(grown.state.living.groundLeaves,undefined);
  assert.equal(createHash('sha256').update(JSON.stringify({board:grown.board,state:grown.state})).digest('hex'),'1faf58fd2ce05369b18e176038d995b13b5a3501ee264a491dea7ef56e1061af');
 });

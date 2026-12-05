@@ -3437,3 +3437,7 @@ body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).moda
 #treeSettingsDialog .tree-settings-group + .tree-settings-group { margin-top:16px; }
 #treeSettingsDialog .tree-settings-group h3 { margin:0 0 12px; padding-bottom:10px; border-bottom:1px solid #a7977430; color:#dfc78e; font-size:15px; font-weight:600; }
 #treeSettingsDialog [data-reset-bending] { margin-top:12px; }
+
+#treeSettingsDialog .tree-season-toggle { min-height:44px; }
+#treeSettingsDialog .tree-season-toggle input { grid-column:2; grid-row:1; direction:ltr; }
+#treeSettingsDialog input[type=range]:disabled { opacity:.45; }
