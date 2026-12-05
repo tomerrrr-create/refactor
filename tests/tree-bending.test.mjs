@@ -135,7 +135,8 @@ test('custom bending waits change onset in generations and survive a mid-run che
 });
 
 test('240 generations and 45% retain the exact previous default trajectory',()=>{
- const grown=advance(setup(),createTreeState(81,1234),DEFAULT_TREE_LIVING_RULES,800);
+ const initial={...createTreeState(81,1234),living:{version:4,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:setup().currentPalette,owned:[],pinned:[]}};
+ const grown=advance(setup(),initial,DEFAULT_TREE_LIVING_RULES,800);
  assert.equal(createHash('sha256').update(JSON.stringify({board:grown.ctx.currentBoardState,state:grown.state})).digest('hex'),'d633103c7ff4c4faba01b99db0bb784a036cdd670be696dd592ecf96935d5c56');
  const {bendingDelay,...legacyRules}=DEFAULT_TREE_LIVING_RULES;
  assert.equal(validateTreeRules(legacyRules).bendingDelay,240);

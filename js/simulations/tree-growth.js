@@ -60,6 +60,7 @@ export function runTreeGrowth(context, state) {
         const limb = {...tip,x,y,angle,width,budget,remaining,age:tip.age+1};
         if(context.onSegment)limb.node=context.onSegment(tip,limb);
         if (!remaining && tip.depth<7 && budget>4 && growth.branchChance>0 &&
+            (!context.canBranch || context.canBranch(limb)) &&
             (tip.depth===0 || random()<growth.branchChance/100)) {
             const share = .42+random()*.16;
             const segment = Math.max(2,tip.segment*(.6+growth.branchInterval/100));

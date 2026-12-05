@@ -2,7 +2,7 @@ import {runTreeGrowth} from './tree-growth.js';
 import {createTreeLayer,bendTree,compactTree} from './tree-bending.js';
 export const MAX_TREE_NODES=8192;
 export function restoreLivingTree(value,n){
-    if(!value||![1,2,3,4].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
+    if(!value||![1,2,3,4,5].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
        !Number.isSafeInteger(value.clock)||value.clock<0||!Number.isSafeInteger(value.thickenCursor)||value.thickenCursor<0||
        !Array.isArray(value.nodes)||value.nodes.length>MAX_TREE_NODES||value.nodes.some((v,i)=>
          ![v.x,v.y,v.width,v.base].every(Number.isFinite)||v.x<0||v.y<0||v.x>=n||v.y>=n||v.width<=0||v.width>64||v.base<=0||v.base>64||
@@ -24,11 +24,14 @@ export function restoreLivingTree(value,n){
            new Set(value.owned.map(e=>e?.[0])).size!==value.owned.length||value.owned.some(e=>!Array.isArray(e)||e.length!==5||!validIndex(e[0])||e.slice(1).some(k=>!Number.isFinite(k)||k<0||k>=value.palette.length)))throw Error('Invalid Tree bending pixels');
         for(const node of value.nodes)if(![node.px,node.py,node.bend].every(Number.isFinite)||Math.abs(node.px)>n*16384||Math.abs(node.py)>n*16384||Math.abs(node.bend)>1.5||!Number.isInteger(node.ink)||node.ink<0||node.ink>=value.palette.length)throw Error('Invalid Tree branch pose');
     }
-    return {...value,nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{})};
+    if(value.version>=5&&(!Array.isArray(value.budSites)||value.budSites.length>64||value.budSites.some(site=>
+        !site||![site.x,site.y].every(Number.isFinite)||site.x<0||site.x>=n||site.y<0||site.y>=n||
+        !Number.isSafeInteger(site.born)||site.born<0||site.born>value.clock)))throw Error('Invalid Tree bud sites');
+    return {...value,nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{}),...(value.version>=5?{budSites:value.budSites.map(site=>({...site}))}:{})};
 }
 export function runLivingTreeGrowth(context,state){
     const {n,treeRules:rules,currentPalette,treeBrush}=context;
-    const living=state.living??{version:4,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[]};
+    const living=state.living??{version:5,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[],budSites:[]};
     state.living=living;
     const layer=living.version>=3?createTreeLayer(context,living):null;
     // A new tree first has time to mature visibly. Old recordings retain
@@ -45,13 +48,17 @@ export function runLivingTreeGrowth(context,state){
             ...(living.version>=3?{px:tip.x,py:tip.y,bend:ancestor?.bend??0,ink:treeBrush.rainbow?((Math.imul(id+1,2654435761)>>>0)%currentPalette.length):Math.max(0,currentPalette.indexOf(treeBrush.color))}:{}),
             ...(living.version>=2?{order:ancestor?Math.max(ancestor.order,tip.depth):0,root:ancestor?ancestor.root:id,born:living.clock}:{})});return id;
     };
-    const traced={...context,suppressPaint:projecting,onPaint:layer?.capture,onRoot:tip=>append(tip),onSegment:(before,after)=>append(after,before.node??-1)};
+    const traced={...context,suppressPaint:projecting,
+        // A renewed limb must be able to support both daughter tips. Thin
+        // shoots keep extending instead of immediately splitting below .45.
+        canBranch:living.version>=5?tip=>!tip.bud||tip.width*Math.sqrt(.42)*.94>=.5:undefined,onPaint:layer?.capture,onRoot:tip=>append(tip),onSegment:(before,after)=>append(after,before.node??-1)};
     if(living.phase==='foundation'){
         const result=runTreeGrowth(traced,state);
         if(!state.tips.length&&state.roots>0)living.phase='renewal';
         layer?.finish();return result;
     }
     living.clock++;
+    if(living.version>=5)living.budSites=living.budSites.filter(site=>living.clock-site.born<600);
     const random=()=>{let x=state.random;x^=x<<13;x^=x>>>17;x^=x<<5;state.random=x>>>0;return state.random/0x100000000;};
     // Renew buds along retained branches, including when every old tip stopped.
     const interval=Math.max(10,Math.round(60-rules.renewal*.5));
@@ -59,12 +66,25 @@ export function runLivingTreeGrowth(context,state){
         for(let attempt=0;attempt<12&&living.nodes.length;attempt++){
             const nodeIndex=Math.floor(random()*living.nodes.length),node=living.nodes[nodeIndex];
             if(living.version>=2&&node.order===0)continue;
+            const modern=living.version>=5;
+            const spacing=Math.max(3,n*.055);
+            if(modern&&(node.width<1.8||living.clock-node.born<80||
+                living.budSites.some(site=>Math.hypot(site.x-node.x,site.y-node.y)<spacing)||
+                state.tips.some(tip=>Math.hypot(tip.x-node.x,tip.y-node.y)<spacing*.6)))continue;
             if(node.y<2||node.x<1||node.x>n-2||context.currentBoardState[Math.round(node.y)*n+Math.round(node.x)].isGold)continue;
             const parent=living.nodes[node.parent],heading=parent?Math.atan2(node.y-parent.y,node.x-parent.x):-Math.PI/2;
             const angle=Math.max(-Math.PI+.12,Math.min(-.12,heading+(random()<.5?-1:1)*(.45+random()*.6)));
-            const segment=Math.max(2,n*(.035+.04*rules.branchInterval/40));
-            state.tips.push({x:node.x,y:node.y,angle,age:0,node:nodeIndex,width:living.version===1?Math.max(.65,node.width*.6):Math.max(.65,Math.min(node.width*.45,living.nodes[node.root].base*.22)),
-                budget:Math.max(5,n*(.12+random()*.12)*Math.sqrt(rules.lengthBudget/160)),segment,remaining:segment,depth:0});
+            const segment=modern?Math.max(6,n*(.085+.04*rules.branchInterval/40)):Math.max(2,n*(.035+.04*rules.branchInterval/40));
+            if(modern){
+                // Leave enough clear space to establish a visible lateral limb.
+                const x=node.x+Math.cos(angle)*segment,y=node.y+Math.sin(angle)*segment;
+                if(x<1||y<1||x>n-2||y>n-2||context.currentBoardState[Math.round(y)*n+Math.round(x)].isGold||
+                   living.nodes.some(other=>Math.hypot(other.x-x,other.y-y)<Math.max(1.5,other.width/2+.8)))continue;
+                living.budSites.push({x:node.x,y:node.y,born:living.clock});
+                living.budSites=living.budSites.slice(-64);
+            }
+            state.tips.push({x:node.x,y:node.y,angle,age:0,node:nodeIndex,...(modern?{bud:true}:{}),width:modern?Math.max(1.15,Math.min(node.width*.65,living.nodes[node.root].base*.28)):living.version===1?Math.max(.65,node.width*.6):Math.max(.65,Math.min(node.width*.45,living.nodes[node.root].base*.22)),
+                budget:modern?Math.max(12,n*(.28+random()*.14)*Math.sqrt(rules.lengthBudget/160)):Math.max(5,n*(.12+random()*.12)*Math.sqrt(rules.lengthBudget/160)),segment,remaining:segment,depth:0});
             break;
         }
     }
