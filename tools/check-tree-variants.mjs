@@ -23,7 +23,7 @@ try{for(const touch of [false,true]){
  for(const [mode,version,letter] of [['living-f',13,'F'],['living-e',12,'E'],['living-d',7,'D'],['living-c',6,'C'],['living',5,'B'],['living-a',4,'A']]){
   for(let i=0;i<8&&(await state()).rules.mode!==mode;i++)await tap(button);
   assert.equal((await state()).rules.mode,mode);assert.equal(await button.locator('.tree-variant-label').textContent(),({A:'א׳',B:'ב׳',C:'ג׳',D:'ד׳',E:'ה׳',F:'ו׳'})[letter]);
-  await page.evaluate(()=>variantTest.settings());const dialog=page.locator('#treeSettingsDialog');assert((await dialog.locator('h2').textContent()).includes(letter));assert.equal(await dialog.locator('input[type=range]').count(),['living-e','living-f'].includes(mode)?11:9);await tap(dialog.locator('[data-cancel]'));
+  await page.evaluate(()=>variantTest.settings());const dialog=page.locator('#treeSettingsDialog');assert((await dialog.locator('h2').textContent()).includes(letter));assert.equal(await dialog.locator('input[type=range]').count(),['living-e','living-f'].includes(mode)?12:9);await tap(dialog.locator('[data-cancel]'));
   await page.evaluate(()=>variantTest.fresh());assert.equal((await state()).project.treeState.state.living.version,version);
   await mkdir('/tmp/tree-variants',{recursive:true});await page.screenshot({path:'/tmp/tree-variants/'+(touch?'touch-':'mouse-')+letter+'.png'});
   await tap(page.locator('#btnPlayPauseLife'));const gen=(await state()).gen;await page.waitForFunction(gen=>variantTest.state().gen>=gen+25,gen);await page.evaluate(()=>variantTest.pause());

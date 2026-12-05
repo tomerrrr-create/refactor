@@ -1,6 +1,6 @@
 import {advanceSeasonalLeaf,seasonalLeafClock,recruitTreeSeasonLeaves} from './tree-seasons.js';
 import {updateTreeGroundLeaves,drawTreeGroundLeaves} from './tree-leaf-ground.js';
-import {updateTreeLeaves,leafPaletteIndex,paintTreeLeaf} from './tree-leaves.js';
+import {updateTreeLeaves,leafPaletteChoices,leafPaletteChoice,paintTreeLeaf} from './tree-leaves.js';
 export const MAX_FALLING_TREE_LEAVES=320;
 export function treeLeafCycle(leaf,clock){
     const mature=360+leaf.seed%241,aging=160+(leaf.seed>>>8)%121,rest=120+(leaf.seed>>>16)%181;
@@ -34,7 +34,7 @@ function clusterPose(living,leaf){
     const heading=parent?Math.atan2(node.py-parent.py,node.px-parent.px):-Math.PI/2;
     return {node,heading,x:node.px+Math.cos(heading)*.4,y:node.py+Math.sin(heading)*.4};
 }
-export function updateTreeLeafCycle(living,n,density,palette,background,season=null){
+export function updateTreeLeafCycle(living,n,density,palette,background,season=null,variety=0){
     if(living.version>=11)updateTreeGroundLeaves(living,n,leaf=>fallingTreeLeafPose(leaf,n,living.clock));
     else living.fallingLeaves=living.fallingLeaves.filter(leaf=>living.clock-leaf.born<=720&&fallingTreeLeafPose(leaf,n,living.clock).y<n+Math.max(3,n*.025));
     for(const leaf of living.leaves){
@@ -42,8 +42,9 @@ export function updateTreeLeafCycle(living,n,density,palette,background,season=n
         if(!density||leaf.seed%100>=density)continue;
         const cycle=transition?.cycle??treeLeafCycle(leaf,living.clock);if(transition?!transition.shed:cycle.phaseAge!==cycle.shedAt)continue;
         const origin=clusterPose(living,leaf);if(origin.x< -n*.025||origin.x>n*1.025||origin.y< -n*.025||origin.y>n)continue;
-        const young=leafPaletteIndex(palette,origin.node.ink,background),ink=agingTreeLeafInk(palette,young,origin.node.ink,background);
+        const choices=leafPaletteChoices(palette,origin.node.ink,background,variety);
         for(const side of [-1,1]){
+            const young=leafPaletteChoice(choices,leaf.seed,side),ink=agingTreeLeafInk(palette,young,origin.node.ink,background);
             const seed=(leaf.seed^Math.imul(cycle.cycle+1,2654435761)^Math.imul(side+2,2246822519))>>>0;
             living.fallingLeaves.push({x:origin.x,y:origin.y,angle:origin.heading+side*(.8+(leaf.seed%19)/100),born:living.clock,seed,shape:leaf.seed,ink});
         }
@@ -51,7 +52,7 @@ export function updateTreeLeafCycle(living,n,density,palette,background,season=n
     if(living.fallingLeaves.length>MAX_FALLING_TREE_LEAVES)living.fallingLeaves=living.fallingLeaves.slice(-MAX_FALLING_TREE_LEAVES);
     if(living.version<12||recruitTreeSeasonLeaves(living.clock,season))updateTreeLeaves(living,n,density);
 }
-export function drawCyclingTreeLeaves(living,n,palette,density,background,paint){
+export function drawCyclingTreeLeaves(living,n,palette,density,background,paint,variety=0){
     if(!density)return;
     if(living.version>=11)drawTreeGroundLeaves(living,n,palette,density,background,paint);
     const inks=new Map();
@@ -60,14 +61,18 @@ export function drawCyclingTreeLeaves(living,n,palette,density,background,paint)
         const cycle=treeLeafCycle(leaf,living.version>=12?seasonalLeafClock(leaf,living.clock):living.clock);if(cycle.phase==='rest'||!cycle.growth)continue;
         const origin=clusterPose(living,leaf);
         if(!inks.has(origin.node.ink)){
-            const young=leafPaletteIndex(palette,origin.node.ink,background);
-            inks.set(origin.node.ink,{young,old:agingTreeLeafInk(palette,young,origin.node.ink,background)});
+            const choices=leafPaletteChoices(palette,origin.node.ink,background,variety);
+            inks.set(origin.node.ink,{choices,old:new Map()});
         }
-        const ink=inks.get(origin.node.ink);
-        for(const side of [-1,1])paintTreeLeaf(n,origin,origin.heading+side*(.8+(leaf.seed%19)/100),leaf.seed,cycle.growth,(x,y,u,v)=>{
+        const inksForWood=inks.get(origin.node.ink);
+        for(const side of [-1,1]){
+            const young=leafPaletteChoice(inksForWood.choices,leaf.seed,side);
+            if(!inksForWood.old.has(young))inksForWood.old.set(young,agingTreeLeafInk(palette,young,origin.node.ink,background));
+            const old=inksForWood.old.get(young);
+            paintTreeLeaf(n,origin,origin.heading+side*(.8+(leaf.seed%19)/100),leaf.seed,cycle.growth,(x,y,u,v)=>{
             const rank=((Math.imul(Math.round(u*8)+leaf.seed,73856093)^Math.imul(Math.round(v*8),19349663))>>>0)/0x100000000;
-            paint(x,y,cycle.aging>rank?ink.old:ink.young);
-        });
+            paint(x,y,cycle.aging>rank?old:young);
+        });}
     }
     for(const leaf of living.fallingLeaves){
         if(leaf.shape%100>=density)continue;

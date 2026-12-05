@@ -1,4 +1,4 @@
-import {hasTreeFoliage,isLivingTreeMode,treeControlsForMode,DEFAULT_TREE_LEAF_DENSITY,DEFAULT_TREE_SEASONS,DEFAULT_TREE_RULES,DEFAULT_TREE_LIVING_RULES,validateTreeRules} from './tree-settings.js';
+import {hasTreeFoliage,isLivingTreeMode,treeControlsForMode,DEFAULT_TREE_LEAF_DENSITY,DEFAULT_TREE_LEAF_COLOR_VARIETY,DEFAULT_TREE_SEASONS,DEFAULT_TREE_RULES,DEFAULT_TREE_LIVING_RULES,validateTreeRules} from './tree-settings.js';
 import {focusSettingsHeading} from './dialog-focus.js';
 export function createTreeSettingsDialog({getRules,saveRules,canOpen,getText,getLang,onLanguageChange,button}){
     const dialog=document.createElement('dialog');dialog.id='treeSettingsDialog';dialog.className='cracks-settings-dialog';dialog.setAttribute('aria-labelledby','treeSettingsTitle');
@@ -6,7 +6,7 @@ export function createTreeSettingsDialog({getRules,saveRules,canOpen,getText,get
     document.body.append(dialog);let draft;
     const bendingKeys=new Set(['bendingDelay','bending']);
     const controls=()=>treeControlsForMode(draft?.mode);
-    const groupFor=c=>['seasonsEnabled','seasonLength'].includes(c.key)?'seasons':c.key==='leafDensity'?'foliage':bendingKeys.has(c.key)?'bending':'growth';
+    const groupFor=c=>['seasonsEnabled','seasonLength'].includes(c.key)?'seasons':['leafDensity','leafColorVariety'].includes(c.key)?'foliage':bendingKeys.has(c.key)?'bending':'growth';
     function render(){
         dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('tree_settings_title')+' · '+getText('tree_mode_'+(draft.mode??'classic'));
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
@@ -30,7 +30,7 @@ export function createTreeSettingsDialog({getRules,saveRules,canOpen,getText,get
     }
     dialog.querySelector('.cracks-settings-body').addEventListener('input',e=>{const key=e.target.dataset.treeSetting;if(key){draft[key]=e.target.type==='checkbox'?e.target.checked:Number(e.target.value);render();}});
     for(const selector of ['[data-close]','[data-cancel]'])dialog.querySelector(selector).addEventListener('click',()=>dialog.close());
-    dialog.querySelector('[data-reset]').addEventListener('click',()=>{draft=isLivingTreeMode(draft.mode)?{...DEFAULT_TREE_LIVING_RULES,mode:draft.mode,...(hasTreeFoliage(draft.mode)?{leafDensity:DEFAULT_TREE_LEAF_DENSITY,...DEFAULT_TREE_SEASONS}:{})}:{...DEFAULT_TREE_RULES};render();});
+    dialog.querySelector('[data-reset]').addEventListener('click',()=>{draft=isLivingTreeMode(draft.mode)?{...DEFAULT_TREE_LIVING_RULES,mode:draft.mode,...(hasTreeFoliage(draft.mode)?{leafDensity:DEFAULT_TREE_LEAF_DENSITY,leafColorVariety:DEFAULT_TREE_LEAF_COLOR_VARIETY,...DEFAULT_TREE_SEASONS}:{})}:{...DEFAULT_TREE_RULES};render();});
     dialog.querySelector('[data-reset-bending]').addEventListener('click',()=>{draft.bendingDelay=DEFAULT_TREE_LIVING_RULES.bendingDelay;draft.bending=DEFAULT_TREE_LIVING_RULES.bending;render();});
     dialog.querySelector('form').addEventListener('submit',e=>{e.preventDefault();if(saveRules(validateTreeRules(draft))!==false)dialog.close();});
     let outside=false;const isOutside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};

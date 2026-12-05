@@ -19,6 +19,7 @@ export const translations = {
   tree_seasons_enabled: {en:'Seasons',he:'עונות',ru:'Времена года',nl:'Seizoenen'},
   tree_season_length: {en:'Season length',he:'אורך עונה',ru:'Длительность сезона',nl:'Seizoensduur'},
   tree_seasons_group: {en:'Seasons',he:'עונות',ru:'Времена года',nl:'Seizoenen'},
+  tree_leaf_color_variety: {en:'Leaf color variety',he:'גיוון צבעי העלים',ru:'Разнообразие цветов листьев',nl:'Variatie in bladkleuren'},
   tree_leaf_density: {en:'Leaf density',he:'צפיפות עלים',ru:'Густота листвы',nl:'Bladdichtheid'},
   tree_foliage_group: {en:'Foliage',he:'עלווה',ru:'Листва',nl:'Bladeren'},
   tree_renewal: {en:'New buds',he:'ניצנים חדשים',ru:'Новые почки',nl:'Nieuwe knoppen'},

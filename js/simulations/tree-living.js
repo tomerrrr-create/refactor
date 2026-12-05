@@ -198,9 +198,9 @@ export function runLivingTreeGrowth(context,state){
     }
     if(projecting){
         bendTree(living,n,woodProjecting?rules.bending:0,rules.bendingDelay);
-        if(living.version>=10)updateTreeLeafCycle(living,n,rules.leafDensity??35,currentPalette,leafBackground,season);
+        if(living.version>=10)updateTreeLeafCycle(living,n,rules.leafDensity??35,currentPalette,leafBackground,season,rules.leafColorVariety??0);
         else if(living.version>=9)updateTreeLeaves(living,n,rules.leafDensity??35);
-        board=layer.render(living.version>=10?(paint)=>drawCyclingTreeLeaves(living,n,currentPalette,rules.leafDensity??35,leafBackground,paint):living.version>=9?(paint,underlay)=>drawTreeLeaves(living,n,currentPalette,underlay,rules.leafDensity??35,paint,leafBackground):undefined);
+        board=layer.render(living.version>=10?(paint)=>drawCyclingTreeLeaves(living,n,currentPalette,rules.leafDensity??35,leafBackground,paint,rules.leafColorVariety??0):living.version>=9?(paint,underlay)=>drawTreeLeaves(living,n,currentPalette,underlay,rules.leafDensity??35,paint,leafBackground,rules.leafColorVariety??0):undefined);
     }
     layer?.finish();
     return {...result,nextBoardState:board};
