@@ -3,7 +3,7 @@ import {runTreeGrowth} from './tree-growth.js';
 import {createTreeLayer,bendTree,compactTree} from './tree-bending.js';
 export const MAX_TREE_NODES=8192;
 export function restoreLivingTree(value,n){
-    if(!value||![1,2,3,4,5,6].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
+    if(!value||![1,2,3,4,5,6,7].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
        !Number.isSafeInteger(value.clock)||value.clock<0||!Number.isSafeInteger(value.thickenCursor)||value.thickenCursor<0||
        !Array.isArray(value.nodes)||value.nodes.length>MAX_TREE_NODES||value.nodes.some((v,i)=>
          ![v.x,v.y,v.width,v.base].every(Number.isFinite)||(value.version>=6?Math.abs(v.x)>n*16384||Math.abs(v.y)>n*16384:v.x<0||v.y<0||v.x>=n||v.y>=n)||v.width<=0||v.width>64||v.base<=0||v.base>64||
@@ -68,11 +68,12 @@ export function runLivingTreeGrowth(context,state){
     };
     const clearCell=({x,y})=>x>=0&&y>=0&&x<=n-1&&y<=n-1&&!context.currentBoardState[Math.round(y)*n+Math.round(x)].isGold;
     const traced={...context,suppressPaint:projecting,
-        constrainAngle:posed?(tip,angle)=>tip.bud?upward(angle+rotation(tip))-rotation(tip):clamp(angle):undefined,
-        canAdvance:posed?(tip,x,y)=>clearCell(tip.bud?projectStep(tip,x,y):{x,y}):undefined,
+        growthStyle:living.version>=7?'leader':undefined,
+        constrainAngle:posed?(tip,angle)=>(tip.bud||living.version>=7)?upward(angle+rotation(tip))-rotation(tip):clamp(angle):undefined,
+        canAdvance:posed?(tip,x,y)=>clearCell((tip.bud||living.version>=7)?projectStep(tip,x,y):{x,y}):undefined,
         // A renewed limb must be able to support both daughter tips. Thin
         // shoots keep extending instead of immediately splitting below .45.
-        canBranch:living.version>=5?tip=>!tip.bud||tip.width*Math.sqrt(.42)*.94>=.5:undefined,onPaint:layer?.capture,onRoot:tip=>append(tip),onSegment:(before,after)=>append(after,before.node??-1)};
+        canBranch:living.version>=7?tip=>tip.width*Math.sqrt(.16)*.94>=.5:living.version>=5?tip=>!tip.bud||tip.width*Math.sqrt(.42)*.94>=.5:undefined,onPaint:layer?.capture,onRoot:tip=>append(tip),onSegment:(before,after)=>append(after,before.node??-1)};
     if(living.phase==='foundation'){
         const result=runTreeGrowth(traced,state);
         if(!state.tips.length&&state.roots>0)living.phase='renewal';

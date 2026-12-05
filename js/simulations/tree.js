@@ -11,7 +11,7 @@ export function restoreTreeState(value){
        !Number.isSafeInteger(value.steps)||value.steps<0||!Number.isSafeInteger(value.roots)||value.roots<0||
        (value.pendingSeed!==null&&(!Number.isInteger(value.pendingSeed)||value.pendingSeed<0||value.pendingSeed>=value.n*value.n))||
        !Array.isArray(value.tips)||value.tips.length>48||value.tips.some(t=>
-         ![t.x,t.y,t.angle,t.width,t.budget,t.segment,t.remaining].every(Number.isFinite)||(value.living?.version>=6&&t.bud?Math.abs(t.x)>value.n*16384||Math.abs(t.y)>value.n*16384:t.x<0||t.x>=value.n||t.y<0||t.y>=value.n)||
+         ![t.x,t.y,t.angle,t.width,t.budget,t.segment,t.remaining].every(Number.isFinite)||((value.living?.version>=7||value.living?.version>=6&&t.bud)?Math.abs(t.x)>value.n*16384||Math.abs(t.y)>value.n*16384:t.x<0||t.x>=value.n||t.y<0||t.y>=value.n)||
          t.width<=0||t.width>64||t.budget<0||t.budget>value.n*4||t.segment<=0||t.segment>value.n*2||t.remaining<0||t.remaining>value.n*2||
          (t.bud!==undefined&&typeof t.bud!=='boolean')||
          (t.node!==undefined&&(!Number.isInteger(t.node)||t.node< -1||!value.living||!Array.isArray(value.living.nodes)||t.node>=value.living.nodes.length))||

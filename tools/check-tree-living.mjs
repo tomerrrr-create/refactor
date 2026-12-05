@@ -23,13 +23,13 @@ try{for(const touch of [false,true]){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.livingTest?.ready);await page.evaluate(()=>livingTest.setup());
  const tap=e=>touch?e.tap():e.click(),state=()=>page.evaluate(()=>livingTest.state()),button=page.locator('#btnTree'),dialog=page.locator('#treeSettingsDialog');
- const choose=async mode=>{for(let i=0;i<5;i++){const now=await state();if(now.active==='tree'&&(now.rules.mode??'classic')===mode)return;await tap(button);}assert.fail('Missing Tree mode '+mode);};
+ const choose=async mode=>{for(let i=0;i<6;i++){const now=await state();if(now.active==='tree'&&(now.rules.mode??'classic')===mode)return;await tap(button);}assert.fail('Missing Tree mode '+mode);};
  for(let i=0;i<3;i++){if(await button.isVisible())break;await tap(page.locator('#btnEvolutionDrawerInternal'));}
- assert.equal(await button.getAttribute('data-tree-mode'),'living-a','idle default icon is A');
- await tap(button);assert.equal((await state()).rules.mode,'living-a','first tap selects A');
+ assert.equal(await button.getAttribute('data-tree-mode'),'classic','idle default icon is Classic');
+ await tap(button);assert.equal((await state()).rules.mode??'classic','classic','first tap selects Classic');
  await choose('classic');assert.equal((await state()).rules.mode??'classic','classic');
  await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),5);assert(!(await dialog.locator('[data-tree-group=bending]').isVisible()));await dialog.locator('#tree-curvature').fill('90');await tap(dialog.locator('[type=submit]'));
- const canvas=(await state()).project.tiles;await tap(button);assert.equal((await state()).active,null);await choose('living');assert.equal((await state()).rules.mode,'living');assert.deepEqual((await state()).project.tiles,canvas);
+ const canvas=(await state()).project.tiles;await choose('living');assert.equal((await state()).rules.mode,'living');assert.deepEqual((await state()).project.tiles,canvas);
  assert.equal(await button.getAttribute('data-tree-mode'),'living');assert(await button.locator('.tree-living-icon').isVisible());
  await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),9);assert.equal(await dialog.locator('[data-tree-group=growth] input').count(),7);assert.equal(await dialog.locator('[data-tree-group=bending] input').count(),2);assert.equal(await dialog.locator('[data-tree-group=bending] [data-reset-bending]').count(),1);assert.equal(await dialog.locator('#tree-curvature').inputValue(),'130','Living has its own values');
  assert.equal(await dialog.locator('#tree-bending').inputValue(),'45','bending is enabled by default');
@@ -50,13 +50,13 @@ try{for(const touch of [false,true]){
   await mkdir('/tmp/tree-groups',{recursive:true});await dialog.screenshot({path:'/tmp/tree-groups/'+(touch?'touch':'mouse')+'-growth.png'});
   await dialog.locator('[data-reset-bending]').scrollIntoViewIfNeeded();await dialog.screenshot({path:'/tmp/tree-groups/'+(touch?'touch':'mouse')+'-bending.png'});
   await tap(dialog.locator('[data-cancel]'));
-  await choose('classic');await tap(button);assert.equal((await state()).active,null);await choose('living');assert.equal((await state()).rules.mode,'living');
+  await choose('living-a');await tap(button);assert.equal((await state()).active,null);await choose('living');assert.equal((await state()).rules.mode,'living');
   await tap(page.locator('#btnPlayPauseLife'));const pauses=(await state()).logs.filter(line=>line.includes('PAUSE')).length;
   await choose('classic');assert((await state()).playing);await choose('living');assert.equal((await state()).rules.mode,'living');assert((await state()).playing);assert.equal((await state()).logs.filter(line=>line.includes('PAUSE')).length,pauses);await page.evaluate(()=>livingTest.pause());
-  assert.deepEqual(errors,[]);console.log((touch?'Touch':'Mouse')+': Living-first cycle, growth/bending groups, settings edits, bending-only reset and Cancel passed');await context.close();continue;
+  assert.deepEqual(errors,[]);console.log((touch?'Touch':'Mouse')+': Classic-first cycle, growth/bending groups, settings edits, bending-only reset and Cancel passed');await context.close();continue;
  }
 
- await choose('classic');assert.equal((await state()).rules.curvature,90);await tap(button);assert.equal((await state()).active,null);await choose('living');assert.equal((await state()).rules.renewal,100);
+ await choose('classic');assert.equal((await state()).rules.curvature,90);await choose('living-a');await tap(button);assert.equal((await state()).active,null);await choose('living');assert.equal((await state()).rules.renewal,100);
  await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>livingTest.state().project.treeState?.state.living?.phase==='renewal');const foundation=await state();
  await page.waitForFunction(gen=>livingTest.state().gen>=gen+650,foundation.gen);await page.evaluate(()=>livingTest.pause());const grown=await state();
  const trunkCells=s=>s.project.tiles.slice((s.project.n-8)*s.project.n).filter(t=>t.k!==0).length;
@@ -77,7 +77,7 @@ try{for(const touch of [false,true]){
  // Cycling a running Tree skips Off and keeps the running generation clock.
  await tap(page.locator('#btnPlayPauseLife'));const before=await state();await choose('classic');const after=await state();assert(after.playing);assert.equal(after.rules.mode??'classic','classic');assert(after.gen>=before.gen);assert.equal(after.logs.filter(l=>l.includes('PAUSE')).length,before.logs.filter(l=>l.includes('PAUSE')).length);
  await choose('living');assert.equal((await state()).rules.mode,'living');await page.evaluate(()=>livingTest.handoff());assert.equal((await state()).active,'gravitationalSort');assert((await state()).playing);
- if(touch){const box=await button.boundingBox(),cdp=await context.newCDPSession(page),x=box.x+box.width/2,y=box.y+box.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),4);await tap(strip.locator('[data-mode="classic"]'));assert.equal((await state()).active,'gravitationalSort','default strip choice only prepares');}
+ if(touch){const box=await button.boundingBox(),cdp=await context.newCDPSession(page),x=box.x+box.width/2,y=box.y+box.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),5);await tap(strip.locator('[data-mode="classic"]'));assert.equal((await state()).active,'gravitationalSort','default strip choice only prepares');}
  await tap(button);assert.equal((await state()).active,'tree');assert((await state()).playing);
  await page.evaluate(()=>livingTest.pause());
  assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse')+': Tree cycle, independent mode settings, renewal/thickening, live handoff, Undo/Redo and full/mid-run replay passed');await context.close();

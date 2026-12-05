@@ -16,9 +16,9 @@ for(const [mode,count,version,digest]of [
  assert.equal(createHash('sha256').update(JSON.stringify({board:grown.board,state:grown.state})).digest('hex'),digest);
 });
 test('comparison modes share Living preferences, retain their selection and keep Classic separate',()=>{
- assert.deepEqual(TREE_MODES,['living-a','living','living-c','classic']);
+ assert.deepEqual(TREE_MODES,['classic','living-d','living-c','living','living-a']);
  let prefs=updateTreePreferences(DEFAULT_TREE_RULES,{...DEFAULT_TREE_LIVING_RULES,mode:'living-c',bendingDelay:600});
- for(const mode of TREE_MODES.slice(0,3)){prefs=selectTreePreferencesMode(prefs,mode);assert.equal(treeModeRules(prefs).mode,mode);assert.equal(treeModeRules(prefs).bendingDelay,600);}
+ for(const mode of TREE_MODES.filter(mode=>mode!=='classic')){prefs=selectTreePreferencesMode(prefs,mode);assert.equal(treeModeRules(prefs).mode,mode);assert.equal(treeModeRules(prefs).bendingDelay,600);}
  assert.deepEqual(treeModeRules(prefs,'classic'),DEFAULT_TREE_RULES);
 });
 test('C keeps descendants connected, uses visible upward growth and resumes exactly from a checkpoint',()=>{
@@ -40,4 +40,28 @@ test('C compaction retains attached recent birth sites and remaps their node ref
  const living={version:6,nodes:[],budSites:[{x:20,y:40,born:0,node:13}]};
  for(let i=0;i<8192;i++)living.nodes.push({x:20+i*.001,y:40,parent:i-1,root:0,order:i?1:0});
  const old=living.nodes[13];compactTree(living,[]);assert(living.nodes.length<5000);const node=living.nodes[living.budSites[0].node];assert.equal(node.x,old.x);assert.equal(node.y,old.y);
+});
+
+test('D keeps a leading axis with a smaller lateral branch and more remaining leader budget',async()=>{
+ const {runTreeGrowth}=await import('../js/simulations/tree-growth.js');
+ const n=81,base={x:40,y:60,angle:-Math.PI/2,age:20,width:4,budget:80,segment:12,remaining:.4,depth:0};
+ const endings=new Set();
+ for(const seed of [1234,3333,7777,9911]){
+  const state={...createTreeState(n,seed),roots:1,tips:[{...base}]};
+  runTreeGrowth({n,currentPalette:palette,currentBoardState:scene(n).board,treeRules:{...DEFAULT_TREE_RULES,branchChance:100},treeBrush:brush,growthStyle:'leader'},state);
+  assert.equal(state.tips.length,2);const [leader,side]=state.tips;
+  assert.equal(leader.depth,0);assert.equal(side.depth,1);assert(leader.width>side.width*1.4);
+  assert(leader.budget>side.budget*1.5);assert(leader.budget<base.budget);assert(Math.abs(leader.angle-base.angle)<.1);
+  endings.add(leader.segment);
+ }
+ assert(endings.size>1,'branch spacing varies with the recorded random state');
+});
+test('D resumes bent, renewed growth exactly and protects painted gold',()=>{
+ const rules={...DEFAULT_TREE_LIVING_RULES,mode:'living-d',bendingDelay:0,bending:80};
+ const initial=scene();initial.board[30*81+40]={k:1,v:1,isGold:true};
+ const grown=advance(initial,rules,1300);assert.equal(grown.state.living.version,7);
+ assert.equal(grown.state.living.phase,'renewal');assert(grown.state.living.nodes.some(node=>node.born>0));
+ assert.deepEqual(grown.board[30*81+40],initial.board[30*81+40]);
+ const restored={...structuredClone(grown),state:restoreTreeState(JSON.parse(JSON.stringify(grown.state)))};
+ assert.deepEqual(advance(grown,rules,100),advance(restored,rules,100));
 });

@@ -12,6 +12,7 @@ export const translations = {
   tree_mode_classic: {en:'Classic',he:'קלאסי',ru:'Классический',nl:'Klassiek'},
   tree_mode_living: {en:'Living · B',he:'חי · ב׳',ru:'Живой · B',nl:'Levend · B'},
   'tree_mode_living-a': {en:'Living · A',he:'חי · א׳',ru:'Живой · A',nl:'Levend · A'},
+  'tree_mode_living-d': {en:'Living · D',he:'חי · ד׳',ru:'Живой · D',nl:'Levend · D'},
   'tree_mode_living-c': {en:'Living · C',he:'חי · ג׳',ru:'Живой · C',nl:'Levend · C'},
   tree_renewal: {en:'New buds',he:'ניצנים חדשים',ru:'Новые почки',nl:'Nieuwe knoppen'},
   tree_growth_group: {en:'Growth',he:'צמיחה',ru:'Рост',nl:'Groei'},

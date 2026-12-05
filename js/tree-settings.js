@@ -1,8 +1,8 @@
 export const DEFAULT_TREE_RULES = Object.freeze({trunkWidth:4.5,lengthBudget:160,branchChance:55,branchInterval:8,curvature:130});
 export const DEFAULT_TREE_LIVING_RULES = Object.freeze({...DEFAULT_TREE_RULES,renewal:50,thickening:35,bending:45,bendingDelay:240,mode:'living'});
-export const TREE_MODES=Object.freeze(['living-a','living','living-c','classic']);
-export const isLivingTreeMode=mode=>['living-a','living','living-c'].includes(mode);
-export const treeLivingVersion=mode=>mode==='living-a'?4:mode==='living-c'?6:5;
+export const TREE_MODES=Object.freeze(['classic','living-d','living-c','living','living-a']);
+export const isLivingTreeMode=mode=>['living-a','living','living-c','living-d'].includes(mode);
+export const treeLivingVersion=mode=>mode==='living-d'?7:mode==='living-a'?4:mode==='living-c'?6:5;
 export const TREE_CONTROLS = Object.freeze([
     {key:'trunkWidth',label:'tree_trunk_width',min:.5,max:15,step:.5},
     {key:'lengthBudget',label:'tree_length_budget',min:30,max:400,step:10},

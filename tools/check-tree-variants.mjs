@@ -19,10 +19,10 @@ try{for(const touch of [false,true]){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.variantTest?.ready);await page.evaluate(()=>variantTest.setup());
  const tap=e=>touch?e.tap():e.click(),button=page.locator('#btnTree'),state=()=>page.evaluate(()=>variantTest.state());
  for(let i=0;i<3&&!await button.isVisible();i++)await tap(page.locator('#btnEvolutionDrawerInternal'));
- for(const mode of ['living-a','living','living-c','classic','off','living-a']){await tap(button);assert.equal((await state()).active?'tree'=== (await state()).active?((await state()).rules.mode??'classic'):'wrong':'off',mode);if(mode!=='off')assert.equal(await button.getAttribute('data-tree-mode'),mode);}
- for(const [mode,version,letter] of [['living-a',4,'A'],['living',5,'B'],['living-c',6,'C']]){
-  for(let i=0;i<5&&(await state()).rules.mode!==mode;i++)await tap(button);
-  assert.equal((await state()).rules.mode,mode);assert.equal(await button.locator('.tree-variant-label').textContent(),letter);
+ for(const mode of ['classic','living-d','living-c','living','living-a','off','classic']){await tap(button);const current=await state();assert.equal(current.active==='tree'?(current.rules.mode??'classic'):'off',mode);if(mode!=='off')assert.equal(await button.getAttribute('data-tree-mode'),mode);}
+ for(const [mode,version,letter] of [['living-d',7,'D'],['living-c',6,'C'],['living',5,'B'],['living-a',4,'A']]){
+  for(let i=0;i<6&&(await state()).rules.mode!==mode;i++)await tap(button);
+  assert.equal((await state()).rules.mode,mode);assert.equal(await button.locator('.tree-variant-label').textContent(),({A:'א׳',B:'ב׳',C:'ג׳',D:'ד׳'})[letter]);
   await page.evaluate(()=>variantTest.settings());const dialog=page.locator('#treeSettingsDialog');assert((await dialog.locator('h2').textContent()).includes(letter));assert.equal(await dialog.locator('input[type=range]').count(),9);await tap(dialog.locator('[data-cancel]'));
   await page.evaluate(()=>variantTest.fresh());assert.equal((await state()).project.treeState.state.living.version,version);
   await mkdir('/tmp/tree-variants',{recursive:true});await page.screenshot({path:'/tmp/tree-variants/'+(touch?'touch-':'mouse-')+letter+'.png'});
@@ -33,8 +33,8 @@ try{for(const touch of [false,true]){
  }
  await tap(page.locator('#btnPlayPauseLife'));await page.evaluate(()=>variantTest.handoff());const box=await button.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{await page.mouse.move(x,y);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();}
- const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),4);
- for(const [mode,letter]of [['living-a','A'],['living','B'],['living-c','C']])assert.equal(await strip.locator('[data-mode="'+mode+'"] text').textContent(),letter);
+ const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),5);
+ for(const [mode,letter]of [['living-a','א׳'],['living','ב׳'],['living-c','ג׳'],['living-d','ד׳']])assert.equal(await strip.locator('[data-mode="'+mode+'"] text').textContent(),letter);
  await tap(strip.locator('[data-mode="living-a"]'));assert.equal((await state()).active,'gravitationalSort');assert.equal(await button.getAttribute('data-tree-mode'),'living-a');await tap(button);assert.equal((await state()).rules.mode,'living-a');assert((await state()).playing);
- await page.evaluate(()=>variantTest.pause());assert.deepEqual(errors,[]);console.log((touch?'Touch':'Mouse')+': A/B/C + Classic cycle, badges/settings, exact mid-run recipes, Undo/Redo and preparation strip passed');await context.close();
+ await page.evaluate(()=>variantTest.pause());assert.deepEqual(errors,[]);console.log((touch?'Touch':'Mouse')+': Classic/D/C/B/A cycle, letter icons/settings, exact mid-run recipes, Undo/Redo and preparation strip passed');await context.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r));}
