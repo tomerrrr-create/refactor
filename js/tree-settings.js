@@ -1,5 +1,5 @@
 export const DEFAULT_TREE_RULES = Object.freeze({trunkWidth:4.5,lengthBudget:160,branchChance:55,branchInterval:8,curvature:130});
-export const DEFAULT_TREE_LIVING_RULES = Object.freeze({...DEFAULT_TREE_RULES,renewal:50,thickening:35,bending:45,mode:'living'});
+export const DEFAULT_TREE_LIVING_RULES = Object.freeze({...DEFAULT_TREE_RULES,renewal:50,thickening:35,bending:45,bendingDelay:240,mode:'living'});
 export const TREE_MODES=Object.freeze(['classic','living']);
 export const TREE_CONTROLS = Object.freeze([
     {key:'trunkWidth',label:'tree_trunk_width',min:.5,max:15,step:.5},
@@ -11,6 +11,7 @@ export const TREE_CONTROLS = Object.freeze([
 export const TREE_LIVING_CONTROLS=Object.freeze([...TREE_CONTROLS,
     {key:'renewal',label:'tree_renewal',min:0,max:100,step:1},
     {key:'thickening',label:'tree_thickening',min:0,max:100,step:1},
+    {key:'bendingDelay',label:'tree_bending_delay',min:0,max:2400,step:1,unit:'generations'},
     {key:'bending',label:'tree_bending',min:0,max:100,step:1}
 ]);
 export function validateTreeRules(value=DEFAULT_TREE_RULES){
