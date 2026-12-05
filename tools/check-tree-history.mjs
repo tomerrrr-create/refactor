@@ -10,8 +10,8 @@ source=source.replace('      initializeApp();',`window.treeHistoryTest={
  fixture(historyMode,currentMode){
   pauseLife();resetArmedState();cycleMemory.clear();n=31;initializeBoardAndCanvas(true);
   boardState.forEach(t=>{t.k=t.v=0;t.isGold=false;});selectedColorIndex=paletteLen()-1;selectedColor=palette()[selectedColorIndex];isRainbowModeActive=false;
-  treeRules={...DEFAULT_TREE_RULES};isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');armSimulation('tree');
-  saveTreeSettings({...getTreeRules(),curvature:70,trunkWidth:6});selectTreeMode('living');saveTreeSettings({...getTreeRules(),bending:80,thickening:60,renewal:75,curvature:150});selectTreeMode(historyMode);
+  treeRules={...DEFAULT_TREE_RULES};isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');armSimulation('tree');selectTreeMode('classic');
+  saveTreeSettings({...getTreeRules(),curvature:70,trunkWidth:6});selectTreeMode('living');saveTreeSettings({...getTreeRules(),bending:80,bendingDelay:600,thickening:60,renewal:75,curvature:150});selectTreeMode(historyMode);
   for(let i=0;i<6;i++)boardState=runTreeEvolution({n,currentBoardState:boardState,currentPalette:palette()});
   history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();
   performAction(()=>{boardState[0]={...boardState[0],k:1,v:1};window.logArtEvent('DRAW_STROKE',JSON.stringify([{i:0,k:1,v:1}]));});

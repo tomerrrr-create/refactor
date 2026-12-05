@@ -33,8 +33,8 @@ export function runLivingTreeGrowth(context,state){
     const layer=living.version>=3?createTreeLayer(context,living):null;
     // A new tree first has time to mature visibly. Old recordings retain
     // their earlier onset; once moving, a tree can still ease back at 0%.
-    const mature=living.version<4||(living.clock>=240&&living.nodes.some(node=>
-        node.width>node.base*1.05||(node.born>0&&living.clock-node.born>=240)));
+    const mature=living.version<4||(living.clock>=rules.bendingDelay&&living.nodes.some(node=>
+        node.width>node.base*1.05||(node.born>0&&living.clock-node.born>=rules.bendingDelay)));
     const projecting=living.version>=3&&living.phase==='renewal'&&((rules.bending>0&&mature)||living.hasBent);
     if(projecting){living.hasBent=true;context={...context,currentBoardState:layer.erase()};}
     if(living.version>=3)compactTree(living,state.tips);
@@ -113,7 +113,7 @@ export function runLivingTreeGrowth(context,state){
                 }
         }
     }
-    if(projecting){bendTree(living,n,rules.bending);board=layer.render();}
+    if(projecting){bendTree(living,n,rules.bending,rules.bendingDelay);board=layer.render();}
     layer?.finish();
     return {...result,nextBoardState:board};
 }

@@ -1,4 +1,4 @@
-import {DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
+import {TREE_MODES,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
 import {createTreeState,createTreeSession,restoreTreeState,validateTreeSnapshot,runTreeGeneration,queueTreeGrowth} from './simulations/tree.js';
 import {createTreeSettingsDialog} from './tree-settings-dialog.js';
 import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js';
@@ -462,7 +462,7 @@ const previewCycleModes = {
     islands: ['classic', 'oil'],
     network: ['spatial', 'palette'],
     contour: ['all', 'dead'],
-    tree: ['classic','living'],
+    tree: TREE_MODES,
     nudgeBrighter: ['nudgeBrighter', 'nudgeDarker'],
     magnet: MAGNET_CYCLE.filter(mode => mode !== 'off'),
     fibonacci: FIBONACCI_MODES
@@ -2333,7 +2333,7 @@ if (!isTogglingOff && simulationName !== null) {
     if (simulationName === 'tree') {
         treeState=isMacroPlaying||isExecutingMacroCommand?createTreeState(n):createTreeSession(n);
         // History re-entry retains the user's mode, just as Network does.
-        if(!isMacroPlaying&&!isExecutingMacroCommand&&!preserveTreePreferences)treeRules=selectTreePreferencesMode(treeRules,'classic');
+        if(!isMacroPlaying&&!isExecutingMacroCommand&&!preserveTreePreferences)treeRules=selectTreePreferencesMode(treeRules,TREE_MODES[0]);
     }
     if (simulationName === 'contour') {
         contourMode = 'cracks';
@@ -4476,7 +4476,7 @@ function updateTreeButtonUI(){
     if(!dom.btnTree)return;
     dom.btnTree.classList.toggle('simulation-active',armedSimulation==='tree');
     dom.btnTree.setAttribute('aria-pressed',String(armedSimulation==='tree'));
-    const mode=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??'classic';
+    const mode=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??TREE_MODES[0];
     dom.btnTree.dataset.treeMode=mode;
     dom.btnTree.title=getText('help_tree')+' · '+getText('tree_mode_'+mode);dom.btnTree.setAttribute('aria-label',dom.btnTree.title);
 }
@@ -4490,7 +4490,7 @@ function selectTreeMode(mode){
 function toggleTreeSimulation(){
     if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
     const current=armedSimulation==='tree'?(getTreeRules().mode??'classic'):'off';
-    const next=nextEvolutionMode(current,['off','classic','living']);
+    const next=nextEvolutionMode(current,['off',...TREE_MODES]);
     if(next==='off'){const snapshot=getTreeSnapshot();armSimulation(null);window.logArtEvent('Tree Mode Changed',JSON.stringify({mode:'off',...snapshot}));}
     else {if(armedSimulation!=='tree')armSimulation('tree');selectTreeMode(next);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
     updateTreeButtonUI();

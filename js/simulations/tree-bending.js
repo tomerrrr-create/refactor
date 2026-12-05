@@ -59,7 +59,7 @@ export function createTreeLayer(context,living){
     };
 }
 
-export function bendTree(living,n,strength){
+export function bendTree(living,n,strength,delay=240){
     const nodes=living.nodes,loads=nodes.map(()=>0),originalLoads=nodes.map(()=>0);
     for(let i=nodes.length-1;i>=0;i--){
         const node=nodes[i],parent=nodes[node.parent];
@@ -77,7 +77,7 @@ export function bendTree(living,n,strength){
         if(!parent||node.order===0){node.bend=0;node.px=node.x;node.py=node.y;continue;}
         const dx=node.x-parent.x,dy=node.y-parent.y,length=Math.hypot(dx,dy);
         const elapsed=living.clock-node.born;
-        const age=living.version>=4?Math.max(0,Math.min(1,(elapsed-240)/240)):Math.min(1,elapsed/100);
+        const age=living.version>=4?Math.max(0,Math.min(1,(elapsed-delay)/240)):Math.min(1,elapsed/100);
         const maturity=age*age*(3-2*age);
         const addedLoad=living.version>=4?Math.max(0,Math.min(1,
             (loads[i]-originalLoads[i])/Math.max(1,originalLoads[i]*.5))):1;
