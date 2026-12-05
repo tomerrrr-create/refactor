@@ -25,10 +25,10 @@ try{for(const touch of [false,true]){
  const tap=e=>touch?e.tap():e.click(),state=()=>page.evaluate(()=>livingTest.state()),button=page.locator('#btnTree'),dialog=page.locator('#treeSettingsDialog');
  for(let i=0;i<3;i++){if(await button.isVisible())break;await tap(page.locator('#btnEvolutionDrawerInternal'));}
  await tap(button);assert.equal((await state()).rules.mode??'classic','classic');
- await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),5);await dialog.locator('#tree-curvature').fill('90');await tap(dialog.locator('[type=submit]'));
+ await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),5);assert(!(await dialog.locator('[data-tree-group=bending]').isVisible()));await dialog.locator('#tree-curvature').fill('90');await tap(dialog.locator('[type=submit]'));
  const canvas=(await state()).project.tiles;await tap(button);assert.equal((await state()).rules.mode,'living');assert.deepEqual((await state()).project.tiles,canvas);
  assert.equal(await button.getAttribute('data-tree-mode'),'living');assert(await button.locator('.tree-living-icon').isVisible());
- await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),9);assert.equal(await dialog.locator('#tree-curvature').inputValue(),'130','Living has its own values');
+ await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),9);assert.equal(await dialog.locator('[data-tree-group=growth] input').count(),7);assert.equal(await dialog.locator('[data-tree-group=bending] input').count(),2);assert.equal(await dialog.locator('[data-tree-group=bending] [data-reset-bending]').count(),1);assert.equal(await dialog.locator('#tree-curvature').inputValue(),'130','Living has its own values');
  assert.equal(await dialog.locator('#tree-bending').inputValue(),'45','bending is enabled by default');
  assert.equal(await dialog.locator('#tree-bendingDelay').inputValue(),'240');
  assert.equal(await dialog.locator('#tree-bendingDelay').getAttribute('aria-valuetext'),'240 generations');
@@ -41,6 +41,14 @@ try{for(const touch of [false,true]){
  await page.evaluate(()=>livingTest.settings());await tap(dialog.locator('[data-reset-bending]'));await tap(dialog.locator('[data-cancel]'));
  assert.equal((await state()).rules.bendingDelay,120);assert.equal((await state()).rules.bending,60);assert.deepEqual((await state()).project,beforeReset,'Cancel discards bending reset without changing artwork/runtime');
  assert.equal((await state()).prefs.rules.tree.curvature,90);assert.equal((await state()).prefs.rules.tree.living.renewal,100);
+ if(process.env.TREE_SETTINGS_ONLY==='1'){
+  await page.evaluate(()=>livingTest.settings());assert(await dialog.locator('#treeGrowthHeading').isVisible());assert.equal(await dialog.locator('#treeBendingHeading').textContent(),'Bending');
+  assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
+  await mkdir('/tmp/tree-groups',{recursive:true});await dialog.screenshot({path:'/tmp/tree-groups/'+(touch?'touch':'mouse')+'-growth.png'});
+  await dialog.locator('[data-reset-bending]').scrollIntoViewIfNeeded();await dialog.screenshot({path:'/tmp/tree-groups/'+(touch?'touch':'mouse')+'-bending.png'});
+  await tap(dialog.locator('[data-cancel]'));assert.deepEqual(errors,[]);console.log((touch?'Touch':'Mouse')+': growth/bending groups, settings edits, bending-only reset and Cancel passed');await context.close();continue;
+ }
+
  await tap(button);assert.equal((await state()).active,null);await tap(button);assert.equal((await state()).rules.mode??'classic','classic');assert.equal((await state()).rules.curvature,90);await tap(button);assert.equal((await state()).rules.renewal,100);
  await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>livingTest.state().project.treeState?.state.living?.phase==='renewal');const foundation=await state();
  await page.waitForFunction(gen=>livingTest.state().gen>=gen+650,foundation.gen);await page.evaluate(()=>livingTest.pause());const grown=await state();

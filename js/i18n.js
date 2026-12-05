@@ -12,6 +12,8 @@ export const translations = {
   tree_mode_classic: {en:'Classic',he:'קלאסי',ru:'Классический',nl:'Klassiek'},
   tree_mode_living: {en:'Living',he:'חי',ru:'Живой',nl:'Levend'},
   tree_renewal: {en:'New buds',he:'ניצנים חדשים',ru:'Новые почки',nl:'Nieuwe knoppen'},
+  tree_growth_group: {en:'Growth',he:'צמיחה',ru:'Рост',nl:'Groei'},
+  tree_bending_group: {en:'Bending',he:'כיפוף',ru:'Изгиб',nl:'Buiging'},
   tree_bending_delay: {en:'Wait before bending',he:'המתנה לפני כיפוף',ru:'Ожидание перед изгибом',nl:'Wachttijd voor buiging'},
   tree_generations: {en:'generations',he:'דורות',ru:'поколений',nl:'generaties'},
   tree_reset_bending: {en:'Restore bending defaults',he:'שחזור ברירות מחדל של הכיפוף',ru:'Сбросить настройки изгиба',nl:'Buiging terugzetten naar standaard'},
