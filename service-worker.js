@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '021f4e2f089e38fb2965';
+const VERSION = 'd4153202655257d150fe';
 const ASSETS = [
     "./",
     "./index.html",
@@ -122,6 +122,7 @@ const ASSETS = [
     "./js/simulations/tree-bending.js",
     "./js/simulations/tree-growth.js",
     "./js/simulations/tree-leaf-cycle.js",
+    "./js/simulations/tree-leaf-ground.js",
     "./js/simulations/tree-leaves.js",
     "./js/simulations/tree-living.js",
     "./js/simulations/tree-space.js",

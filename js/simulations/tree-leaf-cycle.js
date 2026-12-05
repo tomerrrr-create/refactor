@@ -1,3 +1,4 @@
+import {updateTreeGroundLeaves,drawTreeGroundLeaves} from './tree-leaf-ground.js';
 import {updateTreeLeaves,leafPaletteIndex,paintTreeLeaf} from './tree-leaves.js';
 export const MAX_FALLING_TREE_LEAVES=320;
 export function treeLeafCycle(leaf,clock){
@@ -33,7 +34,8 @@ function clusterPose(living,leaf){
     return {node,heading,x:node.px+Math.cos(heading)*.4,y:node.py+Math.sin(heading)*.4};
 }
 export function updateTreeLeafCycle(living,n,density,palette,background){
-    living.fallingLeaves=living.fallingLeaves.filter(leaf=>living.clock-leaf.born<=720&&fallingTreeLeafPose(leaf,n,living.clock).y<n+Math.max(3,n*.025));
+    if(living.version>=11)updateTreeGroundLeaves(living,n,leaf=>fallingTreeLeafPose(leaf,n,living.clock));
+    else living.fallingLeaves=living.fallingLeaves.filter(leaf=>living.clock-leaf.born<=720&&fallingTreeLeafPose(leaf,n,living.clock).y<n+Math.max(3,n*.025));
     if(density){for(const leaf of living.leaves){
         if(leaf.seed%100>=density)continue;
         const cycle=treeLeafCycle(leaf,living.clock);if(cycle.phaseAge!==cycle.shedAt)continue;
@@ -49,6 +51,7 @@ export function updateTreeLeafCycle(living,n,density,palette,background){
 }
 export function drawCyclingTreeLeaves(living,n,palette,density,background,paint){
     if(!density)return;
+    if(living.version>=11)drawTreeGroundLeaves(living,n,palette,density,background,paint);
     const inks=new Map();
     for(const leaf of living.leaves){
         if(leaf.seed%100>=density)continue;

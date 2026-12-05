@@ -1,3 +1,4 @@
+import {MAX_GROUND_TREE_LEAVES} from './tree-leaf-ground.js';
 import {MAX_FALLING_TREE_LEAVES,updateTreeLeafCycle,drawCyclingTreeLeaves} from './tree-leaf-cycle.js';
 import {MAX_TREE_LEAF_CLUSTERS,updateTreeLeaves,drawTreeLeaves,treeLeafBackground} from './tree-leaves.js';
 import {createTreeSpace} from './tree-space.js';
@@ -6,7 +7,7 @@ import {runTreeGrowth} from './tree-growth.js';
 import {createTreeLayer,bendTree,compactTree} from './tree-bending.js';
 export const MAX_TREE_NODES=8192;
 export function restoreLivingTree(value,n){
-    if(!value||![1,2,3,4,5,6,7,8,9,10].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
+    if(!value||![1,2,3,4,5,6,7,8,9,10,11].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
        !Number.isSafeInteger(value.clock)||value.clock<0||!Number.isSafeInteger(value.thickenCursor)||value.thickenCursor<0||
        !Array.isArray(value.nodes)||value.nodes.length>MAX_TREE_NODES||value.nodes.some((v,i)=>
          ![v.x,v.y,v.width,v.base].every(Number.isFinite)||(value.version>=6?Math.abs(v.x)>n*16384||Math.abs(v.y)>n*16384:v.x<0||v.y<0||v.x>=n||v.y>=n)||v.width<=0||v.width>64||v.base<=0||v.base>64||
@@ -34,12 +35,13 @@ export function restoreLivingTree(value,n){
         !Number.isSafeInteger(site.born)||site.born<0||site.born>value.clock)))throw Error('Invalid Tree bud sites');
     if(value.version>=9&&(!Array.isArray(value.leaves)||value.leaves.length>MAX_TREE_LEAF_CLUSTERS||new Set(value.leaves.map(leaf=>leaf?.node)).size!==value.leaves.length||value.leaves.some(leaf=>!leaf||!Number.isInteger(leaf.node)||leaf.node<0||leaf.node>=value.nodes.length||!value.nodes[leaf.node].order||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||!Number.isInteger(leaf.seed)||leaf.seed<0||leaf.seed>0xffffffff)))throw Error('Invalid Tree leaves');
     if(value.version>=10&&(!Array.isArray(value.fallingLeaves)||value.fallingLeaves.length>MAX_FALLING_TREE_LEAVES||value.fallingLeaves.some(leaf=>!leaf||![leaf.x,leaf.y,leaf.angle].every(Number.isFinite)||Math.abs(leaf.x)>n*16384||Math.abs(leaf.y)>n*16384||Math.abs(leaf.angle)>Math.PI*2||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||![leaf.seed,leaf.shape].every(seed=>Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)||!Number.isInteger(leaf.ink)||leaf.ink<0||leaf.ink>=value.palette.length)))throw Error('Invalid falling Tree leaves');
-    return {...value,...(value.version>=10?{fallingLeaves:value.fallingLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=9?{leaves:value.leaves.map(leaf=>({...leaf}))}:{}),nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{}),...(value.version>=5?{budSites:value.budSites.map(site=>({...site}))}:{})};
+    if(value.version>=11&&(!Array.isArray(value.groundLeaves)||value.groundLeaves.length>MAX_GROUND_TREE_LEAVES||value.groundLeaves.some(leaf=>!leaf||![leaf.x,leaf.y,leaf.angle].every(Number.isFinite)||leaf.x<0||leaf.x>=n||leaf.y<0||leaf.y>=n||Math.abs(leaf.angle)>Math.PI||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||![leaf.seed,leaf.shape].every(seed=>Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)||!Number.isInteger(leaf.ink)||leaf.ink<0||leaf.ink>=value.palette.length)))throw Error('Invalid ground Tree leaves');
+    return {...value,...(value.version>=11?{groundLeaves:value.groundLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=10?{fallingLeaves:value.fallingLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=9?{leaves:value.leaves.map(leaf=>({...leaf}))}:{}),nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{}),...(value.version>=5?{budSites:value.budSites.map(site=>({...site}))}:{})};
 }
 export function runLivingTreeGrowth(context,state){
     const {n,treeRules:rules,currentPalette,treeBrush}=context;
     const version=treeLivingVersion(rules.mode);
-    const living=state.living??{version,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[],...(version>=5?{budSites:[]}:{}),...(version>=9?{leaves:[]}:{}),...(version>=10?{fallingLeaves:[]}:{})};
+    const living=state.living??{version,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[],...(version>=5?{budSites:[]}:{}),...(version>=9?{leaves:[]}:{}),...(version>=10?{fallingLeaves:[]}:{}),...(version>=11?{groundLeaves:[]}:{})};
     state.living=living;
     const layer=living.version>=3?createTreeLayer(context,living):null;
     // A new tree first has time to mature visibly. Old recordings retain
@@ -47,7 +49,7 @@ export function runLivingTreeGrowth(context,state){
     const mature=living.version<4||(living.clock>=rules.bendingDelay&&living.nodes.some(node=>
         node.width>node.base*1.05||(node.born>0&&living.clock-node.born>=rules.bendingDelay)));
     const woodProjecting=living.version>=3&&living.phase==='renewal'&&((rules.bending>0&&mature)||living.hasBent);
-    const foliageProjecting=living.version>=9&&living.phase==='renewal'&&((rules.leafDensity??35)>0||living.leaves.length>0||(living.fallingLeaves?.length??0)>0);
+    const foliageProjecting=living.version>=9&&living.phase==='renewal'&&((rules.leafDensity??35)>0||living.leaves.length>0||(living.fallingLeaves?.length??0)>0||(living.groundLeaves?.length??0)>0);
     const projecting=woodProjecting||foliageProjecting;
     if(projecting){if(woodProjecting)living.hasBent=true;context={...context,currentBoardState:layer.erase()};}
     const leafBackground=foliageProjecting?treeLeafBackground(context.currentBoardState,currentPalette.length):0;

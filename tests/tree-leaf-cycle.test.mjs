@@ -41,13 +41,13 @@ test('falling colors remap when the palette is sorted',()=>{
  assert.equal(living.fallingLeaves[0].ink,0);assert.equal(living.nodes[1].ink,2);
 });
 test('mid-fall snapshots clone particles and resume exact pixels, positions and lifecycle',()=>{
- const grown=advance(scene(),2200);assert.equal(grown.state.living.version,10);assert(grown.state.living.fallingLeaves.length>0);
+ const grown=advance(scene(),2200);assert.equal(grown.state.living.version,11);assert(grown.state.living.fallingLeaves.length>0);
  const restored=restoreTreeState(JSON.parse(JSON.stringify(grown.state)));assert.notEqual(restored.living.fallingLeaves,grown.state.living.fallingLeaves);assert.notEqual(restored.living.fallingLeaves[0],grown.state.living.fallingLeaves[0]);
  assert.deepEqual(advance({...structuredClone(grown),state:restored},100),advance(grown,100));
  for(const mutate of [s=>s.living.fallingLeaves[0].x=Infinity,s=>s.living.fallingLeaves[0].seed=-1,s=>s.living.fallingLeaves[0].shape=-1,s=>s.living.fallingLeaves[0].ink=500,s=>s.living.fallingLeaves[0].born=s.living.clock+1]){const bad=structuredClone(grown.state);mutate(bad);assert.throws(()=>restoreTreeState(bad));}
 });
 test('legacy runtime 9 keeps the exact static-foliage artwork and RNG baseline',()=>{
- let initial=advance(scene(),1);initial.state.living.version=9;delete initial.state.living.fallingLeaves;
+ let initial=advance(scene(),1);initial.state.living.version=9;delete initial.state.living.fallingLeaves;delete initial.state.living.groundLeaves;
  const grown=advance(initial,2199);
  assert.equal(createHash('sha256').update(JSON.stringify({board:grown.board,state:grown.state})).digest('hex'),'7a8eede21f8457fd001010d49a0e2a3b9cbd7b472a5df696483eafbc39b2d8be');
  assert.equal(grown.state.living.fallingLeaves,undefined);

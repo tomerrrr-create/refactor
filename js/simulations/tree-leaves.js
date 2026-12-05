@@ -54,7 +54,7 @@ export function drawTreeLeaves(living,n,palette,board,density,paint,background=t
 // The same pointed pixel shape is used while attached and while tumbling.
 export function paintTreeLeaf(n,start,angle,seed,growth,paint){
     const c=Math.cos(angle),s=Math.sin(angle);
-    const length=Math.max(1,Math.max(2.2,n*.016)*(.85+(seed%31)/100)*growth),width=Math.max(.55,length*.32);
+    const {length,width}=treeLeafDimensions(n,seed,growth);
     const center={x:start.x+c*length*.55,y:start.y+s*length*.55},radius=length+width;
     for(let y=Math.max(0,Math.floor(center.y-radius));y<=Math.min(n-1,Math.ceil(center.y+radius));y++)
         for(let x=Math.max(0,Math.floor(center.x-radius));x<=Math.min(n-1,Math.ceil(center.x+radius));x++){
@@ -62,4 +62,9 @@ export function paintTreeLeaf(n,start,angle,seed,growth,paint){
             if(u<.2||u>length||Math.abs(v)>Math.max(.45,Math.sin(Math.PI*u/length)*width))continue;
             paint(x,y,u,v);
         }
+}
+
+export function treeLeafDimensions(n,seed,growth=1){
+    const length=Math.max(1,Math.max(2.2,n*.016)*(.85+(seed%31)/100)*growth);
+    return {length,width:Math.max(.55,length*.32)};
 }
