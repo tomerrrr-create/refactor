@@ -8,6 +8,7 @@ export function createTreeLayer(context,living){
     if(changed){
         for(const entry of living.owned)for(const i of [1,2,3,4])entry[i]=remap(entry[i]);
         for(const node of living.nodes)node.ink=remap(node.ink);
+        if(living.version>=10)for(const leaf of living.fallingLeaves)leaf.ink=remap(leaf.ink);
     }
     living.palette=[...currentPalette];
     const owned=new Map(living.owned.map(entry=>[entry[0],entry]));

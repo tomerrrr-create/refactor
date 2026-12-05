@@ -31,7 +31,7 @@ test('zero foliage exactly preserves legacy E artwork, RNG and wood geometry in 
 });
 test('foliage grows on mature twigs, stays bounded and restores exact mid-leaf continuation',()=>{
  const grown=advance(fresh(),rules,1200),living=grown.state.living;
- assert.equal(living.version,9);assert(living.leaves.length>0);assert(living.leaves.length<=160);
+ assert.equal(living.version,10);assert(living.leaves.length>0);assert(living.leaves.length<=160);
  assert(living.leaves.every(leaf=>living.nodes[leaf.node].order>0&&leaf.born>=80));
  assert(grown.board.some(tile=>tile.k===3),'palette supplies contrasting leaf pixels');
  const copy=restoreTreeState(JSON.parse(JSON.stringify(grown.state)));assert.notEqual(copy.living.leaves,living.leaves);assert.notEqual(copy.living.leaves[0],living.leaves[0]);

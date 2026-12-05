@@ -72,7 +72,7 @@ test('E preserves A foundation pixels and random sequence before renewal',()=>{
  do{a=advance(a,{...rules,mode:'living-a'},1);e=advance(e,{...rules,mode:'living-e'},1);
   assert.deepEqual(e.board,a.board);assert.equal(e.state.random,a.state.random);assert.deepEqual(e.state.tips,a.state.tips);count++;
  }while(a.state.living.phase!=='renewal'&&count<500);
- assert.equal(a.state.living.phase,'renewal');assert.equal(e.state.living.phase,'renewal');assert.equal(e.state.living.version,9);
+ assert.equal(a.state.living.phase,'renewal');assert.equal(e.state.living.phase,'renewal');assert.equal(e.state.living.version,10);
 });
 test('E renews with A-sized shoots and restores exact bent continuation',()=>{
  const rules={...DEFAULT_TREE_LIVING_RULES,mode:'living-e'};const grown=advance(scene(),rules,2200);

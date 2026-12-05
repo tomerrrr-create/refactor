@@ -44,16 +44,22 @@ export function drawTreeLeaves(living,n,palette,board,density,paint,background=t
         if(!inks.has(node.ink))inks.set(node.ink,leafPaletteIndex(palette,node.ink,background));
         const ink=inks.get(node.ink);
         for(const side of [-1,1]){
-            const angle=heading+side*(.8+(leaf.seed%19)/100),c=Math.cos(angle),s=Math.sin(angle);
-            const length=Math.max(1,Math.max(2.2,n*.016)*(.85+(leaf.seed%31)/100)*growth),width=Math.max(.55,length*.32);
+            const angle=heading+side*(.8+(leaf.seed%19)/100);
             const start={x:node.px+Math.cos(heading)*.4,y:node.py+Math.sin(heading)*.4};
-            const center={x:start.x+c*length*.55,y:start.y+s*length*.55},radius=length+width;
-            for(let y=Math.max(0,Math.floor(center.y-radius));y<=Math.min(n-1,Math.ceil(center.y+radius));y++)
-                for(let x=Math.max(0,Math.floor(center.x-radius));x<=Math.min(n-1,Math.ceil(center.x+radius));x++){
-                    const dx=x-start.x,dy=y-start.y,u=dx*c+dy*s,v=-dx*s+dy*c;
-                    if(u<.2||u>length||Math.abs(v)>Math.max(.45,Math.sin(Math.PI*u/length)*width))continue;
-                    paint(x,y,ink);
-                }
+            paintTreeLeaf(n,start,angle,leaf.seed,growth,(x,y)=>paint(x,y,ink));
         }
     }
+}
+
+// The same pointed pixel shape is used while attached and while tumbling.
+export function paintTreeLeaf(n,start,angle,seed,growth,paint){
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const length=Math.max(1,Math.max(2.2,n*.016)*(.85+(seed%31)/100)*growth),width=Math.max(.55,length*.32);
+    const center={x:start.x+c*length*.55,y:start.y+s*length*.55},radius=length+width;
+    for(let y=Math.max(0,Math.floor(center.y-radius));y<=Math.min(n-1,Math.ceil(center.y+radius));y++)
+        for(let x=Math.max(0,Math.floor(center.x-radius));x<=Math.min(n-1,Math.ceil(center.x+radius));x++){
+            const dx=x-start.x,dy=y-start.y,u=dx*c+dy*s,v=-dx*s+dy*c;
+            if(u<.2||u>length||Math.abs(v)>Math.max(.45,Math.sin(Math.PI*u/length)*width))continue;
+            paint(x,y,u,v);
+        }
 }
