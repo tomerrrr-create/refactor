@@ -8,7 +8,7 @@ import {createProfileState} from '../js/profile-state.js';
 const disk=()=>{const values=new Map();return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};};
 test('F is the only default human choice; all recorded modes remain valid',()=>{
  assert.deepEqual(treeCycleModes(),['living-f']);assert.equal(defaultEvolutionCycleMode('tree'),'living-f');
- assert.equal(treeCycleModes(true),TREE_MODES);assert.equal(TREE_MODES.length,7);
+ assert.equal(treeCycleModes(true),TREE_MODES);assert.equal(TREE_MODES.length,8);
  for(const mode of TREE_MODES)assert.doesNotThrow(()=>validateTreeRules({mode}));
 });
 test('comparison visibility defaults Off and survives reopening without hiding Tree itself',()=>{
