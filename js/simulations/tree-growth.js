@@ -3,6 +3,7 @@
 export function runTreeGrowth(context, state) {
     const { n, currentBoardState, currentPalette, treeRules } = context;
     const growth = treeRules;
+    const leaderGrowth=context.growthStyle==='leader';
     const line = Math.max(0, currentPalette.indexOf(context.treeBrush?.color));
     const rainbow = context.treeBrush?.rainbow === true;
     const random = () => {
@@ -35,7 +36,7 @@ export function runTreeGrowth(context, state) {
         const y = seed === null ? n-1 : Math.floor(seed/n);
         const index = Math.round(y)*n+Math.round(x);
         if (!board[index].isGold) {
-            const segment = Math.max(1, n*.2);
+            const segment = Math.max(1, n*.2*(leaderGrowth ? .75+random()*.5 : 1));
             state.tips.push({ x,y,angle:-Math.PI/2+(random()-.5)*.12,age:0,
                 width:Math.max(1,n*((context.treeRules?.trunkWidth??4.5)/100)),budget:Math.max(1,n*((context.treeRules?.lengthBudget??160)/100)),segment,remaining:segment,depth:0 });
             if(context.onRoot)state.tips[state.tips.length-1].node=context.onRoot(state.tips[state.tips.length-1]);
@@ -46,11 +47,11 @@ export function runTreeGrowth(context, state) {
     const next = [];
     for (const tip of state.tips) {
         if (tip.budget < 1 || tip.width < .45) continue;
-        const angle = Math.max(-Math.PI+.12, Math.min(-.12,
-            tip.angle+(random()-.5)*.055*growth.curvature/100));
+        const constrain=context.constrainAngle??((tip,angle)=>Math.max(-Math.PI+.12,Math.min(-.12,angle)));
+        const angle=constrain(tip,tip.angle+(random()-.5)*.055*growth.curvature/100);
         const x = tip.x+Math.cos(angle)*.8, y = tip.y+Math.sin(angle)*.8;
         const col = Math.round(x), row = Math.round(y);
-        if (x<0 || y<0 || x>n-1 || y>n-1 || board[row*n+col].isGold) continue;
+        if(context.canAdvance?!context.canAdvance(tip,x,y):x<0||y<0||x>n-1||y>n-1||board[row*n+col].isGold)continue;
         // The original growth drew for material slowdown even at 0% influence.
         // Retain that draw so later branch angles and splits use the same sequence.
         random();
@@ -60,13 +61,31 @@ export function runTreeGrowth(context, state) {
         const limb = {...tip,x,y,angle,width,budget,remaining,age:tip.age+1};
         if(context.onSegment)limb.node=context.onSegment(tip,limb);
         if (!remaining && tip.depth<7 && budget>4 && growth.branchChance>0 &&
-            (tip.depth===0 || random()<growth.branchChance/100)) {
+            (!context.canBranch || context.canBranch(limb)) &&
+            ((!leaderGrowth&&tip.depth===0) || random()<growth.branchChance/100)) {
+            if(leaderGrowth&&(tip.depth===0||random()>=.12)){
+                // Continue the leading axis and spend less material on one
+                // lateral shoot. Only D uses these additional seeded draws.
+                const side=random()<.5?-1:1,share=.16+random()*.12;
+                const spacing=Math.max(2,tip.segment*(.6+growth.branchInterval/100));
+                const leaderSegment=spacing*(.75+random()*.5);
+                next.push({...limb,angle:constrain(limb,angle+(random()-.5)*.12),
+                    width:width*Math.sqrt(1-share),budget:budget*(.94+random()*.04),
+                    segment:leaderSegment,remaining:leaderSegment});
+                if(next.length<48){
+                    const sideSegment=spacing*(.7+random()*.6);
+                    next.push({...limb,angle:constrain(limb,angle+side*(.4+random()*.45)),
+                        width:width*Math.sqrt(share)*.94,budget:budget*(.4+random()*.2),
+                        segment:sideSegment,remaining:sideSegment,depth:tip.depth+1});
+                }
+                continue;
+            }
             const share = .42+random()*.16;
             const segment = Math.max(2,tip.segment*(.6+growth.branchInterval/100));
             const spread = .32+random()*.25;
             for (const [side,fraction] of [[-1,share],[1,1-share]]) {
                 if (next.length>=48) break;
-                next.push({...limb,angle:Math.max(-Math.PI+.12,Math.min(-.12,angle+side*spread*(.85+random()*.3))),
+                next.push({...limb,angle:constrain(limb,angle+side*spread*(.85+random()*.3)),
                     width:width*Math.sqrt(fraction)*.94,budget:budget*(.66+random()*.12),
                     segment,remaining:segment,depth:tip.depth+1});
             }

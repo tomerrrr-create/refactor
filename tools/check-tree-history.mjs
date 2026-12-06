@@ -10,8 +10,8 @@ source=source.replace('      initializeApp();',`window.treeHistoryTest={
  fixture(historyMode,currentMode){
   pauseLife();resetArmedState();cycleMemory.clear();n=31;initializeBoardAndCanvas(true);
   boardState.forEach(t=>{t.k=t.v=0;t.isGold=false;});selectedColorIndex=paletteLen()-1;selectedColor=palette()[selectedColorIndex];isRainbowModeActive=false;
-  treeRules={...DEFAULT_TREE_RULES};isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');armSimulation('tree');
-  saveTreeSettings({...getTreeRules(),curvature:70,trunkWidth:6});selectTreeMode('living');saveTreeSettings({...getTreeRules(),bending:80,thickening:60,renewal:75,curvature:150});selectTreeMode(historyMode);
+  treeRules={...DEFAULT_TREE_RULES};isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');armSimulation('tree');selectTreeMode('classic');
+  saveTreeSettings({...getTreeRules(),curvature:70,trunkWidth:6});selectTreeMode('living');saveTreeSettings({...getTreeRules(),bending:80,bendingDelay:600,thickening:60,renewal:75,curvature:150});selectTreeMode(historyMode);
   for(let i=0;i<6;i++)boardState=runTreeEvolution({n,currentBoardState:boardState,currentPalette:palette()});
   history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();
   performAction(()=>{boardState[0]={...boardState[0],k:1,v:1};window.logArtEvent('DRAW_STROKE',JSON.stringify([{i:0,k:1,v:1}]));});
@@ -33,7 +33,7 @@ try{for(const touch of [false,true]){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.treeHistoryTest?.ready);
  const tap=selector=>touch?page.locator(selector).tap():page.locator(selector).click();
- for(const historyMode of ['classic','living'])for(const currentMode of ['classic','living'])for(const away of [false,true]){
+ for(const historyMode of ['classic','living-f','living-e','living-d','living-c','living','living-a'])for(const currentMode of ['classic','living-f','living-e','living-d','living-c','living','living-a'])for(const away of [false,true]){
   const fixture=await page.evaluate(([a,b])=>treeHistoryTest.fixture(a,b),[historyMode,currentMode]);
   if(away)await page.evaluate(()=>treeHistoryTest.away());
   for(const [selector,expected] of [['#btnUndo',fixture.before],['#btnRedo',fixture.after]]){

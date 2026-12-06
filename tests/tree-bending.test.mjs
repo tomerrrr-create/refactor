@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {DEFAULT_TREE_LIVING_RULES} from '../js/tree-settings.js';
+import {DEFAULT_TREE_LIVING_RULES,validateTreeRules} from '../js/tree-settings.js';
 import {createTreeState,runTreeGeneration,restoreTreeState,queueTreeGrowth} from '../js/simulations/tree.js';
 import {bendTree,createTreeLayer,compactTree} from '../js/simulations/tree-bending.js';
 const brush={color:'#ffffff',rainbow:false};
@@ -117,4 +117,29 @@ test('extra descendant weight bends a supporting limb without requiring it to th
  const original=tree(1),heavier=tree(3);
  for(let i=0;i<200;i++){bendTree(original,81,80);bendTree(heavier,81,80);}
  assert.equal(original.nodes[1].bend,0);assert(heavier.nodes[1].bend>0);
+});
+
+
+test('custom bending waits change onset in generations and survive a mid-run checkpoint',()=>{
+ let foundation={ctx:setup(),state:createTreeState(81,1234)};
+ while(foundation.state.living?.phase!=='renewal')foundation=advance(foundation.ctx,foundation.state,rules,1);
+ const early=advance(foundation.ctx,foundation.state,{...rules,bendingDelay:0},180);
+ assert(early.state.living.nodes.some(node=>node.bend!==0),'short wait permits early bending with added weight');
+ const delayedRules={...rules,bendingDelay:600};
+ const waiting=advance(foundation.ctx,foundation.state,delayedRules,600);
+ assert(waiting.state.living.nodes.every(node=>node.bend===0),'600 generations retain the upright pose');
+ const resumed=restoreTreeState(JSON.parse(JSON.stringify(waiting.state)));
+ const mature=advance(waiting.ctx,resumed,delayedRules,300);
+ assert(mature.state.living.nodes.some(node=>node.py>node.y+1));
+ assert.deepEqual(mature,advance(waiting.ctx,waiting.state,delayedRules,300));
+});
+
+test('240 generations and 45% retain the exact previous default trajectory',()=>{
+ const initial={...createTreeState(81,1234),living:{version:4,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:setup().currentPalette,owned:[],pinned:[]}};
+ const grown=advance(setup(),initial,DEFAULT_TREE_LIVING_RULES,800);
+ assert.equal(createHash('sha256').update(JSON.stringify({board:grown.ctx.currentBoardState,state:grown.state})).digest('hex'),'d633103c7ff4c4faba01b99db0bb784a036cdd670be696dd592ecf96935d5c56');
+ const {bendingDelay,...legacyRules}=DEFAULT_TREE_LIVING_RULES;
+ assert.equal(validateTreeRules(legacyRules).bendingDelay,240);
+ assert.equal(DEFAULT_TREE_LIVING_RULES.bending,45);
+ for(const invalid of [-1,2401,.5,NaN])assert.throws(()=>validateTreeRules({...DEFAULT_TREE_LIVING_RULES,bendingDelay:invalid}));
 });

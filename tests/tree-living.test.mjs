@@ -32,10 +32,10 @@ test('renewal and thickening can be controlled independently',()=>{
  assert.equal(thick.state.living.nodes.length,foundation.state.living.nodes.length);assert(thick.state.living.nodes.some((node,i)=>node.width>foundation.state.living.nodes[i].width));
 });
 test('Classic and Living settings persist independently and old flat preferences retain Classic',()=>{
- let preferences=updateTreePreferences(DEFAULT_TREE_RULES,{...DEFAULT_TREE_LIVING_RULES,trunkWidth:8,renewal:75});
+ let preferences=updateTreePreferences(DEFAULT_TREE_RULES,{...DEFAULT_TREE_LIVING_RULES,trunkWidth:8,renewal:75,bendingDelay:720});
  preferences=updateTreePreferences(preferences,{...DEFAULT_TREE_RULES,curvature:60});
  assert.deepEqual(treeModeRules(preferences),{...DEFAULT_TREE_RULES,curvature:60});
- assert.equal(treeModeRules(preferences,'living').trunkWidth,8);assert.equal(treeModeRules(preferences,'living').renewal,75);
+ assert.equal(treeModeRules(preferences,'living').trunkWidth,8);assert.equal(treeModeRules(preferences,'living').renewal,75);assert.equal(treeModeRules(preferences,'living').bendingDelay,720);
  preferences=selectTreePreferencesMode(preferences,'living');
  const settings=defaultWorkspaceSettings();settings.rules.tree=preferences;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.tree,preferences);
