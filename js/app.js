@@ -1,4 +1,4 @@
-import {TREE_MODES,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
+import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
 import {createTreeState,createTreeSession,restoreTreeState,validateTreeSnapshot,runTreeGeneration,queueTreeGrowth} from './simulations/tree.js';
 import {createTreeSettingsDialog} from './tree-settings-dialog.js';
 import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js';
@@ -2069,6 +2069,7 @@ function evolutionPreviewCycle(simulation) {
         case 'spiral': return geometricFlowCycle;
         case 'ink': return vorticesEnabledModes;
         case 'cymatics': return resonanceCycle;
+        case 'tree': return treeCycleModes(experimentalSimulations.visible('treeVariants'));
         default: return previewCycleModes[simulation] ?? [];
     }
 }
@@ -2222,7 +2223,8 @@ function cycleMemoryTap(simulation, onTap) {
             if(!selected&&remembered!==undefined&&(simulation!=='ink'||vorticesEnabledModes.includes(remembered))&&
                 (simulation!=='spiral'||geometricFlowCycle.includes(remembered))&&
                 (simulation!=='gravitationalSort'||gravityCycle.includes(remembered))&&
-                (simulation!=='cymatics'||resonanceCycle.includes(remembered))){
+                (simulation!=='cymatics'||resonanceCycle.includes(remembered))&&
+                (simulation!=='tree'||evolutionPreviewCycle('tree').includes(remembered))){
                 if (simulation === 'ink') selectVorticesMode(remembered);
                 else if (simulation === 'spiral' && (preview !== undefined || remembered === 'left' || remembered === 'pinwheel')) {
                     selectGeometricFlowMode(remembered);
@@ -2644,6 +2646,7 @@ if (simulationName === 'magnet') {
                 geometricFlowVisible: experimentalSimulations.visible('spiral'),
                 breatheVisible: experimentalSimulations.visible('breathe'),
                 fibonacciVisible: experimentalSimulations.visible('fibonacci'),
+                treeVariantsVisible: experimentalSimulations.visible('treeVariants'),
                 fibonacciColorAdvance,
                 fibonacciRecursive: { ...fibonacciRecursiveSettings },
                 fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources, fibonacciSourceCount,
@@ -2725,7 +2728,7 @@ if (simulationName === 'magnet') {
                 fibonacciState.map = { ...fibonacciState.map, settings: fibonacciMapSettings[fibonacciState.mode] };
             }
         }
-        for (const [id, visible] of [['spiral', preferences.geometricFlowVisible], ['breathe', preferences.breatheVisible], ['fibonacci', preferences.fibonacciVisible]]) {
+        for (const [id, visible] of [['spiral', preferences.geometricFlowVisible], ['breathe', preferences.breatheVisible], ['fibonacci', preferences.fibonacciVisible], ['treeVariants', preferences.treeVariantsVisible??false]]) {
             if (visible === undefined) continue;
             experimentalSimulations.set(id, visible);
             if (!visible) disarmHiddenExperiment(id);
@@ -2767,7 +2770,14 @@ if (simulationName === 'magnet') {
         inkRules=validateInkRules(settings.rules.ink ?? DEFAULT_INK_PREFERENCES);
         oilRules=validateOilRules(settings.rules.oil);
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
+        const previousTreeMode=getTreeRules().mode??'classic';
         treeRules=validateTreePreferences(settings.rules.tree??DEFAULT_TREE_RULES);
+        // Profile/settings imports also respect the human visibility choice.
+        // Explicit artwork and recipe snapshots restore their modes separately.
+        if(armedSimulation==='tree'&&!experimentalSimulations.visible('treeVariants')&&!isMacroPlaying&&!isExecutingMacroCommand){
+            treeRules=selectTreePreferencesMode(treeRules,TREE_MODES[0]);
+            if(previousTreeMode!==TREE_MODES[0])treeState=createTreeState(n,treeState?.random);
+        }
         const activeMap = armedSimulation === 'cymatics' ? getCymaticsRules().resonanceVersion : undefined;
         cymaticsRules=validateCymaticsRules(settings.rules.cymatics??INITIAL_CYMATICS_RULES);
         if(settings.rules.cymatics===undefined){
@@ -4476,7 +4486,8 @@ function updateTreeButtonUI(){
     if(!dom.btnTree)return;
     dom.btnTree.classList.toggle('simulation-active',armedSimulation==='tree');
     dom.btnTree.setAttribute('aria-pressed',String(armedSimulation==='tree'));
-    const mode=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??TREE_MODES[0];
+    const selected=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??TREE_MODES[0];
+    const mode=armedSimulation==='tree'||evolutionPreviewCycle('tree').includes(selected)?selected:TREE_MODES[0];
     dom.btnTree.dataset.treeMode=mode;
     const variant=dom.btnTree.querySelector('.tree-variant-label');
     if(variant)variant.textContent=({'living-a':'א׳',living:'ב׳','living-c':'ג׳','living-d':'ד׳','living-e':'ה׳','living-f':'ו׳'})[mode]??'';
@@ -4492,7 +4503,8 @@ function selectTreeMode(mode){
 function toggleTreeSimulation(){
     if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
     const current=armedSimulation==='tree'?(getTreeRules().mode??'classic'):'off';
-    const next=nextEvolutionMode(current,['off',...TREE_MODES]);
+    const modes=isMacroPlaying||isExecutingMacroCommand?TREE_MODES:evolutionPreviewCycle('tree');
+    const next=current!=='off'&&!modes.includes(current)?TREE_MODES[0]:nextEvolutionMode(current,['off',...modes]);
     if(next==='off'){const snapshot=getTreeSnapshot();armSimulation(null);window.logArtEvent('Tree Mode Changed',JSON.stringify({mode:'off',...snapshot}));}
     else {if(armedSimulation!=='tree')armSimulation('tree');selectTreeMode(next);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
     updateTreeButtonUI();
@@ -7255,7 +7267,13 @@ updateBrightnessEvoButtonUI();
                 if(!enabled)disarmHiddenExperiment(id);
                 updateInkButtonUI();
                 evolutionDrawer?.applyLayout();
-                if (id === 'fibonacci') {
+                if(id==='treeVariants'){
+                    prepareStrip.close({immediate:true});
+                    cycleMemory.clearPreview('tree');cycleMemory.remember('tree',TREE_MODES[0]);
+                    if(!enabled&&armedSimulation==='tree'&&(getTreeRules().mode??'classic')!==TREE_MODES[0]){selectTreeMode(TREE_MODES[0]);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
+                    refreshCycleIcons();
+                }
+                if (id === 'fibonacci'||id==='treeVariants') {
                     persistWorkspaceSettings(getWorkspaceSettings());
                     settingsProfiles?.scheduleCapture();
                 }

@@ -3,7 +3,8 @@ export const DEFAULT_TREE_LIVING_RULES = Object.freeze({...DEFAULT_TREE_RULES,re
 export const DEFAULT_TREE_LEAF_DENSITY=35;
 export const DEFAULT_TREE_LEAF_COLOR_VARIETY=0;
 export const DEFAULT_TREE_SEASONS=Object.freeze({seasonsEnabled:false,seasonLength:1200});
-export const TREE_MODES=Object.freeze(['classic','living-f','living-e','living-d','living-c','living','living-a']);
+export const TREE_MODES=Object.freeze(['living-f','classic','living-e','living-d','living-c','living','living-a']);
+export const treeCycleModes=(showComparisons=false)=>showComparisons?TREE_MODES:[TREE_MODES[0]];
 export const isLivingTreeMode=mode=>['living-a','living','living-c','living-d','living-e','living-f'].includes(mode);
 export const hasTreeFoliage=mode=>['living-e','living-f'].includes(mode);
 export const treeLivingVersion=mode=>mode==='living-f'?13:mode==='living-e'?12:mode==='living-d'?7:mode==='living-a'?4:mode==='living-c'?6:5;

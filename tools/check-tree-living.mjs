@@ -7,7 +7,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.livingTest={
- setup(){pauseLife();resetArmedState();cycleMemory.clear();n=61;initializeBoardAndCanvas(true);boardState.forEach(t=>{t.k=t.v=0;t.isGold=false;});selectedColorIndex=paletteLen()-1;selectedColor=palette()[selectedColorIndex];isRainbowModeActive=false;treeRules={...DEFAULT_TREE_RULES};isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();renderToScreen(null);},
+ setup(){experimentalSimulations.set('treeVariants',true);pauseLife();resetArmedState();cycleMemory.clear();n=61;initializeBoardAndCanvas(true);boardState.forEach(t=>{t.k=t.v=0;t.isGold=false;});selectedColorIndex=paletteLen()-1;selectedColor=palette()[selectedColorIndex];isRainbowModeActive=false;treeRules={...DEFAULT_TREE_RULES};isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();renderToScreen(null);},
  state:()=>({project:getCurrentState(),rules:getTreeRules(),prefs:getWorkspaceSettings(),gen:currentGenerationCount,playing:isLifePlaying,active:armedSimulation,loaded:isMacroLoaded,logs:[...artRecipeLog]}),
  settings:()=>treeSettingsUI.open(),pause:pauseLife,recipe:async()=>await createArtRecipeFile().text(),
  checkpoint(){artRecipeLog=[];history=[];future=[];historyRecipeCursor=0;logCurrentStateAsInit();},
@@ -23,9 +23,9 @@ try{for(const touch of [false,true]){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.livingTest?.ready);await page.evaluate(()=>livingTest.setup());
  const tap=e=>touch?e.tap():e.click(),state=()=>page.evaluate(()=>livingTest.state()),button=page.locator('#btnTree'),dialog=page.locator('#treeSettingsDialog');
- const choose=async mode=>{for(let i=0;i<7;i++){const now=await state();if(now.active==='tree'&&(now.rules.mode??'classic')===mode)return;await tap(button);}assert.fail('Missing Tree mode '+mode);};
+ const choose=async mode=>{for(let i=0;i<8;i++){const now=await state();if(now.active==='tree'&&(now.rules.mode??'classic')===mode)return;await tap(button);}assert.fail('Missing Tree mode '+mode);};
  for(let i=0;i<3;i++){if(await button.isVisible())break;await tap(page.locator('#btnEvolutionDrawerInternal'));}
- assert.equal(await button.getAttribute('data-tree-mode'),'classic','idle default icon is Classic');
+ assert.equal(await button.getAttribute('data-tree-mode'),'living-f','idle default icon is Living Tree');
  await tap(button);assert.equal((await state()).rules.mode??'classic','classic','first tap selects Classic');
  await choose('classic');assert.equal((await state()).rules.mode??'classic','classic');
  await page.evaluate(()=>livingTest.settings());assert.equal(await dialog.locator('input[type=range]').count(),5);assert(!(await dialog.locator('[data-tree-group=bending]').isVisible()));await dialog.locator('#tree-curvature').fill('90');await tap(dialog.locator('[type=submit]'));

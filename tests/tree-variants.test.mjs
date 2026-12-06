@@ -16,7 +16,7 @@ for(const [mode,count,version,digest]of [
  assert.equal(createHash('sha256').update(JSON.stringify({board:grown.board,state:grown.state})).digest('hex'),digest);
 });
 test('comparison modes share Living preferences, retain their selection and keep Classic separate',()=>{
- assert.deepEqual(TREE_MODES,['classic','living-f','living-e','living-d','living-c','living','living-a']);
+ assert.deepEqual(TREE_MODES,['living-f','classic','living-e','living-d','living-c','living','living-a']);
  let prefs=updateTreePreferences(DEFAULT_TREE_RULES,{...DEFAULT_TREE_LIVING_RULES,mode:'living-c',bendingDelay:600});
  for(const mode of TREE_MODES.filter(mode=>mode!=='classic')){prefs=selectTreePreferencesMode(prefs,mode);assert.equal(treeModeRules(prefs).mode,mode);assert.equal(treeModeRules(prefs).bendingDelay,600);}
  assert.deepEqual(treeModeRules(prefs,'classic'),DEFAULT_TREE_RULES);

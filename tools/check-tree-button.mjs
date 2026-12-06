@@ -7,7 +7,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.treeButtonTest={
- setup(){pauseLife();resetArmedState();n=15;initializeBoardAndCanvas(true);},
+ setup(){experimentalSimulations.set('treeVariants',true);pauseLife();resetArmedState();n=15;initializeBoardAndCanvas(true);},
  mode:()=>isSimModeActive,play:togglePlayPauseLife,pause:pauseLife,
  state:()=>({active:armedSimulation,playing:isLifePlaying}),classic:()=>selectTreeMode('classic'),icon:()=>captureMacroActivityIcon(dom.btnTree)?.node.outerHTML,handoff:()=>handleEvolutionTap('gravitationalSort',cycleGravitationalSortMode)
  };initializeApp().then(()=>treeButtonTest.ready=true);`);
@@ -52,7 +52,7 @@ try{for(const touch of [false,true]){
  const box=await tree.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  else{await page.mouse.move(x,y);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();}
- const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),6);
+ const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),7);
  const liveIcon=await strip.locator('[data-mode="classic"] svg').getAttribute('viewBox');assert.equal(liveIcon,'0 0 44 44');
  assert((await strip.locator('[data-mode="classic"]').innerHTML()).includes('M13.5 40H18'));assert(!(await strip.locator('[data-mode="classic"]').innerHTML()).includes('M18 38C20'));
  assert.equal(await strip.locator('[data-mode="living-d"] text').textContent(),'ד׳');assert(!(await strip.locator('[data-mode="living-d"]').innerHTML()).includes('M13.5 40H18'));
