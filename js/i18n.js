@@ -13,6 +13,7 @@ export const translations = {
   tree_mode_classic: {en:'Classic',he:'קלאסי',ru:'Классический',nl:'Klassiek'},
   tree_mode_living: {en:'Living · B',he:'חי · ב׳',ru:'Живой · B',nl:'Levend · B'},
   'tree_mode_living-a': {en:'Living · A',he:'חי · א׳',ru:'Живой · A',nl:'Levend · A'},
+  'tree_mode_living-h': {en:'Lush Tree · H',he:'עץ שופע · ח׳',ru:'Пышное дерево · H',nl:'Weelderige boom · H'},
   'tree_mode_living-g': {en:'Lush Tree · G',he:'עץ שופע · ז׳',ru:'Пышное дерево · G',nl:'Weelderige boom · G'},
   tree_fruit_group: {en:'Blossoms & fruit',he:'פריחה ופרי',ru:'Цветение и плоды',nl:'Bloesem en fruit'},
   tree_leaf_size: {en:'Leaf size',he:'גודל העלים',ru:'Размер листьев',nl:'Bladgrootte'},

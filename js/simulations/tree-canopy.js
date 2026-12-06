@@ -32,12 +32,12 @@ function canopyColors(palette,wood,background,variety){
     },inks(young){if(!aged.has(young))aged.set(young,agingTreeLeafInk(palette,young,wood,background,variety));return {young,old:aged.get(young)};}};
     if(paletteCache.size>=8)paletteCache.delete(paletteCache.keys().next().value);paletteCache.set(key,result);return result;
 }
-function leafInks(living,leaf,pose,palette,background,variety,styles){
+export function canopyLeafInks(living,leaf,pose,palette,background,variety,styles){
     const wood=living.nodes[leaf.node].ink;if(!styles.has(wood))styles.set(wood,canopyColors(palette,wood,background,variety));
     const style=styles.get(wood),family=style.family(leaf.seed);
     return style.inks(family[Math.floor(unit(pose.seed^0x2b)*family.length)]);
 }
-function recruit(living,n,rules,season){
+export function recruitTreeCanopy(living,n,rules,season){
     if(living.clock%8||(!rules.leafDensity&&!rules.flowerDensity&&!rules.fruitDensity)||season?.recruit===0)return;
     const limit=Math.min(MAX_CANOPY_SITES,Math.max(48,Math.round(n*2.2)));if(living.leaves.length>=limit)return;
     const spacing=Math.max(1.8,n*.016),cells=new Map(),attached=new Set(living.leaves.map(v=>v.node));
@@ -61,22 +61,23 @@ export function updateTreeCanopy(living,n,rules,palette,background,season){
         const transition=advanceSeasonalLeaf(leaf,living.clock,season,canopyLeafCycle);if(!transition.shed||!rules.leafDensity)continue;
         for(let slot=0;slot<7+leaf.seed%3;slot++){
             const pose=canopyLeafPose(living,leaf,n,slot,scale);if(pose.seed%100>=rules.leafDensity||pose.x<0||pose.x>=n||pose.y<0||pose.y>=n)continue;
-            const {old:ink}=leafInks(living,leaf,pose,palette,background,rules.leafColorVariety,styles);
+            const {old:ink}=canopyLeafInks(living,leaf,pose,palette,background,rules.leafColorVariety,styles);
             living.fallingLeaves.push({x:pose.x,y:pose.y,angle:pose.angle,born:living.clock,seed:canopyHash(pose.seed^transition.cycle.cycle),shape:pose.seed,ink,scale,...(rules.leafColorVariety?{colorVariety:rules.leafColorVariety}:{})});
         }
     }
     if(living.fallingLeaves.length>MAX_CANOPY_FALLING)living.fallingLeaves=living.fallingLeaves.slice(-MAX_CANOPY_FALLING);
-    recruit(living,n,rules,season);
+    recruitTreeCanopy(living,n,rules,season);
 }
-export function drawTreeCanopy(living,n,rules,palette,background,paint){
+export function drawTreeCanopy(living,n,rules,palette,background,paint,cycleFor=null){
     const density=rules.leafDensity;if(!density)return;
     drawTreeGroundLeaves(living,n,palette,density,background,paint);
     const scale=rules.leafSize/100,styles=new Map();
     for(const leaf of living.leaves){
-        const cycle=canopyLeafCycle(leaf,seasonalLeafClock(leaf,living.clock));if(cycle.phase==='rest'||!cycle.growth)continue;
+        const sharedCycle=cycleFor?null:canopyLeafCycle(leaf,seasonalLeafClock(leaf,living.clock));if(sharedCycle&&(sharedCycle.phase==='rest'||!sharedCycle.growth))continue;
         for(let slot=0;slot<7+leaf.seed%3;slot++){
             const pose=canopyLeafPose(living,leaf,n,slot,scale);if(pose.seed%100>=density)continue;
-            const inks=leafInks(living,leaf,pose,palette,background,rules.leafColorVariety,styles);
+            const cycle=cycleFor?cycleFor(leaf,slot):sharedCycle;if(cycle.phase==='rest'||!cycle.growth)continue;
+            const inks=canopyLeafInks(living,leaf,pose,palette,background,rules.leafColorVariety,styles);
             paintTreeLeaf(n,pose,pose.angle,pose.seed,cycle.growth,(x,y,u,v)=>{const rank=unit(Math.round(u*8)^Math.imul(Math.round(v*8),19349663)^pose.seed);paint(x,y,cycle.aging>rank?inks.old:inks.young);},scale);
         }
     }

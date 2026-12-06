@@ -52,7 +52,7 @@ try{for(const touch of [false,true]){
  const box=await tree.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  else{await page.mouse.move(x,y);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();}
- const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),8);
+ const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),9);
  const liveIcon=await strip.locator('[data-mode="classic"] svg').getAttribute('viewBox');assert.equal(liveIcon,'0 0 44 44');
  assert((await strip.locator('[data-mode="classic"]').innerHTML()).includes('M13.5 40H18'));assert(!(await strip.locator('[data-mode="classic"]').innerHTML()).includes('M18 38C20'));
  assert.equal(await strip.locator('[data-mode="living-d"] text').textContent(),'ד׳');assert(!(await strip.locator('[data-mode="living-d"]').innerHTML()).includes('M13.5 40H18'));

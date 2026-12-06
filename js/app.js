@@ -4490,7 +4490,7 @@ function updateTreeButtonUI(){
     const mode=armedSimulation==='tree'||evolutionPreviewCycle('tree').includes(selected)?selected:TREE_MODES[0];
     dom.btnTree.dataset.treeMode=mode;
     const variant=dom.btnTree.querySelector('.tree-variant-label');
-    if(variant)variant.textContent=({'living-a':'א׳',living:'ב׳','living-c':'ג׳','living-d':'ד׳','living-e':'ה׳','living-f':'ו׳','living-g':'ז׳'})[mode]??'';
+    if(variant)variant.textContent=({'living-a':'א׳',living:'ב׳','living-c':'ג׳','living-d':'ד׳','living-e':'ה׳','living-f':'ו׳','living-g':'ז׳','living-h':'ח׳'})[mode]??'';
     dom.btnTree.title=getText('help_tree')+' · '+getText('tree_mode_'+mode);dom.btnTree.setAttribute('aria-label',dom.btnTree.title);
 }
 function selectTreeMode(mode){

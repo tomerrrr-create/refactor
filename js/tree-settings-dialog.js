@@ -15,7 +15,7 @@ export function createTreeSettingsDialog({getRules,saveRules,canOpen,getText,get
         dialog.querySelector('#treeFoliageHeading').textContent=getText('tree_foliage_group');
         dialog.querySelector('[data-tree-group=foliage]').hidden=!hasTreeFoliage(draft.mode);
         dialog.querySelector('#treeFruitHeading').textContent=getText('tree_fruit_group');
-        dialog.querySelector('[data-tree-group=fruit]').hidden=draft.mode!=='living-g';
+        dialog.querySelector('[data-tree-group=fruit]').hidden=!['living-g','living-h'].includes(draft.mode);
         dialog.querySelector('#treeSeasonsHeading').textContent=getText('tree_seasons_group');
         dialog.querySelector('[data-tree-group=seasons]').hidden=!hasTreeFoliage(draft.mode);
         dialog.querySelector('#treeBendingHeading').textContent=getText('tree_bending_group');

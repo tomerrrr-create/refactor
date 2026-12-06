@@ -2,7 +2,7 @@ import {paintTreeLeaf,treeLeafDimensions} from './tree-leaves.js';
 export const MAX_GROUND_TREE_LEAVES=256;
 export function groundTreeLeafState(leaf,clock){
     const age=Math.max(0,clock-leaf.born),life=900+((leaf.seed>>>5)%601);
-    return {age,life,darkening:Math.max(0,Math.min(1,(age-180)/500)),fade:Math.max(0,Math.min(1,(age-(life-300))/300))};
+    return {age,life,darkening:Math.max(0,Math.min(1,(age-180)/500)),fade:Math.max(0,Math.min(1,(age-(life-300))/300),leaf.fadeStart===undefined?0:Math.min(1,(clock-leaf.fadeStart)/180))};
 }
 export function groundTreeLeafPose(leaf,n,clock){
     const age=Math.max(0,clock-leaf.born),progress=Math.min(1,age/24),ease=progress*progress*(3-2*progress);
