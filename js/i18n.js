@@ -9,8 +9,20 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  tree_comparison_modes: {en:'Tree: comparison modes',he:'עץ: מצבי השוואה',ru:'Дерево: режимы сравнения',nl:'Boom: vergelijkingsmodi'},
   tree_mode_classic: {en:'Classic',he:'קלאסי',ru:'Классический',nl:'Klassiek'},
-  tree_mode_living: {en:'Living',he:'חי',ru:'Живой',nl:'Levend'},
+  tree_mode_living: {en:'Living · B',he:'חי · ב׳',ru:'Живой · B',nl:'Levend · B'},
+  'tree_mode_living-a': {en:'Living · A',he:'חי · א׳',ru:'Живой · A',nl:'Levend · A'},
+  'tree_mode_living-f': {en:'Living Tree',he:'עץ חי',ru:'Живое дерево',nl:'Levende boom'},
+  'tree_mode_living-e': {en:'Living · E',he:'חי · ה׳',ru:'Живой · E',nl:'Levend · E'},
+  'tree_mode_living-d': {en:'Living · D',he:'חי · ד׳',ru:'Живой · D',nl:'Levend · D'},
+  'tree_mode_living-c': {en:'Living · C',he:'חי · ג׳',ru:'Живой · C',nl:'Levend · C'},
+  tree_seasons_enabled: {en:'Seasons',he:'עונות',ru:'Времена года',nl:'Seizoenen'},
+  tree_season_length: {en:'Season length',he:'אורך עונה',ru:'Длительность сезона',nl:'Seizoensduur'},
+  tree_seasons_group: {en:'Seasons',he:'עונות',ru:'Времена года',nl:'Seizoenen'},
+  tree_leaf_color_variety: {en:'Leaf color variety',he:'גיוון צבעי העלים',ru:'Разнообразие цветов листьев',nl:'Variatie in bladkleuren'},
+  tree_leaf_density: {en:'Leaf density',he:'צפיפות עלים',ru:'Густота листвы',nl:'Bladdichtheid'},
+  tree_foliage_group: {en:'Foliage',he:'עלווה',ru:'Листва',nl:'Bladeren'},
   tree_renewal: {en:'New buds',he:'ניצנים חדשים',ru:'Новые почки',nl:'Nieuwe knoppen'},
   tree_growth_group: {en:'Growth',he:'צמיחה',ru:'Рост',nl:'Groei'},
   tree_bending_group: {en:'Bending',he:'כיפוף',ru:'Изгиб',nl:'Buiging'},

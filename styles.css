@@ -3427,8 +3427,11 @@ body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).moda
 #btnTree svg { color:var(--sim-color); }
 #btnTree.simulation-active svg { color:var(--gold); }
 #btnTree .tree-living-icon { display:none; }
-#btnTree[data-tree-mode="living"] .tree-living-icon { display:inline; }
-#btnTree[data-tree-mode="living"] .tree-classic-icon { display:none; }
+#btnTree[data-tree-mode^="living"] .tree-living-icon { display:inline; }
+#btnTree[data-tree-mode^="living"] .tree-classic-icon { display:none; }
+#btnTree .tree-f-icon { display:none; }
+#btnTree[data-tree-mode="living-f"] .tree-f-icon { display:inline; }
+#btnTree[data-tree-mode="living-f"] .tree-living-icon { display:none; }
 
 #treeSettingsDialog [data-reset-bending] { align-self:start; min-height:44px; padding:6px 10px; border:1px solid #a7977459; border-radius:6px; color:#c5b38b; background:transparent; font:inherit; font-size:12px; cursor:pointer; }
 #treeSettingsDialog [data-reset-bending]:hover { background:#a7977414; }
@@ -3437,3 +3440,7 @@ body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).moda
 #treeSettingsDialog .tree-settings-group + .tree-settings-group { margin-top:16px; }
 #treeSettingsDialog .tree-settings-group h3 { margin:0 0 12px; padding-bottom:10px; border-bottom:1px solid #a7977430; color:#dfc78e; font-size:15px; font-weight:600; }
 #treeSettingsDialog [data-reset-bending] { margin-top:12px; }
+
+#treeSettingsDialog .tree-season-toggle { min-height:44px; }
+#treeSettingsDialog .tree-season-toggle input { grid-column:2; grid-row:1; direction:ltr; }
+#treeSettingsDialog input[type=range]:disabled { opacity:.45; }

@@ -8,6 +8,8 @@ export function createTreeLayer(context,living){
     if(changed){
         for(const entry of living.owned)for(const i of [1,2,3,4])entry[i]=remap(entry[i]);
         for(const node of living.nodes)node.ink=remap(node.ink);
+        if(living.version>=10)for(const leaf of living.fallingLeaves)leaf.ink=remap(leaf.ink);
+        if(living.version>=11)for(const leaf of living.groundLeaves)leaf.ink=remap(leaf.ink);
     }
     living.palette=[...currentPalette];
     const owned=new Map(living.owned.map(entry=>[entry[0],entry]));
@@ -33,14 +35,15 @@ export function createTreeLayer(context,living){
             }
             owned.clear();return board;
         },
-        render(){
+        render(decorate){
+            const wood=decorate?new Set():null;
             const paint=(x,y,width,ink)=>{
                 const radius=Math.max(.55,width/2);
                 for(let row=Math.max(0,Math.ceil(y-radius));row<=Math.min(n-1,Math.floor(y+radius));row++)
                     for(let col=Math.max(0,Math.ceil(x-radius));col<=Math.min(n-1,Math.floor(x+radius));col++){
                         const at=row*n+col;
                         if((col-x)**2+(row-y)**2>radius**2+.25||board[at].isGold||pinned.has(at))continue;
-                        capture(at,board[at],ink);write(at,ink,ink);
+                        wood?.add(at);capture(at,board[at],ink);write(at,ink,ink);
                     }
             };
             for(const node of living.nodes){
@@ -53,6 +56,11 @@ export function createTreeLayer(context,living){
                         parent?parent.width+(node.width-parent.width)*t:node.width,node.ink);
                 }
             }
+            if(decorate)decorate((x,y,ink)=>{
+                const at=y*n+x;
+                if(x<0||y<0||x>=n||y>=n||wood.has(at)||board[at].isGold||pinned.has(at))return;
+                capture(at,board[at],ink);write(at,ink,ink);
+            },board);
             return board;
         },
         finish(){living.owned=[...owned.values()];living.pinned=[...pinned];}
@@ -96,7 +104,7 @@ export function bendTree(living,n,strength,delay=240){
 // chains when necessary so new branches still have room in bounded snapshots.
 export function compactTree(living,tips){
     if(living.nodes.length<8192-48)return;
-    const children=new Uint16Array(living.nodes.length),active=new Set(tips.map(t=>t.node));
+    const children=new Uint16Array(living.nodes.length),active=new Set([...tips.map(t=>t.node),...(living.version>=6?living.budSites.map(site=>site.node):[]),...(living.version>=9?living.leaves.map(leaf=>leaf.node):[])]);
     for(const node of living.nodes)if(node.parent>=0)children[node.parent]++;
     const map=[],nodes=[];
     living.nodes.forEach((node,i)=>{
@@ -105,5 +113,7 @@ export function compactTree(living,tips){
         map[i]=nodes.length;nodes.push({...node,parent:node.parent<0?-1:map[node.parent],root:map[node.root]??nodes.length});
     });
     for(const tip of tips)if(tip.node>=0)tip.node=map[tip.node];
+    if(living.version>=6)for(const site of living.budSites)site.node=map[site.node];
+    if(living.version>=9)for(const leaf of living.leaves)leaf.node=map[leaf.node];
     living.nodes=nodes;
 }
