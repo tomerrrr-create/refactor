@@ -1,3 +1,4 @@
+import {treeLifeAge,advanceTreeLifeAge,validateTreeLifeAge} from './tree-season-time.js';
 import {canopyAnchor,canopyHash} from './tree-canopy.js';
 import {leafPaletteChoices} from './tree-leaves.js';
 import {darkGroundLeafInk} from './tree-leaf-ground.js';
@@ -26,26 +27,27 @@ function fruitColors(palette,wood,background,seed,styles){
 const radius=(n,seed)=>Math.max(1.2,n*.014)*(.85+(seed%31)/100);
 export function fallenTreeFruitPose(fruit,n,clock){
     if(fruit.landedAt!==undefined)return {x:fruit.x,y:fruit.y};
-    const age=clock-fruit.born,drift=((fruit.seed%101)/100-.5)*Math.max(.025,n*.0005);
+    const age=treeLifeAge(fruit,clock),drift=((fruit.seed%101)/100-.5)*Math.max(.025,n*.0005);
     return {x:fruit.x+age*drift,y:fruit.y+age*.12+age*age*.025};
 }
 export function updateTreeOrchard(living,n,rules,palette,background,season){
-    const styles=new Map();
-    living.fallenFruits=living.fallenFruits.filter(fruit=>fruit.landedAt===undefined||living.clock-fruit.landedAt<1000+fruit.seed%601);
+    const styles=new Map(),timingScale=season?.timingScale??1;
+    for(const fruit of living.fallenFruits)advanceTreeLifeAge(fruit,living.clock,timingScale,fruit.landedAt??fruit.born);
+    living.fallenFruits=living.fallenFruits.filter(fruit=>fruit.landedAt===undefined||treeLifeAge(fruit,living.clock,fruit.landedAt)<1000+fruit.seed%601);
     for(const fruit of living.fallenFruits){
         if(fruit.landedAt!==undefined)continue;
         const pose=fallenTreeFruitPose(fruit,n,living.clock),r=radius(n,fruit.seed);
-        if(pose.y+r>=n-1){fruit.x=Math.max(r,Math.min(n-1-r,pose.x));fruit.y=Math.max(0,n-1-r);fruit.landedAt=living.clock;}
+        if(pose.y+r>=n-1){fruit.x=Math.max(r,Math.min(n-1-r,pose.x));fruit.y=Math.max(0,n-1-r);fruit.landedAt=living.clock;if(fruit.seasonAge!==undefined)fruit.seasonAge=0;}
     }
     for(const fruit of living.fruits){
         const cycle=treeFruitCycle(fruit);
         const rates=season?({spring:{flower:1,growing:.9,ripe:.3,rest:4},summer:{flower:1,growing:1.3,ripe:.45,rest:.12},autumn:{flower:3,growing:2,ripe:2.5,rest:.02},winter:{flower:4,growing:3,ripe:3,rest:0}})[season.name]:null;
-        let next=fruit.age+(rates?.[cycle.phase]??1);
+        let next=fruit.age+(rates?.[cycle.phase]??1)*timingScale;
         const autumnReady=season?.name==='autumn'&&living.seasonClock%living.seasonLength>(fruit.seed%100)/100*living.seasonLength*.22;
         if(season&&fruit.age<cycle.drop&&next>=cycle.drop&&!autumnReady&&season.name!=='winter')next=cycle.drop-.001;
         if(fruit.age<cycle.drop&&next>=cycle.drop&&fruit.seed%100<rules.fruitDensity){
             const pose=treeFruitAnchor(living,fruit,n);
-            if(pose.x>=0&&pose.x<n&&pose.y>=0&&pose.y<n){const ink=fruitColors(palette,pose.wood,background,fruit.seed,styles).ripe;living.fallenFruits.push({x:pose.x,y:pose.y,born:living.clock,seed:fruit.seed,ink});}
+            if(pose.x>=0&&pose.x<n&&pose.y>=0&&pose.y<n){const ink=fruitColors(palette,pose.wood,background,fruit.seed,styles).ripe;living.fallenFruits.push({x:pose.x,y:pose.y,born:living.clock,...(timingScale!==1?{seasonAge:0}:{}),seed:fruit.seed,ink});}
         }
         if(next>=cycle.period){next%=cycle.period;fruit.cycle++;}fruit.age=next;
     }
@@ -54,7 +56,7 @@ export function updateTreeOrchard(living,n,rules,palette,background,season){
     const limit=Math.min(MAX_TREE_FRUITS,Math.max(12,Math.round(n*.36))),attached=new Set(living.fruits.map(v=>v.node));
     for(const leaf of living.leaves){
         if(living.fruits.length>=limit)break;
-        if(attached.has(leaf.node)||living.clock-leaf.born<200)continue;
+        if(attached.has(leaf.node)||treeLifeAge(leaf,living.clock)<200)continue;
         const seed=canopyHash(leaf.seed^0x83d2),candidate={node:leaf.node,seed},pose=treeFruitAnchor(living,candidate,n),margin=radius(n,seed)+1;
         if(pose.x<margin||pose.x>n-1-margin||pose.y<margin||pose.y>n-1-margin||living.fruits.some(other=>{const p=treeFruitAnchor(living,other,n);return Math.hypot(p.x-pose.x,p.y-pose.y)<Math.max(3,n*.055);}))continue;
         living.fruits.push({...candidate,born:living.clock,age:0,cycle:0});attached.add(leaf.node);
@@ -67,7 +69,7 @@ export function drawTreeOrchard(living,n,rules,palette,background,paint){
     const styles=new Map();
     for(const fruit of living.fallenFruits){
         if(fruit.seed%100>=rules.fruitDensity)continue;
-        const pose=fallenTreeFruitPose(fruit,n,living.clock),r=radius(n,fruit.seed),age=fruit.landedAt===undefined?0:living.clock-fruit.landedAt,life=1000+fruit.seed%601;
+        const pose=fallenTreeFruitPose(fruit,n,living.clock),r=radius(n,fruit.seed),age=fruit.landedAt===undefined?0:treeLifeAge(fruit,living.clock,fruit.landedAt),life=1000+fruit.seed%601;
         const dark=age?darkGroundLeafInk(palette,fruit.ink,background,100):fruit.ink,fade=Math.max(0,(age-(life-250))/250);
         disc(n,pose.x,pose.y,r,(x,y)=>{const rank=canopyHash(fruit.seed^Math.imul(x,73856093)^Math.imul(y,19349663))/0x100000000;if(rank<fade)return;paint(x,y,rank<Math.max(0,(age-120)/600)?dark:fruit.ink);});
     }
@@ -90,5 +92,6 @@ export function drawTreeOrchard(living,n,rules,palette,background,paint){
 export function validateTreeOrchard(living,n){
     const seed=v=>Number.isInteger(v)&&v>=0&&v<=0xffffffff,clock=v=>Number.isSafeInteger(v)&&v>=0&&v<=living.clock;
     if(!Number.isSafeInteger(living.canopyCursor)||living.canopyCursor<0||!Array.isArray(living.fruits)||living.fruits.length>MAX_TREE_FRUITS||new Set(living.fruits.map(v=>v?.node)).size!==living.fruits.length||living.fruits.some(fruit=>!fruit||!Number.isInteger(fruit.node)||fruit.node<0||fruit.node>=living.nodes.length||!living.nodes[fruit.node].order||!seed(fruit.seed)||!clock(fruit.born)||!Number.isFinite(fruit.age)||fruit.age<0||fruit.age>=treeFruitCycle(fruit).period||!Number.isSafeInteger(fruit.cycle)||fruit.cycle<0||fruit.cycle>living.clock))throw Error('Invalid Tree fruit attachment');
+    for(const fruit of living.fallenFruits??[])if(fruit)validateTreeLifeAge(fruit,living.clock,fruit.landedAt??fruit.born);
     if(!Array.isArray(living.fallenFruits)||living.fallenFruits.length>MAX_FALLEN_TREE_FRUITS||living.fallenFruits.some(fruit=>!fruit||![fruit.x,fruit.y].every(Number.isFinite)||Math.abs(fruit.x)>n*16384||Math.abs(fruit.y)>n*16384||!clock(fruit.born)||!seed(fruit.seed)||!Number.isInteger(fruit.ink)||fruit.ink<0||fruit.ink>=living.palette.length||(fruit.landedAt!==undefined&&(!clock(fruit.landedAt)||fruit.landedAt<fruit.born))))throw Error('Invalid fallen Tree fruit');
 }

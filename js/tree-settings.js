@@ -29,11 +29,13 @@ export const TREE_LUSH_CONTROLS=Object.freeze([{key:'leafSize',label:'tree_leaf_
 export const defaultTreeRulesForMode=mode=>['living-g','living-h'].includes(mode)?{...DEFAULT_TREE_LUSH_RULES,mode}:isLivingTreeMode(mode)?{...DEFAULT_TREE_LIVING_RULES,mode,...(hasTreeFoliage(mode)?{leafDensity:DEFAULT_TREE_LEAF_DENSITY,leafColorVariety:DEFAULT_TREE_LEAF_COLOR_VARIETY,...DEFAULT_TREE_SEASONS}:{})}:{...DEFAULT_TREE_RULES};
 export const treeControlsForMode=mode=>['living-g','living-h'].includes(mode)?[...TREE_LIVING_CONTROLS,...TREE_LEAF_CONTROLS,...TREE_SEASON_CONTROLS,...TREE_LUSH_CONTROLS]:hasTreeFoliage(mode)?[...TREE_LIVING_CONTROLS,...TREE_LEAF_CONTROLS,...TREE_SEASON_CONTROLS]:isLivingTreeMode(mode)?TREE_LIVING_CONTROLS:TREE_CONTROLS;
 export function validateTreeRules(value=DEFAULT_TREE_RULES){
+    if(value&&typeof value==='object'&&Object.hasOwn(value,'centralLeader')&&typeof value.centralLeader==='boolean'){value={...value};delete value.centralLeader;}
     const living=isLivingTreeMode(value?.mode),controls=treeControlsForMode(value?.mode);
     if(!value||typeof value!=='object'||Array.isArray(value)||
-       (value.mode!==undefined&&!TREE_MODES.includes(value.mode))||Object.keys(value).some(key=>key!=='mode'&&key!=='leafColorVersion'&&!controls.some(c=>c.key===key)))throw Error('Invalid Tree settings');
+       (value.mode!==undefined&&!TREE_MODES.includes(value.mode))||Object.keys(value).some(key=>key!=='mode'&&key!=='leafColorVersion'&&key!=='seasonTimingVersion'&&!controls.some(c=>c.key===key)))throw Error('Invalid Tree settings');
     const rules={...defaultTreeRulesForMode(value.mode),...value};
     if(value.leafColorVersion!==undefined&&(!hasTreeFoliage(value.mode)||value.leafColorVersion!==1))throw Error('Invalid Tree leaf color version');
+    if(value.seasonTimingVersion!==undefined&&(!hasTreeFoliage(value.mode)||value.seasonTimingVersion!==1))throw Error('Invalid Tree season timing version');
     if(!living)delete rules.mode;
     for(const c of controls)if(c.type==='checkbox'?typeof rules[c.key]!=='boolean':!Number.isFinite(rules[c.key])||rules[c.key]<c.min||rules[c.key]>c.max||Math.abs(rules[c.key]/c.step-Math.round(rules[c.key]/c.step))>1e-8)throw Error('Invalid Tree setting: '+c.key);
     return rules;
@@ -42,8 +44,8 @@ export function validateTreePreferences(value=DEFAULT_TREE_RULES){
     if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!['mode','living','lush','lushH','leafDensity','leafColorVariety','seasonsEnabled','seasonLength',...TREE_CONTROLS.map(c=>c.key)].includes(key))||(value.mode!==undefined&&!TREE_MODES.includes(value.mode)))throw Error('Invalid Tree preferences');
     const {living,lush,lushH,mode,leafDensity,leafColorVariety,seasonsEnabled,seasonLength,...classic}=value,result=validateTreeRules(classic);
     if(living!==undefined){if(!living||typeof living!=='object'||Array.isArray(living)||Object.hasOwn(living,'mode'))throw Error('Invalid living Tree preferences');const settings=validateTreeRules({...living,mode:'living'});delete settings.mode;result.living=settings;}
-    if(lush!==undefined){if(!lush||typeof lush!=='object'||Array.isArray(lush)||Object.hasOwn(lush,'mode')||Object.hasOwn(lush,'leafColorVersion'))throw Error('Invalid lush Tree preferences');const settings=validateTreeRules({...lush,mode:'living-g'});delete settings.mode;result.lush=settings;}
-    if(lushH!==undefined){if(!lushH||typeof lushH!=='object'||Array.isArray(lushH)||Object.hasOwn(lushH,'mode')||Object.hasOwn(lushH,'leafColorVersion'))throw Error('Invalid H Tree preferences');const settings=validateTreeRules({...lushH,mode:'living-h'});delete settings.mode;result.lushH=settings;}
+    if(lush!==undefined){if(!lush||typeof lush!=='object'||Array.isArray(lush)||Object.hasOwn(lush,'mode')||Object.hasOwn(lush,'leafColorVersion')||Object.hasOwn(lush,'seasonTimingVersion'))throw Error('Invalid lush Tree preferences');const settings=validateTreeRules({...lush,mode:'living-g'});delete settings.mode;result.lush=settings;}
+    if(lushH!==undefined){if(!lushH||typeof lushH!=='object'||Array.isArray(lushH)||Object.hasOwn(lushH,'mode')||Object.hasOwn(lushH,'leafColorVersion')||Object.hasOwn(lushH,'seasonTimingVersion'))throw Error('Invalid H Tree preferences');const settings=validateTreeRules({...lushH,mode:'living-h'});delete settings.mode;result.lushH=settings;}
     if(leafDensity!==undefined){if(!Number.isInteger(leafDensity)||leafDensity<0||leafDensity>100)throw Error('Invalid Tree leaf density');result.leafDensity=leafDensity;}
     if(leafColorVariety!==undefined){if(!Number.isInteger(leafColorVariety)||leafColorVariety<0||leafColorVariety>100)throw Error('Invalid Tree leaf color variety');result.leafColorVariety=leafColorVariety;}
     if(seasonsEnabled!==undefined){if(typeof seasonsEnabled!=='boolean')throw Error('Invalid Tree seasons');result.seasonsEnabled=seasonsEnabled;}
@@ -53,9 +55,9 @@ export function validateTreePreferences(value=DEFAULT_TREE_RULES){
 }
 export function treeModeRules(preferences,mode=preferences.mode??'classic'){
     const saved=validateTreePreferences(preferences);
-    if(mode==='living-h')return validateTreeRules({...saved.lushH,mode,leafColorVersion:1});
-    if(mode==='living-g')return validateTreeRules({...saved.lush,mode,leafColorVersion:1});
-    return isLivingTreeMode(mode)?validateTreeRules({...saved.living,mode,...(hasTreeFoliage(mode)?{leafColorVersion:1,leafDensity:saved.leafDensity??DEFAULT_TREE_LEAF_DENSITY,leafColorVariety:saved.leafColorVariety??DEFAULT_TREE_LEAF_COLOR_VARIETY,seasonsEnabled:saved.seasonsEnabled??DEFAULT_TREE_SEASONS.seasonsEnabled,seasonLength:saved.seasonLength??DEFAULT_TREE_SEASONS.seasonLength}:{})}):validateTreeRules(Object.fromEntries(TREE_CONTROLS.map(c=>[c.key,saved[c.key]])));
+    if(mode==='living-h')return validateTreeRules({...saved.lushH,mode,leafColorVersion:1,seasonTimingVersion:1});
+    if(mode==='living-g')return validateTreeRules({...saved.lush,mode,leafColorVersion:1,seasonTimingVersion:1});
+    return isLivingTreeMode(mode)?validateTreeRules({...saved.living,mode,...(hasTreeFoliage(mode)?{leafColorVersion:1,seasonTimingVersion:1,leafDensity:saved.leafDensity??DEFAULT_TREE_LEAF_DENSITY,leafColorVariety:saved.leafColorVariety??DEFAULT_TREE_LEAF_COLOR_VARIETY,seasonsEnabled:saved.seasonsEnabled??DEFAULT_TREE_SEASONS.seasonsEnabled,seasonLength:saved.seasonLength??DEFAULT_TREE_SEASONS.seasonLength}:{})}):validateTreeRules(Object.fromEntries(TREE_CONTROLS.map(c=>[c.key,saved[c.key]])));
 }
 export function selectTreePreferencesMode(preferences,mode){
     if(!TREE_MODES.includes(mode))throw Error('Invalid Tree mode');
@@ -63,6 +65,7 @@ export function selectTreePreferencesMode(preferences,mode){
 }
 export function updateTreePreferences(preferences,rules){
     const saved=validateTreePreferences(preferences),next=validateTreeRules(rules),mode=next.mode??'classic';
+    delete next.seasonTimingVersion;
     if(mode==='living-h'){delete next.mode;delete next.leafColorVersion;saved.lushH=next;}
     else if(mode==='living-g'){delete next.mode;delete next.leafColorVersion;saved.lush=next;}
     else if(isLivingTreeMode(mode)){if(hasTreeFoliage(mode)){delete next.leafColorVersion;for(const key of ['leafDensity','leafColorVariety','seasonsEnabled','seasonLength']){saved[key]=next[key];delete next[key];}}delete next.mode;saved.living=next;}else Object.assign(saved,next);

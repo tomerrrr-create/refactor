@@ -1,3 +1,4 @@
+import {treeLifeAge} from './simulations/tree-season-time.js';
 import {treeSeasonAt,seasonalLeafClock} from './simulations/tree-seasons.js';
 import {treeLeafCycle} from './simulations/tree-leaf-cycle.js';
 import {canopyLeafCycle,canopyLeafPose} from './simulations/tree-canopy.js';
@@ -30,7 +31,7 @@ export function treeGrowthSummary(state,rules){
     return {steps:state.steps,clock:l?.clock??state.steps,version:l?.version??0,mode:rules.mode??'classic',signature,trunk,branches,bend,widths:nodes.map(v=>v.width),budding,flowers,growing,ripe,ripeness,
         buds:(l?.budSites??[]).map(v=>v.born),fall:fall.length,ground:new Set(ground.map(v=>v.seed+'/'+v.shape+'/'+v.born)),
         fruitFall:fruits.filter(v=>v.landedAt===undefined).length,fruitGround:new Set(fruits.filter(v=>v.landedAt!==undefined).map(v=>v.seed+'/'+v.born)),
-        decay:ground.some(v=>{const p=groundTreeLeafState(v,l.clock);return p.darkening>0&&p.darkening<1||p.fade>0;})||fruits.some(v=>v.landedAt!==undefined&&l.clock-v.landedAt>120),
+        decay:ground.some(v=>{const p=groundTreeLeafState(v,l.clock);return p.darkening>0&&p.darkening<1||p.fade>0;})||fruits.some(v=>v.landedAt!==undefined&&treeLifeAge(v,l.clock,v.landedAt)>120),
         classicTips:(state.tips??[]).map(v=>[v.x,v.y,v.depth].join('/')).join(','),classicTrunk:!l&&(state.tips??[]).some(v=>v.depth===0),classicBranches:!l&&(state.tips??[]).some(v=>v.depth>0)};
 }
 export function treeGrowthEvents(previous,current){
