@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTreeState,runTreeGeneration} from '../js/simulations/tree.js';
 import {treeModeRules,DEFAULT_TREE_RULES} from '../js/tree-settings.js';
-import {treeGrowthSeason,treeGrowthSummary,treeGrowthEvents} from '../js/tree-growth-debug.js';
+import {treeGrowthSeason,treeGrowthSummary,treeGrowthEvents,treeGrowthActivity} from '../js/tree-growth-debug.js';
 import {createExperimentalSimulationFlags} from '../js/experimental-simulations.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings,validateWorkspaceSettings} from '../js/workspace-settings.js';
 const palette=['#101815','#9b6a45','#426b35','#86d669','#ce3b55','#edce64','#aa69ca','#e5d9b8'];
@@ -31,4 +31,17 @@ test('inspection is read-only and produces identical drawings and runtime with o
 test('debug is off by default, boolean validated and stored in profile settings',()=>{
  const flags=createExperimentalSimulationFlags({storage:{getItem:()=>null,setItem(){}}});assert.equal(flags.visible('treeGrowthDebug'),false);flags.set('treeGrowthDebug',true);assert(flags.visible('treeGrowthDebug'));
  const settings=defaultWorkspaceSettings();settings.simulationPreferences=defaultSimulationPreferences();assert.equal(settings.simulationPreferences.treeGrowthDebug,false);settings.simulationPreferences.treeGrowthDebug=true;assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).simulationPreferences.treeGrowthDebug,true);settings.simulationPreferences.treeGrowthDebug='true';assert.throws(()=>validateWorkspaceSettings(settings));
+});
+
+test('one main activity replaces overlapping details and respects visible density',()=>{
+ const s=fixture(),before=treeGrowthSummary(s,rules);s.steps++;s.living.clock++;s.living.nodes[1].width+=.1;s.living.nodes[1].bend=.2;
+ assert.equal(treeGrowthActivity(before,treeGrowthSummary(s,rules)),'shaping');
+ s.living.fallingLeaves=[{seed:0,shape:0,born:5}];assert.equal(treeGrowthActivity(before,treeGrowthSummary(s,rules)),'shedding');
+ assert.equal(treeGrowthActivity(before,treeGrowthSummary(s,{...rules,leafDensity:0})),'shaping');assert.equal(treeGrowthActivity(null,null),'ready');
+});
+
+test('compact reproductive summaries describe only the visible activity',()=>{
+ const s=fixture();s.living.fruits=[{node:1,seed:1,age:20}];assert.equal(treeGrowthActivity(null,treeGrowthSummary(s,rules)),'flowering');
+ assert.equal(treeGrowthActivity(null,treeGrowthSummary(s,{...rules,flowerDensity:0})),'quiet');
+ s.living.fruits[0].age=300;assert.equal(treeGrowthActivity(null,treeGrowthSummary(s,rules)),'fruiting');
 });

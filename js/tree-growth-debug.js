@@ -53,35 +53,45 @@ export function treeGrowthEvents(previous,current){
     if(current.decay)events.push('decay');
     return events;
 }
+// One dominant, currently visible activity replaces the previous event backlog.
+export function treeGrowthActivity(previous,current){
+    if(!current)return 'ready';
+    const events=new Set(treeGrowthEvents(previous,current));
+    if(current.fall||current.fruitFall)return 'shedding';
+    if(current.growing||current.ripe)return 'fruiting';
+    if(current.flowers)return 'flowering';
+    if(current.budding)return 'canopy';
+    if(events.has('trunk')||events.has('branches')||events.has('buds'))return 'growing';
+    if(events.has('thickening')&&events.has('bending'))return 'shaping';
+    if(events.has('thickening'))return 'thickening';
+    if(events.has('bending'))return 'bending';
+    if(current.decay)return 'decay';
+    return current.steps?'quiet':'ready';
+}
 export function createTreeGrowthDebug({host,getText,now=()=>performance.now()}){
-    const panel=document.createElement('section');panel.id='treeGrowthDebug';panel.className='tree-growth-debug';panel.dir='auto';panel.hidden=true;panel.setAttribute('aria-live','off');panel.innerHTML='<div data-tree-debug-season></div><ol data-tree-debug-events></ol>';host.append(panel);
-    const heading=panel.querySelector('[data-tree-debug-season]'),list=panel.querySelector('ol');
-    list.addEventListener('animationend',event=>{if(event.animationName==='tree-growth-debug-fade'&&event.target.parentElement===list)event.target.remove();});
-    const message=(keys,season)=>keys.map(key=>key==='season'?getText('tree_debug_season_'+season):getText('tree_debug_'+key)).join(' · ');
-    let previous=null,lastSample=-Infinity,lastPublish=-Infinity,season=null,wasActive=false,lastText='',pending=new Set();
-    function clear(){panel.hidden=true;list.replaceChildren();previous=null;pending.clear();season=null;wasActive=false;lastSample=lastPublish=-Infinity;lastText='';}
+    const panel=document.createElement('section');panel.id='treeGrowthDebug';panel.className='tree-growth-debug';panel.dir='auto';panel.hidden=true;panel.setAttribute('aria-live','off');host.append(panel);
+    let previous=null,lastSample=-Infinity,season=null,wasActive=false,wasPlaying=false,activity='ready',sampledMode=null;
+    function clear(){panel.hidden=true;panel.textContent='';previous=null;season=null;wasActive=false;lastSample=-Infinity;activity='ready';sampledMode=null;}
     function update({enabled,active,state,rules,playing}){
         if(!enabled||!active){if(wasActive)clear();return;}
-        const time=now();panel.hidden=false;const label=getText('tree_growth_debug');
-        if(panel.getAttribute('aria-label')!==label){panel.setAttribute('aria-label',label);for(const row of list.children)row.textContent=message(row.dataset.events.split(' '),row.dataset.season);}
-        const currentSeason=treeGrowthSeason(state,rules),title=getText('tree_debug_season_'+currentSeason)+(playing?'':' · '+getText('tree_debug_paused'));
-        if(heading.textContent!==title)heading.textContent=title;
-        const changedSeason=wasActive&&season!==currentSeason;season=currentSeason;
-        if(changedSeason){pending.add('season');lastPublish=-Infinity;}
-        const steps=state?.steps??0;
-        if(previous&&(steps<previous.steps||(rules.mode??'classic')!==previous.mode)){previous=null;list.replaceChildren();pending.clear();lastSample=-Infinity;lastText='';}
-        if(!wasActive||!playing||time-lastSample>=300){
-            const current=treeGrowthSummary(state,rules),rewound=previous&&current&&(current.steps<previous.steps||current.clock<previous.clock||current.mode!==previous.mode||previous.widths.length>0&&current.signature!==previous.signature);
-            if(rewound){list.replaceChildren();pending.clear();lastText='';}
-            for(const event of treeGrowthEvents(previous,current))pending.add(event);
-            previous=current;lastSample=time;
+        const time=now(),currentSeason=treeGrowthSeason(state,rules),steps=state?.steps??0,mode=rules.mode??'classic';
+        const label=getText('tree_growth_debug'),languageChanged=panel.getAttribute('aria-label')!==label;
+        const changed=!wasActive||currentSeason!==season||playing!==wasPlaying||mode!==sampledMode;
+        let sampled=false;
+        const rewound=previous&&steps<previous.steps;
+        if(!wasActive||currentSeason!==season||mode!==sampledMode||rewound||steps!==previous?.steps&&(!playing||time-lastSample>=300)){
+            const current=treeGrowthSummary(state,rules);
+            activity=treeGrowthActivity(rewound||mode!==sampledMode?null:previous,current);
+            previous=current;lastSample=time;sampledMode=mode;sampled=true;
         }
-        if(!wasActive){pending.add('enabled');lastPublish=-Infinity;}wasActive=true;
-        if(pending.size&&time-lastPublish>=1200){
-            const keys=[...pending].slice(0,3);for(const key of keys)pending.delete(key);
-            const text=message(keys,currentSeason);
-            if(text!==lastText||time-lastPublish>=4000){const row=document.createElement('li');row.textContent=text;row.dataset.events=keys.join(' ');row.dataset.season=currentSeason;list.prepend(row);while(list.children.length>2)list.lastElementChild.remove();lastText=text;lastPublish=time;}
+        // Counter and activity share the same small update budget (at most ~3 Hz).
+        if(changed||sampled||languageChanged){
+            const title=getText('tree_debug_season_'+currentSeason)+' · '+getText('tree_debug_generation')+' '+steps+' · '+getText('tree_debug_activity_'+activity)+(playing?'':' ('+getText('tree_debug_paused')+')');
+            if(panel.textContent!==title)panel.textContent=title;
         }
+        if(panel.hidden)panel.hidden=false;
+        if(languageChanged)panel.setAttribute('aria-label',label);
+        season=currentSeason;wasPlaying=playing;wasActive=true;
     }
     return {update,clear,element:panel};
 }
