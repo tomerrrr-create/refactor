@@ -6,15 +6,15 @@ import {createExperimentalSimulationFlags} from '../js/experimental-simulations.
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings,validateWorkspaceSettings} from '../js/workspace-settings.js';
 import {createProfileState} from '../js/profile-state.js';
 const disk=()=>{const values=new Map();return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};};
-test('F and H are the default human choices; all recorded modes remain valid',()=>{
- assert.deepEqual(treeCycleModes(),['living-f','living-h']);assert.equal(defaultEvolutionCycleMode('tree'),'living-f');
- assert.equal(treeCycleModes(true),TREE_HUMAN_MODES);assert.deepEqual(TREE_HUMAN_MODES,['living-f','living-h','living-a']);assert.equal(TREE_MODES.length,9);
+test('H then F are the default human choices; all recorded modes remain valid',()=>{
+ assert.deepEqual(treeCycleModes(),['living-h','living-f']);assert.equal(defaultEvolutionCycleMode('tree'),'living-h');
+ assert.equal(treeCycleModes(true),TREE_HUMAN_MODES);assert.deepEqual(TREE_HUMAN_MODES,['living-h','living-f','living-a']);assert.equal(TREE_MODES.length,9);
  for(const mode of TREE_MODES)assert.doesNotThrow(()=>validateTreeRules({mode}));
 });
 test('comparison visibility defaults Off and survives reopening without hiding Tree itself',()=>{
  const storage=disk(),flags=createExperimentalSimulationFlags({storage});assert.equal(flags.visible('treeVariants'),false);assert.equal(flags.visible('tree'),true);
  flags.set('treeVariants',true);assert.equal(createExperimentalSimulationFlags({storage}).visible('treeVariants'),true);
- flags.set('treeVariants',false);assert.deepEqual(treeCycleModes(flags.visible('treeVariants')),['living-f','living-h']);
+ flags.set('treeVariants',false);assert.deepEqual(treeCycleModes(flags.visible('treeVariants')),['living-h','living-f']);
 });
 test('comparison visibility exports/imports and auto-persists independently per profile',()=>{
  const storage=disk(),snapshot={settings:{...defaultWorkspaceSettings(),simulationPreferences:defaultSimulationPreferences()}},profiles=createProfileState(snapshot,storage);
