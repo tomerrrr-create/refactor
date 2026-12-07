@@ -45,6 +45,7 @@ export const translations = {
   tree_debug_fruit_ground: {en:"Fruit landing", he:"פירות נוחתים על הקרקע", ru:"Плоды опускаются на землю", nl:"Vruchten landen"},
   tree_debug_decay: {en:"Ground litter decomposing", he:"השלכת והפרי על הקרקע מתפרקים", ru:"Опад и плоды разлагаются", nl:"Bladeren en vruchten vergaan"},
 
+  tree_enabled: {en:"Tree enabled",he:"עץ פעיל",ru:"Дерево включено",nl:"Boom ingeschakeld"},
   tree_comparison_modes: {en:'Tree: comparison modes',he:'עץ: מצבי השוואה',ru:'Дерево: режимы сравнения',nl:'Boom: vergelijkingsmodi'},
   tree_mode_classic: {en:'Classic',he:'קלאסי',ru:'Классический',nl:'Klassiek'},
   tree_mode_living: {en:'Living · B',he:'חי · ב׳',ru:'Живой · B',nl:'Levend · B'},
@@ -141,6 +142,7 @@ export const translations = {
   keep_paused_drawer_border: {en:'Pause: Show Border',he:'השהיה: הצגת מסגרת',ru:'Пауза: показать рамку',nl:'Pauze: rand tonen'},
   keep_paused_drawer_grid: {en:'Pause: Show Grid',he:'השהיה: הצגת רשת',ru:'Пауза: показать сетку',nl:'Pauze: raster tonen'},
   technician_group_macro: {en:"Macro",he:"מאקרו",ru:"Макрос",nl:"Macro"},
+  technician_group_tree: {en:"Tree",he:"עץ",ru:"Дерево",nl:"Boom"},
   technician_group_features: {en:"Features",he:"אפשרויות הפעלה",ru:"Возможности",nl:"Functies"},
   technician_group_startup: {en:"Initialization & startup",he:"אתחול ופתיחה",ru:"Инициализация и запуск",nl:"Initialisatie en opstarten"},
   macro_control_dimming: {en:"Dimming",he:"הכהיה",ru:"Затемнение",nl:"Dimmen"},

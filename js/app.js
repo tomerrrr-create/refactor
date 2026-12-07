@@ -984,7 +984,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
 
 
-      function updateTreeGrowthDebug(){if(!treeGrowthDebug)return;const active=armedSimulation==='tree'&&experimentalSimulations.visible('treeGrowthDebug');treeGrowthDebug.update(active?{enabled:true,active:true,state:treeState,rules:getTreeRules(),playing:isLifePlaying}:{enabled:false,active:false});}
+      function updateTreeGrowthDebug(){if(!treeGrowthDebug)return;const active=armedSimulation==='tree'&&experimentalSimulations.visible('tree')&&experimentalSimulations.visible('treeGrowthDebug');treeGrowthDebug.update(active?{enabled:true,active:true,state:treeState,rules:getTreeRules(),playing:isLifePlaying}:{enabled:false,active:false});}
       function renderToScreen(timestamp) {
         updateTreeGrowthDebug();
         if (!ctx || !canvas) return;
@@ -1665,6 +1665,7 @@ break;
 
       function stepForward() {
         if (isLifePlaying || armedSimulation === 'breathe') return;
+        if(armedSimulation==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand){disarmHiddenExperiment('tree');return;}
         
         // --- תוספת: תיעוד מורחב ב-Art Logger כולל מצב וחוקים ---
         let simDetails = "No specific rules mapping";
@@ -1822,6 +1823,7 @@ function pauseLife() {
             return;
         }
         if (!armedSimulation) return;
+        if(armedSimulation==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand){disarmHiddenExperiment('tree');return;}
 
         let cracksResumeBefore = null;
         if (armedSimulation === 'contour' && !isExecutingMacroCommand && !isMacroPlaying && cracksState?.version >= 3 && contourMode === 'cracks') {
@@ -2072,7 +2074,7 @@ function evolutionPreviewCycle(simulation) {
         case 'spiral': return geometricFlowCycle;
         case 'ink': return vorticesEnabledModes;
         case 'cymatics': return resonanceCycle;
-        case 'tree': return treeCycleModes(experimentalSimulations.visible('treeVariants'));
+        case 'tree': return experimentalSimulations.visible('tree')?treeCycleModes(experimentalSimulations.visible('treeVariants')):[];
         default: return previewCycleModes[simulation] ?? [];
     }
 }
@@ -2254,6 +2256,7 @@ function cycleMemoryTap(simulation, onTap) {
 // Live handoff reuses PAUSE/selection/PLAY so each run keeps its own
 // generations, rules and Undo boundary. Only breathing retains manual Pause.
 function handleEvolutionTap(simulation, onTap) {
+    if(simulation==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand)return;
     if (isMacroLoaded && !isExecutingMacroCommand && (simulation === 'fibonacci' || isPatternEvolution(simulation) || armedSimulation === 'fibonacci')) stopMacro();
     if (typeof cycleMemory !== 'undefined' && (cycleMemory.active() || cycleMemory.previewFor(simulation) !== undefined)) {
         onTap = cycleMemoryTap(simulation, onTap);
@@ -2269,6 +2272,7 @@ function handleEvolutionTap(simulation, onTap) {
 }
 
 function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preserveNetworkPreferences = false, preserveTreePreferences = false } = {}) {
+    if(simulationName==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand)return;
     if (isLifePlaying) return;
     if (!isExecutingMacroCommand) { replayInkRules=null; replayOilRules=null; replayNetworkRules=null; replayTreeRules=null; replayTreeBrush=null; replayCymaticsRules=null; replayCracksMaterial = null; replayCracksGrowth = null; replayCracksBrush = null; }
 
@@ -2649,6 +2653,7 @@ if (simulationName === 'magnet') {
                 geometricFlowVisible: experimentalSimulations.visible('spiral'),
                 breatheVisible: experimentalSimulations.visible('breathe'),
                 fibonacciVisible: experimentalSimulations.visible('fibonacci'),
+                treeVisible: experimentalSimulations.visible('tree'),
                 treeVariantsVisible: experimentalSimulations.visible('treeVariants'),
                 treeGrowthDebug: experimentalSimulations.visible('treeGrowthDebug'),
                 fibonacciColorAdvance,
@@ -2732,7 +2737,7 @@ if (simulationName === 'magnet') {
                 fibonacciState.map = { ...fibonacciState.map, settings: fibonacciMapSettings[fibonacciState.mode] };
             }
         }
-        for (const [id, visible] of [['spiral', preferences.geometricFlowVisible], ['breathe', preferences.breatheVisible], ['fibonacci', preferences.fibonacciVisible], ['treeVariants', preferences.treeVariantsVisible??false], ['treeGrowthDebug', preferences.treeGrowthDebug??false]]) {
+        for (const [id, visible] of [['spiral', preferences.geometricFlowVisible], ['breathe', preferences.breatheVisible], ['fibonacci', preferences.fibonacciVisible], ['tree', preferences.treeVisible??true], ['treeVariants', preferences.treeVariantsVisible??false], ['treeGrowthDebug', preferences.treeGrowthDebug??false]]) {
             if (visible === undefined) continue;
             experimentalSimulations.set(id, visible);
             if (!visible) disarmHiddenExperiment(id);
@@ -4508,6 +4513,7 @@ function selectTreeMode(mode){
     updateTreeButtonUI();
 }
 function toggleTreeSimulation(){
+    if(!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand)return;
     if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
     const current=armedSimulation==='tree'?(getTreeRules().mode??'classic'):'off';
     const modes=isMacroPlaying||isExecutingMacroCommand?TREE_MODES:evolutionPreviewCycle('tree');
@@ -4517,7 +4523,7 @@ function toggleTreeSimulation(){
     updateTreeButtonUI();
 }
 function saveTreeSettings(value){
-    if(armedSimulation!=='tree'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
+    if(!experimentalSimulations.visible('tree')||armedSimulation!=='tree'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
     treeRules=updateTreePreferences(treeRules,validateTreeRules(value));recordLiveSimulationRules('tree');
     persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;
 }
@@ -7254,7 +7260,7 @@ updateBrightnessEvoButtonUI();
             getText,getLang:getCurrentLang,onLanguageChange
         });
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
-        treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
+        treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
             getCycle:()=>resonanceCycle,
@@ -7276,6 +7282,11 @@ updateBrightnessEvoButtonUI();
                 if(!enabled)disarmHiddenExperiment(id);
                 updateInkButtonUI();
                 evolutionDrawer?.applyLayout();
+                if(id==='tree'){
+                    prepareStrip.close({immediate:true});
+                    if(!enabled){cycleMemory.clearPreview('tree');document.getElementById('treeSettingsDialog')?.close();}
+                    updateTreeButtonUI();
+                }
                 if(id==='treeVariants'){
                     prepareStrip.close({immediate:true});
                     const modes=evolutionPreviewCycle('tree'),remembered=cycleMemory.entry('tree');
@@ -7284,7 +7295,7 @@ updateBrightnessEvoButtonUI();
                     refreshCycleIcons();
                 }
                 if(id==='treeGrowthDebug')updateTreeGrowthDebug();
-                if (id === 'fibonacci'||id==='treeVariants'||id==='treeGrowthDebug') {
+                if (id === 'fibonacci'||id==='tree'||id==='treeVariants'||id==='treeGrowthDebug') {
                     persistWorkspaceSettings(getWorkspaceSettings());
                     settingsProfiles?.scheduleCapture();
                 }

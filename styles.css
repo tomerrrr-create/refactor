@@ -3467,3 +3467,5 @@ body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).moda
 .tree-growth-debug[hidden] { display:none; }
 .tree-growth-debug [data-tree-debug-line=season] { color:#dfc78e; font-weight:600; }
 .tree-growth-debug [data-tree-debug-line=generation] { color:#b9c0b3; font-variant-numeric:tabular-nums; }
+
+#treeFeatureSettings .technician-switch-option:has(input:disabled) .technician-effect-heading { opacity:.45; }
