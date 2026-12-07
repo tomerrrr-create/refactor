@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTreeState,runTreeGeneration} from '../js/simulations/tree.js';
 import {treeModeRules,DEFAULT_TREE_RULES} from '../js/tree-settings.js';
-import {treeGrowthSeason,treeGrowthSummary,treeGrowthEvents,treeGrowthActivity} from '../js/tree-growth-debug.js';
+import {treeGrowthSeason,treeGrowthSummary,treeGrowthEvents,treeGrowthActivity,treeGrowthActivities} from '../js/tree-growth-debug.js';
 import {createExperimentalSimulationFlags} from '../js/experimental-simulations.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings,validateWorkspaceSettings} from '../js/workspace-settings.js';
 const palette=['#101815','#9b6a45','#426b35','#86d669','#ce3b55','#edce64','#aa69ca','#e5d9b8'];
@@ -44,4 +44,11 @@ test('compact reproductive summaries describe only the visible activity',()=>{
  const s=fixture();s.living.fruits=[{node:1,seed:1,age:20}];assert.equal(treeGrowthActivity(null,treeGrowthSummary(s,rules)),'flowering');
  assert.equal(treeGrowthActivity(null,treeGrowthSummary(s,{...rules,flowerDensity:0})),'quiet');
  s.living.fruits[0].age=300;assert.equal(treeGrowthActivity(null,treeGrowthSummary(s,rules)),'fruiting');
+});
+
+test('thickening and bending stay visible alongside leaves, fruit and shedding',()=>{
+ const s=fixture(),previous=treeGrowthSummary(s,rules);s.steps++;s.living.clock++;s.living.nodes[1].width+=.1;s.living.nodes[1].bend=.2;
+ s.living.fruits=[{node:1,seed:1,age:300}];assert.deepEqual(treeGrowthActivities(previous,treeGrowthSummary(s,rules)),['shaping','fruiting']);
+ s.living.fallingLeaves=[{seed:0,shape:0,born:5}];assert.deepEqual(treeGrowthActivities(previous,treeGrowthSummary(s,rules)),['shaping','shedding']);
+ const old=treeGrowthSummary(s,rules);s.steps++;s.living.clock++;s.living.nodes[1].bend=.1;assert(treeGrowthEvents(old,treeGrowthSummary(s,rules)).includes('bending'),'motion toward a straighter branch also counts as bending');
 });

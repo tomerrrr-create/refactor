@@ -28,7 +28,7 @@ export function treeGrowthSummary(state,rules){
     const fall=(l?.fallingLeaves??[]).filter(v=>density>0&&v.shape%100<density),ground=(l?.groundLeaves??[]).filter(v=>density>0&&v.shape%100<density);
     const fruits=(l?.fallenFruits??[]).filter(v=>v.seed%100<(rules.fruitDensity??0));
     const first=nodes[0],signature=first?[first.x,first.y,first.base].join('/'):'classic';
-    return {steps:state.steps,clock:l?.clock??state.steps,version:l?.version??0,mode:rules.mode??'classic',signature,trunk,branches,bend,widths:nodes.map(v=>v.width),budding,flowers,growing,ripe,ripeness,
+    return {steps:state.steps,clock:l?.clock??state.steps,version:l?.version??0,mode:rules.mode??'classic',signature,trunk,branches,bend,widths:nodes.map(v=>v.width),bends:nodes.map(v=>v.bend??0),budding,flowers,growing,ripe,ripeness,
         buds:(l?.budSites??[]).map(v=>v.born),fall:fall.length,ground:new Set(ground.map(v=>v.seed+'/'+v.shape+'/'+v.born)),
         fruitFall:fruits.filter(v=>v.landedAt===undefined).length,fruitGround:new Set(fruits.filter(v=>v.landedAt!==undefined).map(v=>v.seed+'/'+v.born)),
         decay:ground.some(v=>{const p=groundTreeLeafState(v,l.clock);return p.darkening>0&&p.darkening<1||p.fade>0;})||fruits.some(v=>v.landedAt!==undefined&&treeLifeAge(v,l.clock,v.landedAt)>120),
@@ -40,7 +40,7 @@ export function treeGrowthEvents(previous,current){
     if(current.trunk>previous.trunk+.01||classicChanged&&current.classicTrunk)events.push('trunk');
     if(current.branches>previous.branches+.01||classicChanged&&current.classicBranches)events.push('branches');
     if(current.widths.length>=previous.widths.length&&previous.widths.some((v,i)=>current.widths[i]>v+1e-5))events.push('thickening');
-    if(current.bend>previous.bend+.003)events.push('bending');
+    if(current.bends.length>=previous.bends.length&&previous.bends.reduce((sum,bend,i)=>sum+Math.abs(current.bends[i]-bend),0)>.003)events.push('bending');
     if(current.buds.some(born=>born>previous.clock))events.push('buds');
     if(current.budding)events.push('leaves');
     if(current.flowers)events.push('flowers');
@@ -54,9 +54,8 @@ export function treeGrowthEvents(previous,current){
     return events;
 }
 // One dominant, currently visible activity replaces the previous event backlog.
-export function treeGrowthActivity(previous,current){
+export function treeGrowthActivity(previous,current,events=new Set(treeGrowthEvents(previous,current))){
     if(!current)return 'ready';
-    const events=new Set(treeGrowthEvents(previous,current));
     if(current.fall||current.fruitFall)return 'shedding';
     if(current.growing||current.ripe)return 'fruiting';
     if(current.flowers)return 'flowering';
@@ -68,10 +67,17 @@ export function treeGrowthActivity(previous,current){
     if(current.decay)return 'decay';
     return current.steps?'quiet':'ready';
 }
+// Keep structural changes visible alongside one short foliage/lifecycle summary.
+export function treeGrowthActivities(previous,current){
+    const events=new Set(treeGrowthEvents(previous,current)),primary=treeGrowthActivity(previous,current,events);
+    const structure=events.has('thickening')?(events.has('bending')?'shaping':'thickening'):events.has('bending')?'bending':null;
+    return structure?[structure,...(['shaping','thickening','bending'].includes(primary)?[]:[primary])]:[primary];
+}
 export function createTreeGrowthDebug({host,getText,now=()=>performance.now()}){
-    const panel=document.createElement('section');panel.id='treeGrowthDebug';panel.className='tree-growth-debug';panel.dir='auto';panel.hidden=true;panel.setAttribute('aria-live','off');host.append(panel);
-    let previous=null,lastSample=-Infinity,season=null,wasActive=false,wasPlaying=false,activity='ready',sampledMode=null;
-    function clear(){panel.hidden=true;panel.textContent='';previous=null;season=null;wasActive=false;lastSample=-Infinity;activity='ready';sampledMode=null;}
+    const panel=document.createElement('section');panel.id='treeGrowthDebug';panel.className='tree-growth-debug';panel.dir='auto';panel.hidden=true;panel.setAttribute('aria-live','off');
+    const lines=['season','generation','activity'].map(name=>{const line=document.createElement('div');line.dataset.treeDebugLine=name;panel.append(line);return line;});host.append(panel);
+    let previous=null,lastSample=-Infinity,season=null,wasActive=false,wasPlaying=false,activities=['ready'],sampledMode=null;
+    function clear(){panel.hidden=true;for(const line of lines)line.textContent='';previous=null;season=null;wasActive=false;lastSample=-Infinity;activities=['ready'];sampledMode=null;}
     function update({enabled,active,state,rules,playing}){
         if(!enabled||!active){if(wasActive)clear();return;}
         const time=now(),currentSeason=treeGrowthSeason(state,rules),steps=state?.steps??0,mode=rules.mode??'classic';
@@ -81,13 +87,13 @@ export function createTreeGrowthDebug({host,getText,now=()=>performance.now()}){
         const rewound=previous&&steps<previous.steps;
         if(!wasActive||currentSeason!==season||mode!==sampledMode||rewound||steps!==previous?.steps&&(!playing||time-lastSample>=300)){
             const current=treeGrowthSummary(state,rules);
-            activity=treeGrowthActivity(rewound||mode!==sampledMode?null:previous,current);
+            activities=treeGrowthActivities(rewound||mode!==sampledMode?null:previous,current);
             previous=current;lastSample=time;sampledMode=mode;sampled=true;
         }
         // Counter and activity share the same small update budget (at most ~3 Hz).
         if(changed||sampled||languageChanged){
-            const title=getText('tree_debug_season_'+currentSeason)+' · '+getText('tree_debug_generation')+' '+steps+' · '+getText('tree_debug_activity_'+activity)+(playing?'':' ('+getText('tree_debug_paused')+')');
-            if(panel.textContent!==title)panel.textContent=title;
+            const text=[getText('tree_debug_season_'+currentSeason),getText('tree_debug_generation')+' '+steps+(playing?'':' ('+getText('tree_debug_paused')+')'),activities.map(activity=>getText('tree_debug_activity_'+activity)).join(' · ')];
+            for(let i=0;i<lines.length;i++)if(lines[i].textContent!==text[i])lines[i].textContent=text[i];
         }
         if(panel.hidden)panel.hidden=false;
         if(languageChanged)panel.setAttribute('aria-label',label);
