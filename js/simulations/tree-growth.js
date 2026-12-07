@@ -46,7 +46,6 @@ export function runTreeGrowth(context, state) {
     }
     const next = [];
     for (const tip of state.tips) {
-        const leading=leaderGrowth||(growth.centralLeader===true&&tip.centralLeader===true);
         if (tip.budget < 1 || tip.width < .45) continue;
         const constrain=context.constrainAngle??((tip,angle)=>Math.max(-Math.PI+.12,Math.min(-.12,angle)));
         const angle=constrain(tip,tip.angle+(random()-.5)*.055*growth.curvature/100);
@@ -63,10 +62,10 @@ export function runTreeGrowth(context, state) {
         if(context.onSegment)limb.node=context.onSegment(tip,limb);
         if (!remaining && tip.depth<7 && budget>4 && growth.branchChance>0 &&
             (!context.canBranch || context.canBranch(limb)) &&
-            ((!leading&&tip.depth===0) || random()<growth.branchChance/100)) {
-            if(leading&&(tip.depth===0||random()>=.12)){
+            ((!leaderGrowth&&tip.depth===0) || random()<growth.branchChance/100)) {
+            if(leaderGrowth&&(tip.depth===0||random()>=.12)){
                 // Continue the leading axis and spend less material on one
-                // lateral shoot. D and opt-in marked renewal leaders use these draws.
+                // lateral shoot. Only D uses these additional seeded draws.
                 const side=random()<.5?-1:1,share=.16+random()*.12;
                 const spacing=Math.max(2,tip.segment*(.6+growth.branchInterval/100));
                 const leaderSegment=spacing*(.75+random()*.5);
@@ -77,7 +76,7 @@ export function runTreeGrowth(context, state) {
                     const sideSegment=spacing*(.7+random()*.6);
                     next.push({...limb,angle:constrain(limb,angle+side*(.4+random()*.45)),
                         width:width*Math.sqrt(share)*.94,budget:budget*(.4+random()*.2),
-                        segment:sideSegment,remaining:sideSegment,depth:tip.depth+1,...(tip.centralLeader?{centralLeader:false}:{})});
+                        segment:sideSegment,remaining:sideSegment,depth:tip.depth+1});
                 }
                 continue;
             }
