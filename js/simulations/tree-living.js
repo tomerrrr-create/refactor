@@ -1,3 +1,4 @@
+import {chooseCentralLeader} from './tree-central-leader.js';
 import {MAX_H_FALLING,MAX_H_PARTICLES,updateStaggeredTreeCanopy,drawStaggeredTreeCanopy,validateStaggeredTreeCanopy} from './tree-canopy-staggered.js';
 import {MAX_CANOPY_SITES,MAX_CANOPY_FALLING,MAX_CANOPY_GROUND,updateTreeCanopy,drawTreeCanopy} from './tree-canopy.js';
 import {updateTreeOrchard,drawTreeOrchard,validateTreeOrchard} from './tree-orchard.js';
@@ -37,7 +38,8 @@ export function restoreLivingTree(value,n){
     }
     if(value.version>=5&&(!Array.isArray(value.budSites)||value.budSites.length>64||value.budSites.some(site=>
         !site||![site.x,site.y].every(Number.isFinite)||(value.version>=6?Math.abs(site.x)>n*16384||Math.abs(site.y)>n*16384:site.x<0||site.x>=n||site.y<0||site.y>=n)||
-        (value.version>=6&&(!Number.isInteger(site.node)||site.node<0||site.node>=value.nodes.length))||
+        (site.centralLeader!==undefined&&typeof site.centralLeader!=='boolean')||
+         (value.version>=6&&(!Number.isInteger(site.node)||site.node<0||site.node>=value.nodes.length))||
         !Number.isSafeInteger(site.born)||site.born<0||site.born>value.clock)))throw Error('Invalid Tree bud sites');
     if(value.version>=9&&(!Array.isArray(value.leaves)||value.leaves.length>(value.version>=14?MAX_CANOPY_SITES:MAX_TREE_LEAF_CLUSTERS)||new Set(value.leaves.map(leaf=>leaf?.node)).size!==value.leaves.length||value.leaves.some(leaf=>!leaf||!Number.isInteger(leaf.node)||leaf.node<0||leaf.node>=value.nodes.length||!value.nodes[leaf.node].order||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||!Number.isInteger(leaf.seed)||leaf.seed<0||leaf.seed>0xffffffff||(value.version>=12&&leaf.seasonOffset!==undefined&&(!Number.isFinite(leaf.seasonOffset)||Math.abs(leaf.seasonOffset)>value.clock*8+10000||value.clock-leaf.born+leaf.seasonOffset< -1e-7)))))throw Error('Invalid Tree leaves');
     if(value.version>=10&&(!Array.isArray(value.fallingLeaves)||value.fallingLeaves.length>(value.version>=15?MAX_H_FALLING:value.version>=14?MAX_CANOPY_FALLING:MAX_FALLING_TREE_LEAVES)||value.fallingLeaves.some(leaf=>!leaf||![leaf.x,leaf.y,leaf.angle].every(Number.isFinite)||Math.abs(leaf.x)>n*16384||Math.abs(leaf.y)>n*16384||Math.abs(leaf.angle)>Math.PI*2||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||![leaf.seed,leaf.shape].every(seed=>Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)||!Number.isInteger(leaf.ink)||leaf.ink<0||leaf.ink>=value.palette.length||!validColorVariety(leaf))))throw Error('Invalid falling Tree leaves');
@@ -112,6 +114,12 @@ export function runLivingTreeGrowth(context,state){
     const baseInterval=Math.max(10,Math.round(60-rules.renewal*.5));
     const interval=season?Math.max(6,Math.round(baseInterval/season.growth)):baseInterval;
     if(rules.renewal>0&&living.clock%interval===0&&state.tips.length<32){
+        const central=rules.centralLeader&&living.version>=8?chooseCentralLeader(living,n,growthSpace(),state.tips,rules):null;
+        if(central){
+            const node=living.nodes[central.nodeIndex];
+            living.budSites.push({x:node.x,y:node.y,born:living.clock,node:central.nodeIndex,centralLeader:true});living.budSites=living.budSites.slice(-64);
+            state.tips.push({x:node.x,y:node.y,angle:central.worldAngle-node.bend,age:0,node:central.nodeIndex,bud:true,centralLeader:true,width:central.width,budget:central.budget,segment:central.segment,remaining:central.segment,depth:0});
+        }else
         for(let attempt=0;attempt<12&&living.nodes.length;attempt++){
             const nodeIndex=Math.floor(random()*living.nodes.length),node=living.nodes[nodeIndex];
             if(living.version>=2&&node.order===0)continue;

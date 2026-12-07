@@ -11,7 +11,7 @@ const palette=['#101815','#9b6a45','#426b35','#86d669','#ce3b55','#edce64','#aa6
 const fresh=(seed=1234)=>({n:81,state:createTreeState(81,seed),board:Array.from({length:81*81},()=>({k:0,v:0,isGold:false}))});
 function advance(scene,count,tuning=rules,colors=palette){let {n,state,board}=scene;for(let i=0;i<count;i++){const r=runTreeGeneration({n,currentBoardState:board,currentPalette:colors},state,tuning,brush);state=r.nextTreeState;board=r.nextBoardState;}return {n,state,board};}
 test('H has G defaults with independent profile preferences',()=>{
- assert.deepEqual({...rules,mode:'living-g'},gRules);
+ const {centralLeader,...legacyDefaults}=rules;assert.equal(centralLeader,false);assert.deepEqual({...legacyDefaults,mode:'living-g'},gRules);
  let prefs=updateTreePreferences(DEFAULT_TREE_RULES,{...gRules,leafSize:180,fruitDensity:77});const g=treeModeRules(prefs,'living-g');prefs=updateTreePreferences(prefs,{...rules,leafDensity:65,fruitDensity:20});assert.deepEqual(treeModeRules(prefs,'living-g'),g);assert.equal(treeModeRules(prefs).mode,'living-h');assert.equal(treeModeRules(prefs).fruitDensity,20);assert(!Object.hasOwn(prefs.lushH,'mode'));
  const settings=defaultWorkspaceSettings();settings.rules.tree=prefs;assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.tree,prefs);
 });

@@ -9,6 +9,7 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  tree_central_leader: {en:'Grow into the canopy center',he:'צמיחה למרכז הצמרת',ru:'Рост к центру кроны',nl:'Groei naar het midden van de kroon'},
   tree_growth_debug: {en:"Tree: growth log", he:"עץ: יומן צמיחה", ru:"Дерево: журнал роста", nl:"Boom: groeilogboek"},
   tree_debug_paused: {en:"Paused", he:"מושהה", ru:"Пауза", nl:"Gepauzeerd"},
   tree_debug_season_off: {en:"Seasons off", he:"עונות לא פעילות", ru:"Сезоны выключены", nl:"Seizoenen uit"},
