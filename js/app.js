@@ -2774,9 +2774,11 @@ if (simulationName === 'magnet') {
         treeRules=validateTreePreferences(settings.rules.tree??DEFAULT_TREE_RULES);
         // Profile/settings imports also respect the human visibility choice.
         // Explicit artwork and recipe snapshots restore their modes separately.
-        if(armedSimulation==='tree'&&!experimentalSimulations.visible('treeVariants')&&!isMacroPlaying&&!isExecutingMacroCommand){
-            treeRules=selectTreePreferencesMode(treeRules,TREE_MODES[0]);
-            if(previousTreeMode!==TREE_MODES[0])treeState=createTreeState(n,treeState?.random);
+        if(armedSimulation==='tree'&&!isMacroPlaying&&!isExecutingMacroCommand){
+            const importedMode=treeRules.mode??'classic';
+            const mode=treeCycleModes(experimentalSimulations.visible('treeVariants')).includes(importedMode)?importedMode:TREE_MODES[0];
+            treeRules=selectTreePreferencesMode(treeRules,mode);
+            if(previousTreeMode!==mode)treeState=createTreeState(n,treeState?.random);
         }
         const activeMap = armedSimulation === 'cymatics' ? getCymaticsRules().resonanceVersion : undefined;
         cymaticsRules=validateCymaticsRules(settings.rules.cymatics??INITIAL_CYMATICS_RULES);
@@ -7269,8 +7271,9 @@ updateBrightnessEvoButtonUI();
                 evolutionDrawer?.applyLayout();
                 if(id==='treeVariants'){
                     prepareStrip.close({immediate:true});
-                    cycleMemory.clearPreview('tree');cycleMemory.remember('tree',TREE_MODES[0]);
-                    if(!enabled&&armedSimulation==='tree'&&(getTreeRules().mode??'classic')!==TREE_MODES[0]){selectTreeMode(TREE_MODES[0]);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
+                    const modes=evolutionPreviewCycle('tree'),remembered=cycleMemory.entry('tree');
+                    cycleMemory.clearPreview('tree');cycleMemory.remember('tree',modes.includes(remembered)?remembered:TREE_MODES[0]);
+                    if(armedSimulation==='tree'&&!modes.includes(getTreeRules().mode??'classic')){selectTreeMode(TREE_MODES[0]);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
                     refreshCycleIcons();
                 }
                 if (id === 'fibonacci'||id==='treeVariants') {
