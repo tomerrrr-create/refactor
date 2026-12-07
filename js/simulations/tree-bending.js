@@ -10,6 +10,7 @@ export function createTreeLayer(context,living){
         for(const node of living.nodes)node.ink=remap(node.ink);
         if(living.version>=10)for(const leaf of living.fallingLeaves)leaf.ink=remap(leaf.ink);
         if(living.version>=11)for(const leaf of living.groundLeaves)leaf.ink=remap(leaf.ink);
+        if(living.version>=14)for(const fruit of living.fallenFruits)fruit.ink=remap(fruit.ink);
     }
     living.palette=[...currentPalette];
     const owned=new Map(living.owned.map(entry=>[entry[0],entry]));
@@ -115,5 +116,6 @@ export function compactTree(living,tips){
     for(const tip of tips)if(tip.node>=0)tip.node=map[tip.node];
     if(living.version>=6)for(const site of living.budSites)site.node=map[site.node];
     if(living.version>=9)for(const leaf of living.leaves)leaf.node=map[leaf.node];
+    if(living.version>=14)for(const fruit of living.fruits)fruit.node=map[fruit.node];
     living.nodes=nodes;
 }

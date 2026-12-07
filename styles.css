@@ -3521,6 +3521,9 @@ body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).moda
 #btnTree .tree-f-icon { display:none; }
 #btnTree[data-tree-mode="living-f"] .tree-f-icon { display:inline; }
 #btnTree[data-tree-mode="living-f"] .tree-living-icon { display:none; }
+#btnTree .tree-h-icon { display:none; }
+#btnTree[data-tree-mode="living-h"] .tree-h-icon { display:inline; }
+#btnTree[data-tree-mode="living-h"] .tree-living-icon { display:none; }
 
 #treeSettingsDialog [data-reset-bending] { align-self:start; min-height:44px; padding:6px 10px; border:1px solid #a7977459; border-radius:6px; color:#c5b38b; background:transparent; font:inherit; font-size:12px; cursor:pointer; }
 #treeSettingsDialog [data-reset-bending]:hover { background:#a7977414; }
