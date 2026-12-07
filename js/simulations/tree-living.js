@@ -1,3 +1,6 @@
+import {MAX_H_FALLING,MAX_H_PARTICLES,updateStaggeredTreeCanopy,drawStaggeredTreeCanopy,validateStaggeredTreeCanopy} from './tree-canopy-staggered.js';
+import {MAX_CANOPY_SITES,MAX_CANOPY_FALLING,MAX_CANOPY_GROUND,updateTreeCanopy,drawTreeCanopy} from './tree-canopy.js';
+import {updateTreeOrchard,drawTreeOrchard,validateTreeOrchard} from './tree-orchard.js';
 import {balancedTreeWidths} from './tree-thickening.js';
 import {advanceTreeSeasons} from './tree-seasons.js';
 import {MAX_GROUND_TREE_LEAVES} from './tree-leaf-ground.js';
@@ -9,8 +12,8 @@ import {runTreeGrowth} from './tree-growth.js';
 import {createTreeLayer,bendTree,compactTree} from './tree-bending.js';
 export const MAX_TREE_NODES=8192;
 export function restoreLivingTree(value,n){
-    const validColorVariety=leaf=>leaf.colorVariety===undefined||(Number.isInteger(leaf.colorVariety)&&leaf.colorVariety>=0&&leaf.colorVariety<=100);
-    if(!value||![1,2,3,4,5,6,7,8,9,10,11,12,13].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
+    const validColorVariety=leaf=>(leaf.colorVariety===undefined||(Number.isInteger(leaf.colorVariety)&&leaf.colorVariety>=0&&leaf.colorVariety<=100))&&(leaf.scale===undefined||(Number.isFinite(leaf.scale)&&leaf.scale>=.5&&leaf.scale<=2));
+    if(!value||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].includes(value.version)||!['foundation','renewal'].includes(value.phase)||
        !Number.isSafeInteger(value.clock)||value.clock<0||!Number.isSafeInteger(value.thickenCursor)||value.thickenCursor<0||
        !Array.isArray(value.nodes)||value.nodes.length>MAX_TREE_NODES||value.nodes.some((v,i)=>
          ![v.x,v.y,v.width,v.base].every(Number.isFinite)||(value.version>=6?Math.abs(v.x)>n*16384||Math.abs(v.y)>n*16384:v.x<0||v.y<0||v.x>=n||v.y>=n)||v.width<=0||v.width>64||v.base<=0||v.base>64||
@@ -36,16 +39,18 @@ export function restoreLivingTree(value,n){
         !site||![site.x,site.y].every(Number.isFinite)||(value.version>=6?Math.abs(site.x)>n*16384||Math.abs(site.y)>n*16384:site.x<0||site.x>=n||site.y<0||site.y>=n)||
         (value.version>=6&&(!Number.isInteger(site.node)||site.node<0||site.node>=value.nodes.length))||
         !Number.isSafeInteger(site.born)||site.born<0||site.born>value.clock)))throw Error('Invalid Tree bud sites');
-    if(value.version>=9&&(!Array.isArray(value.leaves)||value.leaves.length>MAX_TREE_LEAF_CLUSTERS||new Set(value.leaves.map(leaf=>leaf?.node)).size!==value.leaves.length||value.leaves.some(leaf=>!leaf||!Number.isInteger(leaf.node)||leaf.node<0||leaf.node>=value.nodes.length||!value.nodes[leaf.node].order||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||!Number.isInteger(leaf.seed)||leaf.seed<0||leaf.seed>0xffffffff||(value.version>=12&&leaf.seasonOffset!==undefined&&(!Number.isFinite(leaf.seasonOffset)||Math.abs(leaf.seasonOffset)>value.clock*8+10000||value.clock-leaf.born+leaf.seasonOffset< -1e-7)))))throw Error('Invalid Tree leaves');
-    if(value.version>=10&&(!Array.isArray(value.fallingLeaves)||value.fallingLeaves.length>MAX_FALLING_TREE_LEAVES||value.fallingLeaves.some(leaf=>!leaf||![leaf.x,leaf.y,leaf.angle].every(Number.isFinite)||Math.abs(leaf.x)>n*16384||Math.abs(leaf.y)>n*16384||Math.abs(leaf.angle)>Math.PI*2||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||![leaf.seed,leaf.shape].every(seed=>Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)||!Number.isInteger(leaf.ink)||leaf.ink<0||leaf.ink>=value.palette.length||!validColorVariety(leaf))))throw Error('Invalid falling Tree leaves');
-    if(value.version>=11&&(!Array.isArray(value.groundLeaves)||value.groundLeaves.length>MAX_GROUND_TREE_LEAVES||value.groundLeaves.some(leaf=>!leaf||![leaf.x,leaf.y,leaf.angle].every(Number.isFinite)||leaf.x<0||leaf.x>=n||leaf.y<0||leaf.y>=n||Math.abs(leaf.angle)>Math.PI||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||![leaf.seed,leaf.shape].every(seed=>Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)||!Number.isInteger(leaf.ink)||leaf.ink<0||leaf.ink>=value.palette.length||!validColorVariety(leaf))))throw Error('Invalid ground Tree leaves');
+    if(value.version>=9&&(!Array.isArray(value.leaves)||value.leaves.length>(value.version>=14?MAX_CANOPY_SITES:MAX_TREE_LEAF_CLUSTERS)||new Set(value.leaves.map(leaf=>leaf?.node)).size!==value.leaves.length||value.leaves.some(leaf=>!leaf||!Number.isInteger(leaf.node)||leaf.node<0||leaf.node>=value.nodes.length||!value.nodes[leaf.node].order||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||!Number.isInteger(leaf.seed)||leaf.seed<0||leaf.seed>0xffffffff||(value.version>=12&&leaf.seasonOffset!==undefined&&(!Number.isFinite(leaf.seasonOffset)||Math.abs(leaf.seasonOffset)>value.clock*8+10000||value.clock-leaf.born+leaf.seasonOffset< -1e-7)))))throw Error('Invalid Tree leaves');
+    if(value.version>=10&&(!Array.isArray(value.fallingLeaves)||value.fallingLeaves.length>(value.version>=15?MAX_H_FALLING:value.version>=14?MAX_CANOPY_FALLING:MAX_FALLING_TREE_LEAVES)||value.fallingLeaves.some(leaf=>!leaf||![leaf.x,leaf.y,leaf.angle].every(Number.isFinite)||Math.abs(leaf.x)>n*16384||Math.abs(leaf.y)>n*16384||Math.abs(leaf.angle)>Math.PI*2||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||![leaf.seed,leaf.shape].every(seed=>Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)||!Number.isInteger(leaf.ink)||leaf.ink<0||leaf.ink>=value.palette.length||!validColorVariety(leaf))))throw Error('Invalid falling Tree leaves');
+    if(value.version>=11&&(!Array.isArray(value.groundLeaves)||value.groundLeaves.length>(value.version>=15?MAX_H_PARTICLES:value.version>=14?MAX_CANOPY_GROUND:MAX_GROUND_TREE_LEAVES)||value.groundLeaves.some(leaf=>!leaf||![leaf.x,leaf.y,leaf.angle].every(Number.isFinite)||leaf.x<0||leaf.x>=n||leaf.y<0||leaf.y>=n||Math.abs(leaf.angle)>Math.PI||!Number.isSafeInteger(leaf.born)||leaf.born<0||leaf.born>value.clock||![leaf.seed,leaf.shape].every(seed=>Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)||!Number.isInteger(leaf.ink)||leaf.ink<0||leaf.ink>=value.palette.length||!validColorVariety(leaf))))throw Error('Invalid ground Tree leaves');
     if(value.version>=12&&(!Number.isInteger(value.seasonLength)||value.seasonLength<300||value.seasonLength>3000||value.seasonLength%100||!Number.isInteger(value.seasonClock)||value.seasonClock<0||value.seasonClock>=value.seasonLength*4))throw Error('Invalid Tree season clock');
-    return {...value,...(value.version>=11?{groundLeaves:value.groundLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=10?{fallingLeaves:value.fallingLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=9?{leaves:value.leaves.map(leaf=>({...leaf}))}:{}),nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{}),...(value.version>=5?{budSites:value.budSites.map(site=>({...site}))}:{})};
+    if(value.version>=14)validateTreeOrchard(value,n);
+    if(value.version>=15)validateStaggeredTreeCanopy(value);
+    return {...value,...(value.version>=14?{fruits:value.fruits.map(fruit=>({...fruit})),fallenFruits:value.fallenFruits.map(fruit=>({...fruit}))}:{}),...(value.version>=11?{groundLeaves:value.groundLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=10?{fallingLeaves:value.fallingLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=9?{leaves:value.leaves.map(leaf=>({...leaf,...(value.version>=15?{blades:leaf.blades.map(blade=>({...blade}))}:{})}))}:{}),nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{}),...(value.version>=5?{budSites:value.budSites.map(site=>({...site}))}:{})};
 }
 export function runLivingTreeGrowth(context,state){
     const {n,treeRules:rules,currentPalette,treeBrush}=context;
     const version=treeLivingVersion(rules.mode);
-    const living=state.living??{version,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[],...(version>=5?{budSites:[]}:{}),...(version>=9?{leaves:[]}:{}),...(version>=10?{fallingLeaves:[]}:{}),...(version>=11?{groundLeaves:[]}:{}),...(version>=12?{seasonClock:0,seasonLength:rules.seasonLength??1200}:{})};
+    const living=state.living??{version,phase:'foundation',clock:0,thickenCursor:0,woodCursor:0,nodes:[],hasBent:false,palette:[...currentPalette],owned:[],pinned:[],...(version>=5?{budSites:[]}:{}),...(version>=9?{leaves:[]}:{}),...(version>=10?{fallingLeaves:[]}:{}),...(version>=11?{groundLeaves:[]}:{}),...(version>=12?{seasonClock:0,seasonLength:rules.seasonLength??1200}:{}),...(version>=14?{canopyCursor:0,fruits:[],fallenFruits:[]}:{}),...(version>=15?{sheddingCursor:0}:{})};
     if(rules.seasonsEnabled&&living.version>=8&&living.version<12){
         // An explicit human/recorded opt-in adopts seasons; old files with
         // the default Off retain their exact recorded engine.
@@ -58,7 +63,7 @@ export function runLivingTreeGrowth(context,state){
     const mature=living.version<4||(living.clock>=rules.bendingDelay&&living.nodes.some(node=>
         node.width>node.base*1.05||(node.born>0&&living.clock-node.born>=rules.bendingDelay)));
     const woodProjecting=living.version>=3&&living.phase==='renewal'&&((rules.bending>0&&mature)||living.hasBent);
-    const foliageProjecting=living.version>=9&&living.phase==='renewal'&&((rules.leafDensity??35)>0||living.leaves.length>0||(living.fallingLeaves?.length??0)>0||(living.groundLeaves?.length??0)>0);
+    const foliageProjecting=living.version>=9&&living.phase==='renewal'&&((rules.leafDensity??35)>0||living.leaves.length>0||(living.fallingLeaves?.length??0)>0||(living.groundLeaves?.length??0)>0||(living.version>=14&&(rules.flowerDensity>0||rules.fruitDensity>0||living.fallenFruits.length>0)));
     const projecting=woodProjecting||foliageProjecting;
     if(projecting){if(woodProjecting)living.hasBent=true;context={...context,currentBoardState:layer.erase()};}
     const leafBackground=foliageProjecting?treeLeafBackground(context.currentBoardState,currentPalette.length):0;
@@ -199,9 +204,11 @@ export function runLivingTreeGrowth(context,state){
     }
     if(projecting){
         bendTree(living,n,woodProjecting?rules.bending:0,rules.bendingDelay);
-        if(living.version>=10)updateTreeLeafCycle(living,n,rules.leafDensity??35,currentPalette,leafBackground,season,rules.leafColorVariety??0,rules.leafColorVersion??0);
+        if(living.version>=15){updateStaggeredTreeCanopy(living,n,rules,currentPalette,leafBackground,season);updateTreeOrchard(living,n,rules,currentPalette,leafBackground,season);}
+        else if(living.version>=14){updateTreeCanopy(living,n,rules,currentPalette,leafBackground,season);updateTreeOrchard(living,n,rules,currentPalette,leafBackground,season);}
+        else if(living.version>=10)updateTreeLeafCycle(living,n,rules.leafDensity??35,currentPalette,leafBackground,season,rules.leafColorVariety??0,rules.leafColorVersion??0);
         else if(living.version>=9)updateTreeLeaves(living,n,rules.leafDensity??35);
-        board=layer.render(living.version>=10?(paint)=>drawCyclingTreeLeaves(living,n,currentPalette,rules.leafDensity??35,leafBackground,paint,rules.leafColorVariety??0,rules.leafColorVersion??0):living.version>=9?(paint,underlay)=>drawTreeLeaves(living,n,currentPalette,underlay,rules.leafDensity??35,paint,leafBackground,rules.leafColorVariety??0):undefined);
+        board=layer.render(living.version>=15?(paint)=>{drawStaggeredTreeCanopy(living,n,rules,currentPalette,leafBackground,paint);drawTreeOrchard(living,n,rules,currentPalette,leafBackground,paint);}:living.version>=14?(paint)=>{drawTreeCanopy(living,n,rules,currentPalette,leafBackground,paint);drawTreeOrchard(living,n,rules,currentPalette,leafBackground,paint);}:living.version>=10?(paint)=>drawCyclingTreeLeaves(living,n,currentPalette,rules.leafDensity??35,leafBackground,paint,rules.leafColorVariety??0,rules.leafColorVersion??0):living.version>=9?(paint,underlay)=>drawTreeLeaves(living,n,currentPalette,underlay,rules.leafDensity??35,paint,leafBackground,rules.leafColorVariety??0):undefined);
     }
     layer?.finish();
     return {...result,nextBoardState:board};

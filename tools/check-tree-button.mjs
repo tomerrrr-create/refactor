@@ -52,10 +52,9 @@ try{for(const touch of [false,true]){
  const box=await tree.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(650);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  else{await page.mouse.move(x,y);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();}
- const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),7);
- const liveIcon=await strip.locator('[data-mode="classic"] svg').getAttribute('viewBox');assert.equal(liveIcon,'0 0 44 44');
- assert((await strip.locator('[data-mode="classic"]').innerHTML()).includes('M13.5 40H18'));assert(!(await strip.locator('[data-mode="classic"]').innerHTML()).includes('M18 38C20'));
- assert.equal(await strip.locator('[data-mode="living-d"] text').textContent(),'ד׳');assert(!(await strip.locator('[data-mode="living-d"]').innerHTML()).includes('M13.5 40H18'));
+ const strip=page.locator('#evolutionPrepareStrip');assert.equal(await strip.locator('button').count(),3);
+ const liveIcon=await strip.locator('[data-mode="living-h"] svg').getAttribute('viewBox');assert.equal(liveIcon,'0 0 44 44');
+ assert((await strip.locator('[data-mode="living-h"]').innerHTML()).includes('M20 40h4'));assert.equal(await strip.locator('[data-mode="living-a"] text').textContent(),'א׳');
  await page.keyboard.press('Escape');await strip.waitFor({state:'hidden'});assert.equal((await page.evaluate(()=>treeButtonTest.state())).active,'gravitationalSort');await page.evaluate(()=>treeButtonTest.pause());
  await tap(page.locator('#btnToggleSimMode'));await page.waitForFunction(()=>!treeButtonTest.mode());await page.waitForTimeout(500);assert(!(await page.locator('#btnTree').isVisible()),'Tree hides again after leaving Simulation');
  assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse')+': Tree matches Gravity selection, scale, gold playback, halo, pause and Creation visibility');await context.close();
