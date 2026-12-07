@@ -38,7 +38,7 @@ export function defaultSimulationPreferences() {
         resonanceCycle: [...DEFAULT_RESONANCE_CYCLE], circularCycle: [...DEFAULT_VORTICES_CYCLE],
         magnetAnchorLimit: DEFAULT_MAGNET_ANCHOR_PREFERENCE, wind: normalizeWindSettings(),
         geometricFlowVisible: DEFAULT_EXPERIMENT_VISIBILITY.spiral, breatheVisible: DEFAULT_EXPERIMENT_VISIBILITY.breathe,
-        fibonacciVisible: DEFAULT_EXPERIMENT_VISIBILITY.fibonacci, treeVariantsVisible: DEFAULT_EXPERIMENT_VISIBILITY.treeVariants,
+        fibonacciVisible: DEFAULT_EXPERIMENT_VISIBILITY.fibonacci, treeVariantsVisible: DEFAULT_EXPERIMENT_VISIBILITY.treeVariants, treeGrowthDebug: DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug,
         fibonacciColorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE, fibonacciCrystal: { ...DEFAULT_CRYSTAL_PREFERENCES },
         fibonacciRecursive: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS },
         fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION, fibonacciSmartSources: false, fibonacciSourceCount: 2,
@@ -118,7 +118,7 @@ function validateSimulationPreferences(value) {
             result.fibonacciMaps[mode] = validateMapSettings(mode, settings);
         }
     }
-    for (const key of ['geometricFlowVisible', 'breatheVisible', 'fibonacciVisible', 'patternsVisible', 'treeVariantsVisible', 'rememberSimulationModes']) {
+    for (const key of ['geometricFlowVisible', 'breatheVisible', 'fibonacciVisible', 'patternsVisible', 'treeVariantsVisible', 'treeGrowthDebug', 'rememberSimulationModes']) {
         if (!Object.hasOwn(value, key)) continue;
         if (typeof value[key] !== 'boolean') throw new Error('Invalid simulation preference: ' + key);
         result[key] = value[key];

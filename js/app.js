@@ -1,3 +1,4 @@
+import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
 import {createTreeState,createTreeSession,restoreTreeState,validateTreeSnapshot,runTreeGeneration,queueTreeGrowth} from './simulations/tree.js';
 import {createTreeSettingsDialog} from './tree-settings-dialog.js';
@@ -107,7 +108,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let fibonacciSourceCount = 2;
       let fibonacciCrystalSettings = DEFAULT_CRYSTAL_PREFERENCES;
       let fibonacciMapSettings = { ...DEFAULT_MAP_PREFERENCES };
-      let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,lastTreeBrushKey='';
+      let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,treeGrowthDebug,lastTreeBrushKey='';
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
@@ -983,7 +984,9 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
 
 
+      function updateTreeGrowthDebug(){if(!treeGrowthDebug)return;const active=armedSimulation==='tree'&&experimentalSimulations.visible('treeGrowthDebug');treeGrowthDebug.update(active?{enabled:true,active:true,state:treeState,rules:getTreeRules(),playing:isLifePlaying}:{enabled:false,active:false});}
       function renderToScreen(timestamp) {
+        updateTreeGrowthDebug();
         if (!ctx || !canvas) return;
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (!prepareDisplayCanvas(canvas, ctx, width, height, window.devicePixelRatio)) return;
@@ -1776,7 +1779,7 @@ function pauseLife() {
           finishBrushGesture();
           window.logArtEvent('PAUSE', '---');
           isLifePlaying = false;
-          setSimulationRunning(false);
+          setSimulationRunning(false);updateTreeGrowthDebug();
           cancelAnimationFrame(animationFrameId); // Stops gameLoop
           animationFrameId = null;
           // animationLoop will stop itself on its next frame because isLifePlaying is false
@@ -1853,7 +1856,7 @@ function pauseLife() {
               simulationStartState = getCurrentState();
               simulationHasBrushInput = false;
               isLifePlaying = true;
-              setSimulationRunning(true);
+              setSimulationRunning(true);updateTreeGrowthDebug();
               updateUndoRedoButtons();
               
               dom.iconPlay.style.display = 'none';
@@ -1884,7 +1887,7 @@ function pauseLife() {
           simulationHasBrushInput = false;
 
           isLifePlaying = true;
-          setSimulationRunning(true);
+          setSimulationRunning(true);updateTreeGrowthDebug();
           updateUndoRedoButtons();
           dom.iconPlay.style.display = 'none';
           dom.iconPause.style.display = 'block';
@@ -2647,6 +2650,7 @@ if (simulationName === 'magnet') {
                 breatheVisible: experimentalSimulations.visible('breathe'),
                 fibonacciVisible: experimentalSimulations.visible('fibonacci'),
                 treeVariantsVisible: experimentalSimulations.visible('treeVariants'),
+                treeGrowthDebug: experimentalSimulations.visible('treeGrowthDebug'),
                 fibonacciColorAdvance,
                 fibonacciRecursive: { ...fibonacciRecursiveSettings },
                 fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources, fibonacciSourceCount,
@@ -2728,7 +2732,7 @@ if (simulationName === 'magnet') {
                 fibonacciState.map = { ...fibonacciState.map, settings: fibonacciMapSettings[fibonacciState.mode] };
             }
         }
-        for (const [id, visible] of [['spiral', preferences.geometricFlowVisible], ['breathe', preferences.breatheVisible], ['fibonacci', preferences.fibonacciVisible], ['treeVariants', preferences.treeVariantsVisible??false]]) {
+        for (const [id, visible] of [['spiral', preferences.geometricFlowVisible], ['breathe', preferences.breatheVisible], ['fibonacci', preferences.fibonacciVisible], ['treeVariants', preferences.treeVariantsVisible??false], ['treeGrowthDebug', preferences.treeGrowthDebug??false]]) {
             if (visible === undefined) continue;
             experimentalSimulations.set(id, visible);
             if (!visible) disarmHiddenExperiment(id);
@@ -3667,7 +3671,7 @@ function resumeBrushCheckpoint(record) {
     simulationHasBrushInput = false;
     currentGenerationCount = record.generation;
     isLifePlaying = true;
-    setSimulationRunning(true);
+    setSimulationRunning(true);updateTreeGrowthDebug();
     dom.iconPlay.style.display = 'none';
     dom.iconPause.style.display = 'block';
     dom.btnStepForward.disabled = true;
@@ -4485,6 +4489,7 @@ function runTreeEvolution(context){
     const result=runTreeGeneration(context,treeState,getTreeRules(),getTreeBrush());treeState=result.nextTreeState;return result.nextBoardState;
 }
 function updateTreeButtonUI(){
+    updateTreeGrowthDebug();
     if(!dom.btnTree)return;
     dom.btnTree.classList.toggle('simulation-active',armedSimulation==='tree');
     dom.btnTree.setAttribute('aria-pressed',String(armedSimulation==='tree'));
@@ -6846,6 +6851,8 @@ else if (action.eventName === 'Invert Colors') {
         updateNudgeButtonUI();
         
         // Phase 1 Addition: Add adaptColors to the context for modals
+        treeGrowthDebug=createTreeGrowthDebug({host:dom.board.parentElement,getText});
+        onLanguageChange(updateTreeGrowthDebug);
         softBloom = createSoftBloom(dom.boardCanvas, document.getElementById('boardBloom'));
         softBloom.setIntensity(softBloomIntensity);
         softBloom.setEnabled(isSoftBloom);
@@ -7276,7 +7283,8 @@ updateBrightnessEvoButtonUI();
                     if(armedSimulation==='tree'&&!modes.includes(getTreeRules().mode??'classic')){selectTreeMode(TREE_MODES[0]);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
                     refreshCycleIcons();
                 }
-                if (id === 'fibonacci'||id==='treeVariants') {
+                if(id==='treeGrowthDebug')updateTreeGrowthDebug();
+                if (id === 'fibonacci'||id==='treeVariants'||id==='treeGrowthDebug') {
                     persistWorkspaceSettings(getWorkspaceSettings());
                     settingsProfiles?.scheduleCapture();
                 }
