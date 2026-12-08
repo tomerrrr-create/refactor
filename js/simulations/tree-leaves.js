@@ -1,6 +1,6 @@
 export const MAX_TREE_LEAF_CLUSTERS=160;
 // No growth RNG: attachment, age and a saved seed determine each small cluster.
-export function updateTreeLeaves(living,n,density){
+export function updateTreeLeaves(living,n,density,timingScale=1){
     if(!density||living.clock%8)return;
     const limit=Math.min(MAX_TREE_LEAF_CLUSTERS,Math.max(16,Math.round(n*.45)));
     if(living.leaves.length>=limit)return;
@@ -8,7 +8,7 @@ export function updateTreeLeaves(living,n,density){
     let added=0;
     for(let i=0;i<living.nodes.length&&added<2&&living.leaves.length<limit;i++){
         const node=living.nodes[i];
-        if(!node.order||parents.has(i)||attached.has(i)||living.clock-node.born<80||node.base>Math.max(.9,n*.008))continue;
+        if(!node.order||parents.has(i)||attached.has(i)||living.clock-node.born<80/timingScale||node.base>Math.max(.9,n*.008))continue;
         if(node.px<2||node.py<2||node.px>n-3||node.py>n-3)continue;
         const seed=(Math.imul(Math.round(node.x*1024),73856093)^Math.imul(Math.round(node.y*1024),19349663)^Math.imul(node.born+1,83492791))>>>0;
         if(seed%100>=density||living.leaves.some(leaf=>{

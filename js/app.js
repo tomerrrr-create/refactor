@@ -1,3 +1,4 @@
+import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
 import {createTreeState,createTreeSession,restoreTreeState,validateTreeSnapshot,runTreeGeneration,queueTreeGrowth} from './simulations/tree.js';
 import {createTreeSettingsDialog} from './tree-settings-dialog.js';
@@ -5,7 +6,7 @@ import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js'
 import {MAGNET_CYCLE,isCombinedMagnetMode} from './magnet-modes.js';
 import {createExperimentalSimulationFlags,initializeExperimentalSimulationControls} from './experimental-simulations.js';
 import {FIBONACCI_MODES,isRecursiveFibonacciMode,DEFAULT_CORNER_ROUNDNESS,isCornerRoundness,setCornerRoundness,DEFAULT_BLOOM_ROTATION,isBloomRotation,getBloomRotation,setBloomRotation,DEFAULT_FIBONACCI_COLOR_ADVANCE,DEFAULT_RECURSIVE_SPIRAL_SETTINGS,validateRecursiveSpiralSettings,applyRecursiveSpiralSettings,isFibonacciColorAdvance,normalizeFibonacciColorAdvance,createFibonacciState,setFibonacciMode,validateFibonacciState,runFibonacciGeneration} from './simulations/fibonacci.js';
-import { setGoldenWaveSources, isGoldenWaveSourceCount } from './simulations/golden-waves.js';
+import { setGoldenWaveSources, setGoldenWaveNeighbors, setGoldenWaveWrap, isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import {CLASSIC_CRYSTAL_SETTINGS,DEFAULT_CRYSTAL_PREFERENCES,validateCrystalSettings} from './simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, addVoronoiSeed, seedFibonacciMap, validateMapSettings } from './simulations/fibonacci-maps.js';
 import { restorePatternGrowthPreference } from './simulations/pattern-growth.js';
@@ -106,11 +107,13 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let fibonacciRecursiveSettings = DEFAULT_RECURSIVE_SPIRAL_SETTINGS;
       let fibonacciCornerRoundness = DEFAULT_CORNER_ROUNDNESS;
       let fibonacciBloomRotation = DEFAULT_BLOOM_ROTATION;
-      let fibonacciSmartSources = false;
+      let fibonacciSmartSources = true;
+      let fibonacciEightNeighbors = false;
+      let fibonacciWrapEdges = false;
       let fibonacciSourceCount = 2;
       let fibonacciCrystalSettings = DEFAULT_CRYSTAL_PREFERENCES;
       let fibonacciMapSettings = { ...DEFAULT_MAP_PREFERENCES };
-      let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,lastTreeBrushKey='';
+      let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,treeGrowthDebug,lastTreeBrushKey='';
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
@@ -986,7 +989,9 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
 
 
+      function updateTreeGrowthDebug(){if(!treeGrowthDebug)return;const active=armedSimulation==='tree'&&experimentalSimulations.visible('tree')&&experimentalSimulations.visible('treeGrowthDebug');treeGrowthDebug.update(active?{enabled:true,active:true,state:treeState,rules:getTreeRules(),playing:isLifePlaying}:{enabled:false,active:false});}
       function renderToScreen(timestamp) {
+        updateTreeGrowthDebug();
         if (!ctx || !canvas) return;
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (!prepareDisplayCanvas(canvas, ctx, width, height, window.devicePixelRatio)) return;
@@ -1665,6 +1670,7 @@ break;
 
       function stepForward() {
         if (isLifePlaying || armedSimulation === 'breathe') return;
+        if(armedSimulation==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand){disarmHiddenExperiment('tree');return;}
         
         // --- תוספת: תיעוד מורחב ב-Art Logger כולל מצב וחוקים ---
         let simDetails = "No specific rules mapping";
@@ -1779,7 +1785,7 @@ function pauseLife() {
           finishBrushGesture();
           window.logArtEvent('PAUSE', '---');
           isLifePlaying = false;
-          setSimulationRunning(false);
+          setSimulationRunning(false);updateTreeGrowthDebug();
           cancelAnimationFrame(animationFrameId); // Stops gameLoop
           animationFrameId = null;
           // animationLoop will stop itself on its next frame because isLifePlaying is false
@@ -1822,6 +1828,7 @@ function pauseLife() {
             return;
         }
         if (!armedSimulation) return;
+        if(armedSimulation==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand){disarmHiddenExperiment('tree');return;}
 
         let cracksResumeBefore = null;
         if (armedSimulation === 'contour' && !isExecutingMacroCommand && !isMacroPlaying && cracksState?.version >= 3 && contourMode === 'cracks') {
@@ -1856,7 +1863,7 @@ function pauseLife() {
               simulationStartState = getCurrentState();
               simulationHasBrushInput = false;
               isLifePlaying = true;
-              setSimulationRunning(true);
+              setSimulationRunning(true);updateTreeGrowthDebug();
               updateUndoRedoButtons();
               
               dom.iconPlay.style.display = 'none';
@@ -1887,7 +1894,7 @@ function pauseLife() {
           simulationHasBrushInput = false;
 
           isLifePlaying = true;
-          setSimulationRunning(true);
+          setSimulationRunning(true);updateTreeGrowthDebug();
           updateUndoRedoButtons();
           dom.iconPlay.style.display = 'none';
           dom.iconPause.style.display = 'block';
@@ -2168,7 +2175,7 @@ function evolutionPreviewCycle(simulation) {
         case 'spiral': return geometricFlowCycle;
         case 'ink': return vorticesEnabledModes;
         case 'cymatics': return resonanceCycle;
-        case 'tree': return treeCycleModes(experimentalSimulations.visible('treeVariants'));
+        case 'tree': return experimentalSimulations.visible('tree')?treeCycleModes(experimentalSimulations.visible('treeVariants')):[];
         default: return previewCycleModes[simulation] ?? [];
     }
 }
@@ -2360,6 +2367,7 @@ function cycleMemoryTap(simulation, onTap) {
 // Live handoff reuses PAUSE/selection/PLAY so each run keeps its own
 // generations, rules and Undo boundary. Only breathing retains manual Pause.
 function handleEvolutionTap(simulation, onTap) {
+    if(simulation==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand)return;
     if (assignedModes(simulation)) {
         cycleLayoutFamily(simulation);
         return;
@@ -2379,6 +2387,7 @@ function handleEvolutionTap(simulation, onTap) {
 }
 
 function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preserveNetworkPreferences = false, preserveTreePreferences = false } = {}) {
+    if(simulationName==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand)return;
     if (isLifePlaying) return;
     if (!isExecutingMacroCommand) { replayInkRules=null; replayOilRules=null; replayNetworkRules=null; replayTreeRules=null; replayTreeBrush=null; replayCymaticsRules=null; replayCracksMaterial = null; replayCracksGrowth = null; replayCracksBrush = null; }
 
@@ -2759,10 +2768,12 @@ if (simulationName === 'magnet') {
                 geometricFlowVisible: experimentalSimulations.visible('spiral'),
                 breatheVisible: experimentalSimulations.visible('breathe'),
                 fibonacciVisible: experimentalSimulations.visible('fibonacci'),
+                treeVisible: experimentalSimulations.visible('tree'),
                 treeVariantsVisible: experimentalSimulations.visible('treeVariants'),
+                treeGrowthDebug: experimentalSimulations.visible('treeGrowthDebug'),
                 fibonacciColorAdvance,
                 fibonacciRecursive: { ...fibonacciRecursiveSettings },
-                fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources, fibonacciSourceCount,
+                fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources, fibonacciEightNeighbors, fibonacciWrapEdges, fibonacciSourceCount,
                 fibonacciCrystal: { ...fibonacciCrystalSettings },
                 fibonacciMaps: structuredClone(fibonacciMapSettings),
                 rememberSimulationModes: cycleMemory.enabled()
@@ -2820,7 +2831,9 @@ if (simulationName === 'magnet') {
                 setCornerRoundness(fibonacciState, fibonacciCornerRoundness);
             }
         }
-        fibonacciSmartSources = preferences.fibonacciSmartSources ?? false;
+        fibonacciSmartSources = preferences.fibonacciSmartSources ?? true;
+        fibonacciEightNeighbors = preferences.fibonacciEightNeighbors ?? false;
+        fibonacciWrapEdges = preferences.fibonacciWrapEdges ?? false;
         fibonacciSourceCount = preferences.fibonacciSourceCount ?? 2;
         if (fibonacciState?.mode === 'golden-waves' && !isMacroPlaying && !isExecutingMacroCommand) applyFibonacciPreferences(fibonacciState);
         if (preferences.fibonacciBloomRotation !== undefined) {
@@ -2841,7 +2854,7 @@ if (simulationName === 'magnet') {
                 fibonacciState.map = { ...fibonacciState.map, settings: fibonacciMapSettings[fibonacciState.mode] };
             }
         }
-        for (const [id, visible] of [['spiral', preferences.geometricFlowVisible], ['breathe', preferences.breatheVisible], ['fibonacci', preferences.fibonacciVisible], ['treeVariants', preferences.treeVariantsVisible??false]]) {
+        for (const [id, visible] of [['spiral', preferences.geometricFlowVisible], ['breathe', preferences.breatheVisible], ['fibonacci', preferences.fibonacciVisible], ['tree', preferences.treeVisible??true], ['treeVariants', preferences.treeVariantsVisible??false], ['treeGrowthDebug', preferences.treeGrowthDebug??false]]) {
             if (visible === undefined) continue;
             experimentalSimulations.set(id, visible);
             if (!visible) disarmHiddenExperiment(id);
@@ -3780,7 +3793,7 @@ function resumeBrushCheckpoint(record) {
     simulationHasBrushInput = false;
     currentGenerationCount = record.generation;
     isLifePlaying = true;
-    setSimulationRunning(true);
+    setSimulationRunning(true);updateTreeGrowthDebug();
     dom.iconPlay.style.display = 'none';
     dom.iconPause.style.display = 'block';
     dom.btnStepForward.disabled = true;
@@ -4403,6 +4416,8 @@ function resetFibonacciRuntime(previous = fibonacciState, mode = previous?.mode 
             setGoldenWaveSources(fibonacciState,previous.smartSources??true,previous.seed,previous.sourceCount??2);
             if(previous.n===n)fibonacciState.sources=[...previous.sources];
         } else if (!isMacroPlaying && !isExecutingMacroCommand && (fibonacciSmartSources||fibonacciSourceCount>2)) setGoldenWaveSources(fibonacciState,fibonacciSmartSources,crypto.getRandomValues(new Uint32Array(1))[0],fibonacciSourceCount);
+        setGoldenWaveNeighbors(fibonacciState,previous?.mode==='golden-waves'?previous.waveNeighbors===8:!isMacroPlaying&&!isExecutingMacroCommand&&fibonacciEightNeighbors);
+        setGoldenWaveWrap(fibonacciState,previous?.mode==='golden-waves'?previous.waveWrap===true:!isMacroPlaying&&!isExecutingMacroCommand&&fibonacciWrapEdges);
     }
     if (isRecursiveFibonacciMode(mode)) {
         const settings = previous?.recursiveSettings ??
@@ -4463,6 +4478,7 @@ function restoreFibonacciState(state) {
 
 function applyFibonacciPreferences(state) {
     state.colorAdvance = fibonacciColorAdvance;
+    if(state.mode==='golden-waves'){setGoldenWaveNeighbors(state,fibonacciEightNeighbors);setGoldenWaveWrap(state,fibonacciWrapEdges);}
     if(state.mode==='golden-waves' && ((state.sourceCount??2)!==fibonacciSourceCount || (state.smartSources??Boolean(state.sources))!==fibonacciSmartSources)) setGoldenWaveSources(state,fibonacciSmartSources,state.seed,fibonacciSourceCount);
     if (isRecursiveFibonacciMode(state.mode)) applyRecursiveSpiralSettings(state, fibonacciRecursiveSettings);
     else if (state.mode === 'crystal') state.crystalSettings = fibonacciCrystalSettings;
@@ -4505,7 +4521,7 @@ function selectFibonacciMode(mode) {
     if (changed && mode === 'bloom' && !isMacroPlaying && !isExecutingMacroCommand) {
         setBloomRotation(state, fibonacciBloomRotation);
     }
-    if (changed && mode === 'golden-waves' && !isMacroPlaying && !isExecutingMacroCommand) setGoldenWaveSources(state,fibonacciSmartSources,crypto.getRandomValues(new Uint32Array(1))[0],fibonacciSourceCount);
+    if (changed && mode === 'golden-waves' && !isMacroPlaying && !isExecutingMacroCommand){setGoldenWaveSources(state,fibonacciSmartSources,crypto.getRandomValues(new Uint32Array(1))[0],fibonacciSourceCount);setGoldenWaveNeighbors(state,fibonacciEightNeighbors);setGoldenWaveWrap(state,fibonacciWrapEdges);}
     if (changed && state.map) state.map.settings = fibonacciMapSettings[mode];
     updateFibonacciButtonUI();
 }
@@ -4516,8 +4532,12 @@ function saveFibonacciSettings(draft) {
         isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || !isFibonacciColorAdvance(colorAdvance)) return false;
     const state = getFibonacciState();
     if (state.mode === 'golden-waves') {
-        if (typeof draft.smartSources !== 'boolean' || !isGoldenWaveSourceCount(draft.sourceCount)) return false;
+        if (typeof draft.smartSources !== 'boolean' || typeof draft.eightNeighbors !== 'boolean' || typeof draft.wrapEdges !== 'boolean' || !isGoldenWaveSourceCount(draft.sourceCount)) return false;
         if (draft.smartSources !== fibonacciSmartSources || (state.smartSources??Boolean(state.sources)) !== draft.smartSources || (state.sourceCount??2)!==draft.sourceCount) setGoldenWaveSources(state,draft.smartSources,crypto.getRandomValues(new Uint32Array(1))[0],draft.sourceCount);
+        setGoldenWaveNeighbors(state,draft.eightNeighbors);
+        setGoldenWaveWrap(state,draft.wrapEdges);
+        fibonacciWrapEdges = draft.wrapEdges;
+        fibonacciEightNeighbors = draft.eightNeighbors;
         fibonacciSmartSources = draft.smartSources;
         fibonacciSourceCount = draft.sourceCount;
     } else if (isRecursiveFibonacciMode(state.mode)) {
@@ -4598,6 +4618,7 @@ function runTreeEvolution(context){
     const result=runTreeGeneration(context,treeState,getTreeRules(),getTreeBrush());treeState=result.nextTreeState;return result.nextBoardState;
 }
 function updateTreeButtonUI(){
+    updateTreeGrowthDebug();
     if(!dom.btnTree)return;
     dom.btnTree.classList.toggle('simulation-active',armedSimulation==='tree');
     dom.btnTree.setAttribute('aria-pressed',String(armedSimulation==='tree'));
@@ -4616,6 +4637,7 @@ function selectTreeMode(mode){
     updateTreeButtonUI();
 }
 function toggleTreeSimulation(){
+    if(!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand)return;
     if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
     const current=armedSimulation==='tree'?(getTreeRules().mode??'classic'):'off';
     const modes=isMacroPlaying||isExecutingMacroCommand?TREE_MODES:evolutionPreviewCycle('tree');
@@ -4625,7 +4647,7 @@ function toggleTreeSimulation(){
     updateTreeButtonUI();
 }
 function saveTreeSettings(value){
-    if(armedSimulation!=='tree'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
+    if(!experimentalSimulations.visible('tree')||armedSimulation!=='tree'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
     treeRules=updateTreePreferences(treeRules,validateTreeRules(value));recordLiveSimulationRules('tree');
     persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;
 }
@@ -6967,6 +6989,8 @@ else if (action.eventName === 'Invert Colors') {
         updateNudgeButtonUI();
         
         // Phase 1 Addition: Add adaptColors to the context for modals
+        treeGrowthDebug=createTreeGrowthDebug({host:dom.board.parentElement,getText});
+        onLanguageChange(updateTreeGrowthDebug);
         softBloom = createSoftBloom(dom.boardCanvas, document.getElementById('boardBloom'));
         softBloom.setIntensity(softBloomIntensity);
         softBloom.setEnabled(isSoftBloom);
@@ -7184,7 +7208,7 @@ else if (action.eventName === 'Invert Colors') {
             },
             getEvolutionTuning: () => ({ ...structuredClone(evolutionTuning), fibonacci: {
                 colorAdvance: normalizeFibonacciColorAdvance(fibonacciState?.colorAdvance) ?? fibonacciColorAdvance,
-                smartSources: fibonacciSmartSources, sourceCount: fibonacciSourceCount,
+                smartSources: fibonacciSmartSources, eightNeighbors: fibonacciEightNeighbors, wrapEdges: fibonacciWrapEdges, sourceCount: fibonacciSourceCount,
                 ...(fibonacciState?.mode === 'corners' ? { roundness: fibonacciState.roundness ?? 0 } : {}),
                 ...(fibonacciState?.mode === 'bloom' ? { rotation: getBloomRotation(fibonacciState) } : {}),
                 ...(isRecursiveFibonacciMode(fibonacciState?.mode)
@@ -7370,7 +7394,7 @@ updateBrightnessEvoButtonUI();
             getText,getLang:getCurrentLang,onLanguageChange
         });
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
-        treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
+        treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
             getCycle:()=>modeLayout ? null : resonanceCycle,
@@ -7397,6 +7421,11 @@ updateBrightnessEvoButtonUI();
                 if(!enabled)disarmHiddenExperiment(id);
                 updateInkButtonUI();
                 evolutionDrawer?.applyLayout();
+                if(id==='tree'){
+                    prepareStrip.close({immediate:true});
+                    if(!enabled){cycleMemory.clearPreview('tree');document.getElementById('treeSettingsDialog')?.close();}
+                    updateTreeButtonUI();
+                }
                 if(id==='treeVariants'){
                     prepareStrip.close({immediate:true});
                     const modes=evolutionPreviewCycle('tree'),remembered=cycleMemory.entry('tree');
@@ -7404,7 +7433,8 @@ updateBrightnessEvoButtonUI();
                     if(armedSimulation==='tree'&&!modes.includes(getTreeRules().mode??'classic')){selectTreeMode(TREE_MODES[0]);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
                     refreshCycleIcons();
                 }
-                if (id === 'fibonacci'||id==='treeVariants') {
+                if(id==='treeGrowthDebug')updateTreeGrowthDebug();
+                if (id === 'fibonacci'||id==='tree'||id==='treeVariants'||id==='treeGrowthDebug') {
                     persistWorkspaceSettings(getWorkspaceSettings());
                     settingsProfiles?.scheduleCapture();
                 }

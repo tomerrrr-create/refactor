@@ -1,21 +1,25 @@
+import {treeLifeAge,advanceTreeLifeAge} from './tree-season-time.js';
 import {paintTreeLeaf,treeLeafDimensions} from './tree-leaves.js';
 export const MAX_GROUND_TREE_LEAVES=256;
 export function groundTreeLeafState(leaf,clock){
-    const age=Math.max(0,clock-leaf.born),life=900+((leaf.seed>>>5)%601);
-    return {age,life,darkening:Math.max(0,Math.min(1,(age-180)/500)),fade:Math.max(0,Math.min(1,(age-(life-300))/300),leaf.fadeStart===undefined?0:Math.min(1,(clock-leaf.fadeStart)/180))};
+    const age=treeLifeAge(leaf,clock),life=900+((leaf.seed>>>5)%601);
+    return {age,life,darkening:Math.max(0,Math.min(1,(age-180)/500)),fade:Math.max(0,Math.min(1,(age-(life-300))/300),leaf.fadeStart===undefined?0:Math.min(1,(leaf.fadeAge===undefined?clock-leaf.fadeStart:age-leaf.fadeAge)/180))};
 }
 export function groundTreeLeafPose(leaf,n,clock){
-    const age=Math.max(0,clock-leaf.born),progress=Math.min(1,age/24),ease=progress*progress*(3-2*progress);
+    const age=treeLifeAge(leaf,clock),progress=Math.min(1,age/24),ease=progress*progress*(3-2*progress);
     const rest=(Math.cos(leaf.angle)<0?Math.PI:0)+(((leaf.seed>>>11)%21)/100-.1);
     const delta=Math.atan2(Math.sin(rest-leaf.angle),Math.cos(rest-leaf.angle)),angle=leaf.angle+delta*ease;
     const {length,width}=treeLeafDimensions(n,leaf.shape,1,leaf.scale??1);
     return {x:leaf.x-Math.cos(angle)*length*.5,y:leaf.y-Math.max(0,Math.sin(angle)*length)-Math.abs(Math.cos(angle))*width,angle};
 }
-export function updateTreeGroundLeaves(living,n,fallingPose,capacity=Math.min(MAX_GROUND_TREE_LEAVES,Math.max(24,n))){
+export function updateTreeGroundLeaves(living,n,fallingPose,capacity=Math.min(MAX_GROUND_TREE_LEAVES,Math.max(24,n)),timingScale=1,gradual=false){
+    for(const leaf of living.groundLeaves)advanceTreeLifeAge(leaf,living.clock,timingScale);
+    if(gradual)living.groundLeaves=living.groundLeaves.filter(leaf=>groundTreeLeafState(leaf,living.clock).fade<1);
     living.groundLeaves=living.groundLeaves.filter(leaf=>{const state=groundTreeLeafState(leaf,living.clock);return state.age<state.life;});
     const stillFalling=[];
     for(const leaf of living.fallingLeaves){
-        if(living.clock-leaf.born>720)continue;
+        advanceTreeLifeAge(leaf,living.clock,timingScale);
+        if(treeLifeAge(leaf,living.clock)>720)continue;
         const pose=fallingPose(leaf),{length,width}=treeLeafDimensions(n,leaf.shape,1,leaf.scale??1);
         const center=pose.x+Math.cos(pose.angle)*length*.5;
         if(center< -length*.5||center>n-1+length*.5){stillFalling.push(leaf);continue;}
@@ -26,7 +30,7 @@ export function updateTreeGroundLeaves(living,n,fallingPose,capacity=Math.min(MA
         const lift=Math.min(Math.max(.6,n*.012),neighbors*.12)+((leaf.seed>>>19)%31)/100;
         const y=Math.max(0,n-1-lift);
         if(bottom<y){stillFalling.push(leaf);continue;}
-        living.groundLeaves.push({x,y,angle:Math.atan2(Math.sin(pose.angle),Math.cos(pose.angle)),born:living.clock,seed:leaf.seed,shape:leaf.shape,ink:leaf.ink,...(leaf.colorVariety?{colorVariety:leaf.colorVariety}:{}),...(leaf.scale!==undefined?{scale:leaf.scale}:{})});
+        living.groundLeaves.push({x,y,angle:Math.atan2(Math.sin(pose.angle),Math.cos(pose.angle)),born:living.clock,...(leaf.seasonAge!==undefined?{seasonAge:0}:{}),seed:leaf.seed,shape:leaf.shape,ink:leaf.ink,...(leaf.colorVariety?{colorVariety:leaf.colorVariety}:{}),...(leaf.scale!==undefined?{scale:leaf.scale}:{})});
     }
     living.fallingLeaves=stillFalling;
     const limit=capacity;

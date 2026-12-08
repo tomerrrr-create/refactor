@@ -1,3 +1,4 @@
+import {treeLifeAge} from './tree-season-time.js';
 import {advanceSeasonalLeaf,seasonalLeafClock,recruitTreeSeasonLeaves} from './tree-seasons.js';
 import {updateTreeGroundLeaves,drawTreeGroundLeaves} from './tree-leaf-ground.js';
 import {updateTreeLeaves,leafPaletteChoices,leafPaletteChoice,paintTreeLeaf} from './tree-leaves.js';
@@ -10,7 +11,7 @@ export function treeLeafCycle(leaf,clock){
         growth:Math.min(1,phaseAge/120),aging:Math.max(0,Math.min(1,(phaseAge-120-mature)/aging))};
 }
 export function fallingTreeLeafPose(leaf,n,clock){
-    const age=Math.max(0,clock-leaf.born),phase=(leaf.seed%628)/100;
+    const age=treeLifeAge(leaf,clock),phase=(leaf.seed%628)/100;
     const speed=Math.max(.16,n*.0023)*(.85+((leaf.seed>>>9)%31)/100);
     const amplitude=Math.max(.35,n*.01)*(.65+((leaf.seed>>>17)%51)/100);
     const drift=Math.max(.012,n*.00012)*(((leaf.seed>>>3)%101)/100-.5);
@@ -47,7 +48,7 @@ function clusterPose(living,leaf){
     return {node,heading,x:node.px+Math.cos(heading)*.4,y:node.py+Math.sin(heading)*.4};
 }
 export function updateTreeLeafCycle(living,n,density,palette,background,season=null,variety=0,colorVersion=1){
-    if(living.version>=11)updateTreeGroundLeaves(living,n,leaf=>fallingTreeLeafPose(leaf,n,living.clock));
+    if(living.version>=11)updateTreeGroundLeaves(living,n,leaf=>fallingTreeLeafPose(leaf,n,living.clock),undefined,season?.timingScale??1);
     else living.fallingLeaves=living.fallingLeaves.filter(leaf=>living.clock-leaf.born<=720&&fallingTreeLeafPose(leaf,n,living.clock).y<n+Math.max(3,n*.025));
     for(const leaf of living.leaves){
         const transition=living.version>=12?advanceSeasonalLeaf(leaf,living.clock,season,treeLeafCycle):null;
@@ -58,11 +59,11 @@ export function updateTreeLeafCycle(living,n,density,palette,background,season=n
         for(const side of [-1,1]){
             const young=leafPaletteChoice(choices,leaf.seed,side),ink=agingTreeLeafInk(palette,young,origin.node.ink,background,colorVersion?variety:0);
             const seed=(leaf.seed^Math.imul(cycle.cycle+1,2654435761)^Math.imul(side+2,2246822519))>>>0;
-            living.fallingLeaves.push({x:origin.x,y:origin.y,angle:origin.heading+side*(.8+(leaf.seed%19)/100),born:living.clock,seed,shape:leaf.seed,ink,...(colorVersion&&variety?{colorVariety:variety}:{})});
+            living.fallingLeaves.push({x:origin.x,y:origin.y,angle:origin.heading+side*(.8+(leaf.seed%19)/100),born:living.clock,...(season?.timingScale!==undefined?{seasonAge:0}:{}),seed,shape:leaf.seed,ink,...(colorVersion&&variety?{colorVariety:variety}:{})});
         }
     }
     if(living.fallingLeaves.length>MAX_FALLING_TREE_LEAVES)living.fallingLeaves=living.fallingLeaves.slice(-MAX_FALLING_TREE_LEAVES);
-    if(living.version<12||recruitTreeSeasonLeaves(living.clock,season))updateTreeLeaves(living,n,density);
+    if(living.version<12||recruitTreeSeasonLeaves(living.clock,season))updateTreeLeaves(living,n,density,season?.timingScale??1);
 }
 export function drawCyclingTreeLeaves(living,n,palette,density,background,paint,variety=0,colorVersion=1){
     if(!density)return;

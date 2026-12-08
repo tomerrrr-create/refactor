@@ -13,7 +13,7 @@ const definitions = {
         modes: ['solo', 'group', 'random-cell', 'random-color'], fields: ['speed', 'depth'] },
     fibonacci: { title: 'tuning_fibonacci_title', button: 'btnFibonacci',
         fields: ['sourceCount', 'roundness', 'colorAdvance', 'branchStart', 'branchLimit', 'backgroundPace', 'growthSpeed', 'tileSize', 'circleMinimum', 'seedDensity', 'crystalEdges'],
-        modeDefaults: { recursive: DEFAULT_RECURSIVE_SPIRAL_SETTINGS, corners: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS, roundness: DEFAULT_CORNER_ROUNDNESS }, bloom: { rotation: DEFAULT_BLOOM_ROTATION }, 'golden-waves': { smartSources: false, sourceCount: 2 }, crystal: DEFAULT_CRYSTAL_PREFERENCES, ...DEFAULT_MAP_PREFERENCES },
+        modeDefaults: { recursive: DEFAULT_RECURSIVE_SPIRAL_SETTINGS, corners: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS, roundness: DEFAULT_CORNER_ROUNDNESS }, bloom: { rotation: DEFAULT_BLOOM_ROTATION }, 'golden-waves': { smartSources: true, eightNeighbors: false, wrapEdges: false, sourceCount: 2 }, crystal: DEFAULT_CRYSTAL_PREFERENCES, ...DEFAULT_MAP_PREFERENCES },
         defaults: { colorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE },
         limits: { sourceCount: [2,8,1], roundness: CORNER_ROUNDNESS_RANGE, colorAdvance: FIBONACCI_COLOR_ADVANCE_RANGE, ...RECURSIVE_SPIRAL_LIMITS, ...CRYSTAL_LIMITS, ...MAP_LIMITS } },
     islands: { title: 'tuning_islands_title', button: 'btnIslands', fields: ['activity'] },
@@ -56,11 +56,15 @@ export function initializeEvolutionTuningModals(app) {
                 <div class="tuning-modes" role="group" aria-labelledby="fibonacciGrowthPatternLabel"></div>
             </div>` : ''}
             <div class="tuning-fields"></div>
-            ${simulation === 'fibonacci' ? '<label data-smart-sources hidden><input type="checkbox" id="fibonacciSmartSources"><span></span></label>' : ''}
+            ${simulation === 'fibonacci' ? '<label data-wrap-edges hidden><input type="checkbox" id="fibonacciWrapEdges"><span></span></label><label data-eight-neighbors hidden><input type="checkbox" id="fibonacciEightNeighbors"><span></span></label><label data-smart-sources hidden><input type="checkbox" id="fibonacciSmartSources"><span></span></label>' : ''}
             <div class="init-settings-actions"><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></div>
         </form>`;
         document.body.append(dialog);
         let draft = null, mode;
+        const wrapChoice=dialog.querySelector('[data-wrap-edges]');
+        wrapChoice?.querySelector('input').addEventListener('change',event=>{if(draft)draft.wrapEdges=event.target.checked;});
+        const neighborChoice=dialog.querySelector('[data-eight-neighbors]');
+        neighborChoice?.querySelector('input').addEventListener('change',event=>{if(draft)draft.eightNeighbors=event.target.checked;});
         const sourceChoice = dialog.querySelector('[data-smart-sources]');
         sourceChoice?.querySelector('input').addEventListener('change',event=>{ if(draft) draft.smartSources=event.target.checked; });
         const modeGroup = dialog.querySelector('.tuning-modes');
@@ -103,6 +107,8 @@ export function initializeEvolutionTuningModals(app) {
         const fields = new Map();
         function render() {
             dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
+            if(wrapChoice){wrapChoice.hidden=mode!=='golden-waves';wrapChoice.querySelector('span').textContent=app.getText('golden_waves_wrap_edges');wrapChoice.querySelector('input').checked=draft?.wrapEdges===true;}
+            if(neighborChoice){neighborChoice.hidden=mode!=='golden-waves';neighborChoice.querySelector('span').textContent=app.getText('golden_waves_eight_neighbors');neighborChoice.querySelector('input').checked=draft?.eightNeighbors===true;}
             if(sourceChoice) {
                 sourceChoice.hidden = mode !== 'golden-waves';
                 sourceChoice.querySelector('span').textContent = app.getText('golden_waves_smart_sources');

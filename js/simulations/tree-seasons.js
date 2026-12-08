@@ -1,3 +1,4 @@
+import {treeSeasonTimingScale,advanceTreeLifeAge} from './tree-season-time.js';
 // A saved, bounded year clock drives smooth rates; leaf ages remain individual.
 const RATES=[
     {budding:1.3,mature:.65,aging:1.5,rest:3.5,growth:1.25,recruit:1},
@@ -11,7 +12,9 @@ export function advanceTreeSeasons(living,rules){
     if(length!==living.seasonLength){living.seasonClock=Math.round(living.seasonClock*length/living.seasonLength)%(length*4);living.seasonLength=length;}
     if(!rules.seasonsEnabled)return null;
     living.seasonClock=(living.seasonClock+1)%(length*4);
-    return treeSeasonAt(living.seasonClock,length);
+    const season=treeSeasonAt(living.seasonClock,length),scale=treeSeasonTimingScale(rules);
+    if(scale!==1)season.timingScale=scale;
+    return season;
 }
 export function treeSeasonAt(clock,length){
     const position=((clock%(4*length))+4*length)%(4*length)/length,index=Math.floor(position),fraction=position-index;
@@ -21,9 +24,10 @@ export function treeSeasonAt(clock,length){
 }
 export const seasonalLeafClock=(leaf,clock)=>clock+(leaf.seasonOffset??0);
 export function advanceSeasonalLeaf(leaf,clock,season,cycleAt){
+    advanceTreeLifeAge(leaf,clock,season?.timingScale??1);
     const before=cycleAt(leaf,seasonalLeafClock(leaf,clock-1));
     if(season){
-        const speed=season[before.phase]*(.95+(leaf.seed%11)/100);
+        const speed=season[before.phase]*(.95+(leaf.seed%11)/100)*(season.timingScale??1);
         leaf.seasonOffset=(leaf.seasonOffset??0)+speed-1;
     }
     const after=cycleAt(leaf,seasonalLeafClock(leaf,clock));
