@@ -60,6 +60,19 @@ export function setGoldenWaveSources(state, enabled, seed, count=2) {
     if(count>2){state.sourceCount=count;state.smartSources=enabled;}
     else {delete state.sourceCount;delete state.smartSources;}
 }
+// The default remains byte-for-byte compatible with earlier four-neighbor runs.
+export function setGoldenWaveNeighbors(state, enabled) {
+    if(enabled){
+        if(!state.waves)setGoldenWaveSources(state,false,state.seed,state.sourceCount??2);
+        state.waveNeighbors=8;
+    }else delete state.waveNeighbors;
+}
+export function setGoldenWaveWrap(state, enabled) {
+    if(enabled){
+        if(!state.waves)setGoldenWaveSources(state,false,state.seed,state.sourceCount??2);
+        state.waveWrap=true;
+    }else delete state.waveWrap;
+}
 let horizontal = new Float64Array(0), vertical = new Float64Array(0);
 
 const fields = ['a', 'previousA', 'b', 'previousB', 'memory', 'pigments'];
@@ -84,15 +97,18 @@ export function restoreGoldenWaveMemory(n, value) {
 
 const bound = value => Math.max(-3, Math.min(3, value));
 const rankOf = (tile, count) => Number.isFinite(tile.v) && Math.round(tile.v) % count === tile.k ? tile.v : tile.k;
-function propagate(field, previous, index, left, right, above, below, speed) {
+function propagate(field, previous, index, left, right, above, below, speed, diagonal) {
     const value = field[index], velocity = value-previous[index];
-    const laplacian = field[left]+field[right]+field[above]+field[below]-4*value;
+    const axial=field[left]+field[right]+field[above]+field[below];
+    // Isotropic nine-point stencil: diagonals participate without doubling wave speed.
+    const laplacian = diagonal===undefined?axial-4*value:(4*axial+diagonal-20*value)/6;
     return bound(value + .982*velocity + speed*laplacian - .001*value - .002*value**3);
 }
 
 export function advanceGoldenWaves(board, colorCount, state, groups) {
     if (state.version === LEGACY_GOLDEN_WAVE_VERSION) return advanceLegacyWaves(board, colorCount, state, groups);
     const { n, waves } = state;
+    const eight=state.waveNeighbors===8,wrap=state.waveWrap===true;
     const { a, b, previousA: nextA, previousB: nextB, memory, pigments } = waves;
     const phase = state.seed / 2 ** 32 * 2 * Math.PI;
     const sources = state.sources ?? fixedGoldenWaveSources(n);
@@ -112,8 +128,8 @@ export function advanceGoldenWaves(board, colorCount, state, groups) {
         if (reference < 0) {
             // Existing artwork seeds the medium through its local contrast.
             const column = index%n;
-            reference = (board[column ? index-1 : index].k + board[column+1<n ? index+1 : index].k +
-                board[index>=n ? index-n : index].k + board[index+n<board.length ? index+n : index].k)/4;
+            reference = (board[column ? index-1 : wrap?index+n-1:index].k + board[column+1<n ? index+1 : wrap?index-n+1:index].k +
+                board[index>=n ? index-n : wrap?index+n*(n-1):index].k + board[index+n<board.length ? index+n : wrap?index-n*(n-1):index].k)/4;
         }
         let difference = (tile.k - reference) / colorCount;
         difference -= Math.round(difference);
@@ -123,16 +139,18 @@ export function advanceGoldenWaves(board, colorCount, state, groups) {
     }
     for (let row = 0; row < n; row++) for (let column = 0; column < n; column++) {
         const index = row*n + column;
-        // Reflecting edges: no wraparound or artificial dark border.
-        const left = column ? index-1 : index, right = column+1<n ? index+1 : index;
-        const above = row ? index-n : index, below = row+1<n ? index+n : index;
+        // Default reflecting edges are unchanged; wrapping joins opposite edges.
+        const leftColumn=column?column-1:wrap?n-1:column,rightColumn=column+1<n?column+1:wrap?0:column;
+        const aboveRow=row?row-1:wrap?n-1:row,belowRow=row+1<n?row+1:wrap?0:row;
+        const left=row*n+leftColumn,right=row*n+rightColumn,above=aboveRow*n+column,below=belowRow*n+column;
         const overlap = Math.abs(a[index]*b[index]);
         memory[index] = Math.min(1, memory[index]*.996 + .014*overlap/(.025+overlap)*(1-memory[index]));
         const propagation = .18/(1+3.5*memory[index]);
         // Previous fields become next buffers; neighbors read current fields
         // only, so traversal order cannot steer the propagation.
-        nextA[index] = propagate(a, nextA, index, left, right, above, below, propagation);
-        nextB[index] = propagate(b, nextB, index, left, right, above, below, propagation);
+        const ul=aboveRow*n+leftColumn,ur=aboveRow*n+rightColumn,dl=belowRow*n+leftColumn,dr=belowRow*n+rightColumn;
+        nextA[index] = propagate(a, nextA, index, left, right, above, below, propagation,eight?a[ul]+a[ur]+a[dl]+a[dr]:undefined);
+        nextB[index] = propagate(b, nextB, index, left, right, above, below, propagation,eight?b[ul]+b[ur]+b[dl]+b[dr]:undefined);
         if(drives) {
             const driveA=drives.get(index*2),driveB=drives.get(index*2+1);
             if(driveA)nextA[index]=driveA[0]/driveA[1];

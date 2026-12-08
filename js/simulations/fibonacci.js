@@ -518,7 +518,7 @@ function validateBranch(n, primary, branch) {
 
 export function setFibonacciMode(state, mode, layoutSeed = state.seed) {
     if (state.mode === mode) return;
-    if (state.mode === 'golden-waves') { state.version = FIBONACCI_VERSION; delete state.waves; delete state.sources; delete state.sourceCount; delete state.smartSources; }
+    if (state.mode === 'golden-waves') { state.version = FIBONACCI_VERSION; delete state.waves; delete state.sources; delete state.sourceCount; delete state.smartSources; delete state.waveNeighbors; delete state.waveWrap; }
     delete state.roundness;
     const resetOrigin = [state.mode, mode].some(value => value === 'corners' || value === 'bloom');
     if (resetOrigin || isRecursiveFibonacciMode(state.mode) || isRecursiveFibonacciMode(mode)) {
@@ -626,6 +626,8 @@ export function validateFibonacciState(state) {
     if (FIBONACCI_MAPS.includes(mode)) copy.map = validateFibonacciMap(mode, n, state.map);
     else if (state.map !== undefined) throw new Error('Unexpected Fibonacci map state');
     if (goldenWaves) {
+        if(state.waveWrap!==undefined){if(state.waveWrap!==true||version===LEGACY_GOLDEN_WAVE_VERSION)throw Error('Invalid Golden Waves boundary');copy.waveWrap=true;}
+        if(state.waveNeighbors!==undefined){if(state.waveNeighbors!==8||version===LEGACY_GOLDEN_WAVE_VERSION)throw Error('Invalid Golden Waves neighborhood');copy.waveNeighbors=8;}
         if (frame !== 0 || state.branch !== undefined || state.outgoing !== undefined) throw new Error('Invalid Golden Waves checkpoint');
         if (version !== LEGACY_GOLDEN_WAVE_VERSION) copy.waves = restoreGoldenWaveMemory(n, state.waves);
         else if (state.waves !== undefined) throw new Error('Unexpected Golden Waves memory');
@@ -638,6 +640,8 @@ export function validateFibonacciState(state) {
         if(version!==MULTI_GOLDEN_WAVE_VERSION&&(state.sourceCount!==undefined||state.smartSources!==undefined))throw new Error('Unexpected Golden Waves source configuration');
         return copy;
     }
+    if(state.waveWrap!==undefined)throw Error('Unexpected Golden Waves boundary');
+    if(state.waveNeighbors!==undefined)throw Error('Unexpected Golden Waves neighborhood');
     if (state.sources !== undefined) throw new Error('Unexpected Golden Waves sources');
     if (state.waves !== undefined) throw new Error('Unexpected Golden Waves memory');
     if (edgeBloom || originalBloom) {
