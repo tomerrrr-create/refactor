@@ -12,9 +12,9 @@ const root=fileURLToPath(new URL('../',import.meta.url)),artifacts='/tmp/evoluti
 const server=createServer(async(req,res)=>{try{const f=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(await readFile(path.join(root,'dist',f)));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
-try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,height:844},{lang:'ru',width:375,height:667},{lang:'nl',width:1024,height:768}].filter(c=>!process.env.DRAWER_LANG||c.lang===process.env.DRAWER_LANG)){
+try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,height:844},{lang:'ru',width:375,height:667},{lang:'nl',width:1024,height:768}].filter(c=>!process.env.DRAWER_LANG||c.lang===process.env.DRAWER_LANG).map(c=>process.env.DRAWER_TOUCH==='1'?{...c,width:390,height:844}:c)){
  const context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:config.width<600,hasTouch:config.width<600,serviceWorkers:'block',reducedMotion:config.lang==='he'?'reduce':'no-preference'});await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');},config.lang);
- const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack||e.message);});
  let source=await readFile(path.join(root,'dist/js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.drawerTest={
  setup:()=>{pauseLife();resetArmedState();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=5+i%12;t.isGold=false;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');updateSimulationUtilityControl();updateLayout();history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
  state:()=>({slots:[...evolutionSlots],board:boardState.map(t=>t.k),logs:[...artRecipeLog],history:history.length,armed:armedSimulation,playing:isLifePlaying,gen:currentGenerationCount,loaded:isMacroLoaded,macro:isMacroPlaying,settings:getWorkspaceSettings()}),
@@ -53,17 +53,18 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const sourceCount=dialog.locator('#fibonacciTuning_sourceCount');
   assert.equal(await sourceCount.inputValue(),'2');
   const smart=dialog.locator('#fibonacciSmartSources');
-  assert.equal(await smart.isChecked(),false,'fixed sources remain the default');
-  await smart.check();await dialog.locator('[data-cancel]').click();
-  assert.equal((await checkpoint()).fibonacciState.sources,undefined,'Cancel does not randomize');
+  assert.equal(await smart.isChecked(),true,'new profiles default to smart placement');
+  const neighbors=dialog.locator('#fibonacciEightNeighbors');assert.equal(await neighbors.isChecked(),false);
+  await smart.uncheck();await neighbors.check();await dialog.locator('[data-cancel]').click();
+  assert.deepEqual((await checkpoint()).fibonacciState.sources,before.fibonacciState.sources,'Cancel retains actual source positions');assert.equal((await checkpoint()).fibonacciState.waveNeighbors,undefined);
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
-  assert.equal(await smart.isChecked(),false);
-  await smart.check();
+  assert.equal(await smart.isChecked(),true);assert.equal(await neighbors.isChecked(),false);
+  await neighbors.check();
   await sourceCount.fill('6');
   await dialog.locator('#fibonacciTuning_colorAdvance').fill('100');
   await dialog.locator('[type=submit]').click();
   const sources=(await checkpoint()).fibonacciState.sources;
-  assert.equal(sources.length,6);assert.equal((await checkpoint()).fibonacciState.version,18);
+  assert.equal(sources.length,6);assert.equal((await checkpoint()).fibonacciState.waveNeighbors,8);assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciEightNeighbors,true);assert.equal((await checkpoint()).fibonacciState.version,18);
   assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciSmartSources,true);
   assert.deepEqual((await checkpoint()).tiles,before.tiles,'settings Save leaves artwork untouched');
   await page.evaluate(()=>{for(let count=0;count<12;count++)drawerTest.step();});
@@ -90,7 +91,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.deepEqual(await checkpoint(),grown,'live-run history owns detached wave buffers');
   const recording=await page.evaluate(()=>drawerTest.recipe());
   assert.match(recording,/"mode":"golden-waves"/);
-  assert.match(recording,/"waves":/);
+  assert.match(recording,/"waves":/);assert.match(recording,/"waveNeighbors":8/);
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),before);
   await page.evaluate(saved=>drawerTest.restoreFibonacciCheckpoint(saved),painted);
   assert.deepEqual(await checkpoint(),painted,'project checkpoint restores exact wave continuation');
@@ -125,21 +126,21 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.evaluate(()=>drawerTest.pause());assert.deepEqual(errors,[]);
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
   assert.equal(await smart.isChecked(),true);
-  await dialog.locator('[data-reset]').click();assert.equal(await smart.isChecked(),false);
+  await dialog.locator('[data-reset]').click();assert.equal(await smart.isChecked(),true);assert.equal(await neighbors.isChecked(),false);
   await dialog.locator('[data-cancel]').click();
   await page.evaluate(()=>drawerTest.openFibonacciSettings());assert.equal(await smart.isChecked(),true);
-  await smart.uncheck();await sourceCount.fill('2');await dialog.locator('[type=submit]').click();
+  await smart.uncheck();await neighbors.uncheck();await sourceCount.fill('2');await dialog.locator('[type=submit]').click();
   assert.equal((await checkpoint()).fibonacciState.version,16);
   assert.equal((await checkpoint()).fibonacciState.sources,undefined,'fixed placement remains selectable');
   await page.evaluate(()=>{drawerTest.beginWaveLog();drawerTest.step();drawerTest.step();});
   await page.evaluate(()=>drawerTest.openFibonacciSettings());
-  await sourceCount.fill('8');await smart.check();await dialog.locator('[type=submit]').click();
+  await sourceCount.fill('8');await smart.check();await neighbors.check();await dialog.locator('[type=submit]').click();
   for(const direction of ['undo','undo','redo','redo']) {
    await page.evaluate(direction=>drawerTest[direction](),direction);
-   assert.equal((await checkpoint()).fibonacciState.sourceCount,8,'history retains effective source count');
+   assert.equal((await checkpoint()).fibonacciState.sourceCount,8,'history retains effective source count');assert.equal((await checkpoint()).fibonacciState.waveNeighbors,8,'history retains effective neighborhood');assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciEightNeighbors,true);
    assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciSourceCount,8);
    await page.evaluate(()=>drawerTest.openFibonacciSettings());
-   assert.equal(await sourceCount.inputValue(),'8');assert.equal(await smart.isChecked(),true);
+   assert.equal(await sourceCount.inputValue(),'8');assert.equal(await smart.isChecked(),true);assert.equal(await neighbors.isChecked(),true);
    await dialog.locator('[data-cancel]').click();
   }
   const historyExpected=await checkpoint(),historyRecipe=await page.evaluate(()=>drawerTest.recipe());
@@ -148,7 +149,12 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.waitForFunction(()=>!drawerTest.state().loaded);
   assert.deepEqual((await checkpoint()).tiles,historyExpected.tiles,'source-count edits and history replay exact pixels');
   assert.deepEqual((await checkpoint()).fibonacciState,historyExpected.fibonacciState,'history replay restores effective configuration and memory');
-  console.log('Golden Waves UI, settings, history, project and recipe passed',config.lang);
+  await page.evaluate(()=>document.getElementById('btnProfileSave').click());await page.reload();await page.waitForFunction(()=>window.drawerTest?.ready);assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciEightNeighbors,true);
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciSmartSources,true);assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciEightNeighbors,false);
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciEightNeighbors,true);
+  await page.evaluate(()=>{drawerTest.setup();drawerTest.selectFibonacci('golden-waves');drawerTest.openFibonacciSettings();});assert.equal((await checkpoint()).fibonacciState.waveNeighbors,8,'fresh entry applies the saved eight-neighbor preference');await smart.uncheck();await neighbors.uncheck();await dialog.locator('[type=submit]').click();await page.evaluate(()=>document.getElementById('btnProfileSave').click());await page.reload();await page.waitForFunction(()=>window.drawerTest?.ready);assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciSmartSources,false,'saved Off is not replaced by the new On default');assert.equal((await page.evaluate(()=>drawerTest.state())).settings.simulationPreferences.fibonacciEightNeighbors,false);assert.deepEqual(errors,[]);
+  console.log('Golden Waves 4/8 neighbors, smart default/explicit Off, live settings, history, profiles, project and exact recipe passed',config.lang);
+
   await context.close();continue;
  }
  if (process.env.FIBONACCI_HISTORY_ONLY === '1') {

@@ -60,6 +60,13 @@ export function setGoldenWaveSources(state, enabled, seed, count=2) {
     if(count>2){state.sourceCount=count;state.smartSources=enabled;}
     else {delete state.sourceCount;delete state.smartSources;}
 }
+// The default remains byte-for-byte compatible with earlier four-neighbor runs.
+export function setGoldenWaveNeighbors(state, enabled) {
+    if(enabled){
+        if(!state.waves)setGoldenWaveSources(state,false,state.seed,state.sourceCount??2);
+        state.waveNeighbors=8;
+    }else delete state.waveNeighbors;
+}
 let horizontal = new Float64Array(0), vertical = new Float64Array(0);
 
 const fields = ['a', 'previousA', 'b', 'previousB', 'memory', 'pigments'];
@@ -84,15 +91,18 @@ export function restoreGoldenWaveMemory(n, value) {
 
 const bound = value => Math.max(-3, Math.min(3, value));
 const rankOf = (tile, count) => Number.isFinite(tile.v) && Math.round(tile.v) % count === tile.k ? tile.v : tile.k;
-function propagate(field, previous, index, left, right, above, below, speed) {
+function propagate(field, previous, index, left, right, above, below, speed, diagonal) {
     const value = field[index], velocity = value-previous[index];
-    const laplacian = field[left]+field[right]+field[above]+field[below]-4*value;
+    const axial=field[left]+field[right]+field[above]+field[below];
+    // Isotropic nine-point stencil: diagonals participate without doubling wave speed.
+    const laplacian = diagonal===undefined?axial-4*value:(4*axial+diagonal-20*value)/6;
     return bound(value + .982*velocity + speed*laplacian - .001*value - .002*value**3);
 }
 
 export function advanceGoldenWaves(board, colorCount, state, groups) {
     if (state.version === LEGACY_GOLDEN_WAVE_VERSION) return advanceLegacyWaves(board, colorCount, state, groups);
     const { n, waves } = state;
+    const eight=state.waveNeighbors===8;
     const { a, b, previousA: nextA, previousB: nextB, memory, pigments } = waves;
     const phase = state.seed / 2 ** 32 * 2 * Math.PI;
     const sources = state.sources ?? fixedGoldenWaveSources(n);
@@ -131,8 +141,9 @@ export function advanceGoldenWaves(board, colorCount, state, groups) {
         const propagation = .18/(1+3.5*memory[index]);
         // Previous fields become next buffers; neighbors read current fields
         // only, so traversal order cannot steer the propagation.
-        nextA[index] = propagate(a, nextA, index, left, right, above, below, propagation);
-        nextB[index] = propagate(b, nextB, index, left, right, above, below, propagation);
+        const ul=above+(column?-1:0),ur=above+(column+1<n?1:0),dl=below+(column?-1:0),dr=below+(column+1<n?1:0);
+        nextA[index] = propagate(a, nextA, index, left, right, above, below, propagation,eight?a[ul]+a[ur]+a[dl]+a[dr]:undefined);
+        nextB[index] = propagate(b, nextB, index, left, right, above, below, propagation,eight?b[ul]+b[ur]+b[dl]+b[dr]:undefined);
         if(drives) {
             const driveA=drives.get(index*2),driveB=drives.get(index*2+1);
             if(driveA)nextA[index]=driveA[0]/driveA[1];

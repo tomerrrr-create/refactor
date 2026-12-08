@@ -184,3 +184,9 @@ test('retiring the Cracks Tree choice preserves other saved preferences',()=>{
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
  assert.equal(restored.brush.size,7);assert.deepEqual(restored.rules.contour.growth,{branchChance:40,branchInterval:15,curvature:90});
 });
+
+test('Golden Waves defaults to smart placement with four neighbors, retaining explicit personal choices',()=>{
+ const prefs=defaultSimulationPreferences();assert.equal(prefs.fibonacciSmartSources,true);assert.equal(prefs.fibonacciEightNeighbors,false);
+ for(const smart of [false,true])for(const eight of [false,true]){const settings=defaultWorkspaceSettings();settings.simulationPreferences={...prefs,fibonacciSmartSources:smart,fibonacciEightNeighbors:eight};const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));assert.equal(restored.simulationPreferences.fibonacciSmartSources,smart);assert.equal(restored.simulationPreferences.fibonacciEightNeighbors,eight);}
+ const bad=defaultWorkspaceSettings();bad.simulationPreferences={...prefs,fibonacciEightNeighbors:8};assert.throws(()=>validateWorkspaceSettings(bad));
+});

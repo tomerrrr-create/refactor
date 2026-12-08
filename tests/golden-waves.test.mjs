@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GOLDEN_WAVE_RATIO, smartGoldenWaveSources, fixedGoldenWaveSources, setGoldenWaveSources } from '../js/simulations/golden-waves.js';
+import { GOLDEN_WAVE_RATIO, setGoldenWaveNeighbors, smartGoldenWaveSources, fixedGoldenWaveSources, setGoldenWaveSources } from '../js/simulations/golden-waves.js';
 import { FIBONACCI_MODES, createFibonacciState, runFibonacciGeneration, validateFibonacciState, setFibonacciMode } from '../js/simulations/fibonacci.js';
 
 const board = n => Array.from({ length:n*n },()=>({ k:10,v:10,isGold:false }));
@@ -145,4 +145,22 @@ test('2–8 sources keep legacy defaults, spacing, all drives and exact replay',
  }
  const state=createFibonacciState(17,0,'golden-waves');setGoldenWaveSources(state,true,9,8);
  for(const patch of [{sourceCount:9},{sourceCount:2},{smartSources:1},{sources:[0,1]},{sources:Array(8).fill(0)}])assert.throws(()=>validateFibonacciState({...state,...patch}));
+});
+
+test('eight-neighbor propagation includes diagonals; default four remains identical',()=>{
+ const n=9,four=createFibonacciState(n,0,'golden-waves',100),eight=validateFibonacciState(four),a=board(n),b=board(n),center=4*n+4,diagonal=5*n+5;
+ four.waves.a[center]=1;eight.waves.a[center]=1;setGoldenWaveNeighbors(eight,true);step(a,four);step(b,eight);assert.equal(four.waves.a[diagonal],0);assert(eight.waves.a[diagonal]>0);
+ const legacy=createFibonacciState(n,0,'golden-waves',95),unchanged=validateFibonacciState(legacy),x=board(n),y=board(n);setGoldenWaveNeighbors(unchanged,false);
+ for(let i=0;i<200;i++){step(x,legacy);step(y,unchanged);}assert.deepEqual(x,y);assert.deepEqual(legacy,unchanged);
+});
+test('eight-neighbor checkpoints, multi-source placement changes and small reflected boards remain stable',()=>{
+ for(const n of [1,2,3,17])for(const count of [2,8]){
+  const state=createFibonacciState(n,0,'golden-waves',95,1234),tiles=board(n);setGoldenWaveSources(state,true,1234,count);setGoldenWaveNeighbors(state,true);tiles[0].isGold=true;
+  for(let i=0;i<240;i++)step(tiles,state);const restored=validateFibonacciState(JSON.parse(JSON.stringify(state))),copy=structuredClone(tiles);assert.equal(restored.waveNeighbors,8);
+  for(let i=0;i<60;i++){step(tiles,state);step(copy,restored);}assert.deepEqual(state,restored);assert.deepEqual(tiles,copy);assert.equal(tiles[0].k,10);assert(state.waves.memory.every(v=>v>=0&&v<=1));
+  setGoldenWaveSources(state,false,1234,count);assert.equal(state.waveNeighbors,8);validateFibonacciState(state);
+  const memory=structuredClone(state.waves);setGoldenWaveNeighbors(state,false);assert.equal(state.waveNeighbors,undefined);assert.deepEqual(state.waves,memory);
+ }
+ const state=createFibonacciState(9,0,'golden-waves');for(const waveNeighbors of [4,7,true,NaN])assert.throws(()=>validateFibonacciState({...state,waveNeighbors}));
+ const old=createFibonacciState(9,0,'golden-waves',100,0,15);assert.throws(()=>validateFibonacciState({...old,waveNeighbors:8}));setGoldenWaveNeighbors(old,true);assert.equal(old.version,16);validateFibonacciState(old);setFibonacciMode(old,'corners');assert.equal(old.waveNeighbors,undefined);validateFibonacciState(old);
 });
