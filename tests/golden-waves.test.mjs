@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GOLDEN_WAVE_RATIO, setGoldenWaveNeighbors, smartGoldenWaveSources, fixedGoldenWaveSources, setGoldenWaveSources } from '../js/simulations/golden-waves.js';
+import { GOLDEN_WAVE_RATIO, setGoldenWaveNeighbors, setGoldenWaveWrap, smartGoldenWaveSources, fixedGoldenWaveSources, setGoldenWaveSources } from '../js/simulations/golden-waves.js';
 import { FIBONACCI_MODES, createFibonacciState, runFibonacciGeneration, validateFibonacciState, setFibonacciMode } from '../js/simulations/fibonacci.js';
 
 const board = n => Array.from({ length:n*n },()=>({ k:10,v:10,isGold:false }));
@@ -163,4 +163,17 @@ test('eight-neighbor checkpoints, multi-source placement changes and small refle
  }
  const state=createFibonacciState(9,0,'golden-waves');for(const waveNeighbors of [4,7,true,NaN])assert.throws(()=>validateFibonacciState({...state,waveNeighbors}));
  const old=createFibonacciState(9,0,'golden-waves',100,0,15);assert.throws(()=>validateFibonacciState({...old,waveNeighbors:8}));setGoldenWaveNeighbors(old,true);assert.equal(old.version,16);validateFibonacciState(old);setFibonacciMode(old,'corners');assert.equal(old.waveNeighbors,undefined);validateFibonacciState(old);
+});
+
+test('wrapped waves cross horizontal, vertical and diagonal seams only when enabled',()=>{
+ const n=9;for(const eight of [false,true]){const original=createFibonacciState(n,0,'golden-waves',100),wrapped=validateFibonacciState(original),a=board(n),b=board(n);setGoldenWaveNeighbors(original,eight);setGoldenWaveNeighbors(wrapped,eight);original.waves.a[0]=wrapped.waves.a[0]=1;setGoldenWaveWrap(wrapped,true);step(a,original);step(b,wrapped);for(const index of [n-1,n*(n-1)]){assert.equal(original.waves.a[index],0);assert(wrapped.waves.a[index]>0);}assert.equal(original.waves.a[n*n-1],0);assert.equal(wrapped.waves.a[n*n-1]>0,eight);}
+});
+test('periodic topology has no privileged seam for either neighborhood',()=>{
+ const n=11,move=i=>((Math.floor(i/n)+3)%n)*n+(i%n+4)%n;
+ for(const eight of [false,true]){const state=createFibonacciState(n,0,'golden-waves',100,1234),tiles=board(n);setGoldenWaveSources(state,true,1234,2);setGoldenWaveNeighbors(state,eight);setGoldenWaveWrap(state,true);state.waves.a[0]=1;const shifted=validateFibonacciState(state),copy=board(n);shifted.sources=state.sources.map(move);for(const key of Object.keys(state.waves))for(let i=0;i<n*n;i++)shifted.waves[key][move(i)]=state.waves[key][i];
+ for(let i=0;i<70;i++){step(tiles,state);step(copy,shifted);}for(let i=0;i<n*n;i++){assert.deepEqual(copy[move(i)],tiles[i]);for(const key of Object.keys(state.waves))assert.equal(shifted.waves[key][move(i)],state.waves[key][i]);}}
+});
+test('boundary changes preserve live memory and exact recorded continuation; missing marker retains reflection',()=>{
+ for(const n of [1,2,3,17])for(const eight of [false,true]){const state=createFibonacciState(n,0,'golden-waves',95,1234),tiles=board(n);setGoldenWaveNeighbors(state,eight);for(let i=0;i<40;i++)step(tiles,state);const memory=structuredClone(state.waves);setGoldenWaveWrap(state,true);assert.deepEqual(state.waves,memory);for(let i=0;i<160;i++)step(tiles,state);const saved=validateFibonacciState(JSON.parse(JSON.stringify(state))),copy=structuredClone(tiles);assert.equal(saved.waveWrap,true);for(let i=0;i<70;i++){step(tiles,state);step(copy,saved);}assert.deepEqual(state,saved);assert.deepEqual(tiles,copy);const m=structuredClone(state.waves);setGoldenWaveWrap(state,false);assert.equal(state.waveWrap,undefined);assert.deepEqual(state.waves,m);validateFibonacciState(state);}
+ const a=createFibonacciState(9,0,'golden-waves'),b=validateFibonacciState(a),x=board(9),y=board(9);setGoldenWaveWrap(b,false);for(let i=0;i<180;i++){step(x,a);step(y,b);}assert.deepEqual(x,y);assert.deepEqual(a,b);for(const waveWrap of [false,1,'true'])assert.throws(()=>validateFibonacciState({...a,waveWrap}));const legacy=createFibonacciState(9,0,'golden-waves',100,0,15);assert.throws(()=>validateFibonacciState({...legacy,waveWrap:true}));setGoldenWaveWrap(legacy,true);assert.equal(legacy.version,16);validateFibonacciState(legacy);setFibonacciMode(legacy,'corners');assert.equal(legacy.waveWrap,undefined);validateFibonacciState(legacy);
 });

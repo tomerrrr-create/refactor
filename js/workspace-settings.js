@@ -41,7 +41,7 @@ export function defaultSimulationPreferences() {
         fibonacciVisible: DEFAULT_EXPERIMENT_VISIBILITY.fibonacci, treeVisible: DEFAULT_EXPERIMENT_VISIBILITY.tree, treeVariantsVisible: DEFAULT_EXPERIMENT_VISIBILITY.treeVariants, treeGrowthDebug: DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug,
         fibonacciColorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE, fibonacciCrystal: { ...DEFAULT_CRYSTAL_PREFERENCES },
         fibonacciRecursive: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS },
-        fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION, fibonacciSmartSources: true, fibonacciEightNeighbors: false, fibonacciSourceCount: 2,
+        fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION, fibonacciSmartSources: true, fibonacciEightNeighbors: false, fibonacciWrapEdges: false, fibonacciSourceCount: 2,
         rememberSimulationModes: DEFAULT_REMEMBER_SIMULATION_MODES, fibonacciMaps: structuredClone(DEFAULT_MAP_PREFERENCES)
     };
 }
@@ -96,6 +96,7 @@ function validateSimulationPreferences(value) {
         if (!isGoldenWaveSourceCount(value.fibonacciSourceCount)) throw new Error('Invalid Golden Waves source count');
         result.fibonacciSourceCount = value.fibonacciSourceCount;
     }
+    if(Object.hasOwn(value,'fibonacciWrapEdges')){if(typeof value.fibonacciWrapEdges!=='boolean')throw Error('Invalid Golden Waves boundary preference');result.fibonacciWrapEdges=value.fibonacciWrapEdges;}
     if(Object.hasOwn(value,'fibonacciEightNeighbors')){if(typeof value.fibonacciEightNeighbors!=='boolean')throw Error('Invalid Golden Waves neighborhood preference');result.fibonacciEightNeighbors=value.fibonacciEightNeighbors;}
     if (Object.hasOwn(value, 'fibonacciSmartSources')) {
         if (typeof value.fibonacciSmartSources !== 'boolean') throw new Error('Invalid Golden Waves source preference');

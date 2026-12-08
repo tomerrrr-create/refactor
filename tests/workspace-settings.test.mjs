@@ -190,3 +190,8 @@ test('Golden Waves defaults to smart placement with four neighbors, retaining ex
  for(const smart of [false,true])for(const eight of [false,true]){const settings=defaultWorkspaceSettings();settings.simulationPreferences={...prefs,fibonacciSmartSources:smart,fibonacciEightNeighbors:eight};const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));assert.equal(restored.simulationPreferences.fibonacciSmartSources,smart);assert.equal(restored.simulationPreferences.fibonacciEightNeighbors,eight);}
  const bad=defaultWorkspaceSettings();bad.simulationPreferences={...prefs,fibonacciEightNeighbors:8};assert.throws(()=>validateWorkspaceSettings(bad));
 });
+
+test('Golden Waves wrapping defaults Off and round-trips independently from its neighbors setting',()=>{
+ const prefs=defaultSimulationPreferences();assert.equal(prefs.fibonacciWrapEdges,false);for(const wrap of [false,true])for(const eight of [false,true]){const settings=defaultWorkspaceSettings();settings.simulationPreferences={...prefs,fibonacciWrapEdges:wrap,fibonacciEightNeighbors:eight};const saved=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));assert.equal(saved.simulationPreferences.fibonacciWrapEdges,wrap);assert.equal(saved.simulationPreferences.fibonacciEightNeighbors,eight);}
+ const bad=defaultWorkspaceSettings();bad.simulationPreferences={...prefs,fibonacciWrapEdges:1};assert.throws(()=>validateWorkspaceSettings(bad));
+});
