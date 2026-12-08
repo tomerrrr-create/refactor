@@ -3421,8 +3421,9 @@ body:has(#startupIntro:not([hidden])) :is(#colorPickerModal, #paletteModal).moda
 }
 .startup-intro-skip:focus-visible { outline: 1px solid #c5a568; outline-offset: 2px; }
 
-:is([data-smart-sources],[data-eight-neighbors],[data-wrap-edges]):not([hidden]) { display:flex; align-items:center; gap:12px; min-height:44px; margin:12px 0; color:#d1d5db; font-size:14px; cursor:pointer; }
-:is([data-smart-sources],[data-eight-neighbors],[data-wrap-edges]) input { width:20px; height:20px; accent-color:var(--gold); flex:none; }
+[data-smart-sources][hidden] { display:none; }
+[data-smart-sources]:not([hidden]) { display:flex; align-items:center; gap:12px; min-height:44px; margin:12px 0; color:#d1d5db; font-size:14px; cursor:pointer; }
+[data-smart-sources] input { width:20px; height:20px; accent-color:var(--gold); flex:none; }
 
 #btnTree svg { color:var(--sim-color); }
 #btnTree.simulation-active svg { color:var(--gold); }
