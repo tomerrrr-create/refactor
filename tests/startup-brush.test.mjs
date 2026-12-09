@@ -26,7 +26,7 @@ function harness() {
         updateMagnetButtonUI: noop, updateDlaButtonUI: noop, updateErosionButtonUI: noop,
         resolveSavedBloom: () => ({ enabled: true, intensity: 32 }), softBloom: null,
         document: { getElementById: () => ({}) }, dom: { saveSmoothImage: {} },
-        brushSize: 1, updateSymmetryUI: noop, renderToScreen: noop,
+        brushSize: 1, updateSymmetryUI: noop, updateEvolutionOrientedLayout: noop, renderToScreen: noop,
         setBrushMode: (paint, continuous) => { context.mode = continuous ? 'continuous' : paint ? 'paint' : 'copy'; }
     });
     vm.runInContext(apply, context);

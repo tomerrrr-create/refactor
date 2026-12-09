@@ -888,6 +888,12 @@ body {
     display: inline-block;
 }
 
+/* Evolution-oriented presentation leaves Creation's original controls intact. */
+#btnEvolutionHelp { display:none; }
+.sim-mode-active[data-evolution-oriented-layout] #btnToggleSimMode { display:none; }
+.sim-mode-active[data-evolution-oriented-layout] #btnDark { grid-area:4 / 7; }
+.sim-mode-active[data-evolution-oriented-layout] #btnEvolutionHelp { display:inline-flex; grid-area:3 / 1; }
+
 /* --- Simulation Mode Styles --- */
 #btnToggleSimMode {
     transition: transform 0.4s ease-in-out, background-color 0.3s ease-in-out,

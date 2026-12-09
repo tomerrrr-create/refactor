@@ -132,6 +132,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.simulationTheme = 'gold';
     expected.sortStripAllMethods = false;
     expected.simulationStripAutoplay = false;
+    expected.evolutionOrientedLayout = false;
     expected.prepareStripTouch = true;
     expected.prepareStripMouse = true;
     expected.simulationPlaybackTheme = 'gold';

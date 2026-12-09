@@ -108,6 +108,8 @@ export const translations = {
   ab_drawing_color: {en:'Drawing & Color',he:'ציור וצבע',ru:'Рисование и цвет',nl:'Tekenen en kleur'},
   ab_modes_gestures: {en:'Modes & Gestures',he:'בחירת מצבים ומחוות',ru:'Режимы и жесты',nl:'Modi en gebaren'},
   ab_startup_intro: {en:'Startup & Intro',he:'פתיחה והדרכה',ru:'Запуск и знакомство',nl:'Opstarten en introductie'},
+  evolution_layout_return: {"en": "While paused, swipe down for Creation.", "he": "בהשהיה, החליקו מטה למצב יצירה.", "ru": "На паузе проведите вниз для Творчества.", "nl": "Veeg tijdens pauze omlaag voor Creatie."},
+  evolution_oriented_layout: {"en": "Evolution Oriented Layout", "he": "פריסה מוכוונת אבולוציה", "ru": "Раскладка для эволюции", "nl": "Evolutiegerichte indeling"},
   simulation_strip_autoplay: {en:'Simulation Strip: Play on Selection',he:'פס סימולציות: ניגון בעת בחירה',ru:'Панель симуляций: запуск при выборе',nl:'Simulatiebalk: afspelen bij selectie'},
   sort_strip_all_methods: {en:'Sort Strip: Show All Methods',he:'פס המיון: הצגת כל השיטות',ru:'Панель сортировки: все способы',nl:'Sorteerbalk: alle methoden tonen'},
   prepare_strip_touch: {en:'Mode Strip: Touch Hold',he:'פס מצבים: לחיצה ארוכה במגע',ru:'Панель режимов: удержание пальцем',nl:'Modibalk: aanraking vasthouden'},
