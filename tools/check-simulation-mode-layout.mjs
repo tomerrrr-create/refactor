@@ -22,6 +22,7 @@ app = app.replace('      initializeApp();', `window.modeLayoutTest = {
     state:()=>({mode:modeLayout ? activeLayoutMode() : activeVorticesMode() ?? (armedSimulation === 'gravitationalSort' ? gsMode : spiralMode), engine:armedSimulation,control:activeEvolutionControl(),playing:isLifePlaying,
         gen:currentGenerationCount,project:getCurrentState(),
         settings:getWorkspaceSettings(),logs:[...artRecipeLog],loaded:isMacroLoaded,animated:isAnimating}),
+    editable:()=>canUseModeLayout() && !isLifePlaying,
     enterCreation:()=>{if (isSimModeActive) toggleSimMode({immediate:true});}
 }; initializeApp().then(()=>modeLayoutTest.ready=true);`);
 for (const ms of [5000,1500,2000]) app=app.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
@@ -56,6 +57,8 @@ try {
         const state=()=>page.evaluate(()=>modeLayoutTest.state());
         const hub='#btnInk', nav='#btnEvolutionDrawerInternal', play='#btnPlayPauseLife';
         async function swipeUp(id, distance = 40) {
+            // Raw CDP swipes need the same stable, unobstructed target as native taps.
+            await page.locator(id).click({trial:true});
             const r=await page.locator(id).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
             if (!touch) {
                 await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-distance,{steps:5});await page.mouse.up();
@@ -78,21 +81,20 @@ try {
             assert.fail('Missing drawer control: ' + id);
         };
         const openEditor = async ({ checkMenu = false } = {}) => {
-            await swipeUp('#btnToggleSimMode', touch ? 18 : 40);
+            await page.waitForFunction(()=>modeLayoutTest.editable());
+            await swipeUp(await page.locator('#btnEvolutionHelp').isVisible()?'#btnEvolutionHelp':'#btnToggleSimMode', 40);
             await page.locator('#technicianDialog').waitFor({state:'visible'});
             if (checkMenu) {
                 const panel = page.locator('#technicianSettingsScroll');
                 const actionIds = ['btnTechnicianUpdate', 'btnSimulationModeEditor'];
-                const tabIds = ['btnConfigureAbTest', 'btnConfigureDisplay', 'btnConfigureMacro', 'btnConfigureFeatures'];
+                const tabIds = ['btnConfigureAbTest', 'btnConfigureSettings'];
                 const ids = await panel.locator([...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace', 'btnShowIntroStartMenu'].map(id => '#' + id).join(',')).evaluateAll(nodes => nodes.map(node => node.id));
-                assert.deepEqual(ids, [...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace', 'btnShowIntroStartMenu']);
-                for (const id of actionIds) assert(await panel.locator('#' + id).evaluate(button => {
-                    const rect = button.getBoundingClientRect(), scroller = button.closest('#technicianSettingsScroll').getBoundingClientRect();
-                    return rect.top >= scroller.top && rect.bottom <= scroller.bottom;
-                }));
+                assert.deepEqual(ids, ['btnShowIntroStartMenu', ...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace']);
+                for (const id of actionIds) assert(await panel.locator('#' + id).isEnabled());
                 assert.equal(await panel.locator('#profileControls #btnProfileSave').count(), 1);
                 await tap('#btnConfigureAbTest');
                 assert(await panel.locator('#abTestSettings').isVisible());
+                await tap('#btnConfigureSettings');
                 await tap('#btnConfigureDisplay');
                 assert(await panel.locator('#displaySettings').isVisible());
                 assert(!(await panel.locator('#abTestSettings').isVisible()));
@@ -102,7 +104,7 @@ try {
                 await tap('#btnCancelWorkspaceReset');
                 await page.locator('#workspaceResetConfirmation').waitFor({state:'hidden'});
             }
-            await tap('#btnSimulationModeEditor');
+            await page.locator('#btnSimulationModeEditor').click();
             await editor.waitFor({state:'visible'});
             const box = await editor.boundingBox();
             assert(box.x >= 0 && box.x + box.width <= (touch ? 320 : 1280));

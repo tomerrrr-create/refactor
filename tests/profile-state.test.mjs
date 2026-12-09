@@ -132,6 +132,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.simulationTheme = 'gold';
     expected.sortStripAllMethods = false;
     expected.simulationStripAutoplay = false;
+    expected.evolutionOrientedLayout = true;
     expected.prepareStripTouch = true;
     expected.prepareStripMouse = true;
     expected.simulationPlaybackTheme = 'gold';
@@ -359,6 +360,7 @@ test('profile 3 update preserves other profiles and explicit personal initializa
     assert.equal(state.draft(2).settings.simulationInit.brushSize, 9);
     assert.equal(state.draft(2).settings.simulationInit.brushColor, 'first');
     assert.equal(state.draft(2).settings.simulationInit.symmetry, 'off');
+    profiles[0].draft.settings.evolutionOrientedLayout=true;
     assert.deepEqual(state.draft(0), profiles[0].draft); assert.deepEqual(state.draft(1), profiles[1].draft);
     state.persist(); const stored = JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
     assert.equal(stored.profiles[2].saved.settings.startup.boardSize, 15);
@@ -499,6 +501,7 @@ test('version 11 updates former profile-one defaults without losing custom draft
     const saved=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
     assert.equal(saved.defaultsVersion,18);
     assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0,{legacyOrder:true}).settings.startup);
+    profiles[0].draft.settings.evolutionOrientedLayout=true;
     assert.deepEqual(state.draft(),profiles[0].draft);
     assert.deepEqual(state.draft(1),profiles[1].draft);assert.deepEqual(state.draft(2),profiles[2].draft);
     assert.deepEqual(saved.profiles[0].saved.settings.cycles.gameOfLife,factoryProfileSnapshot(0, {legacyOrder:true}).settings.cycles.gameOfLife);
@@ -632,7 +635,8 @@ test('older profiles adopt browser simulation preferences once and keep later pr
 
 
 test('profile 1 and 2 exchange complete factory defaults, while legacy snapshots remain available for migration',()=>{
- assert.deepEqual(factoryProfileSnapshot(0),factoryProfileSnapshot(1,{legacyOrder:true}));
+ const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
+ assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
  assert.deepEqual(factoryProfileSnapshot(1),factoryProfileSnapshot(0,{legacyOrder:true}));
  assert.deepEqual(factoryProfileSnapshot(2),factoryProfileSnapshot(2,{legacyOrder:true}));
 });

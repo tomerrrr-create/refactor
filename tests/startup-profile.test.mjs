@@ -16,7 +16,7 @@ test('explicit opening profile persists independently, rejecting invalid choices
 test('first-frame Startup uses configured profile, ignoring the last-used profile without altering saved data',()=>{
  const disk=storage();const profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
  for(let i=0;i<3;i++)profiles[i].draft.settings.startup.boardSize=[27,35,49][i];
- const data=JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:11,selected:2,profiles});disk.setItem(PROFILE_STORAGE_KEY,data);
+ const data=JSON.stringify({profileOneStartupVersion: 1, profileOneEvolutionLayoutVersion: 1, version: 1,defaultsVersion:11,selected:2,profiles});disk.setItem(PROFILE_STORAGE_KEY,data);
  const fallback=profiles[0].draft.settings.startup;
  assert.equal(loadProfileStartup(fallback,disk).boardSize,27);
  for(const index of [0,1,2]){saveStartupProfile(index,disk);assert.equal(loadProfileStartup(fallback,disk).boardSize,[27,35,49][index]);assert.equal(disk.getItem(PROFILE_STORAGE_KEY),data);}

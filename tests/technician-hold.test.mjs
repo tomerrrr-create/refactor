@@ -14,7 +14,7 @@ function harness(t, pointerType = 'touch', buttonId = 'btnToggleSimMode') {
         setPointerCapture: id => captured.add(id), hasPointerCapture: id => captured.has(id), releasePointerCapture: id => captured.delete(id),
         addEventListener(type, fn) { handlers.set(type, fn); },
         classList: { add: c => classes.add(c), remove: c => classes.delete(c), toggle(c, on) { if(on) classes.add(c); else classes.delete(c); } } };
-    const context = vm.createContext({isBreathing: false, isLifePlaying: false, isSimModeActive: false,
+    const context = vm.createContext({evolutionOrientedLayout: false, isBreathing: false, isLifePlaying: false, isSimModeActive: false,
         isMacroLoaded: false, isMacroPlaying: false, isExecutingMacroCommand: false, C: {LONG_PRESS_SHOW_MS: 600}, dom: {[buttonId]: button},
         bindPickerGestures, hideLongPressDisplay() {},
         toggleSimMode() { context.isSimModeActive = !context.isSimModeActive; actions.push('toggle'); },
@@ -138,4 +138,13 @@ for(const pointerType of ['mouse','touch'])test(`${pointerType} Go Dark swipe up
 test('cancelled Go Dark swipe and breathing cannot visit or initialize',t=>{
  const h=harness(t,'touch','btnDark');h.down();h.event('pointermove',25,-10);h.event('pointercancel');h.event('click');assert.deepEqual(h.actions,[]);
  h.context.isBreathing=true;h.down();h.event('pointermove',25,-10);h.event('pointerup',25,-10);h.event('click');assert.deepEqual(h.actions,[]);
+});
+
+for(const pointerType of ['touch','mouse']) for(const [enabled,simulation,playing,expected] of [
+    [true,true,false,['toggle']], [false,true,false,[]], [true,false,false,[]], [true,true,true,[]]
+]) test(`${pointerType}: Go Dark down returns to Creation only with layout enabled, Evolution paused (${enabled}/${simulation}/${playing})`, t=>{
+    const h=harness(t,pointerType,'btnDark');
+    Object.assign(h.context,{evolutionOrientedLayout:enabled,isSimModeActive:simulation,isLifePlaying:playing});
+    h.down();h.advance(100);h.event('pointermove',25,60);h.event('pointerup',25,60);h.event('click');
+    assert.deepEqual(h.actions,expected);
 });

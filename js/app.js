@@ -252,6 +252,7 @@ window.logArtEvent = function(eventName, details, forceLog = false) {
       let sortCycleMethods = loadSortCycle();
       let sortStripAllMethods = false;
       let simulationStripAutoplay = false;
+      let evolutionOrientedLayout = false;
       let prepareStripTouch = true, prepareStripMouse = true;
 
 
@@ -2784,7 +2785,7 @@ if (simulationName === 'magnet') {
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
             simulationPlaybackTheme: SIMULATION_PLAYBACK_THEME,
-            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, prepareStripTouch, prepareStripMouse, nudgeIntervalMs, nudgeAuto,
+            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, evolutionOrientedLayout, prepareStripTouch, prepareStripMouse, nudgeIntervalMs, nudgeAuto,
             ...(gameOfLifeRules.genetics === 'palette-order' ? { gameOfLifeGenetics: 'palette-order' } : {}),
             ...(gameOfLifeRules.deadColor === 'luminance' ? { gameOfLifeDeadColor: 'luminance' } : {}),
             ...(JSON.stringify(evolutionTuning) === JSON.stringify(DEFAULT_EVOLUTION_TUNING) ? {} : { evolutionTuning: structuredClone(evolutionTuning) }),
@@ -2862,6 +2863,9 @@ if (simulationName === 'magnet') {
 
       // Applies preferences only. No board, palette, sort, history or macro state is restored.
       function applyWorkspacePreferences(settings, { startup = false } = {}) {
+        evolutionOrientedLayout = settings.evolutionOrientedLayout ?? false;
+        document.getElementById('evolutionOrientedLayoutToggle').checked = evolutionOrientedLayout;
+        updateEvolutionOrientedLayout();
         sortStripAllMethods = settings.sortStripAllMethods ?? false;
         document.getElementById('sortStripAllMethodsToggle').checked = sortStripAllMethods;
         simulationStripAutoplay = settings.simulationStripAutoplay ?? false;
@@ -3337,7 +3341,7 @@ function handlePointerDownCtrl(e) {
         updateSymmetryUI();
         dom.btnRedo.title = getText('tooltip_redo'); 
         dom.btnUndo.title = getText('tooltip_undo');
-        dom.btnDark.title = getText('tooltip_dark'); 
+        updateEvolutionOrientedLayout();
         dom.btnSpecialReset.title = getText('tooltip_specialReset');
         dom.btnResetBoard.title = getText('tooltip_resetBoard');
         dom.btnResetBoard.setAttribute('aria-label', getText('tooltip_resetBoard'));
@@ -3345,6 +3349,8 @@ function handlePointerDownCtrl(e) {
         dom.btnSave.title = getText('tooltip_save');
         updateBreatheEvoButtonUI();
         dom.btnTutorial.title = getText('tooltip_tutorial');
+        document.getElementById('btnEvolutionHelp').title = getText('evolution_layout_help');
+        document.getElementById('btnEvolutionHelp').setAttribute('aria-label', getText('evolution_layout_help'));
         updateGameOfLifeButtonUI();
         updateChiFlowButtonUI();
         dom.btnBrightnessEvo.title = getText('tooltip_brightnessEvo');
@@ -3403,6 +3409,12 @@ dom.btnLangToggle.textContent = getCurrentLang().toUpperCase();
         setCurrentLang(availableLangs[nextIndex]);
       }
       
+      function updateEvolutionOrientedLayout() {
+          dom.controlsContainer.toggleAttribute('data-evolution-oriented-layout', evolutionOrientedLayout);
+          dom.btnDark.title = getText('tooltip_dark') + (evolutionOrientedLayout && isSimModeActive
+              ? ' · ' + getText('evolution_layout_return') : '');
+      }
+
       // Presentation only: reuse the real controls and their existing actions.
       function updateSimulationUtilityControl() {
           const showSeparators = isSimModeActive && dom.controlsContainer.classList.contains('sim-separator-control');
@@ -3437,6 +3449,7 @@ dom.btnLangToggle.textContent = getCurrentLang().toUpperCase();
 const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, dom.btnSpecialReset ];
             controlsToHide.forEach(btn => btn.classList.toggle('control-hidden', isSimModeActive));
             updateSimulationUtilityControl();
+            updateEvolutionOrientedLayout();
 
             dom.btnPlayPauseLife.classList.toggle('control-hidden', !isSimModeActive);
             dom.btnToggleSimMode.classList.toggle('active', isSimModeActive);
@@ -7019,6 +7032,7 @@ else if (action.eventName === 'Invert Colors') {
                 updateBrushAnchorIndicator();
             },
             isSimulationMode: () => isSimModeActive,
+            isEvolutionOrientedLayout: () => evolutionOrientedLayout,
             SORT_MODES,
             getRelativeSeparatorMode: () => isRelativeSeparatorMode,
             getRelativeSeparatorLevel: () => isRelativeSeparatorMode ? selectedRelativeSeparator : relativeSeparatorLevel(separatorPx),
@@ -7471,6 +7485,7 @@ updateBrightnessEvoButtonUI();
         
         document.getElementById('btnShowIntroStartMenu').addEventListener('click', () => {
             if (!canInitializeEvolutionBoard() || isAnimating || isBreathing) return;
+            modals.closeHelpModal();
             dom.technicianDialog.close();
             finishBrushGesture();
             // Keep the current board, palette, brush and history for this lesson.
@@ -7544,6 +7559,24 @@ dom.btnPalette.addEventListener('contextmenu', event => {
         dom.btnUndo.addEventListener('click', (e) => handleCtrlClick(e, undo));
         dom.btnRedo.addEventListener('click', (e) => handleCtrlClick(e, redo));
         dom.btnTutorial.addEventListener('click', (e) => handleCtrlClick(e, modals.openHelpModal));
+        const evolutionHelp = document.getElementById('btnEvolutionHelp');
+        evolutionHelp.appendChild(dom.btnResetBoard.querySelector('svg').cloneNode(true));
+        bindPickerGestures(evolutionHelp, {
+            onTap: modals.openHelpModal,
+            onOpen: () => modals.openTechnicianMenu(evolutionHelp),
+            canInteract: () => evolutionOrientedLayout && isSimModeActive && !isBreathing,
+            beforeStart: hideLongPressDisplay
+        });
+        const technicianStudio = document.getElementById('btnTechnicianStudio');
+        technicianStudio.addEventListener('click', () => {
+            dom.technicianDialog.close();
+            dom.btnResetBoard.click();
+        });
+        document.getElementById('evolutionOrientedLayoutToggle').addEventListener('change', event => {
+            evolutionOrientedLayout = event.target.checked;
+            updateEvolutionOrientedLayout();
+            settingsProfiles?.scheduleCapture();
+        });
         initializeWindMode();
         bindPickerGestures(dom.btnSymmetry, {
             onTap: cycleSymmetryMode, onHold: selectKaleidoscope,
@@ -7689,6 +7722,8 @@ dom.btnWind.addEventListener('keydown', event => {
 });
         bindPickerGestures(dom.btnDark, {
             onTap: goDarkAction, onOpen: visitSomewhereAction,
+            onSwipeDown: () => toggleSimMode(),
+            canSwipeDown: () => evolutionOrientedLayout && isSimModeActive && !isLifePlaying,
             onHold: initializeEvolutionBoard,
             canInteract: () => !isBreathing,
             beforeStart: hideLongPressDisplay, holdMs: C.LONG_PRESS_SHOW_MS
