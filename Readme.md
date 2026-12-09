@@ -2,7 +2,7 @@
 
 Follow Your Intuition is a browser-based canvas for meditative pixel art and evolving color patterns. Its two working modes are **creation** and **evolution**. Draw, copy, reorder colors and explore cellular or spatial behaviors on the same square board.
 
-This is the complete guide to the application's current interactions, defaults, engine behavior and file compatibility. [README-QUICK.md](README-QUICK.md) is a shorter overview; use the details here when its older summaries differ. Internal identifiers are shown where they matter for maintenance; displayed names may differ.
+This is the complete guide to the application's current interactions, defaults, engine behavior and file compatibility. Internal identifiers are shown where they matter for maintenance; displayed names may differ.
 
 ## Contents
 
@@ -1129,4 +1129,4 @@ These commands describe available checks, not a claim that they have passed on a
 4. Check paused Off, live wraparound/handoffs, single step, modal cancellation, profile Save/reopen, source identities and Yours retention when changing controls.
 5. Preserve tile/brush colors during sorting remaps and validate older JSON/TXT inputs. Settings TXT has structured validation before import; do not infer universal strict-schema or atomic validation for every JSON artwork field.
 6. Run relevant Node checks and the affected touch/mouse paths in a browser. Snapshots, copied boards, PRNG state and reusable buffers have different costs; measure large-board performance rather than promising zero allocation or a fixed FPS. Activity/steps, rendering effects and history add work.
-7. Keep interaction and architecture documentation consistent, including the [quick guide](README-QUICK.md) when it is within the change's scope. Update all four languages for user-facing text. Preserve unrelated documentation.
+7. Keep interaction and architecture documentation consistent within this guide. Update all four languages for user-facing text. Preserve unrelated documentation.
