@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {INITIAL_OIL_RULES,validateOilRules,createOilState,restoreOilState,validateOilSnapshot,runOilGeneration} from '../js/simulations/oil.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
-import {DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots} from '../js/evolution-drawer-settings.js';
+import {DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,INTERNAL_NAV_SLOTS} from '../js/evolution-drawer-settings.js';
 const palette=Array(64).fill('#111111');
 const boardFor=n=>Array.from({length:n*n},(_,id)=>({id,k:(id*13+Math.floor(id/n)*7)%64,v:id/3,prevK:id%5,isGold:id%251===0}));
 const step=(board,state,rules=INITIAL_OIL_RULES)=>runOilGeneration({n:state.n,currentBoardState:board,currentPalette:palette,oilRules:rules},state);
@@ -35,13 +35,14 @@ test('sorting changes pigment grouping and motion; zero mobility freezes artwork
 test('optional Oil preferences and both generations of old layouts migrate without moving occupants',()=>{
  const settings=defaultWorkspaceSettings();assert(!Object.hasOwn(settings.rules,'oil'));
  settings.rules.oil={tension:90,drift:0,mobility:50};assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.oil,settings.rules.oil);
+ const vacant=DEFAULT_EVOLUTION_LAYOUT.findIndex((id,index)=>id===null&&!INTERNAL_NAV_SLOTS.includes(index));
  for(const slot of [12,18]){
   const expected=[...DEFAULT_EVOLUTION_LAYOUT];
-  [expected[slot],expected[16]]=[expected[16],expected[slot]];
+  [expected[slot],expected[vacant]]=[expected[vacant],expected[slot]];
   const old=[...expected];old[slot]='oil';
   assert.deepEqual(validateEvolutionSlots(old),expected);
  }
- const configured={...settings,evolutionSlots:DEFAULT_EVOLUTION_LAYOUT.map((id,index)=>index===16?'oil':id)};
+ const configured={...settings,evolutionSlots:DEFAULT_EVOLUTION_LAYOUT.map((id,index)=>index===vacant?'oil':id)};
  assert.deepEqual(deserializeWorkspaceSettings('FYI_SETTINGS_V1\n'+JSON.stringify({version:1,settings:configured})).evolutionSlots,DEFAULT_EVOLUTION_LAYOUT);
 });
 test('optimized neighborhood updates never increase surface energy when buoyancy is zero',()=>{
