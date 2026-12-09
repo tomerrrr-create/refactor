@@ -26,7 +26,6 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
-    const progress = document.getElementById('startupIntroProgress');
     const next = document.getElementById('startupIntroNext');
     const skip = document.getElementById('startupIntroSkip');
     const stages = [
@@ -112,7 +111,6 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         current().button.setAttribute('aria-describedby', [describedBy,instruction.id].filter(Boolean).join(' '));
         current().button.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + current().id.replaceAll('-','_'));
-        progress.textContent = `${stage + 1} / ${stages.length}`;
         next.setAttribute('aria-label', getText('intro_next')); next.title = getText('intro_next');
         card.hidden = false; skip.hidden = false; baseline = read();
         positionLabel(); positionTimer = setTimeout(positionLabel, 300);

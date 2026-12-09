@@ -3389,7 +3389,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .startup-intro-target { filter:drop-shadow(0 0 5px #c5a56866); }
 .startup-intro-target:focus-visible { outline:1px solid #c5a568; outline-offset:2px; }
 .startup-intro-card { position:absolute; width:240px; max-width:calc(100vw - 24px); padding:12px 16px; border:1px solid #c5a56855; border-radius:14px; background:#171612f5; text-align:center; box-shadow:0 8px 30px #0006; pointer-events:auto; }
-.startup-intro-progress { display:inline-block; direction:ltr; unicode-bidi:isolate; color:#b4a78e; font-size:11px; }
 #startupIntroInstruction { margin:7px 0 0; font-size:13px; line-height:1.55; }
 .startup-intro-next { display:block; margin:8px auto 0; width:56px; height:56px; border:1px solid #c5a56855; border-radius:50%; background:#242017; cursor:pointer; }
 .startup-intro-next[hidden] { display:none; }
