@@ -5,7 +5,7 @@ import { DEFAULT_EVOLUTION_LAYOUT } from './evolution-drawer-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
 import { resolveSavedBloom } from './soft-bloom.js';
-import { loadStartupProfile } from './startup-profile.js';
+import { loadStartupProfile, saveStartupProfile } from './startup-profile.js';
 import { SORT_STRIP_ALL_KEY } from './evolution-prepare-strip.js';
 import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { validateWorkspaceSettings, readWorkspaceSettingsFile, serializeWorkspaceSettings, defaultWorkspaceSettings, defaultSimulationPreferences, migrateEvolutionSelections } from './workspace-settings.js';
@@ -66,6 +66,8 @@ const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
 const PROFILE_DEFAULTS_VERSION = 18;
+// Independent of incremental defaults upgrades: this release deliberately resets only profile 1.
+export const PROFILE_ONE_STARTUP_VERSION = 1;
 
 function chiFlowPresetSlots(sources, reachPercent) {
     return sources.map(name => ({
@@ -91,7 +93,7 @@ function applyProfileOneDefaults(snapshot) {
 }
 
 // Profile 1 supplies every unspecified setting; named rules remain snapshots.
-export function defaultProfileSnapshots(initial, { legacySecond = false } = {}) {
+export function defaultProfileSnapshots(initial, { legacySecond = false, legacyOrder = false } = {}) {
     const first = validateProfileSnapshot(initial);
     first.settings.simulationTheme = 'gold';
     const profiles = [first, clone(first), clone(first)];
@@ -146,6 +148,7 @@ export function defaultProfileSnapshots(initial, { legacySecond = false } = {}) 
         profile.settings.sortStripAllMethods ??= false;
         profile.settings.simulationStripAutoplay ??= false;
     }
+    if (!legacySecond && !legacyOrder) [profiles[0], profiles[1]] = [profiles[1], profiles[0]];
     return profiles.map(validateProfileSnapshot);
 }
 
@@ -250,11 +253,12 @@ export function createProfileState(initial, storage) {
     initial = validateProfileSnapshot(initial);
     const factories = [0, 1, 2].map(index => factoryProfileSnapshot(index));
     const defaults = factories.map(value => defaultComparable(value, value));
-    let state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, selected: 0,
+    let state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, profileOneStartupVersion: 0, selected: 0,
         profiles: defaultProfileSnapshots(initial).map((snapshot, index) => {
             const baseline = withSavedSessionPreferences(snapshot, factories[index]);
             return { saved: clone(baseline), draft: clone(baseline) };
         }) };
+    let protectedProfiles;
     let restored = false, previousDefaultsVersion = 0, storageError = false, suspended = false, observed = clone(initial);
     try {
         storage ??= globalThis.localStorage;
@@ -265,9 +269,10 @@ export function createProfileState(initial, storage) {
             previousDefaultsVersion = value.defaultsVersion || 0;
             if (value?.version !== 1 || !Number.isInteger(value.selected) || value.selected < 0 || value.selected > 2 ||
                 !Array.isArray(value.profiles) || value.profiles.length !== 3) throw Error('Invalid profiles');
-            state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, selected: value.selected, profiles: value.profiles.map(profile => ({
+            state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, profileOneStartupVersion: Number.isInteger(value.profileOneStartupVersion) ? value.profileOneStartupVersion : 0, selected: value.selected, profiles: value.profiles.map(profile => ({
                 saved: validateProfileSnapshot(profile.saved), draft: validateProfileSnapshot(profile.draft)
             })) };
+            if (state.profileOneStartupVersion < PROFILE_ONE_STARTUP_VERSION) protectedProfiles = clone(state.profiles.slice(1));
             if (!value.defaultsVersion) {
                 const baseline = state.profiles[0].saved;
                 const defaults = defaultProfileSnapshots(baseline);
@@ -472,7 +477,8 @@ export function createProfileState(initial, storage) {
             }
             if ((value.defaultsVersion || 0) < 17) {
                 const previous = factoryProfileSnapshot(1, { legacySecond:true });
-                for (const kind of ['saved','draft']) state.profiles[1][kind] = validateProfileSnapshot(upgradeFactoryValues(state.profiles[1][kind],previous,factories[1]));
+                const next = factoryProfileSnapshot(1, { legacyOrder:true });
+                for (const kind of ['saved','draft']) state.profiles[1][kind] = validateProfileSnapshot(upgradeFactoryValues(state.profiles[1][kind],previous,next));
             }
             for (const profile of state.profiles) {
                 profile.draft = withSavedSessionPreferences(profile.draft, profile.saved);
@@ -517,6 +523,20 @@ export function createProfileState(initial, storage) {
         }
         catch { storageError = true; return false; }
     }
+    const needsStartupReset = state.profileOneStartupVersion < PROFILE_ONE_STARTUP_VERSION;
+    if (needsStartupReset) {
+        // Run before Startup draws the board. Never copy current browser preferences
+        // into the new profile 1, and never apply this reset to existing profiles 2/3.
+        state.profiles[0] = { saved: clone(factories[0]), draft: clone(factories[0]) };
+        if (protectedProfiles) [state.profiles[1], state.profiles[2]] = protectedProfiles;
+        state.selected = 0;
+        // Store the opening choice first. A failed profile write leaves the old
+        // marker on disk, so the complete reset is retried on the next opening.
+        if (saveStartupProfile(0, storage)) {
+            state.profileOneStartupVersion = PROFILE_ONE_STARTUP_VERSION;
+            if (!persist()) state.profileOneStartupVersion = 0;
+        } else storageError = true;
+    }
     function checkIndex(index) {
         if (!Number.isInteger(index) || index < 0 || index > 2) throw Error('Invalid profile');
     }
@@ -524,6 +544,7 @@ export function createProfileState(initial, storage) {
         restored,
         get storageError() { return storageError; },
         get selected() { return state.selected; },
+        get openingProfile() { return state.profileOneStartupVersion < PROFILE_ONE_STARTUP_VERSION ? 0 : loadStartupProfile(storage); },
         draft(index = state.selected) { checkIndex(index); return clone(state.profiles[index].draft); },
         dirty(index) { checkIndex(index); return !equal(state.profiles[index].saved, state.profiles[index].draft); },
         modified(index) { checkIndex(index); return !equal(defaultComparable(state.profiles[index].draft, factories[index]), defaults[index]); },
@@ -577,8 +598,8 @@ export function serializeProfileFile(snapshot) {
 }
 
 // Resolve the configured opening profile before drawing the first frame, including migrations.
-// This read does not write preferences or replace the other runtime settings.
+// The one-time profile-1 reset is persisted here before the board is drawn.
 export function loadProfileStartup(fallback, storage) {
-    return createProfileState({ settings: { ...defaultWorkspaceSettings(), startup: fallback } }, storage)
-        .draft(loadStartupProfile(storage)).settings.startup;
+    const profiles = createProfileState({ settings: { ...defaultWorkspaceSettings(), startup: fallback } }, storage);
+    return profiles.draft(profiles.openingProfile).settings.startup;
 }

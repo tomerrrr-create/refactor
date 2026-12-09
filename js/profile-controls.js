@@ -3,7 +3,7 @@ import { createProfileState, readProfileFile, factoryProfileSnapshot } from './p
 
 export function initializeProfileControls({ capture, apply, exportSettings, canUse, getText }) {
     const state = createProfileState(capture());
-    state.select(loadStartupProfile());
+    state.select(state.openingProfile);
     const host = document.getElementById('profileControls');
     const choices = [...host.querySelectorAll('[data-profile-choice]')];
     const dots = [...host.querySelectorAll('[data-profile-dot]')];

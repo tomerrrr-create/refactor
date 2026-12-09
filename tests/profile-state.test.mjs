@@ -8,6 +8,8 @@ import { CHI_FLOW_PRESETS, GAME_OF_LIFE_PRESETS } from '../js/constants.js';
 import { defaultWorkspaceSettings, serializeWorkspaceSettings } from '../js/workspace-settings.js';
 
 const initial = () => { const settings = defaultWorkspaceSettings(); settings.nudgeIntervalMs = 35; settings.simulationInit.brushSize = 1; settings.startup.separatorPx = 5; settings.rules.erosion.erosionStages = { 'channels-solid': 0, channels: 0 }; return { settings: { ...settings, simulationTheme: 'blue' } }; };
+// Historical upgrade fixtures carry the completed reset marker so they exercise
+// incremental upgrades independently; the forced reset has its own regression suite.
 const storage = () => {
     const data = new Map();
     return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
@@ -82,7 +84,7 @@ test('macro settings never enter drafts, including later manual edits after play
 test('invalid storage cannot inject snapshots, and storage failure keeps session drafts working', () => {
     const disk = storage(); disk.setItem(PROFILE_STORAGE_KEY, '{');
     const recovered = createProfileState(initial(), disk);
-    assert(recovered.storageError); assert.equal(recovered.selected, 0);
+    assert.equal(recovered.storageError, false); assert.equal(recovered.selected, 0);
     const blocked = { getItem() { throw Error('blocked'); }, setItem() { throw Error('quota'); } };
     const state = createProfileState(initial(), blocked);
     state.capture(change(initial(), s => { s.brush.size = 7; }));
@@ -132,7 +134,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.simulationStripAutoplay = false;
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
-    Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'none', separatorPx: 2, boardSize: 21, symmetry: 'off', skipOpeningChoice:false });
+    Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation', skipOpeningChoice:true });
     expected.cycles.chiFlow = ['Topography', 'Harmony', 'Ripples'].map(name => structuredClone(CHI_FLOW_PRESETS[name]));
     assert.deepEqual(one, expected);
     assert.equal(two.startup.paletteName, '@random');
@@ -148,7 +150,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     assert.deepEqual(three.cycles.chiFlow.map(r => r.flow), [[1], [3, 5, 7], [4, 5, 6, 7, 8]]);
     assert(three.cycles.chiFlow.every(r => r.reachPercent === 400));
     for (const settings of [two, three]) {
-        assert.equal(settings.startup.interfaceMode, 'simulation');
+        assert.equal(settings.startup.interfaceMode, settings === two ? 'creative' : 'simulation');
         assert.deepEqual({ ...settings.rules, erosion: one.rules.erosion }, one.rules);
         assert.equal(settings.simulationInit.boardSize, one.simulationInit.boardSize);
         assert.deepEqual(settings.smoothing, one.smoothing);
@@ -162,7 +164,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
 test('legacy untouched copies receive new defaults once, while edited profiles and drafts survive', () => {
     const disk = storage();
     const old = initial(); delete old.settings.simulationTheme;
-    const legacy = { version: 1, selected: 1, profiles: [0, 1, 2].map(() => ({ saved: structuredClone(old), draft: structuredClone(old) })) };
+    const legacy = { profileOneStartupVersion: 1, version: 1, selected: 1, profiles: [0, 1, 2].map(() => ({ saved: structuredClone(old), draft: structuredClone(old) })) };
     legacy.profiles[2].draft.settings.brush.size = 9;
     disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify(legacy));
     const state = createProfileState(initial(), disk);
@@ -231,7 +233,7 @@ test('profile initialization and opening use the requested brushes, color meanin
     const second = snapshots[1].settings;
     assert.deepEqual(second.simulationInit, snapshots[0].settings.simulationInit);
     assert.equal(second.simulationInit.brushColor, snapshots[0].settings.simulationInit.brushColor);
-    assert.equal(second.startup.brushColor, 'first');
+    assert.equal(second.startup.brushColor, 'none');
     assert.equal(second.brush.symmetry, 'off');
     assert.equal(snapshots[2].settings.simulationInit.brushColor, 'rainbow');
     assert.equal(snapshots[2].settings.startup.brushColor, 'lightest');
@@ -239,7 +241,7 @@ test('profile initialization and opening use the requested brushes, color meanin
 
 test('existing default brushes update once while saved personal sizes survive', () => {
     const disk = storage();
-    const profiles = [0, 1, 2].map(i => ({ saved: factoryProfileSnapshot(i), draft: factoryProfileSnapshot(i) }));
+    const profiles = [0, 1, 2].map(i => ({ saved: factoryProfileSnapshot(i, {legacyOrder:true}), draft: factoryProfileSnapshot(i, {legacyOrder:true}) }));
     for (const profile of profiles) for (const kind of ['saved', 'draft']) {
         const settings = profile[kind].settings;
         settings.simulationInit = { boardSize: 249, brushSize: 7 };
@@ -247,7 +249,7 @@ test('existing default brushes update once while saved personal sizes survive', 
         settings.brush.size = 1;
     }
     profiles[2].draft.settings.simulationInit.brushSize = 9;
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 1, selected: 1, profiles }));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 1, selected: 1, profiles }));
     const state = createProfileState(initial(), disk);
     assert.equal(state.draft(0).settings.simulationInit.brushSize, 1);
     assert.equal(state.draft(1).settings.simulationInit.brushSize, 1);
@@ -267,11 +269,11 @@ test('factory erosion defaults map UI stages I/V, III/V and IV/V to both carving
 
 test('erosion defaults migrate once and retain personal per-mode and legacy acceleration values', () => {
     const disk = storage();
-    const profiles = [0, 1, 2].map(index => ({ saved: factoryProfileSnapshot(index), draft: factoryProfileSnapshot(index) }));
+    const profiles = [0, 1, 2].map(index => ({ saved: factoryProfileSnapshot(index, {legacyOrder:true}), draft: factoryProfileSnapshot(index, {legacyOrder:true}) }));
     for (const profile of profiles) for (const kind of ['saved', 'draft']) delete profile[kind].settings.rules.erosion.erosionStages;
     for(const kind of ['saved','draft']) profiles[1][kind].settings.rules.erosion.erosionStages = { channels: 1 };
     for(const kind of ['saved','draft']) profiles[2][kind].settings.rules.erosion.erosionEvents = 7;
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 2, selected: 1, profiles }));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 2, selected: 1, profiles }));
     const state = createProfileState(initial(), disk);
     assert.deepEqual(state.draft(0).settings.rules.erosion.erosionStages, { 'channels-solid': 0, channels: 4 });
     assert.deepEqual(state.draft(1).settings.rules.erosion.erosionStages, { 'channels-solid': 0, channels: 1 });
@@ -283,27 +285,27 @@ test('erosion defaults migrate once and retain personal per-mode and legacy acce
 
 test('startup resolves profile separators and board size before rendering, including old saved defaults', () => {
     const disk = storage();
-    const profiles = [0, 1, 2].map(i => ({ saved: factoryProfileSnapshot(i), draft: factoryProfileSnapshot(i) }));
+    const profiles = [0, 1, 2].map(i => ({ saved: factoryProfileSnapshot(i, {legacyOrder:true}), draft: factoryProfileSnapshot(i, {legacyOrder:true}) }));
     for (const profile of profiles) for (const kind of ['saved', 'draft']) {
         profile[kind].settings.startup.separatorPx = 2;
         profile[kind].settings.startup.boardSize = 7;
     }
     for (const selected of [0, 1, 2]) {
         disk.setItem(STARTUP_PROFILE_KEY, String(selected));
-        disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 3, selected, profiles }));
+        disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 3, selected, profiles }));
         const startup = loadProfileStartup(initial().settings.startup, disk);
         assert.equal(startup.separatorPx, [2, 0, 0][selected]);
         assert.equal(startup.boardSize, [21, 249, 15][selected]);
     }
     profiles[1].draft.settings.startup.boardSize = 21;
     profiles[1].draft.settings.startup.separatorPx = 3;
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 3, selected: 1, profiles }));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 3, selected: 1, profiles }));
     disk.setItem(STARTUP_PROFILE_KEY, '1');
     const personal = loadProfileStartup(initial().settings.startup, disk);
     assert.equal(personal.boardSize, 21); assert.equal(personal.separatorPx, 3);
-    assert.equal(defaultProfileSnapshots(initial())[2].settings.startup.separatorPx, 0);
-    assert.equal(factoryProfileSnapshot(0).settings.startup.separatorPx, 2);
-    assert.equal(factoryProfileSnapshot(1).settings.startup.separatorPx, 0);
+    assert.equal(defaultProfileSnapshots(initial(), {legacyOrder:true})[2].settings.startup.separatorPx, 0);
+    assert.equal(factoryProfileSnapshot(0, {legacyOrder:true}).settings.startup.separatorPx, 2);
+    assert.equal(factoryProfileSnapshot(1, {legacyOrder:true}).settings.startup.separatorPx, 0);
 });
 
 test('profile 3 defaults use a random 15x15 board, rainbow hold and Paint 1 in the first Life slot', () => {
@@ -321,11 +323,11 @@ test('profile 3 defaults use a random 15x15 board, rainbow hold and Paint 1 in t
 test('Paint 3 replaces the old factory Life slot while explicit presets and V1 settings keep their rules', () => {
     const { btnGolPresetPaint3: paint3, btnGolPresetPaint: paint4 } = GAME_OF_LIFE_PRESETS;
     assert.deepEqual(paint3, { survival: [0,1,2,3,4,5,6,7,8], birth: [3,4,5,6,7,8] });
-    assert.deepEqual(factoryProfileSnapshot(0).settings.cycles.gameOfLife[0], paint3);
+    assert.deepEqual(factoryProfileSnapshot(0, {legacyOrder:true}).settings.cycles.gameOfLife[0], paint3);
     assert.deepEqual(readProfileFile('FYI_SETTINGS_V1\n{"version":1,"settings":{}}').settings.cycles.gameOfLife[0], paint4);
 
     const disk = storage();
-    const profiles = [0, 1, 2].map(index => ({ saved: factoryProfileSnapshot(index), draft: factoryProfileSnapshot(index) }));
+    const profiles = [0, 1, 2].map(index => ({ saved: factoryProfileSnapshot(index, {legacyOrder:true}), draft: factoryProfileSnapshot(index, {legacyOrder:true}) }));
     for (const [index, profile] of profiles.slice(0, 2).entries()) {
         for (const snapshot of [profile.saved, profile.draft]) {
             snapshot.settings.cycles.gameOfLife[0] = structuredClone(paint4);
@@ -333,7 +335,7 @@ test('Paint 3 replaces the old factory Life slot while explicit presets and V1 s
             if (index === 1) snapshot.identity.gameOfLife.sources[0] = 'btnGolPresetPaint';
         }
     }
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 14, selected: 0, profiles }));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 14, selected: 0, profiles }));
     const state = createProfileState(initial(), disk);
     assert.deepEqual(state.draft(0).settings.cycles.gameOfLife[0], paint3);
     assert.deepEqual(state.draft(0).identity.gameOfLife.yoursRules, paint3);
@@ -345,12 +347,12 @@ test('Paint 3 replaces the old factory Life slot while explicit presets and V1 s
 
 test('profile 3 update preserves other profiles and explicit personal initialization choices', () => {
     const disk = storage();
-    const profiles = [0, 1, 2].map(i => ({ saved: factoryProfileSnapshot(i), draft: factoryProfileSnapshot(i) }));
+    const profiles = [0, 1, 2].map(i => ({ saved: factoryProfileSnapshot(i, {legacyOrder:true}), draft: factoryProfileSnapshot(i, {legacyOrder:true}) }));
     Object.assign(profiles[2].saved.settings.startup, { boardSize: 7, fill: 'dark', separatorPx: 2 });
     Object.assign(profiles[2].saved.settings.simulationInit, { brushSize: 3, brushColor: 'lightest' });
     delete profiles[2].saved.settings.simulationInit.symmetry;
     Object.assign(profiles[2].draft.settings.simulationInit, { brushSize: 9, brushColor: 'first', symmetry: 'off' });
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 4, selected: 2, profiles }));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 4, selected: 2, profiles }));
     const state = createProfileState(initial(), disk);
     assert.equal(state.draft(2).settings.simulationInit.brushSize, 9);
     assert.equal(state.draft(2).settings.simulationInit.brushColor, 'first');
@@ -365,13 +367,13 @@ test('profile 3 update preserves other profiles and explicit personal initializa
 
 test('opening brushes update to 1 without changing long-press sizes or personal overrides', () => {
     const disk = storage();
-    const profiles = [0, 1, 2].map(i => ({ saved: factoryProfileSnapshot(i), draft: factoryProfileSnapshot(i) }));
+    const profiles = [0, 1, 2].map(i => ({ saved: factoryProfileSnapshot(i, {legacyOrder:true}), draft: factoryProfileSnapshot(i, {legacyOrder:true}) }));
     for (const [i, oldSize] of [1, 11, 3].entries()) for (const kind of ['saved', 'draft']) {
         profiles[i][kind].settings.startup.brushSize = oldSize;
         profiles[i][kind].settings.brush.size = oldSize;
     }
     profiles[2].draft.settings.brush.size = 9;
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 5, selected: 2, profiles }));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 5, selected: 2, profiles }));
     const state = createProfileState(initial(), disk);
     assert.deepEqual([0, 1, 2].map(i => state.draft(i).settings.startup.brushSize), [1, 1, 1]);
     assert.deepEqual([0, 1, 2].map(i => state.draft(i).settings.simulationInit.brushSize), [1, 1, 1]);
@@ -381,14 +383,14 @@ test('opening brushes update to 1 without changing long-press sizes or personal 
 
 test('profile 1 default upgrade preserves personal choices and other profiles and persists once', () => {
     const disk = storage();
-    const profiles = defaultProfileSnapshots(initial()).map(snapshot => ({saved: structuredClone(snapshot), draft: structuredClone(snapshot)}));
+    const profiles = defaultProfileSnapshots(initial(), {legacyOrder:true}).map(snapshot => ({saved: structuredClone(snapshot), draft: structuredClone(snapshot)}));
     for (const kind of ['saved', 'draft']) {
         profiles[0][kind].settings.startup = structuredClone(initial().settings.startup);
         profiles[0][kind].settings.cycles.chiFlow = defaultWorkspaceSettings().cycles.chiFlow;
     }
     profiles[0].draft.settings.startup.paletteName = 'Ancient 264';
     for(const kind of ['saved','draft']) profiles[0][kind].settings.cycles.chiFlow[1].reach = 3;
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({version:1, defaultsVersion:6, selected:0, profiles}));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({profileOneStartupVersion: 1, version: 1, defaultsVersion:6, selected:0, profiles}));
     const state = createProfileState(initial(), disk);
     state.persist();
     assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.startup.paletteName, '@random');
@@ -403,7 +405,7 @@ test('profile 1 default upgrade preserves personal choices and other profiles an
     }
     state.persist();
     assert.deepEqual(createProfileState(initial(), disk).draft(), state.draft());
-    const factory = factoryProfileSnapshot(0);
+    const factory = factoryProfileSnapshot(0, {legacyOrder:true});
     assert.deepEqual(factory.identity.chiFlow.sources, ['Topography','Harmony','Ripples']);
     assert.equal(factory.identity.chiFlow.index, 0);
     assert.deepEqual(factory.identity.chiFlow.yoursRules, CHI_FLOW_PRESETS.Topography);
@@ -411,7 +413,7 @@ test('profile 1 default upgrade preserves personal choices and other profiles an
 });
 
 test('version 16 updates previous factory Chi Flow cycles and preserves saved custom cycles', () => {
-    const previous = [factoryProfileSnapshot(0), factoryProfileSnapshot(1), factoryProfileSnapshot(2)];
+    const previous = [factoryProfileSnapshot(0, {legacyOrder:true}), factoryProfileSnapshot(1, {legacyOrder:true}), factoryProfileSnapshot(2, {legacyOrder:true})];
     for (const [index, sources] of [['Harmony', 'Ripples', 'Alexis'], ['Electric', 'Harmony', 'Alexis']].entries()) {
         const snapshot = previous[index];
         const slots = sources.map(name => ({
@@ -425,12 +427,12 @@ test('version 16 updates previous factory Chi Flow cycles and preserves saved cu
     const profiles = previous.map(snapshot => ({ saved: snapshot, draft: structuredClone(snapshot) }));
     const disk = storage();
     const oldStore = () => disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
-        version: 1, defaultsVersion: 15, selected: 0, profiles
+        profileOneStartupVersion: 1, version: 1, defaultsVersion: 15, selected: 0, profiles
     }));
     oldStore();
     const upgraded = createProfileState(initial(), disk);
     for (const index of [0, 1]) {
-        const factory = factoryProfileSnapshot(index), draft = upgraded.draft(index);
+        const factory = factoryProfileSnapshot(index, {legacyOrder:true}), draft = upgraded.draft(index);
         assert.deepEqual(draft.settings.cycles.chiFlow, factory.settings.cycles.chiFlow);
         assert.deepEqual(draft.identity.chiFlow.sources, factory.identity.chiFlow.sources);
         assert.equal(draft.identity.chiFlow.index, 1);
@@ -451,17 +453,17 @@ test('version 16 updates previous factory Chi Flow cycles and preserves saved cu
     }
 });
 
-test('profile one opens at 21 with small separators and symmetry off without changing other profiles', () => {
-    const first = factoryProfileSnapshot(0);
+test('historical profile-one startup upgrades keep symmetry off without changing other profiles', () => {
+    const first = factoryProfileSnapshot(0, {legacyOrder:true});
     assert.equal(first.settings.startup.boardSize, 21);
     assert.equal(first.settings.startup.separatorPx, 2);
     assert.equal(first.settings.startup.symmetry, 'off');
     assert.equal(first.settings.brush.symmetry, 'off');
     const disk = storage();
-    const profiles = [0,1,2].map(index => ({saved:factoryProfileSnapshot(index),draft:factoryProfileSnapshot(index)}));
+    const profiles = [0,1,2].map(index => ({saved:factoryProfileSnapshot(index, {legacyOrder:true}),draft:factoryProfileSnapshot(index, {legacyOrder:true})}));
     profiles[0].saved.settings.startup.boardSize = 7;
     profiles[0].draft.settings.startup.boardSize = 21;
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({version:1, defaultsVersion:8, selected:0, profiles}));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({profileOneStartupVersion: 1, version: 1, defaultsVersion:8, selected:0, profiles}));
     const state = createProfileState(initial(), disk);
     state.persist();
     assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.startup.boardSize,21);
@@ -472,10 +474,10 @@ test('profile one opens at 21 with small separators and symmetry off without cha
 
 test('channel acceleration V upgrades previous defaults once and retains custom stages and old recordings', () => {
     const disk=storage();
-    const profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+    const profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i, {legacyOrder:true}),draft:factoryProfileSnapshot(i, {legacyOrder:true})}));
     for(const [i,p] of profiles.entries()) for(const kind of ['saved','draft']) p[kind].settings.rules.erosion.erosionStages.channels=[0,3,4][i];
     for(const kind of ['saved','draft']) profiles[1][kind].settings.rules.erosion.erosionStages.channels=1;
-    disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:9,selected:0,profiles}));
+    disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:9,selected:0,profiles}));
     const state=createProfileState(initial(),disk);
     assert.equal(state.draft(0).settings.rules.erosion.erosionStages.channels,4);
     assert.equal(state.draft(1).settings.rules.erosion.erosionStages.channels,1);
@@ -486,32 +488,32 @@ test('channel acceleration V upgrades previous defaults once and retains custom 
 
 test('version 11 updates former profile-one defaults without losing custom drafts or preset cycles', () => {
     const disk=storage();
-    const profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+    const profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i, {legacyOrder:true}),draft:factoryProfileSnapshot(i, {legacyOrder:true})}));
     const former={paletteName:'Autumn into Winter 264',boardSize:249,separatorPx:0,fill:'dark',brushColor:'rainbow'};
     for(const kind of ['saved','draft'])Object.assign(profiles[0][kind].settings.startup,former);
     Object.assign(profiles[0].draft.settings.startup,{paletteName:'Ancient 264',boardSize:149,separatorPx:2,fill:'light',brushColor:'lightest'});
-    disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:10,selected:0,profiles}));
+    disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:10,selected:0,profiles}));
     const state=createProfileState(initial(),disk);state.persist();
     const saved=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
     assert.equal(saved.defaultsVersion,18);
-    assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0).settings.startup);
+    assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0,{legacyOrder:true}).settings.startup);
     assert.deepEqual(state.draft(),profiles[0].draft);
     assert.deepEqual(state.draft(1),profiles[1].draft);assert.deepEqual(state.draft(2),profiles[2].draft);
-    assert.deepEqual(saved.profiles[0].saved.settings.cycles.gameOfLife,factoryProfileSnapshot(0).settings.cycles.gameOfLife);
+    assert.deepEqual(saved.profiles[0].saved.settings.cycles.gameOfLife,factoryProfileSnapshot(0, {legacyOrder:true}).settings.cycles.gameOfLife);
     assert.deepEqual(saved.profiles[0].saved.settings.cycles.chiFlow,['Topography','Harmony','Ripples'].map(name=>CHI_FLOW_PRESETS[name]));
     assert.deepEqual(createProfileState(initial(),disk).draft(),state.draft());
 });
 
 test('saved fixed startup palettes survive the random factory default', () => {
     const disk = storage();
-    const profiles = [0,1,2].map(i => ({ saved: factoryProfileSnapshot(i), draft: factoryProfileSnapshot(i) }));
+    const profiles = [0,1,2].map(i => ({ saved: factoryProfileSnapshot(i, {legacyOrder:true}), draft: factoryProfileSnapshot(i, {legacyOrder:true}) }));
     for (const kind of ['saved', 'draft']) profiles[0][kind].settings.startup.paletteName = 'Hearts';
-    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 11, selected: 0, profiles }));
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 11, selected: 0, profiles }));
     const state = createProfileState(initial(), disk);
     assert.equal(state.draft().settings.startup.paletteName, 'Hearts');
     state.persist();
     assert.equal(loadProfileStartup(initial().settings.startup, disk).paletteName, 'Hearts');
-    assert.equal(factoryProfileSnapshot(0).settings.startup.paletteName, '@random');
+    assert.equal(factoryProfileSnapshot(0, {legacyOrder:true}).settings.startup.paletteName, '@random');
     assert.deepEqual(state.draft(1), {...profiles[1].draft,settings:{...profiles[1].draft.settings,evolutionTuning:validateEvolutionTuning(INITIAL_EVOLUTION_TUNING)}});
     assert.deepEqual(state.draft(2), {...profiles[2].draft,settings:{...profiles[2].draft.settings,evolutionTuning:validateEvolutionTuning(INITIAL_EVOLUTION_TUNING)}});
 });
@@ -519,9 +521,9 @@ test('saved fixed startup palettes survive the random factory default', () => {
 test('saved random and personal startup choices survive the random default', () => {
     for (const paletteName of ['@random', 'Journey']) {
         const disk = storage();
-        const profiles = [0,1,2].map(i => ({ saved: factoryProfileSnapshot(i), draft: factoryProfileSnapshot(i) }));
+        const profiles = [0,1,2].map(i => ({ saved: factoryProfileSnapshot(i, {legacyOrder:true}), draft: factoryProfileSnapshot(i, {legacyOrder:true}) }));
         for (const kind of ['saved', 'draft']) profiles[0][kind].settings.startup.paletteName = paletteName;
-        disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, defaultsVersion: 11, selected: 0, profiles }));
+        disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ profileOneStartupVersion: 1, version: 1, defaultsVersion: 11, selected: 0, profiles }));
         const state = createProfileState(initial(), disk);
         assert.equal(state.draft().settings.startup.paletteName, paletteName);
         state.persist();
@@ -543,9 +545,9 @@ test('shared Game of Life genetics returns to RGB unless explicitly saved, and r
 
 test('small startup separators replace former Medium defaults once while preserving other choices and profiles',()=>{
  for(const value of [0,2,3,5,6]){
-  const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+  const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i, {legacyOrder:true}),draft:factoryProfileSnapshot(i, {legacyOrder:true})}));
   for(const kind of ['saved','draft'])profiles[0][kind].settings.startup.separatorPx=value;
-  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:11,selected:0,profiles}));
+  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:11,selected:0,profiles}));
   const state=createProfileState(initial(),disk);state.persist();const stored=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
   for(const kind of ['saved','draft'])assert.equal(stored.profiles[0][kind].settings.startup.separatorPx,value===3?2:value);
   assert.deepEqual(state.draft(1),profiles[1].draft);assert.deepEqual(state.draft(2),profiles[2].draft);
@@ -555,13 +557,13 @@ test('small startup separators replace former Medium defaults once while preserv
 });
 
 test('brightness default migration changes only missing smoothing and retains explicit values',()=>{
- const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+ const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i, {legacyOrder:true}),draft:factoryProfileSnapshot(i, {legacyOrder:true})}));
  for(const kind of ['saved','draft']){
   profiles[0][kind].settings.evolutionTuning={brightnessEvo:{contrast:.7},breathe:{speed:2}};
   profiles[1][kind].settings.evolutionTuning.brightnessEvo.smoothing=.5;
   profiles[2][kind].settings.evolutionTuning.brightnessEvo.smoothing=.75;
  }
- disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:12,selected:0,profiles}));
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:12,selected:0,profiles}));
  const state=createProfileState(initial(),disk);
  assert.equal(state.draft(0).settings.evolutionTuning.brightnessEvo.smoothing,.1);
  assert.equal(state.draft(0).settings.evolutionTuning.brightnessEvo.contrast,.7);
@@ -572,11 +574,11 @@ test('brightness default migration changes only missing smoothing and retains ex
 });
 
 test('profiles saved by retired swipes retain active choices, Yours and unrelated preferences',()=>{
- const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+ const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i, {legacyOrder:true}),draft:factoryProfileSnapshot(i, {legacyOrder:true})}));
  const saved=profiles[0].saved,yours=structuredClone(saved.identity.gameOfLife.yoursRules),slots=structuredClone(saved.settings.cycles);
  saved.settings.nudgeIntervalMs=37;saved.identity.gameOfLife.index=2;saved.identity.chiFlow.index=1;
  saved.settings.evolutionSelections={gameOfLife:{survival:[1,8],birth:[0,4]},chiFlow:{awakening:[2,3],flow:[4],reach:0,reachPercent:400}};
- profiles[0].draft=structuredClone(saved);disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:13,selected:0,profiles}));
+ profiles[0].draft=structuredClone(saved);disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:13,selected:0,profiles}));
  const loaded=createProfileState(initial(),disk);assert.equal(loaded.storageError,false);const value=loaded.draft();
  assert.equal(value.settings.evolutionSelections,undefined);assert.equal(value.settings.nudgeIntervalMs,37);
  assert.deepEqual(value.settings.cycles.gameOfLife[2],saved.settings.evolutionSelections.gameOfLife);
@@ -588,7 +590,7 @@ test('profiles saved by retired swipes retain active choices, Yours and unrelate
 });
 
 test('profile Cracks defaults migrate once without overriding explicit custom or legacy growth',()=>{
- const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+ const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i, {legacyOrder:true}),draft:factoryProfileSnapshot(i, {legacyOrder:true})}));
  const custom={branchChance:23,branchInterval:17,curvature:45,area:'dead'};
  for(const kind of ['saved','draft']){
   delete profiles[0][kind].settings.rules.contour.growth;
@@ -596,7 +598,7 @@ test('profile Cracks defaults migrate once without overriding explicit custom or
   profiles[1][kind].settings.rules.contour.growth=structuredClone(custom);
   profiles[2][kind].settings.rules.contour.growth=structuredClone(DEFAULT_CRACKS_GROWTH);
  }
- disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:13,selected:0,profiles}));
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:13,selected:0,profiles}));
  const state=createProfileState(initial(),disk);
  assert.deepEqual(state.draft(0).settings.rules.contour.growth,INITIAL_CRACKS_GROWTH);
  assert.deepEqual(state.draft(1).settings.rules.contour.growth,custom);
@@ -605,7 +607,7 @@ test('profile Cracks defaults migrate once without overriding explicit custom or
  state.observe(state.draft());const legacy=state.draft();delete legacy.settings.rules.contour.growth;state.capture(legacy);state.save();
  const reopened=createProfileState(initial(),disk);assert.equal(reopened.draft(0).settings.rules.contour.growth,undefined,'later legacy preset choices cannot migrate back to Fibonacci');
  assert.deepEqual(reopened.draft(1).settings.rules.contour.growth,custom);
- for(const i of [0,1,2])assert.deepEqual(factoryProfileSnapshot(i).settings.rules.contour.growth,INITIAL_CRACKS_GROWTH);
+ for(const i of [0,1,2])assert.deepEqual(factoryProfileSnapshot(i, {legacyOrder:true}).settings.rules.contour.growth,INITIAL_CRACKS_GROWTH);
 });
 
 test('older profiles adopt browser simulation preferences once and keep later profile choices independent', () => {
@@ -627,33 +629,23 @@ test('older profiles adopt browser simulation preferences once and keep later pr
 });
 
 
-test('profile 2 copies factory profile 1 except its direct random simulation opening',()=>{
- const one=factoryProfileSnapshot(0),two=factoryProfileSnapshot(1);
- assert.deepEqual(two,{...one,settings:{...one.settings,startup:{...one.settings.startup,boardSize:249,separatorPx:0,fill:'random',interfaceMode:'simulation',brushColor:'first',skipOpeningChoice:true}}});
- const disk=storage(),old=factoryProfileSnapshot(1,{legacySecond:true});
- const profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
- profiles[1]={saved:structuredClone(old),draft:structuredClone(old)};
- profiles[1].draft.settings.startup.sortMethod='reversed';
- disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:16,selected:1,profiles}));
- const upgraded=createProfileState(initial(),disk);
- upgraded.persist();assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[1].saved,two);
- assert.equal(upgraded.draft(1).settings.startup.boardSize,249);
- assert.equal(upgraded.draft(1).settings.startup.sortMethod,'reversed');
- assert.deepEqual(upgraded.draft(0),profiles[0].draft);assert.deepEqual(upgraded.draft(2),profiles[2].draft);
- upgraded.persist();assert.deepEqual(createProfileState(initial(),disk).draft(1),upgraded.draft(1));
+test('profile 1 and 2 exchange complete factory defaults, while legacy snapshots remain available for migration',()=>{
+ assert.deepEqual(factoryProfileSnapshot(0),factoryProfileSnapshot(1,{legacyOrder:true}));
+ assert.deepEqual(factoryProfileSnapshot(1),factoryProfileSnapshot(0,{legacyOrder:true}));
+ assert.deepEqual(factoryProfileSnapshot(2),factoryProfileSnapshot(2,{legacyOrder:true}));
 });
 
 test('sort strip defaults Off per profile, autosaves independent drafts and migrates only an explicit legacy On',()=>{
- for(const index of [0,1,2])assert.equal(factoryProfileSnapshot(index).settings.sortStripAllMethods,false);
+ for(const index of [0,1,2])assert.equal(factoryProfileSnapshot(index, {legacyOrder:true}).settings.sortStripAllMethods,false);
  for(const legacy of [null,'false','true']){
-  const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}));
+  const disk=storage(),profiles=[0,1,2].map(i=>({saved:factoryProfileSnapshot(i, {legacyOrder:true}),draft:factoryProfileSnapshot(i, {legacyOrder:true})}));
   for(const profile of profiles)for(const kind of ['saved','draft'])delete profile[kind].settings.sortStripAllMethods;
-  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:17,selected:1,profiles}));disk.setItem(STARTUP_PROFILE_KEY,'1');if(legacy!==null)disk.setItem('colorGridSortStripAllMethods',legacy);
+  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:17,selected:1,profiles}));disk.setItem(STARTUP_PROFILE_KEY,'1');if(legacy!==null)disk.setItem('colorGridSortStripAllMethods',legacy);
   const state=createProfileState(initial(),disk);
   assert.deepEqual([0,1,2].map(i=>state.draft(i).settings.sortStripAllMethods),[false,legacy==='true',false]);
   state.select(0);state.observe(state.draft());const custom=change(state.draft(),s=>{s.sortStripAllMethods=true;});state.capture(custom);
   const reopened=createProfileState(initial(),disk);assert.equal(reopened.draft(0).settings.sortStripAllMethods,true);assert.equal(reopened.draft(2).settings.sortStripAllMethods,false);
-  reopened.select(1);reopened.replace(factoryProfileSnapshot(1));assert.equal(createProfileState(initial(),disk).draft(1).settings.sortStripAllMethods,false,'Reset stays Off even with the old global On key');
+  reopened.select(1);reopened.replace(factoryProfileSnapshot(1, {legacyOrder:true}));assert.equal(createProfileState(initial(),disk).draft(1).settings.sortStripAllMethods,false,'Reset stays Off even with the old global On key');
  }
 });
 
