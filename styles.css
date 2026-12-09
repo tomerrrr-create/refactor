@@ -3485,6 +3485,9 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .startup-intro-next:disabled { color:#979da5; --intro-hand-ink:#4b5057; border-color:#80879144; background:#202123; cursor:default; }
 .startup-intro-next:not(:disabled):hover { background:#33291b; }
 .startup-intro-next:focus-visible,.startup-intro-skip:focus-visible { outline:2px solid #c5a568; outline-offset:3px; }
+
+.startup-intro-explore[hidden] { display:none; }
+.startup-intro-explore { display:block; margin-top:4px; color:#d7b779; font-size:13px; }
 .startup-intro-skip { position:absolute; top:max(12px,env(safe-area-inset-top)); inset-inline-end:12px; min-height:44px; padding:0 13px; border:1px solid #c5a56855; border-radius:8px; background:#171612; color:inherit; font:inherit; cursor:pointer; pointer-events:auto; }
 
 [data-smart-sources][hidden] { display:none; }
