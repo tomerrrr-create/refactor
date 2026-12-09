@@ -15,7 +15,8 @@ function previous(storage,selected=2){
 }
 const initial=()=>factoryProfileSnapshot(0);
 test('factory profiles exchange complete defaults, including chooser, and profile 3 stays unchanged',()=>{
- assert.deepEqual(factoryProfileSnapshot(0),factoryProfileSnapshot(1,{legacyOrder:true}));
+ const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
+ assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
  assert.deepEqual(factoryProfileSnapshot(1),factoryProfileSnapshot(0,{legacyOrder:true}));
  assert.deepEqual(factoryProfileSnapshot(2),factoryProfileSnapshot(2,{legacyOrder:true}));
 });

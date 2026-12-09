@@ -19,9 +19,10 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 const groups={
  technicianColorEntry:['compactColorsToggle','brushWindSelectorToggle','luminanceAnchorToggle'],
- technicianModesEntry:['prepareStripTouchToggle','prepareStripMouseToggle','simulationStripAutoplayToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
+ technicianModesEntry:['prepareStripTouchToggle','prepareStripMouseToggle','simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
  technicianIntroEntry:['openingChoiceToggle','introQuickStartToggle','introShowToggle'],
- technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle']
+ technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
+ technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','patternsExperimentToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
 };
 try {
  for (const touch of [false,true]) {
@@ -32,7 +33,12 @@ try {
   const tap=locator=>touch?locator.tap():locator.click();
   const boot=async reload=>{await(reload?page.reload():page.goto('http://127.0.0.1:'+server.address().port));await page.waitForFunction(()=>window.abTest?.ready);};
   const open=async()=>{await page.evaluate(()=>abTest.tech());await tap(page.locator('#btnConfigureAbTest'));};
-  await boot(false);await open();
+  await boot(false);await page.evaluate(()=>abTest.tech());
+  assert.deepEqual(await page.locator('.technician-learning-links > button span').allTextContents(),['Tutorial','Encyclopedia','Studio']);
+  assert.equal(await page.locator('.technician-learning-links > button svg').count(),3);
+  assert.equal(await page.locator('#technicianStartupTitle').count(),0);
+  await page.screenshot({path:'/tmp/technician-cards-'+(touch?'touch':'mouse')+'.png'});
+  await tap(page.locator('#btnTechnicianCloseTop'));await open();
   const settings=await page.evaluate(()=>abTest.settings());
   assert.deepEqual(await page.locator('#abTestSettings > details').evaluateAll(es=>es.map(e=>e.id)),Object.keys(groups));
   assert.equal(await page.locator('#abTestSettings details details').count(),0);
@@ -43,11 +49,11 @@ try {
    if(touch)await tap(summary);else {await summary.focus();await page.keyboard.press('Enter');}
    for(const control of controls)assert(await page.locator('#'+control).isVisible(),control+' accessible');
   }
-  assert.equal(await page.locator('#abTestSettings details[open]').count(),4,'groups stay independently open');
+  assert.equal(await page.locator('#abTestSettings details[open]').count(),5,'groups stay independently open');
   assert.deepEqual(await page.evaluate(()=>abTest.settings()),settings,'opening groups changes no preferences');
-  assert(await page.locator('#introShowToggle').isDisabled());
+  assert(!(await page.locator('#introShowToggle').isDisabled()));
   await page.locator('#introQuickStartToggle').check();assert(!(await page.locator('#introShowToggle').isDisabled()));
-  await page.locator('#introQuickStartToggle').uncheck();assert(await page.locator('#introShowToggle').isDisabled());
+  await page.locator('#introQuickStartToggle').uncheck();assert(!(await page.locator('#introShowToggle').isDisabled()));
   await page.locator('#compactColorsToggle').uncheck();
   await page.locator('#simulationStripAutoplayToggle').check();
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
@@ -62,7 +68,19 @@ try {
   await tap(page.locator('#technicianColorEntry > summary'));await tap(page.locator('#technicianModesEntry > summary'));
   assert(await page.locator('#technicianDialog').evaluate(e=>e.scrollWidth<=e.clientWidth),'no horizontal dialog overflow');
   await mkdir('/tmp/ab-test-groups',{recursive:true});await page.screenshot({path:'/tmp/ab-test-groups/'+(touch?'touch':'mouse')+'.png'});
-  assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse + keyboard')+': four groups, independent expansion, intro dependency, unchanged settings and persistence passed');
+  await tap(page.locator('#btnConfigureSettings'));
+  assert(await page.locator('#abTestSettings').isHidden());
+  assert.deepEqual(await page.locator('#technicianSettings > details').evaluateAll(es=>es.map(e=>e.id)),['technicianDisplayEntry','technicianMacroEntry','technicianInitEntry','technicianStartupEntry']);
+  for(const id of ['Display','Macro','Init','Startup']){await tap(page.locator('#btnConfigure'+id));assert(await page.locator('#btnConfigure'+id).evaluate(e=>e.parentElement.open));if(id==='Display')await page.screenshot({path:'/tmp/technician-settings-'+(touch?'touch':'mouse')+'.png'});}
+  await page.locator('#initBoardSize').selectOption('101');await page.locator('#initBrushSize').selectOption('5');await tap(page.locator('#initSettingsForm [type=submit]'));
+  await page.locator('#startupBoardSize').selectOption('149');await tap(page.locator('#startupSettingsForm [type=submit]'));
+  await tap(page.locator('#btnTechnicianCloseTop'));await boot(true);await page.evaluate(()=>abTest.tech());await tap(page.locator('#btnConfigureSettings'));
+  assert.equal(await page.locator('#technicianSettings details[open]').count(),0);
+  for(const id of ['Display','Macro','Init','Startup'])assert.equal(await page.locator('#btnConfigure'+id).evaluate(e=>getComputedStyle(e).flexDirection),'row','Settings shares the A/B summary layout');
+  await tap(page.locator('#btnConfigureInit'));assert.equal(await page.locator('#initBoardSize').inputValue(),'101');assert.equal(await page.locator('#initBrushSize').inputValue(),'5');
+  await tap(page.locator('#btnConfigureStartup'));assert.equal(await page.locator('#startupBoardSize').inputValue(),'149');
+  const duplicateIds=await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return ids.filter((id,i)=>ids.indexOf(id)!==i);});assert.deepEqual(duplicateIds,[]);
+  assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse + keyboard')+': five A/B groups, four Settings groups, saved forms, independent expansion, intro switches, unchanged settings and persistence passed');
   await context.close();
  }
 } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}

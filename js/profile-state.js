@@ -68,6 +68,7 @@ const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_O
 const PROFILE_DEFAULTS_VERSION = 18;
 // Independent of incremental defaults upgrades: this release deliberately resets only profile 1.
 export const PROFILE_ONE_STARTUP_VERSION = 1;
+export const PROFILE_ONE_EVOLUTION_LAYOUT_VERSION = 1;
 
 function chiFlowPresetSlots(sources, reachPercent) {
     return sources.map(name => ({
@@ -147,11 +148,12 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     for (const profile of profiles) {
         profile.settings.sortStripAllMethods ??= false;
         profile.settings.simulationStripAutoplay ??= false;
-        profile.settings.evolutionOrientedLayout ??= false;
+        profile.settings.evolutionOrientedLayout = false;
         profile.settings.prepareStripTouch ??= true;
         profile.settings.prepareStripMouse ??= true;
     }
     if (!legacySecond && !legacyOrder) [profiles[0], profiles[1]] = [profiles[1], profiles[0]];
+    if (!legacySecond && !legacyOrder) profiles[0].settings.evolutionOrientedLayout = true;
     return profiles.map(validateProfileSnapshot);
 }
 
@@ -259,7 +261,7 @@ export function createProfileState(initial, storage) {
     initial = validateProfileSnapshot(initial);
     const factories = [0, 1, 2].map(index => factoryProfileSnapshot(index));
     const defaults = factories.map(value => defaultComparable(value, value));
-    let state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, profileOneStartupVersion: 0, selected: 0,
+    let state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, profileOneStartupVersion: 0, profileOneEvolutionLayoutVersion: 0, selected: 0,
         profiles: defaultProfileSnapshots(initial).map((snapshot, index) => {
             const baseline = withSavedSessionPreferences(snapshot, factories[index]);
             return { saved: clone(baseline), draft: clone(baseline) };
@@ -275,7 +277,7 @@ export function createProfileState(initial, storage) {
             previousDefaultsVersion = value.defaultsVersion || 0;
             if (value?.version !== 1 || !Number.isInteger(value.selected) || value.selected < 0 || value.selected > 2 ||
                 !Array.isArray(value.profiles) || value.profiles.length !== 3) throw Error('Invalid profiles');
-            state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, profileOneStartupVersion: Number.isInteger(value.profileOneStartupVersion) ? value.profileOneStartupVersion : 0, selected: value.selected, profiles: value.profiles.map(profile => ({
+            state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, profileOneStartupVersion: Number.isInteger(value.profileOneStartupVersion) ? value.profileOneStartupVersion : 0, profileOneEvolutionLayoutVersion: Number.isInteger(value.profileOneEvolutionLayoutVersion) ? value.profileOneEvolutionLayoutVersion : 0, selected: value.selected, profiles: value.profiles.map(profile => ({
                 saved: validateProfileSnapshot(profile.saved), draft: validateProfileSnapshot(profile.draft)
             })) };
             if (state.profileOneStartupVersion < PROFILE_ONE_STARTUP_VERSION) protectedProfiles = clone(state.profiles.slice(1));
@@ -542,6 +544,14 @@ export function createProfileState(initial, storage) {
             state.profileOneStartupVersion = PROFILE_ONE_STARTUP_VERSION;
             if (!persist()) state.profileOneStartupVersion = 0;
         } else storageError = true;
+    }
+    if (state.profileOneEvolutionLayoutVersion < PROFILE_ONE_EVOLUTION_LAYOUT_VERSION) {
+        // One release migration, scoped to this preference in profile 1 only.
+        for (const kind of ['saved','draft']) state.profiles[0][kind].settings.evolutionOrientedLayout = true;
+        state.profileOneEvolutionLayoutVersion = PROFILE_ONE_EVOLUTION_LAYOUT_VERSION;
+        // Never persist over an unfinished Startup reset. Failed writes retry
+        // from the old on-disk marker on the next opening.
+        if (state.profileOneStartupVersion >= PROFILE_ONE_STARTUP_VERSION) persist();
     }
     function checkIndex(index) {
         if (!Number.isInteger(index) || index < 0 || index > 2) throw Error('Invalid profile');

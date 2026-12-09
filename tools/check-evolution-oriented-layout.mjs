@@ -30,7 +30,7 @@ try{for(const touch of [false,true]){
  const position=async(id,row,col)=>assert.deepEqual(await page.locator(id).evaluate(e=>{const s=getComputedStyle(e);return [s.gridRowStart,s.gridColumnStart];}),[String(row),String(col)]);
  const setFlag=async value=>{await page.evaluate(()=>layoutTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianModesEntry > summary');if(await page.locator('#evolutionOrientedLayoutToggle').isChecked()!==value)await tap('#evolutionOrientedLayoutToggle');await tap('#btnTechnicianCloseTop');assert.equal((await state()).flag,value);};
  const changeProfile=async index=>{await page.evaluate(()=>layoutTest.tech());await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');};
- assert.equal((await state()).flag,false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
+ assert.equal((await state()).flag,true);await setFlag(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
  await tap('#btnToggleSimMode');await page.waitForFunction(()=>!layoutTest.state().mode);await page.waitForTimeout(600);
  await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);
  const creation=await state();await setFlag(true);assert.deepEqual((await state()).tiles,creation.tiles);assert.deepEqual((await state()).logs,creation.logs);
@@ -69,6 +69,6 @@ try{for(const touch of [false,true]){
  await changeProfile(1);assert.equal((await state()).flag,false);await changeProfile(0);assert.equal((await state()).flag,true);
  await page.reload();await page.waitForFunction(()=>window.layoutTest?.ready);assert.equal((await state()).flag,true);assert(await page.locator('#controlsContainer').evaluate(e=>e.hasAttribute('data-evolution-oriented-layout')));
  await setFlag(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
- await setFlag(true);await page.evaluate(()=>layoutTest.reset());assert.equal((await state()).flag,false,'Profile Reset restores Off');
+ await setFlag(true);await page.evaluate(()=>layoutTest.reset());assert.equal((await state()).flag,true,'Profile Reset restores On in profile 1');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,off:true,creationUnchanged:true,help:true,gesture:true,history:true,macro:true,profiles:true,reload:true,reset:true}));await context.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r));}

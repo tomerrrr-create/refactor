@@ -7440,7 +7440,6 @@ dom.btnPalette.addEventListener('contextmenu', event => {
             beforeStart: hideLongPressDisplay
         });
         const technicianStudio = document.getElementById('btnTechnicianStudio');
-        technicianStudio.prepend(dom.btnResetBoard.querySelector('svg').cloneNode(true));
         technicianStudio.addEventListener('click', () => {
             dom.technicianDialog.close();
             dom.btnResetBoard.click();

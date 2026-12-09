@@ -1767,7 +1767,7 @@ export function initializeModals(appContext) {
         }
         technicianUpdate.disabled = false;
     });
-    const abTestGroups = document.querySelectorAll('#abTestSettings > .technician-ab-group');
+    const technicianSubgroups = document.querySelectorAll('#abTestSettings > .technician-ab-group, #technicianSettings > .technician-ab-group');
     const drawerNamesControl = document.getElementById('technicianDrawerNames');
     const drawerNameControls = DRAWER_NAME_OPTIONS.map((options, index) => {
         const fieldset = document.createElement('fieldset');
@@ -1882,7 +1882,7 @@ export function initializeModals(appContext) {
         hideWorkspaceResetConfirmation();
         workspaceResetStatus.textContent = '';
         delete workspaceResetStatus.dataset.debugText;
-        abTestGroups.forEach(group => { group.open = false; });
+        technicianSubgroups.forEach(group => { group.open = false; });
         drawerNameControls.forEach(({ closeEditor }) => closeEditor());
         refreshDrawerNameChoices();
         rememberModesToggle.checked = app.getRememberEvolutionModes();
@@ -1914,7 +1914,7 @@ export function initializeModals(appContext) {
         initStatus.textContent = app.getText(persisted ? 'init_saved' : 'init_saved_session');
     });
     const startupForm = document.getElementById('startupSettingsForm');
-    const technicianSections = ['Display', 'Macro', 'Tree', 'Features', 'AbTest', 'Init', 'Startup'].map(name => {
+    const technicianSections = ['AbTest', 'Settings'].map(name => {
         const toggle = document.getElementById('btnConfigure' + name);
         return [toggle, document.getElementById(toggle.getAttribute('aria-controls'))];
     });
@@ -1928,9 +1928,11 @@ export function initializeModals(appContext) {
     for (const [toggle, section] of technicianSections) {
         toggle.addEventListener('click', () => {
             showTechnicianSection(section.hidden ? section : undefined);
-            if (section === startupForm && !section.hidden) document.getElementById('btnStartupPalette').focus();
         });
     }
+    document.getElementById('technicianStartupEntry').addEventListener('toggle', event => {
+        if (event.currentTarget.open) document.getElementById('btnStartupPalette').focus({ preventScroll:true });
+    });
     const startupStatus = document.getElementById('startupSettingsStatus');
     const startupFields = {
         paletteName: 'startupPalette', boardSize: 'startupBoardSize', separatorPx: 'startupSeparator',

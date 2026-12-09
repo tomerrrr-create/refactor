@@ -827,19 +827,15 @@
     <div id="technicianSettingsScroll" class="technician-panel">
       <div class="technician-learning-links">
       <button id="btnShowIntroStartMenu" type="button" class="technician-tutorial-button" data-i18n-title="intro_tutorial">
-        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 14.5c-3.6-2.7-6.7-3-10-2.2v10.1c3.3-.8 6.4-.5 10 2.2 3.6-2.7 6.7-3 10-2.2V12.3c-3.3-.8-6.4-.5-10 2.2Zm0 0v10.1"/>
-          <path d="M14 2.8c.3 2.4 1.4 3.5 3.7 3.9-2.3.4-3.4 1.6-3.7 3.8-.3-2.2-1.4-3.4-3.7-3.8 2.3-.4 3.4-1.5 3.7-3.9Z"/>
-        </svg>
-        <span data-debug-text="intro_book_of_secrets">The Book of Secrets</span>
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13V6a2 2 0 0 1 4 0v7m0-3a2 2 0 0 1 4 0v3m0-1a2 2 0 0 1 4 0v6c0 4-2 6-6 6h-2c-2 0-3-1-4-2l-4-5a2 2 0 0 1 3-3l1 1M5 3 3 2M17 3l2-1M11 1v1"/></svg>
+        <span data-debug-text="intro_tutorial">Tutorial</span>
       </button>
       <button id="btnTechnicianHelp" type="button" class="technician-tutorial-button technician-help-card" aria-controls="helpModal">
-        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="14" cy="14" r="10"/><path d="M11 10a3 3 0 0 1 6 0c0 2-3 2-3 4.5M14 19h.01"/>
-        </svg>
-        <span data-debug-text="technician_help_card">Help</span>
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 7C10 4 6 4 3 5v17c4-1 7-1 11 2 4-3 7-3 11-2V5c-3-1-7-1-11 2Zm0 0v17M6 9l4 1M6 13l4 1M18 10l4-1M18 14l4-1"/></svg>
+        <span data-debug-text="technician_encyclopedia">Encyclopedia</span>
       </button>
       <button id="btnTechnicianStudio" type="button" class="technician-tutorial-button technician-studio-card">
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h20v13H4zM4 11 3 6l20-4 1 5ZM8 5l4 4M15 3.5l4 4M12 15l6 3-6 3Z"/></svg>
         <span data-debug-text="technician_studio">Studio</span>
       </button>
       </div>
@@ -965,13 +961,29 @@
             <div id="technicianDrawerNames" class="technician-drawer-names"></div>
           </div>
         </details>
+        <details id="technicianFeaturesEntry" class="technician-ab-group">
+          <summary id="btnConfigureFeatures" class="technician-option technician-switch-option" aria-controls="featureSettings">
+            <span class="technician-effect-heading"><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4m6 2v4m-5 2v4"/></svg></span><span data-debug-text="technician_group_features">Features</span></span>
+            <svg class="evolution-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+      <div id="featureSettings" class="technician-display-settings">
+      <div id="experimentalSimulationControls"></div>
+      <div id="treeFeatureSettings" class="technician-display-settings"><div id="treeExperimentalControls"></div></div>
+      </div>
+        </details>
       </div>
       </section>
-      <section class="technician-start-settings technician-settings-card" aria-labelledby="technicianDisplayTitle">
-      <button id="btnConfigureDisplay" type="button" class="technician-option" aria-expanded="false" aria-controls="displaySettings">
-        <span class="technician-option-heading"><bdi><span id="technicianDisplayTitle" data-debug-text="technician_group_display">Display</span> /</bdi><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4m-4 0h8"/></svg></span></span>
+      <section class="technician-start-settings technician-settings-card" aria-labelledby="technicianSettingsTitle">
+      <button id="btnConfigureSettings" type="button" class="technician-option" aria-expanded="false" aria-controls="technicianSettings">
+        <span class="technician-option-heading"><bdi><span id="technicianSettingsTitle" data-debug-text="technician_group_settings">Settings</span> /</bdi><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg></span></span>
       </button>
-      <div id="displaySettings" class="technician-display-settings" hidden>
+      <div id="technicianSettings" class="technician-display-settings" hidden>
+        <details id="technicianDisplayEntry" class="technician-ab-group">
+          <summary id="btnConfigureDisplay" class="technician-option technician-switch-option" aria-controls="displaySettings">
+            <span class="technician-effect-heading"><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4m-4 0h8"/></svg></span><span data-debug-text="technician_group_display">Display</span></span>
+            <svg class="evolution-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+      <div id="displaySettings" class="technician-display-settings">
       <div class="technician-option interface-zoom-option">
         <label for="interfaceZoom" class="technician-effect-heading"><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></span><span data-debug-text="interface_zoom">Zoom</span></label>
         <div class="bloom-intensity-row"><input id="interfaceZoom" type="range" min="70" max="120" step="1" value="100"><output id="interfaceZoomValue" for="interfaceZoom">100%</output></div>
@@ -992,12 +1004,13 @@
         <div class="bloom-intensity-row"><input id="glowPulse" type="range" min="0" max="6" step="1" value="4"><output id="glowPulseValue" for="glowPulse">3.2s</output></div>
       </div>
       </div>
-      </section>
-      <section class="technician-start-settings technician-settings-card" aria-labelledby="technicianMacroTitle">
-      <button id="btnConfigureMacro" type="button" class="technician-option" aria-expanded="false" aria-controls="macroSettings">
-        <span class="technician-option-heading"><bdi><span id="technicianMacroTitle" data-debug-text="technician_group_macro">Macro</span> /</bdi><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg></span></span>
-      </button>
-      <div id="macroSettings" class="technician-display-settings" hidden>
+        </details>
+        <details id="technicianMacroEntry" class="technician-ab-group">
+          <summary id="btnConfigureMacro" class="technician-option technician-switch-option" aria-controls="macroSettings">
+            <span class="technician-effect-heading"><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg></span><span data-debug-text="technician_group_macro">Macro</span></span>
+            <svg class="evolution-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+      <div id="macroSettings" class="technician-display-settings">
       <div class="technician-option macro-dimming-option">
         <label for="macroControlDimming" class="technician-effect-heading"><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 4a8 8 0 0 1 0 16" fill="currentColor"/></svg></span><span data-debug-text="macro_control_dimming">Dimming</span></label>
         <div class="bloom-intensity-row"><input id="macroControlDimming" type="range" min="0" max="100" step="1" value="80"><output id="macroControlDimmingValue" for="macroControlDimming">80%</output></div>
@@ -1007,29 +1020,13 @@
         <input id="macroActivityToggle" class="technician-switch" type="checkbox" role="switch">
       </label>
       </div>
-      </section>
-      <section class="technician-start-settings technician-settings-card" aria-labelledby="technicianTreeTitle">
-      <button id="btnConfigureTree" type="button" class="technician-option" aria-expanded="false" aria-controls="treeFeatureSettings">
-        <span class="technician-option-heading"><bdi><span id="technicianTreeTitle" data-debug-text="technician_group_tree">Tree</span> /</bdi><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9m0 8-6-5m6 2 6-5"/><path d="M12 9C7 9 5 5 7 3c4 0 6 2 5 6Zm0 4c0-5 4-8 8-7 0 4-3 7-8 7ZM6 12c-3 0-5-2-4-5 3 0 5 2 4 5Z"/></svg></span></span>
-      </button>
-      <div id="treeFeatureSettings" class="technician-display-settings" hidden>
-      <div id="treeExperimentalControls"></div>
-      </div>
-      </section>
-      <section class="technician-start-settings technician-settings-card" aria-labelledby="technicianFeaturesTitle">
-      <button id="btnConfigureFeatures" type="button" class="technician-option" aria-expanded="false" aria-controls="featureSettings">
-        <span class="technician-option-heading"><bdi><span id="technicianFeaturesTitle" data-debug-text="technician_group_features">Features</span> /</bdi><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4m6 2v4m-5 2v4"/></svg></span></span>
-      </button>
-      <div id="featureSettings" class="technician-display-settings" hidden>
-      <div id="experimentalSimulationControls"></div>
-      </div>
-      </section>
-      <section class="technician-start-settings" aria-labelledby="technicianStartupTitle">
-      <h3 id="technicianStartupTitle" class="technician-group-title" data-debug-text="technician_group_startup">Initialization &amp; startup</h3>
-      <button id="btnConfigureInit" type="button" class="technician-option" aria-expanded="false" aria-controls="initSettingsForm">
-        <span class="technician-option-heading"><bdi>init button /</bdi><span class="technician-badge" aria-hidden="true">⚙</span></span>
-      </button>
-      <form id="initSettingsForm" class="init-settings" hidden>
+        </details>
+        <details id="technicianInitEntry" class="technician-ab-group">
+          <summary id="btnConfigureInit" class="technician-option technician-switch-option" aria-controls="initSettingsForm">
+            <span class="technician-effect-heading"><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg></span><span data-debug-text="technician_init_button">Init Button</span></span>
+            <svg class="evolution-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+      <form id="initSettingsForm" class="init-settings">
         <p class="init-settings-note" data-debug-text="init_note"></p>
         <label for="initBoardSize" data-debug-text="init_board_size"></label>
         <select id="initBoardSize" name="boardSize"></select>
@@ -1041,10 +1038,14 @@
         </div>
         <p id="initSettingsStatus" role="status" aria-live="polite"></p>
       </form>
-      <button id="btnConfigureStartup" type="button" class="technician-option startup-entry" aria-expanded="false" aria-controls="startupSettingsForm">
-        <span class="technician-option-heading"><bdi>startup /</bdi><span class="technician-badge" aria-hidden="true">◇</span></span>
-      </button>
-      <form id="startupSettingsForm" class="init-settings" hidden>
+
+        </details>
+        <details id="technicianStartupEntry" class="technician-ab-group">
+          <summary id="btnConfigureStartup" class="technician-option technician-switch-option" aria-controls="startupSettingsForm">
+            <span class="technician-effect-heading"><span class="technician-badge" aria-hidden="true">◇</span><span data-debug-text="technician_startup">Startup</span></span>
+            <svg class="evolution-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+      <form id="startupSettingsForm" class="init-settings">
         <label for="startupProfile" data-debug-text="startup_profile"></label>
         <select id="startupProfile"><option value="0">1</option><option value="1">2</option><option value="2">3</option></select>
         <p class="init-settings-note" data-debug-text="startup_profile_note"></p>
@@ -1081,7 +1082,11 @@
         </div>
         <p id="startupSettingsStatus" role="status" aria-live="polite"></p>
       </form>
+
+        </details>
+      </div>
       </section>
+
       <section class="technician-branches" aria-labelledby="branchesTitle">
         <h3 id="branchesTitle" class="technician-group-title" data-debug-text="branches_title">Branches</h3>
         <nav aria-labelledby="branchesTitle">
