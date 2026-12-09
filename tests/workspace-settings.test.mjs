@@ -185,13 +185,15 @@ test('retiring the Cracks Tree choice preserves other saved preferences',()=>{
  assert.equal(restored.brush.size,7);assert.deepEqual(restored.rules.contour.growth,{branchChance:40,branchInterval:15,curvature:90});
 });
 
-test('Golden Waves defaults to smart placement with four neighbors, retaining explicit personal choices',()=>{
- const prefs=defaultSimulationPreferences();assert.equal(prefs.fibonacciSmartSources,true);assert.equal(prefs.fibonacciEightNeighbors,false);
- for(const smart of [false,true])for(const eight of [false,true]){const settings=defaultWorkspaceSettings();settings.simulationPreferences={...prefs,fibonacciSmartSources:smart,fibonacciEightNeighbors:eight};const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));assert.equal(restored.simulationPreferences.fibonacciSmartSources,smart);assert.equal(restored.simulationPreferences.fibonacciEightNeighbors,eight);}
- const bad=defaultWorkspaceSettings();bad.simulationPreferences={...prefs,fibonacciEightNeighbors:8};assert.throws(()=>validateWorkspaceSettings(bad));
-});
-
-test('Golden Waves wrapping defaults Off and round-trips independently from its neighbors setting',()=>{
- const prefs=defaultSimulationPreferences();assert.equal(prefs.fibonacciWrapEdges,false);for(const wrap of [false,true])for(const eight of [false,true]){const settings=defaultWorkspaceSettings();settings.simulationPreferences={...prefs,fibonacciWrapEdges:wrap,fibonacciEightNeighbors:eight};const saved=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));assert.equal(saved.simulationPreferences.fibonacciWrapEdges,wrap);assert.equal(saved.simulationPreferences.fibonacciEightNeighbors,eight);}
- const bad=defaultWorkspaceSettings();bad.simulationPreferences={...prefs,fibonacciWrapEdges:1};assert.throws(()=>validateWorkspaceSettings(bad));
+test('Golden Waves keeps smart placement choices and drops retired neighborhood/boundary preferences',()=>{
+ const prefs=defaultSimulationPreferences();assert.equal(prefs.fibonacciSmartSources,true);
+ assert.equal(Object.hasOwn(prefs,'fibonacciEightNeighbors'),false);assert.equal(Object.hasOwn(prefs,'fibonacciWrapEdges'),false);
+ for(const smart of [false,true])for(const legacy of [false,true]){
+  const settings=defaultWorkspaceSettings();settings.simulationPreferences={...prefs,fibonacciSmartSources:smart,fibonacciEightNeighbors:legacy,fibonacciWrapEdges:legacy};
+  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+  assert.equal(restored.simulationPreferences.fibonacciSmartSources,smart);
+  assert.equal(Object.hasOwn(restored.simulationPreferences,'fibonacciEightNeighbors'),false);
+  assert.equal(Object.hasOwn(restored.simulationPreferences,'fibonacciWrapEdges'),false);
+ }
+ for(const key of ['fibonacciEightNeighbors','fibonacciWrapEdges'])assert.throws(()=>serializeWorkspaceSettings({...defaultWorkspaceSettings(),simulationPreferences:{[key]:1}}));
 });
