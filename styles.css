@@ -249,7 +249,7 @@ body {
 #btnRedo           { grid-area: 4 / 1; }
 #btnUndo           { grid-area: 4 / 9; }
 
-#btnToggleSimMode  { grid-area: 2 / 5; }
+#btnToggleSimMode  { grid-area: 4 / 7; }
 
 /* Right Panel */
 #btnResizeUp       { grid-area: 3 / 9; }
@@ -257,7 +257,7 @@ body {
 #btnResizeDown { display:none !important; }
 #btnResizeUp[data-resize-direction="decrease"] [data-resize-plus-stem] { display:none; }
 #btnGap            { grid-area: 2 / 9; }
-#btnDark { grid-area: 4 / 7; }
+#btnDark { grid-area: 2 / 5; }
 
 #btnPlayPauseLife {
   grid-area: 1 / 5;
@@ -367,7 +367,7 @@ body {
 
 /* שורה 3 - (משמאל לימין) */
 .sim-mode-active #btnResizeDown        { grid-area: 3 / 1; }
-.sim-mode-active #btnDark              { display: inline-flex; grid-area: 4 / 7; }
+.sim-mode-active #btnDark              { display: inline-flex; grid-area: 3 / 1; }
 .sim-mode-active #btnSpiral            { grid-area: 3 / 3; }
 .sim-mode-active #btnMagnetModes       { grid-area: 3 / 4; }
 .sim-mode-active #btnGravitationalSort { grid-area: 3 / 5; }
@@ -379,7 +379,7 @@ body {
 /* שורה 4 - כפתורי מערכת (מתחת לרקע) */
 .sim-mode-active #btnSave          { display: inline-flex; grid-area: 4 / 3; }
 .sim-mode-active #btnInvert        { display: inline-flex; grid-area: 4 / 4; }
-.sim-mode-active #btnToggleSimMode { grid-area: 3 / 1; }
+.sim-mode-active #btnToggleSimMode { grid-area: 4 / 7; }
 .sim-mode-active #btnRandom        { display: inline-flex; grid-area: 4 / 6; }
 .sim-mode-active #btnCycleSort     { display: inline-flex; grid-area: 4 / 5; }
 
