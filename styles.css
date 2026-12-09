@@ -1729,21 +1729,21 @@ button, .ctrl {
 .technician-reset-button svg { width: 23px; height: 23px; }
 .technician-reset-button:hover { color: #ffe7a0; box-shadow: 0 0 20px #b28b3626; }
 .technician-reset-button:focus-visible { outline: 2px solid #ffe7a0; outline-offset: 3px; }
+.technician-learning-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-block-end:22px; }
 .technician-tutorial-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
-  box-sizing: border-box; width: min(100%, 286px); min-height: 54px; margin-block-start: 20px;
-  padding: 10px 16px; border: 1px solid #8171b3; border-radius: 12px;
-  background: radial-gradient(ellipse at 50% 5%, #373056, #1d1830 80%);
-  color: #ece3ff; font: 600 17px/1.3 Georgia, "Times New Roman", serif; cursor: pointer;
+  display:grid; grid-template-rows:28px minmax(45px,auto); align-content:center; justify-items:center; gap:8px;
+  box-sizing:border-box; width:100%; min-width:0; min-height:106px; padding:12px 6px;
+  border:1px solid var(--learning-border,#8171b3); border-radius:12px;
+  background:radial-gradient(ellipse at 50% 5%,var(--learning-top,#373056),var(--learning-bottom,#1d1830) 80%);
+  color:var(--learning-ink,#ece3ff); font-family:inherit; font-weight:500; font-size:12px; line-height:1.25; cursor:pointer;
 }
-.technician-learning-links { display:grid; justify-items:center; gap:10px; margin-block-end:22px; }
-.technician-learning-links .technician-tutorial-button { margin-block-start:0; }
-.technician-tutorial-button svg { width: 28px; height: 28px; flex: none; color: #c4afff; }
-.technician-tutorial-button:focus-visible { outline: 2px solid #e4d5ff; outline-offset: 3px; }
-@media (hover: hover) {
-  .technician-tutorial-button:hover { border-color: #bfabff; background: radial-gradient(ellipse at 50% 5%, #483b6b, #251d3c 80%); }
-}
-.technician-tutorial-button:active { background: #32284e; }
+.technician-tutorial-button span { align-self:center; min-width:0; overflow-wrap:anywhere; }
+.technician-tutorial-button svg { width:28px; height:28px; color:var(--learning-icon,#c4afff); }
+.technician-help-card { --learning-border:#537a86; --learning-top:#243e49; --learning-bottom:#15252d; --learning-ink:#deeff3; --learning-icon:#9fcbd4; }
+.technician-studio-card { --learning-border:#947447; --learning-top:#44351f; --learning-bottom:#2c2216; --learning-ink:#f2e6cf; --learning-icon:#d9bc86; }
+.technician-tutorial-button:focus-visible { outline:2px solid var(--learning-icon,#e4d5ff); outline-offset:3px; }
+@media (hover:hover) { .technician-tutorial-button:hover { filter:brightness(1.15); } }
+.technician-tutorial-button:active { filter:brightness(.92); }
 .technician-reset-button.reset-complete svg { animation: workspace-reset-orbit .9s ease-in-out; }
 #workspaceResetStatus { margin: 10px 0 0; }
 .technician-update-section .init-settings-note { margin: 8px 0 0; }

@@ -3236,7 +3236,8 @@ function handlePointerDownCtrl(e) {
         dom.btnSave.title = getText('tooltip_save');
         updateBreatheEvoButtonUI();
         dom.btnTutorial.title = getText('tooltip_tutorial');
-        document.getElementById('btnEvolutionHelp').setAttribute('aria-label', getText('tooltip_tutorial'));
+        document.getElementById('btnEvolutionHelp').title = getText('evolution_layout_help');
+        document.getElementById('btnEvolutionHelp').setAttribute('aria-label', getText('evolution_layout_help'));
         updateGameOfLifeButtonUI();
         updateChiFlowButtonUI();
         dom.btnBrightnessEvo.title = getText('tooltip_brightnessEvo');
@@ -7432,7 +7433,18 @@ dom.btnPalette.addEventListener('contextmenu', event => {
         dom.btnTutorial.addEventListener('click', (e) => handleCtrlClick(e, modals.openHelpModal));
         const evolutionHelp = document.getElementById('btnEvolutionHelp');
         evolutionHelp.appendChild(dom.btnResetBoard.querySelector('svg').cloneNode(true));
-        evolutionHelp.addEventListener('click', e => handleCtrlClick(e, modals.openHelpModal));
+        bindPickerGestures(evolutionHelp, {
+            onTap: modals.openHelpModal,
+            onOpen: () => modals.openTechnicianMenu(evolutionHelp),
+            canInteract: () => evolutionOrientedLayout && isSimModeActive && !isBreathing,
+            beforeStart: hideLongPressDisplay
+        });
+        const technicianStudio = document.getElementById('btnTechnicianStudio');
+        technicianStudio.prepend(dom.btnResetBoard.querySelector('svg').cloneNode(true));
+        technicianStudio.addEventListener('click', () => {
+            dom.technicianDialog.close();
+            dom.btnResetBoard.click();
+        });
         document.getElementById('evolutionOrientedLayoutToggle').addEventListener('change', event => {
             evolutionOrientedLayout = event.target.checked;
             updateEvolutionOrientedLayout();

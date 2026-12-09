@@ -40,7 +40,24 @@ try{for(const touch of [false,true]){
  await position('#btnDark',4,7);await position('#btnEvolutionHelp',3,1);assert(!(await page.locator('#btnToggleSimMode').isVisible()));
  assert.equal(await page.locator('#btnEvolutionHelp svg').evaluate(e=>e.outerHTML),await page.locator('#btnResetBoard svg').evaluate(e=>e.outerHTML),'reuse exact Studio SVG');
  await page.screenshot({path:'/tmp/evolution-oriented-layout-'+touch+'.png'});
- const helpBefore=await state();await tap('#btnEvolutionHelp');await page.locator('#helpModal.modal-visible').waitFor();assert.deepEqual(await state(),helpBefore);assert.equal(await page.locator('dialog[open]').count(),0,'help does not launch Studio');await tap('#btnHelpModalClose');
+ const helpBefore=await state();
+ await swipe('#btnEvolutionHelp',0,-45);await page.waitForFunction(()=>document.getElementById('technicianDialog').open);
+ assert.equal(await page.locator('#helpModal').evaluate(e=>e.classList.contains('modal-visible')),false,'upward swipe does not also open help');
+ assert.deepEqual(await state(),helpBefore);
+ const cards=await page.locator('.technician-learning-links > button').evaluateAll(buttons=>buttons.map(b=>({id:b.id,rect:b.getBoundingClientRect().toJSON(),overflow:b.scrollWidth>b.clientWidth+1})));
+ assert.deepEqual(cards.map(c=>c.id),['btnShowIntroStartMenu','btnTechnicianHelp','btnTechnicianStudio']);
+ assert(cards.every(c=>Math.abs(c.rect.y-cards[0].rect.y)<1&&Math.abs(c.rect.width-cards[0].rect.width)<1&&c.rect.width>=44&&!c.overflow),'three equal cards share one row');
+ await page.screenshot({path:'/tmp/technician-three-cards-'+touch+'.png'});
+ // A small same-origin receiver verifies only the app handoff, without loading Studio's engine.
+ await context.route('**/studio/**',route=>route.fulfill({contentType:'text/html',body:`<script>
+ const token=location.hash.slice('#transfer='.length);
+ addEventListener('message',e=>{if(e.data?.type==='FYI_STUDIO_RECIPE'){document.body.dataset.received=String(e.data.file instanceof File&&e.data.file.size>0);opener.postMessage({type:'FYI_STUDIO_RECEIVED',token},location.origin);}});
+ addEventListener('load',()=>opener.postMessage({type:'FYI_STUDIO_READY',token},location.origin));
+ </script>`}));
+ const popupPromise=page.waitForEvent('popup');await tap('#btnTechnicianStudio');const popup=await popupPromise;
+ await popup.waitForFunction(()=>document.body.dataset.received==='true');assert(new URL(popup.url()).pathname.endsWith('/studio/'));await popup.close();await page.bringToFront();
+ assert.deepEqual(await state(),helpBefore,'Studio export leaves artwork and playback unchanged');
+ await tap('#btnEvolutionHelp');await page.locator('#helpModal.modal-visible').waitFor();assert.deepEqual(await state(),helpBefore);assert.equal(await page.locator('dialog[open]').count(),0,'help does not launch Studio');await tap('#btnHelpModalClose');
  await page.evaluate(()=>layoutTest.fixture());const drawing=await state();await tap('#btnDark');await page.waitForFunction(()=>layoutTest.state().tiles.every(t=>t[0]===0));assert.equal((await state()).flag,true);
  await tap('#btnUndo');assert.deepEqual((await state()).tiles,drawing.tiles);assert.equal((await state()).flag,true);
  await tap('#btnRedo');assert((await state()).tiles.every(t=>t[0]===0));assert.equal((await state()).flag,true);

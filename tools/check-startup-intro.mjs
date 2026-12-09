@@ -7,9 +7,9 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY ? [true] : process.env.INTR
 assert.equal(await page.locator('#btnShowIntroStartMenu').count(),1);
 assert(await page.evaluate(()=>{
  const panel=document.getElementById('technicianSettingsScroll'),links=panel.firstElementChild;
- return links.classList.contains('technician-learning-links')&&links.children[0].id==='btnShowIntroStartMenu'&&links.children[1].id==='btnTechnicianHelp';
+ return links.classList.contains('technician-learning-links')&&links.children[0].id==='btnShowIntroStartMenu'&&links.children[1].id==='btnTechnicianHelp'&&links.children[2].id==='btnTechnicianStudio';
 }),'lesson and WTF help are the first menu entries');
-for(const id of ['#btnShowIntroStartMenu','#btnTechnicianHelp'])assert(await page.locator(id).evaluate(e=>{
+for(const id of ['#btnShowIntroStartMenu','#btnTechnicianHelp','#btnTechnicianStudio'])assert(await page.locator(id).evaluate(e=>{
  const r=e.getBoundingClientRect(),d=document.getElementById('technicianDialog').getBoundingClientRect();
  return r.top>=d.top&&r.bottom<=d.bottom&&r.width>=44&&r.height>=44;
 }),'learning links are visible without scrolling');
