@@ -11,10 +11,8 @@ export function initializeIntroPreferences() {
             try { localStorage.setItem(key, String(input.checked)); } catch {}
         });
     }
-    const sync = () => { showIntro.disabled = !quickStart.checked; };
-    quickStart.addEventListener('change', sync);
-    sync();
-    return { quickStart: quickStart.checked, showIntro: quickStart.checked && showIntro.checked };
+    showIntro.disabled = false;
+    return { quickStart: quickStart.checked, showIntro: showIntro.checked };
 }
 
 export function introStartupSettings(settings) {
@@ -22,126 +20,150 @@ export function introStartupSettings(settings) {
         brushColor: 'darkest', brushMode: 'continuous', interfaceMode: 'simulation' };
 }
 
-export function createStartupIntro({ board, controls, color, palette, random, openColors, openPalettes,
-    colorPicker, palettePicker }) {
+// Actions are reported by the existing controls: the guide never performs the lesson for the user.
+export function createStartupIntro({ board, controls, color, palette, gravity, step, play,
+    openColors, openPalettes, colorPicker, palettePicker, read, showGravity, prepare, getText }) {
     const guide = document.getElementById('startupIntro');
+    const card = document.getElementById('startupIntroCard');
+    const instruction = document.getElementById('startupIntroInstruction');
+    const progress = document.getElementById('startupIntroProgress');
+    const next = document.getElementById('startupIntroNext');
     const skip = document.getElementById('startupIntroSkip');
     const stages = [
-        { button: color, label: document.getElementById('startupIntroColors'), picker: colorPicker, open: openColors },
-        { button: palette, label: document.getElementById('startupIntroPalettes'), picker: palettePicker, open: openPalettes },
-        { button: random, label: document.getElementById('startupIntroRandom') }
+        { id:'palette-tap', button:palette },
+        { id:'palette-open', button:palette, picker:palettePicker, open:openPalettes },
+        { id:'color-tap', button:color },
+        { id:'color-hold', button:color },
+        { id:'color-open', button:color, picker:colorPicker, open:openColors },
+        { id:'size', button:color },
+        { id:'draw', button:board },
+        { id:'gravity', button:gravity },
+        { id:'step', button:step },
+        { id:'play', button:play },
+        { id:'pause', button:play }
     ];
     const blocked = new Set();
-    let stage = -1;
-    let describedBy = null;
-    let ready = false;
+    let stage = -1, ready = false, complete = false, pickerOpened = false;
+    let describedBy = null, baseline, entryFocus, positionTimer;
     const active = () => stage >= 0;
     const current = () => stages[stage];
     const pickerVisible = () => current()?.picker?.classList.contains('modal-visible');
     const pickerObserver = new MutationObserver(() => {
-        if (!pickerVisible()) showStage(stage + 1);
+        if (!active() || pickerVisible()) return;
+        card.hidden = false; skip.hidden = false;
+        if (pickerOpened) notify(current().id);
+        positionLabel();
     });
-
     function positionLabel() {
-        const { button, label } = current();
+        if (!active()) return;
+        const bounds = current().button.getBoundingClientRect();
         const viewport = document.documentElement.clientWidth;
-        const bounds = button.getBoundingClientRect();
-        const width = label.offsetWidth;
-        label.style.left = Math.max(8, Math.min(viewport - width - 8, bounds.left + (bounds.width - width) / 2)) + 'px';
-        label.style.top = Math.max(8, bounds.top - label.offsetHeight - 8) + 'px';
+        const boardBounds = board.getBoundingClientRect();
+        let left = Math.max(8, Math.min(viewport - card.offsetWidth - 8,
+            bounds.left + (bounds.width - card.offsetWidth) / 2));
+        let top = Math.max(boardBounds.bottom + 8, bounds.top - card.offsetHeight - 10);
+        if (current().button !== board && top < bounds.bottom && top + card.offsetHeight > bounds.top) top = bounds.bottom + 10;
+        if (boardBounds.left > card.offsetWidth + 20) {
+            left = boardBounds.left - card.offsetWidth - 12;
+            top = bounds.top - card.offsetHeight / 2;
+        }
+        if (top + card.offsetHeight > window.innerHeight - 8) top = Math.max(8, bounds.top - card.offsetHeight - 10);
+        card.style.left = left + 'px'; card.style.top = top + 'px';
     }
-
     function focus() {
         if (!active()) return;
         ready = true;
-        current().button.focus({ preventScroll: true });
+        if (current().button !== board) current().button.focus({preventScroll:true});
     }
-
     function restoreStage() {
         if (!active()) return;
-        const { button, label } = current();
-        label.hidden = true;
+        const button = current().button;
         button.classList.remove('startup-intro-target');
         if (describedBy === null) button.removeAttribute('aria-describedby');
         else button.setAttribute('aria-describedby', describedBy);
     }
-
-    function showStage(index) {
-        pickerObserver.disconnect();
-        restoreStage();
-        stage = index;
-        const { button, label } = current();
-        for (const element of [board, ...controls.children]) {
-            if (element === button) {
-                if (blocked.delete(element)) element.inert = false;
-            } else if (!element.inert) {
-                element.inert = true;
-                blocked.add(element);
-            }
-        }
-        describedBy = button.getAttribute('aria-describedby');
-        button.setAttribute('aria-describedby', [describedBy, label.id].filter(Boolean).join(' '));
-        button.classList.add('startup-intro-target');
-        label.hidden = false;
-        skip.hidden = false;
+    function notify(action) {
+        if (!active() || !ready || action !== current().id) return;
+        complete = true;
+        next.hidden = false;
         positionLabel();
-        if (ready) focus();
     }
-
+    function checkAction() {
+        if (!active() || !ready) return;
+        const state = read(), id = current().id;
+        if ((id === 'gravity' && state.gravity) ||
+            (id === 'step' && state.edits > baseline.edits) ||
+            (id === 'play' && state.playing) || (id === 'pause' && !state.playing) ||
+            (id === 'draw' && state.edits > baseline.edits)) notify(id);
+    }
+    function showStage(index) {
+        clearTimeout(positionTimer); pickerObserver.disconnect(); restoreStage();
+        stage = index;
+        if (stage === stages.length) { stage--; dismiss(); return; }
+        complete = false; pickerOpened = false; next.hidden = true;
+        guide.dataset.stage = current().id;
+        if (current().id === 'gravity') showGravity();
+        for (const element of [board, ...controls.children]) {
+            if (element === current().button) {
+                if (blocked.delete(element)) element.inert = false;
+            } else if (!element.inert) { element.inert = true; blocked.add(element); }
+        }
+        describedBy = current().button.getAttribute('aria-describedby');
+        current().button.setAttribute('aria-describedby', [describedBy,instruction.id].filter(Boolean).join(' '));
+        current().button.classList.add('startup-intro-target');
+        instruction.textContent = getText('intro_step_' + current().id.replaceAll('-','_'));
+        progress.textContent = `${stage + 1} / ${stages.length}`;
+        next.setAttribute('aria-label', getText('intro_next')); next.title = getText('intro_next');
+        card.hidden = false; skip.hidden = false; baseline = read();
+        positionLabel(); positionTimer = setTimeout(positionLabel, 300);
+        if (ready) { focus(); checkAction(); }
+    }
     function dismiss() {
-        const { button } = current();
-        const focusWasInGuide = document.activeElement === skip || document.activeElement === document.body;
-        pickerObserver.disconnect();
-        restoreStage();
-        stage = -1;
-        ready = false;
-        guide.hidden = true;
+        if (!active()) return;
+        const focused = guide.contains(document.activeElement);
+        const returnTarget = entryFocus && entryFocus !== document.body && entryFocus.getClientRects().length
+            ? entryFocus : (current().button === board ? palette : current().button);
+        clearTimeout(positionTimer); pickerObserver.disconnect(); restoreStage();
+        stage = -1; ready = false; guide.hidden = true; delete guide.dataset.stage;
         board.classList.remove('startup-intro-board');
-        blocked.forEach(element => { element.inert = false; });
-        blocked.clear();
+        blocked.forEach(element => { element.inert = false; }); blocked.clear();
         window.removeEventListener('resize', positionLabel);
+        window.removeEventListener('scroll', positionLabel, true);
         document.removeEventListener('keydown', handleKeys, true);
-        if (focusWasInGuide) button.focus({ preventScroll: true });
+        if (focused) returnTarget.focus?.({preventScroll:true});
     }
-
     function openPicker(button, open) {
         if (!active()) { open(); return; }
-        if (!ready || current().button !== button || pickerVisible()) return;
+        if (!ready || current().button !== button || !current().picker || pickerVisible()) return;
         open();
         if (!pickerVisible()) return;
-        current().label.hidden = true;
-        skip.hidden = true;
-        pickerObserver.observe(current().picker, { attributes: true, attributeFilter: ['class'] });
+        pickerOpened = true; card.hidden = true; skip.hidden = true;
+        pickerObserver.observe(current().picker, {attributes:true,attributeFilter:['class']});
     }
-
     function handleKeys(event) {
-        if (!ready || pickerVisible() || document.querySelector('dialog[open], .modal-visible')) return;
-        const { button, open } = current();
+        if (!active() || !ready || pickerVisible() || document.querySelector('dialog[open], .modal-visible')) return;
         if (event.key === 'Escape') {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            dismiss();
-        } else if (event.key === 'ArrowUp' && open && document.activeElement === button) {
-            event.preventDefault();
-            openPicker(button, open);
+            event.preventDefault(); event.stopImmediatePropagation(); dismiss();
+        } else if (event.key === 'ArrowUp' && current().open && document.activeElement === current().button) {
+            event.preventDefault(); openPicker(current().button, current().open);
         } else if (event.key === 'Tab') {
-            event.preventDefault();
-            (document.activeElement === button ? skip : button).focus({ preventScroll: true });
+            const targets = [current().button === board ? null : current().button, complete ? next : null, skip].filter(Boolean);
+            const index = targets.indexOf(document.activeElement);
+            event.preventDefault(); targets[(index + (event.shiftKey ? targets.length - 1 : 1)) % targets.length].focus({preventScroll:true});
         }
     }
-
-    skip.addEventListener('click', () => { if (active()) dismiss(); });
-    random.addEventListener('click', () => { if (current()?.button === random) dismiss(); });
-
-    function start({ deferFocus = false } = {}) {
+    next.addEventListener('click', () => { if (active() && complete) showStage(stage + 1); });
+    skip.addEventListener('click', dismiss);
+    for (const button of [gravity, step, play]) button.addEventListener('click', () => requestAnimationFrame(checkAction));
+    board.addEventListener('pointerup', () => requestAnimationFrame(checkAction));
+    function start({deferFocus=false}={}) {
         if (active()) return;
-        guide.hidden = false;
-        board.classList.add('startup-intro-board');
-        showStage(0);
+        entryFocus = document.activeElement; prepare(); guide.hidden = false;
+        board.classList.add('startup-intro-board'); showStage(0);
         window.addEventListener('resize', positionLabel);
+        window.addEventListener('scroll', positionLabel, true);
         document.addEventListener('keydown', handleKeys, true);
         if (!deferFocus) focus();
     }
-
-    return { start, focus, active, openPicker };
+    return {start,focus,active,openPicker,notify};
 }

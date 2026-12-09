@@ -33,7 +33,7 @@ test('color control exits Wind on tap or before opening the picker and otherwise
  updateGlowEffect(){},updateColorPickerButtonUI(){},bindPickerGestures:(button,options)=>{gestures=options;}});
  const holdColor=source.indexOf('function brushHoldColorIndex(');
  vm.runInContext(source.slice(holdColor,source.indexOf('function prepareBoardForSimMode(',holdColor)),c);
- c.startupIntro = { active: () => false, openPicker: (_button, open) => open() };
+ c.startupIntro = { active: () => false, notify: () => {}, openPicker: (_button, open) => open() };
  c.openIntroColors = () => c.modals.openColorPickerModal();
  const start=source.indexOf('bindPickerGestures(dom.btnColorPicker,');
  vm.runInContext(source.slice(start,source.indexOf('bindPickerGestures(dom.btnWind,',start)),c);
@@ -105,7 +105,7 @@ test('down swipe uses the existing empty-brush reset, preserving size, symmetry,
  selectedColorIndex:3,selectedColor:'color3',isRainbowModeActive:false,brushSize:7,symmetryMode:'vertical',boardState:[{k:3}],
  C:{LONG_PRESS_SHOW_MS:600},hideLongPressDisplay(){},updateGlowEffect(){},updateColorPickerButtonUI(){},
  bindPickerGestures:(button,options)=>{gestures=options;}});
- c.startupIntro = { active: () => false, openPicker: (_button, open) => open() };
+ c.startupIntro = { active: () => false, notify: () => {}, openPicker: (_button, open) => open() };
  c.openIntroColors = () => c.modals.openColorPickerModal();
  const start=source.indexOf('bindPickerGestures(dom.btnColorPicker,');
  vm.runInContext(source.slice(source.indexOf('      function resetSelectedColor()'),source.indexOf('      function resetToGoldAndDefaultPalette()'))+
