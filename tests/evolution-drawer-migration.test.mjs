@@ -24,5 +24,5 @@ test('legacy migrations remain complete and idempotent across arbitrary saved ar
 
 test('adding Tree keeps all saved positions and uses the first free geometry slot',()=>{
  const older=DEFAULT_EVOLUTION_LAYOUT.map(id=>id==='tree'?null:id),saved=moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,22,28).map(id=>id==='tree'?null:id);
- for(const raw of [older,saved]){const before=[...raw],upgraded=validateEvolutionSlots(raw);assert.equal(upgraded[22],'tree');for(let i=0;i<raw.length;i++)if(raw[i]!==null)assert.equal(upgraded[i],raw[i]);assert.deepEqual(raw,before);assert.deepEqual(validateEvolutionSlots(upgraded),upgraded);}
+ for(const raw of [older,saved]){const before=[...raw],upgraded=validateEvolutionSlots(raw);assert.equal(upgraded[raw[22]===null?22:25],'tree');for(let i=0;i<raw.length;i++)if(raw[i]!==null)assert.equal(upgraded[i],raw[i]);assert.deepEqual(raw,before);assert.deepEqual(validateEvolutionSlots(upgraded),upgraded);}
 });
