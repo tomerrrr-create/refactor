@@ -941,7 +941,9 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap(layoutChoice('below-frame'));
  await tap(page.locator('#btnTechnicianCloseTop'));
  const belowBox=await backdrop.boundingBox();
- assert(belowBox.height<tallBox.height);
+ assert.equal(belowBox.height,tallBox.height,'Tall and Below frame use the Compact-sized frame');
+ assert(tallPager.y>=tallBox.y+tallBox.height,'Tall pagination is outside the frame');
+ assert(tallName.y>=tallPager.y+tallPager.height,'Tall name follows pagination');
  const belowPager=await pager.boundingBox();
  const inFrameName=trigger.locator('.drawer-compact-symbol');
  const belowName=await inFrameName.boundingBox();

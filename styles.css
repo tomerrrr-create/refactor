@@ -2730,11 +2730,17 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .drawer-motion {
   position: absolute; grid-area: 2 / 3 / 4 / 8; inset: 0; overflow: hidden; border-radius: 12px; pointer-events: none;
 }
-#controlsContainer[data-drawer-footer-below-frame] :is(#simModeBackground, .drawer-motion) {
+#controlsContainer[data-tall-evolution-drawer] :is(#simModeBackground, .drawer-motion) {
   margin-bottom: var(--drawer-footer-space);
 }
-#controlsContainer[data-drawer-footer-below-frame] .drawer-footer {
+#controlsContainer[data-tall-evolution-drawer] .drawer-footer {
   bottom: calc(-1 * var(--drawer-footer-space));
+}
+/* Tall keeps both footer lines outside the same frame used by Compact. */
+#controlsContainer[data-tall-evolution-drawer]:not([data-drawer-footer-below-frame]) .drawer-footer {
+  padding: 2px 0 0;
+}
+#controlsContainer[data-drawer-footer-below-frame] .drawer-footer {
   padding-top: 10px;
 }
 .drawer-motion-background { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
@@ -2916,7 +2922,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 /* Permanent central drawer navigation; same full target as its neighbors. */
 #controlsContainer .evolution-drawer-internal { display:none; }
 #controlsContainer.sim-mode-active .evolution-drawer-internal { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; grid-area:3 / 5; align-self:start; width:var(--control-row-size); max-width:100%; height:calc(var(--control-row-size) + var(--drawer-footer-space)); padding:0; border:0; background:transparent; color:#c5cbc5; cursor:pointer; touch-action:none; }
-#controlsContainer.sim-mode-active[data-drawer-footer-below-frame] .evolution-drawer-internal {
+#controlsContainer.sim-mode-active[data-tall-evolution-drawer] .evolution-drawer-internal {
   box-sizing: border-box; padding-bottom: var(--drawer-footer-space);
 }
 .drawer-internal-symbol {
