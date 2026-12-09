@@ -78,7 +78,7 @@ test('all simulation groups are session-only until Save; display and Startup sti
 test('old automatic simulation drafts are discarded while old explicit saves and other preferences survive',()=>{
  const disk=storage(), saved=edit(initial(),s=>{s.settings.rules.erosion.erosionStages.channels=2;});
  const draft=edit(saved,s=>{s.settings.rules.erosion.erosionStages.channels=5;s.settings.cycles.gameOfLife[0].birth=[2];s.settings.startup.boardSize=27;});
- disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:11,selected:0,profiles:[{saved,draft},...[1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}))]}));
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:11,selected:0,profiles:[{saved,draft},...[1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}))]}));
  const state=createProfileState(initial(),disk);
  assert.deepEqual(state.draft().settings.rules,saved.settings.rules);assert.deepEqual(state.draft().settings.cycles,saved.settings.cycles);
  assert.equal(state.draft().settings.startup.boardSize,27);
@@ -112,7 +112,7 @@ test('legacy auto-saved shapes are discarded, explicit saved shapes are retained
  for(const shape of [undefined,'square']){
   const saved=initial();if(shape)saved.settings.brush.shape=shape;
   const draft=edit(saved,s=>{s.settings.brush.shape='diamond';s.settings.brush.size=9;});
-  const disk=storage();disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({version:1,defaultsVersion:11,selected:0,profiles:[{saved,draft},...[1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}))]}));
+  const disk=storage();disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:11,selected:0,profiles:[{saved,draft},...[1,2].map(i=>({saved:factoryProfileSnapshot(i),draft:factoryProfileSnapshot(i)}))]}));
   const reopened=createProfileState(initial(),disk).draft();
   assert.equal(reopened.settings.brush.shape,shape);assert.equal(reopened.settings.brush.size,9);
  }
