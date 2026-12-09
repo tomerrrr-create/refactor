@@ -912,7 +912,11 @@ body {
     transform: scale(1.1); /* Make button slightly larger */
 }
 
-#btnCymatics.simulation-active {
+#btnCymatics.simulation-active,
+#btnInk.simulation-active,
+#btnNetwork.simulation-active,
+#btnFibonacci.simulation-active,
+.pattern-evolution.simulation-active {
     transform: scale(1);
 }
 
@@ -3155,7 +3159,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnInk[data-mode="tornado"] [data-vortices-icon="flow"] { display:block; }
 .vortices-tornado-badge { display:none; }
 #btnInk[data-mode="tornado"] .vortices-tornado-badge { display:inline; }
-#btnInk.simulation-active svg { stroke:var(--gold); stroke-width:1.85; }
+#btnInk.simulation-active svg { stroke:var(--gold); stroke-width:2.5; }
 
 
 .fluid-presets { margin-block:20px 24px; }
@@ -3173,7 +3177,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 
 #btnFibonacci, .pattern-evolution { display:none; touch-action:none !important; }
 #btnFibonacci svg, .pattern-evolution svg { stroke:var(--sim-color); }
-#btnFibonacci.simulation-active svg, .pattern-evolution.simulation-active svg { stroke:var(--gold); }
+#btnFibonacci.simulation-active svg, .pattern-evolution.simulation-active svg { stroke:var(--gold); stroke-width:2.5; }
 
 #btnFibonacci:not([data-mode="recursive"]) [data-fibonacci-icon="recursive"],
 #btnFibonacci:not([data-mode="corners"]) [data-fibonacci-icon="corners"],
@@ -3182,7 +3186,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 
 #btnNetwork { display:none; touch-action:none !important; }
 #btnNetwork svg { stroke:var(--sim-color); }
-#btnNetwork.simulation-active svg { stroke:var(--gold); stroke-width:2; }
+#btnNetwork.simulation-active svg { stroke:var(--gold); stroke-width:2.5; }
 
 .network-background-options { display:grid; gap:8px; margin:20px 0 24px; padding:0; border:0; min-width:0; }
 .network-background-options legend { margin-bottom:10px; font-size:13px; color:#ddd9c9; font-weight:600; }
