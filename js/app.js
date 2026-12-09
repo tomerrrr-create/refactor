@@ -6963,7 +6963,7 @@ else if (action.eventName === 'Invert Colors') {
         const openingResumeMode = resetOpeningMode || takeOpeningUpdateMode();
         const introPreferences = initializeIntroPreferences();
         const directStartup = startupSettings.skipOpeningChoice === true && !openingResumeMode;
-        const intro = directStartup ? { quickStart:false, showIntro:false } : introPreferences;
+        const intro = directStartup ? { quickStart:false, showIntro:introPreferences.showIntro } : introPreferences;
         const openingSettings = intro.quickStart ? introStartupSettings(startupSettings) : startupSettings;
         const resumedApp = openingResumeMode ? document.getElementById('appContainer') : null;
         if (resumedApp) {
@@ -6997,7 +6997,11 @@ else if (action.eventName === 'Invert Colors') {
         const openIntroPalettes = () => modals.openPaletteModal();
         const startupIntro = createStartupIntro({
             board: dom.board, controls: dom.controlsContainer, color: dom.btnColorPicker,
-            palette: dom.btnPalette, random: dom.btnRandom, colorPicker: dom.colorPickerModal,
+            palette: dom.btnPalette, gravity:dom.btnGravitationalSort, step:dom.btnStepForward, play:dom.btnPlayPauseLife,
+            prepare:()=>{if(windMode)setWindMode(false);if(!isSimModeActive)toggleSimMode({immediate:true});},
+            getText, read:()=>({gravity:armedSimulation==='gravitationalSort',playing:isLifePlaying,edits:artRecipeLog.length}),
+            showGravity:()=>{for(let i=0;i<3&&dom.btnGravitationalSort.hasAttribute('data-evolution-page-hidden');i++)evolutionDrawer.swipePage(-1);},
+            colorPicker: dom.colorPickerModal,
             palettePicker: dom.paletteModal, openColors: openIntroColors, openPalettes: openIntroPalettes
         });
         const contextForModals = {
@@ -7466,29 +7470,7 @@ updateBrightnessEvoButtonUI();
             if (!canInitializeEvolutionBoard() || isAnimating || isBreathing) return;
             dom.technicianDialog.close();
             finishBrushGesture();
-            if (windMode) setWindMode(false);
-            const settings = introStartupSettings(startupSettings);
-            performAction(() => {
-                if (isSimModeActive) resetArmedState();
-                else toggleSimMode({ immediate: true });
-                applySortMethod(settings.sortMethod);
-                n = settings.boardSize;
-                separatorPx = settings.separatorPx;
-                selectedRelativeSeparator = 0;
-                separatorIsSnapshot = false;
-                if (isRelativeSeparatorMode) separatorBeforeRelative = { width: 0, snapshot: false };
-                initializeBoardAndCanvas();
-                isRainbowModeActive = false;
-                selectedColorIndex = firstLuminanceIndex(palette(), C.PALETTES[activePaletteIndex].originalColors);
-                selectedColor = palette()[selectedColorIndex];
-                setBrushMode(true, true);
-                hasPerformedInitialAutofill = true;
-                cracksState = null;
-                updateColorPickerButtonUI();
-                updateGlowEffect();
-                updateLayout();
-                logCurrentStateAsInit();
-            });
+            // Keep the current board, palette, brush and history for this lesson.
             startupIntro.start();
         });
 
@@ -7517,9 +7499,8 @@ updateBrightnessEvoButtonUI();
 
 const canCyclePaletteColors = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
 bindPickerGestures(dom.btnPalette, {
-    onTap: switchPalette,
+    onTap: () => {switchPalette();startupIntro.notify('palette-tap');},
     onOpen: () => startupIntro.openPicker(dom.btnPalette, openIntroPalettes),
-    swipeOnly: startupIntro.active,
     onSwipeDown: () => initializeEvolutionBoard({ randomize: true, boardSize: DEFAULT_SIM_INIT.boardSize, useBrushAnchor: true }),
     canSwipeDown: () => !isAnimating && canInitializeEvolutionBoard(),
     onHold: switchPaletteGroup, onSwipeSide: cyclePaletteBrushSize,
@@ -7655,15 +7636,14 @@ dom.btnColorPicker.addEventListener('contextmenu', event => {
 bindPickerGestures(dom.btnColorPicker, {
     onTap: () => {
         if (windMode) { setWindMode(false); return; }
-        if (!(isLifePlaying && armedSimulation === 'breathe')) handleColorPickerClick();
+        if (!(isLifePlaying && armedSimulation === 'breathe')) {handleColorPickerClick();startupIntro.notify('color-tap');}
     },
     onOpen: () => {
         if (windMode) setWindMode(false);
         startupIntro.openPicker(dom.btnColorPicker, openIntroColors);
     },
-    swipeOnly: startupIntro.active,
     canSwipeSide: () => !windMode,
-    onSwipeSide: direction => cyclePaletteBrushSize(direction, dom.btnColorPicker),
+    onSwipeSide: direction => {cyclePaletteBrushSize(direction, dom.btnColorPicker);startupIntro.notify('size');},
     onSwipeDown: () => {
         if (windMode || (!selectedColor && !isRainbowModeActive)) return;
         resetSelectedColor();
@@ -7677,6 +7657,8 @@ bindPickerGestures(dom.btnColorPicker, {
         selectedColor = colors[selectedColorIndex];
         isRainbowModeActive = false;
         updateGlowEffect(); updateColorPickerButtonUI();
+        startupIntro.notify('color-hold');
+        return startupIntro.active();
     },
     onExtendedHold: () => {
         if (windMode || (isLifePlaying && armedSimulation === 'breathe')) return;
