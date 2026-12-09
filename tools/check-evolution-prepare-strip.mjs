@@ -29,11 +29,10 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
  async function show(id){for(let i=0;i<3;i++){if(await page.locator('#'+id).isVisible())return;await (mouse ? page.locator('#btnEvolutionDrawerInternal').click() : page.locator('#btnEvolutionDrawerInternal').tap());}assert.fail('Not visible '+id);}
  async function hold(id,ms=1350){const box=await page.locator('#'+id).boundingBox();if(mouse){await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await new Promise(resolve=>setTimeout(resolve,ms));await page.mouse.up();return;}const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});await new Promise(resolve=>setTimeout(resolve,ms));await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  const tap = locator => mouse ? locator.click() : locator.tap();
- const switchId = mouse ? '#prepareStripMouseToggle' : '#prepareStripTouchToggle';
  async function switches(){await page.evaluate(()=>stripTest.pause());await page.evaluate(()=>stripTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#technicianModesEntry > summary').click();}
- await switches();assert.equal(await page.locator('#prepareStripTouchToggle').isChecked(),true);assert.equal(await page.locator('#prepareStripMouseToggle').isChecked(),true);
+ await switches();assert.equal(await page.locator('#prepareStripTouchToggle,#prepareStripMouseToggle').count(),0,'retired switches are absent');
  assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),false,'factory autoplay Off');
- await page.locator(switchId).setChecked(true);await page.locator('#btnTechnicianCloseTop').click();
+ await page.locator('#btnTechnicianCloseTop').click();
  await setup('gravitationalSort');await show('btnFibonacci');
  const beforePrepare=await state();await hold('btnFibonacci',650);
  const prepared=await strip.locator('button').last().getAttribute('data-mode');
@@ -48,10 +47,8 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
  assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),false,'profile two stays Off');
  await page.locator('[data-profile-choice="0"]').click();await page.waitForTimeout(250);
  assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),true,'profile one retains On');
- await page.locator(switchId).setChecked(false);await page.locator('#btnTechnicianCloseTop').click();
- await setup('gravitationalSort');await show('btnFibonacci');await hold('btnFibonacci',650);assert(!(await strip.isVisible()),'Off retains the old hold without a strip');
- await switches();await page.locator(switchId).setChecked(true);await page.locator('#btnTechnicianCloseTop').click();
- await page.reload();await page.waitForFunction(()=>window.stripTest?.ready);await switches();assert.equal(await page.locator(switchId).isChecked(),true,'switch persists after reopening');assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),true,'profile autoplay survives reopening');await page.locator('#btnTechnicianCloseTop').click();
+ await page.locator('#btnTechnicianCloseTop').click();
+ await page.reload();await page.waitForFunction(()=>window.stripTest?.ready);await switches();assert.equal(await page.locator('#prepareStripTouchToggle,#prepareStripMouseToggle').count(),0);assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),true,'profile autoplay survives reopening');await page.locator('#btnTechnicianCloseTop').click();
  const cases=[['fibonacci','btnFibonacci'],['magnet','btnMagnetModes'],['brightnessEvo','btnBrightnessEvo'],['gravitationalSort','btnGravitationalSort'],['cymatics','btnCymatics'],['gameOfLife','btnGameOfLife'],['sandpile','btnSandpile'],['spiral','btnSpiral'],['ink','btnInk'],['network','btnNetwork'],['erosion','btnErosion'],['islands','btnIslands'],['dla','btnDla'],['contour','btnContour'],['nudgeBrighter','btnNudgeBrighter']];
  for(const [sim,id] of (process.env.STRIP_LAYOUT_ONLY ? cases.slice(0,1) : cases)){
   await setup(sim==='gravitationalSort'?'turing':'gravitationalSort');await show(id);

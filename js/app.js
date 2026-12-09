@@ -25,7 +25,7 @@ import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesMode
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
 import { createMacroActivity, captureMacroActivityIcon } from './macro-activity.js';
-import { createEvolutionPrepareStrip, createPrepareStripPreferences, createSortStripPreference } from './evolution-prepare-strip.js';
+import { createEvolutionPrepareStrip, createSortStripPreference } from './evolution-prepare-strip.js';
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
@@ -250,7 +250,6 @@ window.logArtEvent = function(eventName, details, forceLog = false) {
       let sortStripAllMethods = false;
       let simulationStripAutoplay = false;
       let evolutionOrientedLayout = false;
-      let prepareStripTouch = true, prepareStripMouse = true;
 
 
 
@@ -2672,7 +2671,7 @@ if (simulationName === 'magnet') {
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
             simulationPlaybackTheme: SIMULATION_PLAYBACK_THEME,
-            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, evolutionOrientedLayout, prepareStripTouch, prepareStripMouse, nudgeIntervalMs, nudgeAuto,
+            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, evolutionOrientedLayout, nudgeIntervalMs, nudgeAuto,
             ...(gameOfLifeRules.genetics === 'palette-order' ? { gameOfLifeGenetics: 'palette-order' } : {}),
             ...(gameOfLifeRules.deadColor === 'luminance' ? { gameOfLifeDeadColor: 'luminance' } : {}),
             ...(JSON.stringify(evolutionTuning) === JSON.stringify(DEFAULT_EVOLUTION_TUNING) ? {} : { evolutionTuning: structuredClone(evolutionTuning) }),
@@ -2757,10 +2756,6 @@ if (simulationName === 'magnet') {
         document.getElementById('sortStripAllMethodsToggle').checked = sortStripAllMethods;
         simulationStripAutoplay = settings.simulationStripAutoplay ?? false;
         document.getElementById('simulationStripAutoplayToggle').checked = simulationStripAutoplay;
-        prepareStripTouch = settings.prepareStripTouch ?? true;
-        prepareStripMouse = settings.prepareStripMouse ?? true;
-        document.getElementById('prepareStripTouchToggle').checked = prepareStripTouch;
-        document.getElementById('prepareStripMouseToggle').checked = prepareStripMouse;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         evolutionSlots = validateEvolutionSlots(settings.evolutionSlots);
         evolutionDrawer?.applyLayout();
@@ -7659,18 +7654,6 @@ dom.btnWind.addEventListener('keydown', event => {
             !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand &&
             !startupIntro.active() && !evolutionExplanation.isOpen() &&
             experimentalSimulations.visible(simulation) && !matchesEvolutionControl(simulation);
-        const prepareStripPreferences = createPrepareStripPreferences({
-            touchToggle: document.getElementById('prepareStripTouchToggle'),
-            mouseToggle: document.getElementById('prepareStripMouseToggle'),
-            getEnabled: type => type === 'touch' ? prepareStripTouch : prepareStripMouse,
-            setEnabled: (type, value) => {
-                if (type === 'touch') prepareStripTouch = value;
-                else prepareStripMouse = value;
-                persistWorkspaceSettings(getWorkspaceSettings());
-                settingsProfiles?.scheduleCapture();
-            },
-            onChange: () => prepareStrip.close()
-        });
         const simulationStripPlayToggle = document.getElementById('simulationStripAutoplayToggle');
         simulationStripPlayToggle.checked = simulationStripAutoplay;
         simulationStripPlayToggle.addEventListener('change', () => {
@@ -7725,8 +7708,8 @@ dom.btnWind.addEventListener('keydown', event => {
                 onHorizontalDrag: evolutionDrawer.previewSwipe,
                 shouldCommitHorizontalDrag: evolutionDrawer.shouldCommitHorizontalDrag,
                 onEnd: evolutionDrawer.endSwipe,
-                onHold: ({ touch }) => {
-                    if (prepareStripPreferences.enabled(touch) && !button.disabled && prepareStrip.open(button, simulation)) return true;
+                onHold: () => {
+                    if (!button.disabled && prepareStrip.open(button, simulation)) return true;
                     resetEvolutionCycle(simulation);
                     return false;
                 },
