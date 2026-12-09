@@ -891,7 +891,10 @@ body {
 /* Evolution-oriented presentation leaves Creation's original controls intact. */
 #btnEvolutionHelp { display:none; }
 .sim-mode-active[data-evolution-oriented-layout] #btnToggleSimMode { display:none; }
-.sim-mode-active[data-evolution-oriented-layout] #btnDark { grid-area:4 / 7; }
+.sim-mode-active[data-evolution-oriented-layout] #btnUndo { grid-area:4 / 7; }
+.sim-mode-active[data-evolution-oriented-layout] #btnDark { grid-area:4 / 9; }
+.sim-mode-active[data-evolution-oriented-layout] #btnRedo { grid-area:4 / 3; }
+.sim-mode-active[data-evolution-oriented-layout] #btnSave { grid-area:4 / 1; }
 .sim-mode-active[data-evolution-oriented-layout] #btnEvolutionHelp { display:inline-flex; grid-area:3 / 1; }
 
 /* --- Simulation Mode Styles --- */
