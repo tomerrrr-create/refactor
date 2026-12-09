@@ -32,7 +32,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await choose('below-frame');const below=await frame.boundingBox();assert.equal(below.height,compact.height);assert(await inside.isVisible());assert(!(await name.isVisible()));const belowPager=await pager.boundingBox();assert(belowPager.y>=below.y+below.height);
  await choose('tall');const tall=await frame.boundingBox(),dots=await pager.boundingBox(),label=await name.boundingBox(),bottom=await page.locator('#btnUndo').boundingBox();
  assert.equal(tall.height,compact.height);assert.equal(tall.width,compact.width);assert(await name.isVisible());assert(!(await inside.isVisible()));assert.equal(await name.textContent(),'Nature');
- assert(dots.y>=tall.y+tall.height,'Tall pagination clears the frame');assert(label.y>=dots.y+dots.height,'Tall name follows pagination');assert(label.y+label.height<=bottom.y,'footer clears bottom controls');
+ assert(dots.y-(tall.y+tall.height)>=4,'Tall pagination has breathing space below the frame');assert(label.y-(dots.y+dots.height)>=4,'Tall name has breathing space below pagination');assert(bottom.y-(label.y+label.height)>=3,'footer leaves space before bottom controls');
  assert.equal(await pager.locator('span:visible').count(),3);assert(label.y+label.height<=config.height,'footer fits short screens');
  assert.deepEqual(await page.evaluate(()=>drawerLayoutTest.state()),before,'layout preferences do not change artwork or history');
  await page.screenshot({path:'/tmp/drawer-layouts/'+config.width+'-tall.png'});
