@@ -20,7 +20,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const groups={
  technicianColorEntry:['compactColorsToggle','brushWindSelectorToggle','luminanceAnchorToggle'],
  technicianModesEntry:['simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
- technicianIntroEntry:['openingChoiceToggle','introQuickStartToggle','introShowToggle'],
+ technicianIntroEntry:['openingChoiceToggle','introShowToggle'],
  technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
  technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','patternsExperimentToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
 };
@@ -52,8 +52,8 @@ try {
   assert.equal(await page.locator('#abTestSettings details[open]').count(),5,'groups stay independently open');
   assert.deepEqual(await page.evaluate(()=>abTest.settings()),settings,'opening groups changes no preferences');
   assert(!(await page.locator('#introShowToggle').isDisabled()));
-  await page.locator('#introQuickStartToggle').check();assert(!(await page.locator('#introShowToggle').isDisabled()));
-  await page.locator('#introQuickStartToggle').uncheck();assert(!(await page.locator('#introShowToggle').isDisabled()));
+  assert.equal(await page.locator('#introQuickStartToggle').count(),0);
+  for(const id of ['introShowToggle','evolutionOrientedLayoutToggle'])assert.equal(await page.locator('#'+id).locator('..').locator('.technician-badge svg').count(),1);
   await page.locator('#compactColorsToggle').uncheck();
   await page.locator('#simulationStripAutoplayToggle').check();
   await tap(page.locator('#btnTechnicianCloseTop'));await open();

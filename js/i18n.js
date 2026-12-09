@@ -137,7 +137,6 @@ export const translations = {
   intro_discover_symmetry: {"en": "Discover symmetry", "he": "לגלות סימטריה", "ru": "Открыть симметрию", "nl": "Ontdek symmetrie"},
   intro_continue_alone: {"en": "Continue on my own", "he": "להמשיך לבד", "ru": "Продолжить самостоятельно", "nl": "Zelf verder"},
   intro_title: {en:'Intro',he:'הדרכה',ru:'Знакомство',nl:'Intro'},
-  intro_quick_start: {en:'Quick Start',he:'פתיחה מהירה',ru:'Быстрый старт',nl:'Snel starten'},
   intro_show: {en:'Show Intro',he:'הצגת הדרכה',ru:'Показывать знакомство',nl:'Intro tonen'},
   intro_colors: {en:'Swipe Up to See Colors',he:'החליקו למעלה להצגת הצבעים',ru:'Смахните вверх, чтобы увидеть цвета',nl:'Veeg omhoog om kleuren te zien'},
   intro_palettes: {en:'Swipe Up to See Palettes',he:'החליקו למעלה להצגת הפלטות',ru:'Смахните вверх, чтобы увидеть палитры',nl:'Veeg omhoog om paletten te zien'},

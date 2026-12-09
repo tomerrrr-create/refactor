@@ -151,7 +151,10 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
         profile.settings.evolutionOrientedLayout = false;
     }
     if (!legacySecond && !legacyOrder) [profiles[0], profiles[1]] = [profiles[1], profiles[0]];
-    if (!legacySecond && !legacyOrder) profiles[0].settings.evolutionOrientedLayout = true;
+    if (!legacySecond && !legacyOrder) {
+        profiles[0].settings.evolutionOrientedLayout = true;
+        for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
+    }
     return profiles.map(validateProfileSnapshot);
 }
 

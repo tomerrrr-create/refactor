@@ -220,7 +220,7 @@ try {
             await page.keyboard.press('Escape');assert(await guide.isHidden());
             await page.evaluate(()=>openingTest.openTechnicians());await tap(page.locator('#btnConfigureAbTest'));await tap(page.locator('#technicianIntroEntry > summary'));
             assert(await page.locator('#introShowToggle').isEnabled());
-            await page.locator('#introQuickStartToggle').uncheck();await page.locator('#introShowToggle').check();
+            await page.locator('#introShowToggle').check();
             await boot(true);assert(await guide.isVisible());assert.equal(await guide.getAttribute('data-stage'),'palette-tap');
             await tap(page.locator('#startupIntroSkip'));assert(await guide.isHidden());
             assert.deepEqual(errors,[]);console.log(JSON.stringify({mobile,intro:true}));await context.close();continue;

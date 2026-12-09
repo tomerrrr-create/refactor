@@ -632,11 +632,13 @@ test('older profiles adopt browser simulation preferences once and keep later pr
 });
 
 
-test('profile 1 and 2 exchange complete factory defaults, while legacy snapshots remain available for migration',()=>{
+test('factory profiles retain legacy board settings with current layout and chooser defaults',()=>{
  const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
  assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
- assert.deepEqual(factoryProfileSnapshot(1),factoryProfileSnapshot(0,{legacyOrder:true}));
- assert.deepEqual(factoryProfileSnapshot(2),factoryProfileSnapshot(2,{legacyOrder:true}));
+ for(const [index,formerIndex] of [[1,0],[2,2]]){
+  const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;
+  assert.deepEqual(factoryProfileSnapshot(index),former);
+ }
 });
 
 test('sort strip defaults Off per profile, autosaves independent drafts and migrates only an explicit legacy On',()=>{
