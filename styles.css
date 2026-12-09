@@ -1122,17 +1122,17 @@ body {
 #btnBrightnessEvo.mode-brightness.simulation-active svg {
     stroke: var(--gold);
 }
-#btnBrightnessEvo.mode-contrast.simulation-active svg {
-    stroke: url(#contrastGradient);
-}
+#btnBrightnessEvo [data-brightness-icon="contrast"],
+#btnBrightnessEvo.mode-contrast [data-brightness-icon="brightness"] { display: none; }
+#btnBrightnessEvo.mode-contrast [data-brightness-icon="contrast"] { display: block; }
 
 /* --- DLA Button States --- */
 #btnDla.mode-genetics.simulation-active svg circle {
     fill: var(--gold);
 }
-#btnDla.mode-no-genetics.simulation-active svg #dla-circle-top {
-    fill: var(--gold);
-}
+#btnDla.mode-no-genetics svg { stroke: var(--sim-color); stroke-width: 1.8; }
+#btnDla.mode-no-genetics.simulation-active svg { stroke: var(--gold); stroke-width: 2.5; }
+#btnDla.mode-no-genetics svg circle { fill: none; }
 
 
 
