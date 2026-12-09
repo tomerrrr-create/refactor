@@ -58,9 +58,9 @@ export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
     'sandpile', 'magnet', 'gameOfLife', 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'contour',
     'ink', 'dla', 'breathe', 'network', 'turing',
-    'cymatics', null, null, null, 'spiral',
-    'crystal', 'octagonal', 'tree', 'voronoi', 'fibonacci',
-    'pinwheel-map', null, null, null, 'apollonian'
+    'cymatics', 'tree', null, 'fibonacci', 'spiral',
+    'crystal', 'octagonal', 'apollonian', 'voronoi', 'pinwheel-map',
+    null, null, null, null, null
 ]);
 // Older ten/twenty-place preferences remain readable. Upgrade once: layouts
 // already reserving the two navigation places keep their exact assignments.
