@@ -84,7 +84,7 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
     function notify(action) {
         if (!active() || !ready || action !== current().id) return;
         complete = true;
-        next.hidden = false;
+        next.disabled = false;
         positionLabel();
     }
     function checkAction() {
@@ -99,7 +99,7 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         clearTimeout(positionTimer); pickerObserver.disconnect(); restoreStage();
         stage = index;
         if (stage === stages.length) { stage--; dismiss(); return; }
-        complete = false; pickerOpened = false; next.hidden = true;
+        complete = false; pickerOpened = false; next.disabled = true;
         guide.dataset.stage = current().id;
         if (current().id === 'gravity') showGravity();
         for (const element of [board, ...controls.children]) {

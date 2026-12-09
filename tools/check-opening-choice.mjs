@@ -214,8 +214,8 @@ try {
             const after=await state();
             for(const key of ['pixels','history','recipe','size','sort','separator','brushSize'])assert.deepEqual(after[key],before[key],key+' unchanged on manual entry');
             assert.equal(await guide.getAttribute('data-stage'),'palette-tap');
-            assert(await page.locator('#startupIntroNext').isHidden());
-            await tap(page.locator('#btnPalette'));await page.locator('#startupIntroNext').waitFor({state:'visible'});
+            assert(await page.locator('#startupIntroNext').isVisible());assert(await page.locator('#startupIntroNext').isDisabled());
+            await tap(page.locator('#btnPalette'));await page.waitForFunction(()=>!document.getElementById('startupIntroNext').disabled);
             await tap(page.locator('#startupIntroNext'));assert.equal(await guide.getAttribute('data-stage'),'palette-open');
             await page.keyboard.press('Escape');assert(await guide.isHidden());
             await page.evaluate(()=>openingTest.openTechnicians());await tap(page.locator('#btnConfigureAbTest'));await tap(page.locator('#technicianIntroEntry > summary'));
