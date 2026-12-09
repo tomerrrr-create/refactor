@@ -1,3 +1,5 @@
+import { bindPickerGestures } from './picker-gestures.js';
+
 const QUICK_START_KEY = 'colorGridIntroQuickStart';
 const SHOW_INTRO_KEY = 'colorGridIntroShow';
 const INTRO_BOARD_SIZE = 249;
@@ -21,13 +23,14 @@ export function introStartupSettings(settings) {
 }
 
 // Actions are reported by the existing controls: the guide never performs the lesson for the user.
-export function createStartupIntro({ board, controls, color, palette, gravity, step, play,
-    openColors, openPalettes, colorPicker, palettePicker, read, showGravity, prepare, getText }) {
+export function createStartupIntro({ board, controls, color, palette, gravity, step, play, symmetry, undo, redo, magnet,
+    openColors, openPalettes, colorPicker, palettePicker, read, showGravity, showMagnet, prepare, getText }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
     const next = document.getElementById('startupIntroNext');
     const skip = document.getElementById('startupIntroSkip');
+    const explore = document.getElementById('startupIntroExplore');
     const stages = [
         { id:'palette-tap', button:palette },
         { id:'palette-open', button:palette, picker:palettePicker, open:openPalettes },
@@ -39,7 +42,17 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         { id:'gravity', button:gravity },
         { id:'step', button:step },
         { id:'play', button:play },
-        { id:'pause', button:play }
+        { id:'pause', button:play },
+        { id:'explore', button:symmetry, choice:true },
+        { id:'symmetry', button:symmetry },
+        { id:'symmetry-draw', button:board },
+        { id:'symmetry-next', button:symmetry },
+        { id:'symmetry-draw-again', button:board },
+        { id:'undo', button:undo },
+        { id:'redo', button:redo },
+        { id:'magnet', button:magnet },
+        { id:'magnet-play', button:play },
+        { id:'magnet-pause', button:play }
     ];
     const blocked = new Set();
     let stage = -1, ready = false, complete = false, pickerOpened = false;
@@ -67,12 +80,14 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
             top = bounds.top - card.offsetHeight / 2;
         }
         if (top + card.offsetHeight > window.innerHeight - 8) top = Math.max(8, bounds.top - card.offsetHeight - 10);
+        top = Math.max(8, Math.min(window.innerHeight - card.offsetHeight - 8, top));
         card.style.left = left + 'px'; card.style.top = top + 'px';
     }
     function focus() {
         if (!active()) return;
         ready = true;
-        if (current().button !== board) current().button.focus({preventScroll:true});
+        if (current().choice) next.focus({preventScroll:true});
+        else if (current().button !== board) current().button.focus({preventScroll:true});
     }
     function restoreStage() {
         if (!active()) return;
@@ -90,10 +105,19 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
     function checkAction() {
         if (!active() || !ready) return;
         const state = read(), id = current().id;
+        if (['pause','magnet-pause'].includes(id) && state.playing) {
+            complete = false; next.disabled = true; return;
+        }
         if ((id === 'gravity' && state.gravity) ||
             (id === 'step' && state.edits > baseline.edits) ||
             (id === 'play' && state.playing) || (id === 'pause' && !state.playing) ||
-            (id === 'draw' && state.edits > baseline.edits)) notify(id);
+            (['draw','symmetry-draw','symmetry-draw-again'].includes(id) && state.edits > baseline.edits) ||
+            (['symmetry','symmetry-next'].includes(id) && state.symmetry !== 'off' && state.symmetry !== baseline.symmetry) ||
+            (id === 'undo' && state.history < baseline.history) ||
+            (id === 'redo' && state.future < baseline.future) ||
+            (id === 'magnet' && state.magnet) ||
+            (id === 'magnet-play' && state.playing) ||
+            (id === 'magnet-pause' && !state.playing)) notify(id);
     }
     function showStage(index) {
         clearTimeout(positionTimer); pickerObserver.disconnect(); restoreStage();
@@ -102,16 +126,22 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         complete = false; pickerOpened = false; next.disabled = true;
         guide.dataset.stage = current().id;
         if (current().id === 'gravity') showGravity();
+        if (current().id === 'magnet') showMagnet();
+        if (current().choice) { complete = true; next.disabled = false; }
+        explore.hidden = !current().choice;
+        explore.textContent = getText('intro_discover_symmetry');
+        skip.textContent = getText(current().choice ? 'intro_continue_alone' : 'intro_skip');
         for (const element of [board, ...controls.children]) {
-            if (element === current().button) {
+            if (element === current().button && !current().choice) {
                 if (blocked.delete(element)) element.inert = false;
             } else if (!element.inert) { element.inert = true; blocked.add(element); }
         }
         describedBy = current().button.getAttribute('aria-describedby');
         current().button.setAttribute('aria-describedby', [describedBy,instruction.id].filter(Boolean).join(' '));
-        current().button.classList.add('startup-intro-target');
+        if (!current().choice) current().button.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + current().id.replaceAll('-','_'));
-        next.setAttribute('aria-label', getText('intro_next')); next.title = getText('intro_next');
+        const nextLabel = getText(current().choice ? 'intro_discover_symmetry' : 'intro_next');
+        next.setAttribute('aria-label', nextLabel); next.title = nextLabel;
         card.hidden = false; skip.hidden = false; baseline = read();
         positionLabel(); positionTimer = setTimeout(positionLabel, 300);
         if (ready) { focus(); checkAction(); }
@@ -145,14 +175,19 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         } else if (event.key === 'ArrowUp' && current().open && document.activeElement === current().button) {
             event.preventDefault(); openPicker(current().button, current().open);
         } else if (event.key === 'Tab') {
-            const targets = [current().button === board ? null : current().button, complete ? next : null, skip].filter(Boolean);
+            const targets = current().choice ? [next, skip] : [current().button === board ? null : current().button, complete ? next : null, skip].filter(Boolean);
             const index = targets.indexOf(document.activeElement);
             event.preventDefault(); targets[(index + (event.shiftKey ? targets.length - 1 : 1)) % targets.length].focus({preventScroll:true});
         }
     }
-    next.addEventListener('click', () => { if (active() && complete) showStage(stage + 1); });
-    skip.addEventListener('click', dismiss);
-    for (const button of [gravity, step, play]) button.addEventListener('click', () => requestAnimationFrame(checkAction));
+    // Use the same pointer/keyboard activation as the real controls. Touch
+    // progression must not depend on a compatibility click after a drawn stroke.
+    bindPickerGestures(next, {canInteract:() => active() && complete,
+        onTap:() => showStage(stage + 1)});
+    bindPickerGestures(skip, {canInteract:active, onTap:dismiss});
+    for (const button of [gravity, step, play, symmetry, undo, redo, magnet]) {
+        for (const event of ['click','pointerup']) button.addEventListener(event, () => requestAnimationFrame(checkAction));
+    }
     board.addEventListener('pointerup', () => requestAnimationFrame(checkAction));
     function start({deferFocus=false}={}) {
         if (active()) return;
