@@ -249,6 +249,7 @@ window.logArtEvent = function(eventName, details, forceLog = false) {
       let sortCycleMethods = loadSortCycle();
       let sortStripAllMethods = false;
       let simulationStripAutoplay = false;
+      let prepareStripTouch = true, prepareStripMouse = true;
 
 
 
@@ -2670,7 +2671,7 @@ if (simulationName === 'magnet') {
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
             simulationPlaybackTheme: SIMULATION_PLAYBACK_THEME,
-            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, nudgeIntervalMs, nudgeAuto,
+            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, prepareStripTouch, prepareStripMouse, nudgeIntervalMs, nudgeAuto,
             ...(gameOfLifeRules.genetics === 'palette-order' ? { gameOfLifeGenetics: 'palette-order' } : {}),
             ...(gameOfLifeRules.deadColor === 'luminance' ? { gameOfLifeDeadColor: 'luminance' } : {}),
             ...(JSON.stringify(evolutionTuning) === JSON.stringify(DEFAULT_EVOLUTION_TUNING) ? {} : { evolutionTuning: structuredClone(evolutionTuning) }),
@@ -2752,6 +2753,10 @@ if (simulationName === 'magnet') {
         document.getElementById('sortStripAllMethodsToggle').checked = sortStripAllMethods;
         simulationStripAutoplay = settings.simulationStripAutoplay ?? false;
         document.getElementById('simulationStripAutoplayToggle').checked = simulationStripAutoplay;
+        prepareStripTouch = settings.prepareStripTouch ?? true;
+        prepareStripMouse = settings.prepareStripMouse ?? true;
+        document.getElementById('prepareStripTouchToggle').checked = prepareStripTouch;
+        document.getElementById('prepareStripMouseToggle').checked = prepareStripMouse;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         evolutionSlots = validateEvolutionSlots(settings.evolutionSlots);
         evolutionDrawer?.applyLayout();
@@ -7637,6 +7642,13 @@ dom.btnWind.addEventListener('keydown', event => {
         const prepareStripPreferences = createPrepareStripPreferences({
             touchToggle: document.getElementById('prepareStripTouchToggle'),
             mouseToggle: document.getElementById('prepareStripMouseToggle'),
+            getEnabled: type => type === 'touch' ? prepareStripTouch : prepareStripMouse,
+            setEnabled: (type, value) => {
+                if (type === 'touch') prepareStripTouch = value;
+                else prepareStripMouse = value;
+                persistWorkspaceSettings(getWorkspaceSettings());
+                settingsProfiles?.scheduleCapture();
+            },
             onChange: () => prepareStrip.close()
         });
         const simulationStripPlayToggle = document.getElementById('simulationStripAutoplayToggle');

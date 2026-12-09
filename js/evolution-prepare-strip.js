@@ -1,6 +1,5 @@
 // A nonmodal, single-row picker. Only the control panel is dimmed; the board
 // remains visible and its simulation continues while a next mode is prepared.
-export const PREPARE_STRIP_KEYS = { touch: 'colorGridPrepareStripTouch', mouse: 'colorGridPrepareStripMouse' };
 export const SORT_STRIP_ALL_KEY = 'colorGridSortStripAllMethods';
 export function createSortStripPreference({ toggle, getEnabled, setEnabled, onChange = () => {} }) {
     toggle.checked = getEnabled();
@@ -10,22 +9,15 @@ export function createSortStripPreference({ toggle, getEnabled, setEnabled, onCh
     });
     return { enabled: getEnabled };
 }
-export function createPrepareStripPreferences({ touchToggle, mouseToggle, storage, onChange = () => {} }) {
-    const values = { touch: true, mouse: false };
-    try { storage ??= globalThis.localStorage; } catch {}
+export function createPrepareStripPreferences({ touchToggle, mouseToggle, getEnabled, setEnabled, onChange = () => {} }) {
     for (const [type, toggle] of [['touch', touchToggle], ['mouse', mouseToggle]]) {
-        try {
-            const saved = storage?.getItem(PREPARE_STRIP_KEYS[type]);
-            if (saved === 'true' || saved === 'false') values[type] = saved === 'true';
-        } catch { /* Keep defaults when browser storage is unavailable. */ }
-        toggle.checked = values[type];
+        toggle.checked = getEnabled(type);
         toggle.addEventListener('change', () => {
-            values[type] = toggle.checked;
-            try { storage?.setItem(PREPARE_STRIP_KEYS[type], String(toggle.checked)); } catch {}
+            setEnabled(type, toggle.checked);
             onChange();
         });
     }
-    return { enabled: touch => values[touch ? 'touch' : 'mouse'] };
+    return { enabled: touch => getEnabled(touch ? 'touch' : 'mouse') };
 }
 
 export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes, current, icon, label, prepare, stripId = 'evolutionPrepareStrip', minimumModes = 2, currentFirst = () => true }) {
