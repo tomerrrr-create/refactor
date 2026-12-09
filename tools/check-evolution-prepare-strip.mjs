@@ -31,7 +31,7 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
  const tap = locator => mouse ? locator.click() : locator.tap();
  const switchId = mouse ? '#prepareStripMouseToggle' : '#prepareStripTouchToggle';
  async function switches(){await page.evaluate(()=>stripTest.pause());await page.evaluate(()=>stripTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#technicianModesEntry > summary').click();}
- await switches();assert.equal(await page.locator('#prepareStripTouchToggle').isChecked(),true);assert.equal(await page.locator('#prepareStripMouseToggle').isChecked(),false);
+ await switches();assert.equal(await page.locator('#prepareStripTouchToggle').isChecked(),true);assert.equal(await page.locator('#prepareStripMouseToggle').isChecked(),true);
  assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),false,'factory autoplay Off');
  await page.locator(switchId).setChecked(true);await page.locator('#btnTechnicianCloseTop').click();
  await setup('gravitationalSort');await show('btnFibonacci');

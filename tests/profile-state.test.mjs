@@ -132,6 +132,8 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.simulationTheme = 'gold';
     expected.sortStripAllMethods = false;
     expected.simulationStripAutoplay = false;
+    expected.prepareStripTouch = true;
+    expected.prepareStripMouse = true;
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
     Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation', skipOpeningChoice:true });
