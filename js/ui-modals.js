@@ -21,7 +21,7 @@ import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS } from './constants.js';
 import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { RELATIVE_SEPARATOR_LEVELS, relativeSeparatorLevel } from './relative-separators.js';
 import { DEFAULT_SIM_INIT } from './sim-init-settings.js';
-import { DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
+import { PATTERN_EVOLUTIONS, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
 import { DEFAULT_SORT_CYCLE, moveSortMethod } from './sort-cycle-settings.js';
 // js/ui-modals.js
 
@@ -240,8 +240,12 @@ function closeColorPickerModal() {
     colorPickerReturnFocus?.focus({ preventScroll: true });
 }
 
+let technicianHelpReturnFocus = null;
+
 function closeHelpModal() {
     app.dom.helpModal.classList.remove('modal-visible');
+    technicianHelpReturnFocus?.focus({ preventScroll: true });
+    technicianHelpReturnFocus = null;
     app.resetWasLongPress(); // <-- תוספת תיקון הבאג
 }
 
@@ -954,7 +958,13 @@ function populateHelpModal() {
     const settingsHint = document.createElement('p');
     settingsHint.className = 'text-xs text-gray-400 mt-3';
     settingsHint.textContent = app.getText('help_evolution_settings_hint');
-    evolutionIntro.append(introTitle, introSteps, settingsHint);
+    const navigationHint = document.createElement('p');
+    navigationHint.className = 'text-xs text-gray-400 mt-3';
+    navigationHint.textContent = app.getText('help_drawer_navigation');
+    const modeHint = document.createElement('p');
+    modeHint.className = 'text-xs text-gray-400 mt-3';
+    modeHint.textContent = app.getText('help_mode_strip');
+    evolutionIntro.append(introTitle, introSteps, settingsHint, navigationHint, modeHint);
     bodies.evolution.appendChild(evolutionIntro);
 
     const categories = {
@@ -962,21 +972,26 @@ function populateHelpModal() {
         order: { tab: 'creation', titleKey: 'help_category_order', buttons: ['btnCycleSort', 'btnResizeUp', 'btnGap', 'btnDark'] },
         touch: { tab: 'creation', titleKey: 'help_category_touch', buttons: ['btnBrushMode', 'btnSymmetry', 'btnColorPicker'] },
         controls: { tab: 'evolution', titleKey: 'help_category_controls', buttons: ['btnToggleSimMode', 'btnPlayPauseLife', 'btnStepForward', 'btnWind'] },
-        evolution: { tab: 'evolution', titleKey: 'help_category_evolution_modes', buttons: ['btnFibonacci','btnNetwork','btnInk','btnCymatics', 'btnIslands', 'btnShowBreatheMenu', 'btnGameOfLife', 'btnBrightnessEvo', 'btnGravitationalSort', 'btnSpiral', 'btnMagnetModes', 'btnContour', 'btnSandpile', 'btnTuring', 'btnErosion', 'btnDla', 'btnNudgeBrighter'] },
+        evolution: { tab: 'evolution', titleKey: 'help_category_evolution_modes', buttons: ['btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics', 'btnIslands', 'btnShowBreatheMenu', 'btnGameOfLife', 'btnBrightnessEvo', 'btnGravitationalSort', 'btnSpiral', 'btnMagnetModes', 'btnContour', 'btnSandpile', 'btnTuring', 'btnErosion', 'btnDla', 'btnNudgeBrighter'] },
+        geometry: { tab:'evolution', titleKey:'help_category_geometry', buttons:PATTERN_EVOLUTIONS.map(pattern => pattern.button) },
         advanced: { tab: 'tools', titleKey: 'help_category_advanced', buttons: ['btnOpenDebug'] },
         tools: { tab: 'tools', titleKey: 'help_category_tools', buttons: ['btnContoursAction', 'btnUndo', 'btnRedo', 'btnSave', 'btnMacroPlay', 'btnResetBoard'] }
     };
 
     const helpData = {
+        ...Object.fromEntries(PATTERN_EVOLUTIONS.map(({id,button,key}) => [button,app.getText(key)+'\n'+app.getText('help_pattern_'+id)])),
         btnWind: app.getText(document.getElementById('brushWindSelectorToggle').checked ? 'help_wind_selector' : 'help_wind'),
         btnCycleSort: app.getText('help_sort'), btnSpiral: app.getText('help_spiral'), btnMagnetModes: app.getText('help_magnet'),
         btnContour: app.getText('help_contour'), btnContoursAction: app.getText('help_contour_action'), btnSandpile: app.getText('help_sandpile'), btnTuring: app.getText('help_turing'),
         btnNudgeBrighter: app.getText('help_nudge'), btnNudgeDarker: app.getText('help_nudge_backward'),
-        btnFibonacci:app.getText('help_fibonacci'), btnNetwork:app.getText('help_network'), btnInk:app.getText('help_ink'), btnCymatics:app.getText('help_cymatics'), btnStepForward: app.getText('help_step'), btnIslands: app.getText('help_islands'),
+        btnTree:app.getText('help_tree')+'\n'+app.getText('help_tree_details'),
+        btnFibonacci:app.getText('help_fibonacci')+'\n'+app.getText('help_fibonacci_details'),
+        btnNetwork:app.getText('help_network')+'\n'+app.getText('help_network_details'), btnInk:app.getText('help_circular'), btnCymatics:app.getText('help_cymatics'), btnStepForward: app.getText('help_step'), btnIslands: app.getText('help_islands'),
         btnMacroPlay: app.getText('help_macro'), btnOpenDebug: app.getText('help_technicians'),
         'btnPalette': app.getText('help_palette'), 'btnRandom': app.getText('help_random'), 'btnInvert': app.getText('help_invert'),
         'btnSpecialReset': app.getText('help_specialReset'), 'btnResizeUp': app.getText('help_resizeUp'), 'btnResizeDown': app.getText('help_resizeDown'),
-        'btnGap': app.getText('help_gap'), 'btnDark': app.getText('help_dark'), 'btnBrushMode': app.getText('help_brushMode'), 'btnSymmetry': app.getText('help_symmetry'),
+        'btnGap': app.getText('help_gap'), 'btnDark': app.getText('help_dark') +
+            (app.isEvolutionOrientedLayout?.() && app.isSimulationMode() ? '\n' + app.getText('evolution_layout_return') : ''), 'btnBrushMode': app.getText('help_brushMode'), 'btnSymmetry': app.getText('help_symmetry'),
         'btnColorPicker': app.getText('help_colorPicker'), 'btnToggleSimMode': app.getText('help_toggleSimMode'), 'btnShowBreatheMenu': app.getText('help_breathe'),
         'btnGameOfLife': app.getText('help_gameOfLife'), 'btnBrightnessEvo': app.getText('help_brightnessEvo'), 'btnGravitationalSort': app.getText('help_gravitationalSort'),
         'btnErosion': app.getText('help_erosion'), 'btnDla': app.getText('help_dla'), 'btnPlayPauseLife': app.getText('help_playPauseLife'), 'btnUndo': app.getText('help_undo'),
@@ -985,15 +1000,25 @@ function populateHelpModal() {
 
     for (const categoryKey in categories) {
         const category = categories[categoryKey];
+        const buttons = category.buttons.filter(id => {
+            const button = document.getElementById(id);
+            return button && helpData[id] && !button.hasAttribute('data-evolution-feature-hidden');
+        });
+        if (!buttons.length) continue;
         const contentDiv = bodies[category.tab];
         const titleEl = document.createElement('h3');
         titleEl.className = 'help-category-title';
         titleEl.textContent = app.getText(category.titleKey);
         contentDiv.appendChild(titleEl);
 
-        category.buttons.forEach(btnId => {
+        if (categoryKey === 'geometry') {
+            const hint = document.createElement('p');
+            hint.className = 'text-sm text-gray-400';
+            hint.textContent = app.getText('help_geometry_hint');
+            contentDiv.appendChild(hint);
+        }
+        buttons.forEach(btnId => {
             const btn = document.getElementById(btnId);
-            if (!btn || !helpData[btnId] || (btnId === 'btnFibonacci' && btn.hasAttribute('data-evolution-feature-hidden'))) return;
             const helpItem = document.createElement('div');
             helpItem.className = 'flex items-center gap-4';
             helpItem.dataset.helpFor = btnId;
@@ -1040,7 +1065,7 @@ function populateHelpModal() {
         });
     }
 
-    for (const [tab, tips] of [['creation', ['help_tip3', 'help_tip4', 'help_tip5', 'help_tip6']], ['evolution', ['help_tip1']]]) {
+    for (const [tab, tips] of [['creation', ['help_tip2', 'help_tip3', 'help_tip4', 'help_tip5', 'help_tip6', 'help_tip7']], ['evolution', ['help_tip1']]]) {
         const contentDiv = bodies[tab];
         const tipsTitle = document.createElement('h3');
         tipsTitle.className = 'help-category-title';
@@ -1742,7 +1767,7 @@ export function initializeModals(appContext) {
         }
         technicianUpdate.disabled = false;
     });
-    const abTestGroups = document.querySelectorAll('#abTestSettings > .technician-ab-group');
+    const technicianSubgroups = document.querySelectorAll('#abTestSettings > .technician-ab-group, #technicianSettings > .technician-ab-group');
     const drawerNamesControl = document.getElementById('technicianDrawerNames');
     const drawerNameControls = DRAWER_NAME_OPTIONS.map((options, index) => {
         const fieldset = document.createElement('fieldset');
@@ -1857,7 +1882,7 @@ export function initializeModals(appContext) {
         hideWorkspaceResetConfirmation();
         workspaceResetStatus.textContent = '';
         delete workspaceResetStatus.dataset.debugText;
-        abTestGroups.forEach(group => { group.open = false; });
+        technicianSubgroups.forEach(group => { group.open = false; });
         drawerNameControls.forEach(({ closeEditor }) => closeEditor());
         refreshDrawerNameChoices();
         rememberModesToggle.checked = app.getRememberEvolutionModes();
@@ -1889,7 +1914,7 @@ export function initializeModals(appContext) {
         initStatus.textContent = app.getText(persisted ? 'init_saved' : 'init_saved_session');
     });
     const startupForm = document.getElementById('startupSettingsForm');
-    const technicianSections = ['Display', 'Macro', 'Tree', 'Features', 'AbTest', 'Init', 'Startup'].map(name => {
+    const technicianSections = ['AbTest', 'Settings'].map(name => {
         const toggle = document.getElementById('btnConfigure' + name);
         return [toggle, document.getElementById(toggle.getAttribute('aria-controls'))];
     });
@@ -1903,9 +1928,11 @@ export function initializeModals(appContext) {
     for (const [toggle, section] of technicianSections) {
         toggle.addEventListener('click', () => {
             showTechnicianSection(section.hidden ? section : undefined);
-            if (section === startupForm && !section.hidden) document.getElementById('btnStartupPalette').focus();
         });
     }
+    document.getElementById('technicianStartupEntry').addEventListener('toggle', event => {
+        if (event.currentTarget.open) document.getElementById('btnStartupPalette').focus({ preventScroll:true });
+    });
     const startupStatus = document.getElementById('startupSettingsStatus');
     const startupFields = {
         paletteName: 'startupPalette', boardSize: 'startupBoardSize', separatorPx: 'startupSeparator',
@@ -2062,7 +2089,20 @@ export function initializeModals(appContext) {
     app.dom.technicianDialog.addEventListener('close', () => {
         hideWorkspaceResetConfirmation();
         app.resetWasLongPress();
-        if (!app.isStartupIntroActive?.()) technicianReturnFocus.focus();
+        if (!app.isStartupIntroActive?.() && !app.dom.helpModal.classList.contains('modal-visible')) technicianReturnFocus.focus();
+    });
+
+    document.getElementById('btnTechnicianHelp').addEventListener('click', () => {
+        technicianHelpReturnFocus = technicianReturnFocus.closest('#helpModal')
+            ? (app.isSimulationMode() ? app.dom.btnToggleSimMode : app.dom.btnTutorial) : technicianReturnFocus;
+        app.dom.technicianDialog.close();
+        openHelpModal();
+        requestAnimationFrame(async () => {
+            await Promise.allSettled(app.dom.helpModal.getAnimations().map(animation => animation.finished));
+            if (app.dom.helpModal.classList.contains('modal-visible')) {
+                app.dom.btnHelpModalClose.focus({ preventScroll: true });
+            }
+        });
     });
 
     // Help Modal
@@ -2551,6 +2591,7 @@ return {
         ...evolutionTuningModals,
         openColorPickerModal,
         openHelpModal,
+        closeHelpModal,
         openPaletteModal,
         openGolSettingsModal,
         openGravitationalSortSettingsModal,
