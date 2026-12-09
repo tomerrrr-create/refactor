@@ -269,7 +269,7 @@ The Save modal distinguishes artwork, recipes and preferences:
 
 Export uses native file sharing when supported, with download behavior depending on the export path and browser. Finishing or dismissing the share sheet can close the Save modal. A loaded recipe offers macro play, an optional initial palette override and fullscreen presentation. Replay determinism is engine-specific; use JSON for a particular board and TXT for its operations. See [Recording and exports](#recording-and-exports) and [Rendering and image export](#rendering-and-image-export).
 
-WTF/help groups guidance into Creation, Evolution and Tools. English is the primary interface language; Hebrew, Russian and Dutch are also supported. A separate interactive quick-start guide is available, and holding an evolution shows its explanation.
+WTF/help groups guidance into Creation, Evolution and Tools. Its current reference covers live drawing and settings, brush indicators, sorting gestures, simulation preparation strips, drawer navigation, Tree, Fibonacci and the five Geometry patterns. Feature-hidden controls are omitted, and empty categories are not rendered. Undo/Redo help distinguishes artwork history from current preferences. The linked 13-slide guide uses the same current resize, mode-switching, hold and sorting gestures. English is the primary interface language; Hebrew, Russian and Dutch are also supported. A separate interactive quick-start guide is available, and holding an evolution shows its explanation.
 
 ## Studio macro editing (MVP)
 
@@ -1056,6 +1056,7 @@ Browser scripts require Playwright and Chromium, support `PLAYWRIGHT_MODULE` / `
 | Area | Examples |
 | --- | --- |
 | First interaction, Create / Evolve, Evolution initialization through Mine and Origin, toolbar holds and the startup switch | `tools/check-opening-choice.mjs` |
+| Help reference: localized tabs, current control descriptions, Tree and Geometry availability, scoped icon IDs, 13-slide guide and preserved workspace | `tools/check-help.mjs` |
 | Book of Secrets: palette/brush gestures, folded-hands progression, drawing, custom Gravity position, Step/Play/Pause, optional symmetry/history/Magnet continuation, exact recipe replay, current-board preservation and explicit debug activation | `tools/check-startup-intro.mjs` |
 | Technicians Update against real service workers, offline and incomplete installs, and the existing confirmation banner | `OPENING_UPDATE_ONLY=1 node tools/check-opening-choice.mjs` (after building) |
 | Browser-local compact color-picker experiment: full palettes, pointer preview/drag/cancel, keyboard, Rainbow, paging restoration, reload and profile independence | `tools/check-compact-color-picker.mjs` |

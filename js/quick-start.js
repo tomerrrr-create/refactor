@@ -33,12 +33,12 @@ const COPY = {
       ],
       [
         "Change the scale",
-        "Use + and − to change the grid size. Swipe either upward to enter an exact size. Tap the separators button to cycle spacing.",
+        "Tap + to enlarge or − to shrink. Swipe the size button down to switch direction, or up for an exact size. Tap Separators for spacing.",
         "Fewer cells feel bold. More cells reveal detail."
       ],
       [
         "Set your colors in motion",
-        "Switch to simulation mode, choose a simulation and press Play. Pause before choosing another one. Swipe a simulation upward for settings where available.",
+        "Switch to Evolution, choose a simulation and press Play. Ordinary simulations can switch during playback; pause Breathe first. Swipe up on the selected simulation for settings.",
         "Watch for a moment. Pause when you like what you see."
       ],
       [
@@ -48,13 +48,13 @@ const COPY = {
       ],
       [
         "Colors that influence colors",
-        "Chi Flow lets nearby colors influence each pixel. Magnet pulls colors toward an anchor color. Pause, swipe upward for settings, and try one small change.",
-        "Hold a simulation button for a short explanation."
+        "Chi Flow follows neighboring colors. Magnet pulls colors toward an anchor. Swipe up on the selected simulation to adjust its settings, even while it runs.",
+        "Holding usually resets the mode; a longer hold shows its explanation. While another simulation runs, an enabled hold strip can prepare a different mode."
       ],
       [
         "Give movement a direction",
-        "Gravity arranges colors in a chosen direction; Spiral arranges them around the center. The sorting method determines color order in simulations that use sorting. Some buttons cycle through several modes.",
-        "Pause before switching simulations. Try the same board in two modes."
+        "Gravity arranges colors in a direction. Geometric Flow uses geometric shapes; Circular Modes adds circular motion. Palette order influences simulations that use color ranks.",
+        "Try the same board in two modes. The board stays in place when you switch."
       ],
       [
         "Discover another atmosphere",
@@ -64,7 +64,7 @@ const COPY = {
       [
         "Color order is their DNA",
         "Sorting methods define the inner order of colors. In simulations that follow this order, the same board and the same simulation can become worlds apart simply by changing the sorting method.",
-        "Tap the sort button to change methods, or swipe it upward to choose the methods in your cycle. Try the same board in two orders."
+        "Tap to cycle sorting methods. Hold to choose directly; swipe sideways for Luminance, or up to edit the cycle."
       ],
       [
         "Save the image. Keep the idea.",
@@ -109,12 +109,12 @@ const COPY = {
       ],
       [
         "משנים קנה מידה",
-        "פלוס ומינוס משנים את גודל הגריד. החליקו אחד מהם למעלה להזנת גודל מדויק. כפתור המפרידים מדפדף בין עוביי ההפרדה.",
+        "לחצו על + להגדלה או − להקטנה. החליקו את כפתור הגודל מטה להחלפת כיוון, או מעלה לגודל מדויק. לחצו על מפרידים לשינוי המרווחים.",
         "מעט תאים יוצרים מראה נועז. הרבה תאים חושפים פרטים."
       ],
       [
         "נותנים לצבעים לנוע",
-        "עברו למצב סימולציה, בחרו סימולציה ולחצו על Play. השהו לפני בחירת סימולציה אחרת. החליקו סימולציה למעלה להגדרות, כשהן זמינות.",
+        "עברו לאבולוציה, בחרו סימולציה ולחצו Play. אפשר להחליף סימולציות רגילות בזמן ניגון; עצרו קודם את הנשימה. החליקו מעלה על הסימולציה שנבחרה להגדרות.",
         "התבוננו לרגע. השהו כשהתוצאה מוצאת חן בעיניכם."
       ],
       [
@@ -124,13 +124,13 @@ const COPY = {
       ],
       [
         "צבעים שמשפיעים על צבעים",
-        "בצ׳י פלו צבעים סמוכים משפיעים על כל פיקסל. במגנט הצבעים נמשכים לצבע עוגן. השהו, החליקו למעלה להגדרות ונסו שינוי קטן אחד.",
-        "לחיצה ארוכה על כפתור סימולציה מציגה הסבר קצר."
+        "זרימת צ׳י מגיבה לצבעים שכנים. המגנט מושך צבעים לעוגן. החליקו מעלה על הסימולציה שנבחרה לשינוי הגדרות, גם בזמן ניגון.",
+        "לחיצה ארוכה בדרך כלל מאפסת מצב; החזקה ממושכת יותר מציגה הסבר. כשסימולציה אחרת רצה, פס לחיצה ארוכה מופעל יכול להכין מצב אחר."
       ],
       [
         "נותנים לתנועה כיוון",
-        "גרביטציה מסדרת צבעים בכיוון נבחר; ספירלה מסדרת אותם סביב המרכז. שיטת המיון קובעת את סדר הצבעים בסימולציות שמשתמשות במיון. בחלק מהכפתורים לחיצה מדפדפת בין מצבים.",
-        "השהו לפני החלפת סימולציה. נסו את אותו לוח בשני מצבים."
+        "גרביטציה מסדרת צבעים בכיוון מסוים. זרימה גאומטרית משתמשת בצורות; מצבים מעגליים מוסיפים תנועה מעגלית. סדר הפלטה משפיע על סימולציות שמשתמשות בדירוג הצבעים.",
+        "נסו את אותו לוח בשני מצבים. המעבר משאיר את הציור על הלוח."
       ],
       [
         "מגלים אווירה אחרת",
@@ -140,7 +140,7 @@ const COPY = {
       [
         "סדר הצבעים הוא ה־DNA שלהם",
         "שיטות המיון קובעות את הסדר הפנימי של הצבעים. בסימולציות שנשענות עליו, אותו לוח ואותה סימולציה יכולים להפוך לעולמות רחוקים כשמשנים רק את שיטת המיון.",
-        "לחצו על כפתור המיון להחלפת שיטה, או החליקו אותו למעלה לבחירת השיטות בסייקל. נסו את אותו לוח בשני סדרים."
+        "לחצו למעבר בין שיטות מיון. החזיקו לבחירה ישירה; החליקו לצדדים ללומיננס או מעלה לעריכת הסבב."
       ],
       [
         "שומרים תמונה. שומרים רעיון.",
@@ -185,12 +185,12 @@ const COPY = {
       ],
       [
         "Измените масштаб",
-        "Кнопки + и − меняют размер сетки. Проведите любую вверх для точного размера. Кнопка разделителей меняет расстояния между ячейками.",
+        "Нажмите + для увеличения или − для уменьшения. Проведите вниз по кнопке размера для смены направления, вверх — для точного размера. Кнопка зазоров меняет расстояния.",
         "Меньше ячеек — крупнее формы. Больше — тоньше детали."
       ],
       [
         "Добавьте движение",
-        "Перейдите в режим симуляций, выберите симуляцию и нажмите Play. Поставьте на паузу перед сменой. Проведите симуляцию вверх для настроек, если они доступны.",
+        "Перейдите в Эволюцию, выберите симуляцию и нажмите Play. Обычные симуляции можно менять на ходу; дыхание сначала остановите. Проведите вверх по выбранной симуляции для настроек.",
         "Наблюдайте. Остановитесь на понравившемся моменте."
       ],
       [
@@ -200,13 +200,13 @@ const COPY = {
       ],
       [
         "Цвета влияют друг на друга",
-        "В «Потоке Ци» соседние цвета влияют на пиксели. В «Магните» цвета притягиваются к опорному цвету. Поставьте на паузу, проведите вверх для настроек и измените один параметр.",
-        "Удерживайте кнопку симуляции для краткого объяснения."
+        "Поток Ци реагирует на соседние цвета. Магнит тянет цвета к опоре. Проведите вверх по выбранной симуляции для настройки, в том числе во время работы.",
+        "Удержание обычно сбрасывает режим; более долгое показывает объяснение. Во время другой симуляции включённая панель удержания позволяет подготовить другой режим."
       ],
       [
         "Задайте направление",
-        "Гравитация выстраивает цвета в выбранном направлении, спираль — вокруг центра. Метод сортировки задаёт порядок цветов в симуляциях, использующих сортировку. Некоторые кнопки переключают режимы.",
-        "Пауза перед сменой симуляции. Сравните два режима на одном поле."
+        "Гравитация упорядочивает цвета по направлению. Геометрический поток использует формы, круговые режимы — круговое движение. Порядок палитры влияет на симуляции с рангами цветов.",
+        "Попробуйте два режима на одном поле. При переключении рисунок сохраняется."
       ],
       [
         "Другое настроение",
@@ -216,7 +216,7 @@ const COPY = {
       [
         "Порядок — это ДНК цветов",
         "Методы сортировки задают внутренний порядок цветов. В симуляциях, зависящих от него, одно и то же поле с той же симуляцией может стать совершенно другим миром при смене сортировки.",
-        "Нажмите кнопку сортировки для смены метода или проведите вверх для выбора методов цикла. Сравните два порядка на одном поле."
+        "Нажмите для смены сортировки. Удерживайте для прямого выбора; вбок — яркость, вверх — настройка цикла."
       ],
       [
         "Сохраните изображение и идею",
@@ -261,12 +261,12 @@ const COPY = {
       ],
       [
         "Verander de schaal",
-        "Met + en − verander je het rasterformaat. Veeg een van beide omhoog voor een exact formaat. Tik op de scheidingsknop voor andere tussenruimtes.",
+        "Tik op + om te vergroten of − om te verkleinen. Veeg de grootteknop omlaag om de richting te wisselen, of omhoog voor een exacte maat. Tik op Tegelafstand voor de ruimte.",
         "Minder cellen geven grote vormen. Meer cellen tonen details."
       ],
       [
         "Breng kleuren in beweging",
-        "Ga naar de simulatiemodus, kies een simulatie en druk op Play. Pauzeer voordat je een andere kiest. Veeg een simulatie omhoog voor beschikbare instellingen.",
+        "Ga naar Evolutie, kies een simulatie en druk op Play. Gewone simulaties kunnen tijdens afspelen wisselen; pauzeer Ademhaling eerst. Veeg omhoog op de geselecteerde simulatie voor instellingen.",
         "Kijk even. Pauzeer bij een mooi moment."
       ],
       [
@@ -276,13 +276,13 @@ const COPY = {
       ],
       [
         "Kleuren beïnvloeden kleuren",
-        "In Chi Flow beïnvloeden nabije kleuren elke pixel. Magnet trekt kleuren naar een ankerkleur. Pauzeer, veeg omhoog voor instellingen en probeer één kleine wijziging.",
-        "Houd een simulatieknop ingedrukt voor een korte uitleg."
+        "Chi Flow volgt naburige kleuren. Magneet trekt kleuren naar een anker. Veeg omhoog op de geselecteerde simulatie voor instellingen, ook tijdens afspelen.",
+        "Vasthouden herstelt meestal de modus; langer vasthouden toont uitleg. Tijdens een andere simulatie kan de ingeschakelde balk een andere modus voorbereiden."
       ],
       [
         "Geef beweging een richting",
-        "Zwaartekracht ordent kleuren in een gekozen richting; Spiral rond het midden. De sorteermethode bepaalt de kleurvolgorde bij simulaties die sorteren. Sommige knoppen wisselen tussen modi.",
-        "Pauzeer voor je wisselt. Vergelijk twee modi op hetzelfde raster."
+        "Zwaartekracht ordent kleuren in een richting. Geometrische stroom gebruikt vormen; Cirkelmodi geeft cirkelbeweging. De paletvolgorde beïnvloedt simulaties die kleurrangen gebruiken.",
+        "Probeer hetzelfde bord in twee modi. Bij wisselen blijft je tekening behouden."
       ],
       [
         "Ontdek een andere sfeer",
@@ -292,7 +292,7 @@ const COPY = {
       [
         "Kleurvolgorde is hun DNA",
         "Sorteermethoden bepalen de innerlijke volgorde van kleuren. Bij simulaties die deze volgorde volgen, kunnen hetzelfde raster en dezelfde simulatie totaal andere werelden worden door alleen de sorteermethode te veranderen.",
-        "Tik op de sorteerknop voor een andere methode, of veeg omhoog om de methoden in je cyclus te kiezen. Probeer hetzelfde raster met twee volgordes."
+        "Tik om sorteermethoden te wisselen. Houd vast om direct te kiezen; veeg opzij voor luminantie of omhoog voor de cyclus."
       ],
       [
         "Bewaar beeld én idee",
