@@ -823,6 +823,21 @@
       <p id="technicianSubtitle" data-debug-text="debug_subtitle"></p>
     </header>
     <div id="technicianSettingsScroll" class="technician-panel">
+      <div class="technician-learning-links">
+      <button id="btnShowIntroStartMenu" type="button" class="technician-tutorial-button" data-i18n-title="intro_tutorial">
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 14.5c-3.6-2.7-6.7-3-10-2.2v10.1c3.3-.8 6.4-.5 10 2.2 3.6-2.7 6.7-3 10-2.2V12.3c-3.3-.8-6.4-.5-10 2.2Zm0 0v10.1"/>
+          <path d="M14 2.8c.3 2.4 1.4 3.5 3.7 3.9-2.3.4-3.4 1.6-3.7 3.8-.3-2.2-1.4-3.4-3.7-3.8 2.3-.4 3.4-1.5 3.7-3.9Z"/>
+        </svg>
+        <span data-debug-text="intro_book_of_secrets">The Book of Secrets</span>
+      </button>
+      <button id="btnTechnicianHelp" type="button" class="technician-tutorial-button" aria-controls="helpModal">
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="14" cy="14" r="10"/><path d="M11 10a3 3 0 0 1 6 0c0 2-3 2-3 4.5M14 19h.01"/>
+        </svg>
+        <span data-debug-text="technician_help">WTF · Help</span>
+      </button>
+      </div>
       <div class="technician-primary-actions">
         <div class="technician-reset-section technician-update-section">
           <div class="technician-reset-actions">
@@ -1114,13 +1129,6 @@
         <p id="technicianOriginError" class="init-settings-note" role="status" data-debug-text="opening_reset_error" hidden></p>
         <p id="workspaceResetStatus" class="init-settings-note" role="status" aria-live="polite"></p>
       </div>
-      <button id="btnShowIntroStartMenu" type="button" class="technician-tutorial-button" data-i18n-title="intro_tutorial">
-        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 14.5c-3.6-2.7-6.7-3-10-2.2v10.1c3.3-.8 6.4-.5 10 2.2 3.6-2.7 6.7-3 10-2.2V12.3c-3.3-.8-6.4-.5-10 2.2Zm0 0v10.1"/>
-          <path d="M14 2.8c.3 2.4 1.4 3.5 3.7 3.9-2.3.4-3.4 1.6-3.7 3.8-.3-2.2-1.4-3.4-3.7-3.8 2.3-.4 3.4-1.5 3.7-3.9Z"/>
-        </svg>
-        <span data-debug-text="intro_book_of_secrets">The Book of Secrets</span>
-      </button>
     </div>
   </dialog>
 

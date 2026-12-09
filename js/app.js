@@ -7343,6 +7343,7 @@ updateBrightnessEvoButtonUI();
         
         document.getElementById('btnShowIntroStartMenu').addEventListener('click', () => {
             if (!canInitializeEvolutionBoard() || isAnimating || isBreathing) return;
+            modals.closeHelpModal();
             dom.technicianDialog.close();
             finishBrushGesture();
             // Keep the current board, palette, brush and history for this lesson.

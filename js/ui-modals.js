@@ -240,8 +240,12 @@ function closeColorPickerModal() {
     colorPickerReturnFocus?.focus({ preventScroll: true });
 }
 
+let technicianHelpReturnFocus = null;
+
 function closeHelpModal() {
     app.dom.helpModal.classList.remove('modal-visible');
+    technicianHelpReturnFocus?.focus({ preventScroll: true });
+    technicianHelpReturnFocus = null;
     app.resetWasLongPress(); // <-- תוספת תיקון הבאג
 }
 
@@ -2062,7 +2066,20 @@ export function initializeModals(appContext) {
     app.dom.technicianDialog.addEventListener('close', () => {
         hideWorkspaceResetConfirmation();
         app.resetWasLongPress();
-        if (!app.isStartupIntroActive?.()) technicianReturnFocus.focus();
+        if (!app.isStartupIntroActive?.() && !app.dom.helpModal.classList.contains('modal-visible')) technicianReturnFocus.focus();
+    });
+
+    document.getElementById('btnTechnicianHelp').addEventListener('click', () => {
+        technicianHelpReturnFocus = technicianReturnFocus.closest('#helpModal')
+            ? (app.isSimulationMode() ? app.dom.btnToggleSimMode : app.dom.btnTutorial) : technicianReturnFocus;
+        app.dom.technicianDialog.close();
+        openHelpModal();
+        requestAnimationFrame(async () => {
+            await Promise.allSettled(app.dom.helpModal.getAnimations().map(animation => animation.finished));
+            if (app.dom.helpModal.classList.contains('modal-visible')) {
+                app.dom.btnHelpModalClose.focus({ preventScroll: true });
+            }
+        });
     });
 
     // Help Modal
@@ -2551,6 +2568,7 @@ return {
         ...evolutionTuningModals,
         openColorPickerModal,
         openHelpModal,
+        closeHelpModal,
         openPaletteModal,
         openGolSettingsModal,
         openGravitationalSortSettingsModal,
