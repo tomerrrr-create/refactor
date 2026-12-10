@@ -31,7 +31,7 @@ try{for(const touch of [false,true])for(const previous of [null,1,2]){
  assert.equal(current.profile,0);assert.equal(current.n,249);assert.equal(current.sep,0);assert(current.mode);assert.equal(current.color,0);assert(!current.playing);assert(current.colors>1);assert(!await page.locator('#openingChoiceGate').isVisible());
  let saved=await stored();assert.equal(saved.profileOneStartupVersion,PROFILE_ONE_STARTUP_VERSION);
  if(previous!==null)assert.deepEqual(saved.profiles.slice(1),profiles.slice(1),'existing profiles 2 and 3 preserved');
- await tech();await tap('#btnConfigureStartup');
+ await tech();await tap('#btnConfigureSettings');await tap('#btnConfigureStartup');
  assert.equal(await page.locator('#startupBoardSize').inputValue(),'249');
  await page.locator('#startupBoardSize').selectOption('101');await page.locator('#startupSort').selectOption('reversed');await tap('#startupSettingsForm [type=submit]');
  await boot(true);current=await page.evaluate(()=>profileTwo.state());assert.equal(current.n,101);assert.equal(current.sort,'reversed');
@@ -39,8 +39,8 @@ try{for(const touch of [false,true])for(const previous of [null,1,2]){
  current=await page.evaluate(()=>profileTwo.state());assert.equal(current.profile,2);assert.equal(current.n,previous===null?15:55);
  await tech();await tap('[data-profile-choice="0"]');
  // Reset via the existing profile Reset action restores the exchanged factory values.
- await tap('#btnConfigureStartup');await tap('#btnResetStartup');await tap('#startupSettingsForm [type=submit]');
+ await tap('#btnConfigureSettings');await tap('#btnConfigureStartup');await tap('#btnResetStartup');await tap('#startupSettingsForm [type=submit]');
  await boot(true);current=await page.evaluate(()=>profileTwo.state());assert.equal(current.profile,0);assert.equal(current.n,249);assert.equal(current.settings.startup.skipOpeningChoice,true);
- if(previous===null){await tech();await tap('[data-profile-choice="1"]');await boot(true);assert(await page.locator('#openingChoiceGate').isVisible(),'new profile 2 uses the former profile-1 chooser');}
+ if(previous===null){await tech();await tap('[data-profile-choice="1"]');await boot(true);assert(!(await page.locator('#openingChoiceGate').isVisible()),'new profile 2 opens directly by default');}
  assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,previous,passed:true}));await context.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

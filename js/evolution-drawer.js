@@ -538,7 +538,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
 
     function isOverDrawer({clientX, clientY}) {
         const {left, right, top, bottom} = backdrop.getBoundingClientRect();
-        const lowerEdge = drawerLayout === 'below-frame' ? Math.max(bottom, footer.getBoundingClientRect().bottom) : bottom;
+        const lowerEdge = drawerLayout !== 'compact' ? Math.max(bottom, footer.getBoundingClientRect().bottom) : bottom;
         return clientX >= left && clientX < right && clientY >= top && clientY < lowerEdge;
     }
 

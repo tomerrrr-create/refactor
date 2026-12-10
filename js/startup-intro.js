@@ -1,25 +1,14 @@
 import { bindPickerGestures } from './picker-gestures.js';
 
-const QUICK_START_KEY = 'colorGridIntroQuickStart';
 const SHOW_INTRO_KEY = 'colorGridIntroShow';
-const INTRO_BOARD_SIZE = 249;
 
 export function initializeIntroPreferences() {
-    const quickStart = document.getElementById('introQuickStartToggle');
     const showIntro = document.getElementById('introShowToggle');
-    for (const [input, key] of [[quickStart, QUICK_START_KEY], [showIntro, SHOW_INTRO_KEY]]) {
-        try { input.checked = localStorage.getItem(key) === 'true'; } catch {}
-        input.addEventListener('change', () => {
-            try { localStorage.setItem(key, String(input.checked)); } catch {}
-        });
-    }
-    showIntro.disabled = false;
-    return { quickStart: quickStart.checked, showIntro: showIntro.checked };
-}
-
-export function introStartupSettings(settings) {
-    return { ...settings, boardSize: INTRO_BOARD_SIZE, fill: 'dark', separatorPx: 0, sortMethod: 'luminance',
-        brushColor: 'darkest', brushMode: 'continuous', interfaceMode: 'simulation' };
+    try { showIntro.checked = localStorage.getItem(SHOW_INTRO_KEY) === 'true'; } catch {}
+    showIntro.addEventListener('change', () => {
+        try { localStorage.setItem(SHOW_INTRO_KEY, String(showIntro.checked)); } catch {}
+    });
+    return { showIntro: showIntro.checked };
 }
 
 // Actions are reported by the existing controls: the guide never performs the lesson for the user.
