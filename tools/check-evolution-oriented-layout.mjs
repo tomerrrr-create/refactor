@@ -28,18 +28,20 @@ try{for(const touch of [false,true]){
   else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();}
  };
  const position=async(id,row,col)=>assert.deepEqual(await page.locator(id).evaluate(e=>{const s=getComputedStyle(e);return [s.gridRowStart,s.gridColumnStart];}),[String(row),String(col)]);
+ const historyPositions=async swapped=>{await position('#btnUndo',4,swapped?7:9);await position('#btnRedo',4,swapped?3:1);await position('#btnSave',4,swapped?1:3);};
  const setFlag=async value=>{await page.evaluate(()=>layoutTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianModesEntry > summary');if(await page.locator('#evolutionOrientedLayoutToggle').isChecked()!==value)await tap('#evolutionOrientedLayoutToggle');await tap('#btnTechnicianCloseTop');assert.equal((await state()).flag,value);};
  const changeProfile=async index=>{await page.evaluate(()=>layoutTest.tech());await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');};
- assert.equal((await state()).flag,true);await setFlag(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
+ assert.equal((await state()).flag,true);await historyPositions(true);await position('#btnDark',4,9);await setFlag(false);await historyPositions(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
  await tap('#btnToggleSimMode');await page.waitForFunction(()=>!layoutTest.state().mode);await page.waitForTimeout(600);
- await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);
+ await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);await historyPositions(false);
  const creation=await state();await setFlag(true);assert.deepEqual((await state()).tiles,creation.tiles);assert.deepEqual((await state()).logs,creation.logs);
- await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
+ await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);await historyPositions(false);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
  await swipe('#btnDark',0,45);await page.waitForTimeout(150);assert.equal((await state()).mode,false,'Creation Go Dark swipe is unchanged');
  await tap('#btnToggleSimMode');await page.waitForFunction(()=>layoutTest.state().mode);await page.waitForTimeout(600);
- await position('#btnDark',4,7);await position('#btnEvolutionHelp',3,1);assert(!(await page.locator('#btnToggleSimMode').isVisible()));
+ await position('#btnDark',4,9);await historyPositions(true);await position('#btnEvolutionHelp',3,1);assert(!(await page.locator('#btnToggleSimMode').isVisible()));
  assert.equal(await page.locator('#btnEvolutionHelp svg').evaluate(e=>e.outerHTML),await page.locator('#btnResetBoard svg').evaluate(e=>e.outerHTML),'reuse exact Studio SVG');
  await page.screenshot({path:'/tmp/evolution-oriented-layout-'+touch+'.png'});
+ const captureBefore=await state();await tap('#btnSave');await page.locator('#saveModal.modal-visible').waitFor();await tap('#btnModalClose');await page.locator('#saveModal').waitFor({state:'hidden'});assert.deepEqual(await state(),captureBefore,'Capture keeps its action and does not alter artwork/history');
  const helpBefore=await state();
  await swipe('#btnEvolutionHelp',0,-45);await page.waitForFunction(()=>document.getElementById('technicianDialog').open);
  assert.equal(await page.locator('#helpModal').evaluate(e=>e.classList.contains('modal-visible')),false,'upward swipe does not also open help');
@@ -62,13 +64,13 @@ try{for(const touch of [false,true]){
  await tap('#btnUndo');assert.deepEqual((await state()).tiles,drawing.tiles);assert.equal((await state()).flag,true);
  await tap('#btnRedo');assert((await state()).tiles.every(t=>t[0]===0));assert.equal((await state()).flag,true);
  const recorded=await state(),recipe=await page.evaluate(()=>layoutTest.recipe());await page.evaluate(text=>layoutTest.replay(text),recipe);await page.waitForFunction(()=>layoutTest.done(),null,{timeout:30000});assert.deepEqual((await state()).tiles,recorded.tiles);assert.equal((await state()).flag,true);
- await page.evaluate(()=>layoutTest.fixture());await tap('#btnGravitationalSort');await tap('#btnPlayPauseLife');await page.waitForFunction(()=>layoutTest.state().playing);
+ await page.evaluate(()=>layoutTest.fixture());await tap('#btnGravitationalSort');await tap('#btnPlayPauseLife');await page.waitForFunction(()=>layoutTest.state().playing);await historyPositions(true);assert(!(await page.locator('#btnSave').isVisible()),'Capture stays unavailable during playback');
  await swipe('#btnDark',0,45);await page.waitForTimeout(150);assert((await state()).playing);assert((await state()).mode,'cannot switch panels during playback');
  await tap('#btnPlayPauseLife');await page.waitForFunction(()=>!layoutTest.state().playing);
- const paused=await state();await swipe('#btnDark',0,45);await page.waitForFunction(()=>!layoutTest.state().mode);await page.waitForTimeout(600);assert.deepEqual((await state()).tiles,paused.tiles);assert.deepEqual((await state()).logs,paused.logs,'panel gesture adds no logger action');
- await changeProfile(1);assert.equal((await state()).flag,false);await changeProfile(0);assert.equal((await state()).flag,true);
- await page.reload();await page.waitForFunction(()=>window.layoutTest?.ready);assert.equal((await state()).flag,true);assert(await page.locator('#controlsContainer').evaluate(e=>e.hasAttribute('data-evolution-oriented-layout')));
- await setFlag(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
- await setFlag(true);await page.evaluate(()=>layoutTest.reset());assert.equal((await state()).flag,true,'Profile Reset restores On in profile 1');
+ await page.locator('#btnSave').waitFor({state:'visible'});const paused=await state();await swipe('#btnDark',0,45);await page.waitForFunction(()=>!layoutTest.state().mode);await page.waitForTimeout(600);assert.deepEqual((await state()).tiles,paused.tiles);assert.deepEqual((await state()).logs,paused.logs,'panel gesture adds no logger action');
+ await changeProfile(1);assert.equal((await state()).flag,false);await historyPositions(false);await changeProfile(0);assert.equal((await state()).flag,true);await historyPositions(false);
+ await page.reload();await page.waitForFunction(()=>window.layoutTest?.ready);assert.equal((await state()).flag,true);assert(await page.locator('#controlsContainer').evaluate(e=>e.hasAttribute('data-evolution-oriented-layout')));await historyPositions(true);await position('#btnDark',4,9);
+ await setFlag(false);await historyPositions(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
+ await setFlag(true);await page.evaluate(()=>layoutTest.reset());assert.equal((await state()).flag,true,'Profile Reset restores On in profile 1');await historyPositions(true);await position('#btnDark',4,9);
  assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,off:true,creationUnchanged:true,help:true,gesture:true,history:true,macro:true,profiles:true,reload:true,reset:true}));await context.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r));}

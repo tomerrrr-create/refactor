@@ -14,11 +14,13 @@ function previous(storage,selected=2){
  storage.setItem(PROFILE_STORAGE_KEY,JSON.stringify(old));storage.setItem(STARTUP_PROFILE_KEY,String(selected));return old;
 }
 const initial=()=>factoryProfileSnapshot(0);
-test('factory profiles exchange complete defaults, including chooser, and profile 3 stays unchanged',()=>{
+test('factory profiles retain their board defaults and all use direct startup',()=>{
  const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
  assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
- assert.deepEqual(factoryProfileSnapshot(1),factoryProfileSnapshot(0,{legacyOrder:true}));
- assert.deepEqual(factoryProfileSnapshot(2),factoryProfileSnapshot(2,{legacyOrder:true}));
+ for(const [index,formerIndex] of [[1,0],[2,2]]){
+  const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;
+  assert.deepEqual(factoryProfileSnapshot(index),former);
+ }
 });
 for(const selected of [0,1,2])test(`reset replaces saved and draft profile 1, preserves profiles 2/3 and selects profile 1 (previously ${selected+1})`,()=>{
  const storage=disk(),old=previous(storage,selected),state=createProfileState(initial(),storage);
@@ -48,4 +50,20 @@ for(const failedKey of [PROFILE_STORAGE_KEY,STARTUP_PROFILE_KEY])test(`a failed 
  fail=false;const retried=createProfileState(initial(),storage);assert.equal(retried.storageError,false);
  const stored=JSON.parse(storage.getItem(PROFILE_STORAGE_KEY));assert.equal(stored.profileOneStartupVersion,PROFILE_ONE_STARTUP_VERSION);
  assert.deepEqual(stored.profiles.slice(1),old.profiles.slice(1));
+});
+
+
+test('all profiles default to direct startup while an explicit saved chooser choice persists',()=>{
+ const storage=disk(),state=createProfileState(initial(),storage);
+ for(const i of [0,1,2]){
+  assert.equal(factoryProfileSnapshot(i).settings.startup.skipOpeningChoice,true);
+  assert.equal(state.draft(i).settings.startup.skipOpeningChoice,true);
+ }
+ state.select(1);const edited=state.draft();state.observe(edited);edited.settings.startup.skipOpeningChoice=false;state.capture(edited);
+ const reopened=createProfileState(initial(),storage);
+ assert.equal(reopened.draft(1).settings.startup.skipOpeningChoice,false);
+ assert.equal(reopened.draft(0).settings.startup.skipOpeningChoice,true);
+ assert.equal(reopened.draft(2).settings.startup.skipOpeningChoice,true);
+ reopened.select(1);reopened.replace(factoryProfileSnapshot(1));
+ assert.equal(reopened.draft(1).settings.startup.skipOpeningChoice,true);
 });

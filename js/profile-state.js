@@ -149,11 +149,12 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
         profile.settings.sortStripAllMethods ??= false;
         profile.settings.simulationStripAutoplay ??= false;
         profile.settings.evolutionOrientedLayout = false;
-        profile.settings.prepareStripTouch ??= true;
-        profile.settings.prepareStripMouse ??= true;
     }
     if (!legacySecond && !legacyOrder) [profiles[0], profiles[1]] = [profiles[1], profiles[0]];
-    if (!legacySecond && !legacyOrder) profiles[0].settings.evolutionOrientedLayout = true;
+    if (!legacySecond && !legacyOrder) {
+        profiles[0].settings.evolutionOrientedLayout = true;
+        for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
+    }
     return profiles.map(validateProfileSnapshot);
 }
 
@@ -217,8 +218,6 @@ function mergeChanges(draft, previous, current) {
 function defaultComparable(value, factory) {
     const snapshot = validateProfileSnapshot(value);
     const settings = snapshot.settings;
-    settings.prepareStripTouch ??= true;
-    settings.prepareStripMouse ??= true;
     if (JSON.stringify(settings.evolutionSlots) === JSON.stringify(DEFAULT_EVOLUTION_LAYOUT)) delete settings.evolutionSlots;
     // The old default color field and the live brush-only Cracks color are equivalent.
     if (settings.rules.contour.lineColor === 'darkest') settings.rules.contour.lineColor = 'brush';

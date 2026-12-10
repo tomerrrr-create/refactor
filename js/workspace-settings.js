@@ -199,7 +199,13 @@ function mergeKnown(defaults, overrides, path = '') {
             result[key] = value;
             continue;
         }
-        if (path === '' && ['sortStripAllMethods', 'simulationStripAutoplay', 'prepareStripTouch', 'prepareStripMouse', 'evolutionOrientedLayout'].includes(key)) {
+        // Retired hold switches are readable in old profiles/settings, but never
+        // retained: opening a mode strip is now a permanent interaction.
+        if (path === '' && ['prepareStripTouch', 'prepareStripMouse'].includes(key)) {
+            if (typeof value !== 'boolean') throw new Error('Invalid retired mode strip preference');
+            continue;
+        }
+        if (path === '' && ['sortStripAllMethods', 'simulationStripAutoplay', 'evolutionOrientedLayout'].includes(key)) {
             if (typeof value !== 'boolean') throw new Error('Invalid mode strip preference');
             result[key] = value;
             continue;

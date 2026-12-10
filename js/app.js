@@ -25,7 +25,7 @@ import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesMode
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
 import { createMacroActivity, captureMacroActivityIcon } from './macro-activity.js';
-import { createEvolutionPrepareStrip, createPrepareStripPreferences, createSortStripPreference } from './evolution-prepare-strip.js';
+import { createEvolutionPrepareStrip, createSortStripPreference } from './evolution-prepare-strip.js';
 import { MODE_LAYOUT_KEY, MODE_FAMILIES, MODE_FAMILY_IDS, LAYOUT_MODES, createModeLayout, loadModeLayout, validateModeLayout, nextLayoutMode, modeLayoutIcon } from './simulation-mode-layout.js';
 import { createSimulationModeEditor } from './simulation-mode-editor.js';
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
@@ -47,7 +47,7 @@ import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, c
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SIMULATION_PLAYBACK_THEME, setSimulationRunning } from './simulation-theme.js';
 import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode } from './opening-choice.js';
-import { initializeIntroPreferences, introStartupSettings, createStartupIntro } from './startup-intro.js';
+import { initializeIntroPreferences, createStartupIntro } from './startup-intro.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { initializeQuickStart } from './quick-start.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
@@ -253,7 +253,6 @@ window.logArtEvent = function(eventName, details, forceLog = false) {
       let sortStripAllMethods = false;
       let simulationStripAutoplay = false;
       let evolutionOrientedLayout = false;
-      let prepareStripTouch = true, prepareStripMouse = true;
 
 
 
@@ -2785,7 +2784,7 @@ if (simulationName === 'magnet') {
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
             simulationPlaybackTheme: SIMULATION_PLAYBACK_THEME,
-            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, evolutionOrientedLayout, prepareStripTouch, prepareStripMouse, nudgeIntervalMs, nudgeAuto,
+            sortCycle: [...sortCycleMethods], sortStripAllMethods, simulationStripAutoplay, evolutionOrientedLayout, nudgeIntervalMs, nudgeAuto,
             ...(gameOfLifeRules.genetics === 'palette-order' ? { gameOfLifeGenetics: 'palette-order' } : {}),
             ...(gameOfLifeRules.deadColor === 'luminance' ? { gameOfLifeDeadColor: 'luminance' } : {}),
             ...(JSON.stringify(evolutionTuning) === JSON.stringify(DEFAULT_EVOLUTION_TUNING) ? {} : { evolutionTuning: structuredClone(evolutionTuning) }),
@@ -2870,10 +2869,6 @@ if (simulationName === 'magnet') {
         document.getElementById('sortStripAllMethodsToggle').checked = sortStripAllMethods;
         simulationStripAutoplay = settings.simulationStripAutoplay ?? false;
         document.getElementById('simulationStripAutoplayToggle').checked = simulationStripAutoplay;
-        prepareStripTouch = settings.prepareStripTouch ?? true;
-        prepareStripMouse = settings.prepareStripMouse ?? true;
-        document.getElementById('prepareStripTouchToggle').checked = prepareStripTouch;
-        document.getElementById('prepareStripMouseToggle').checked = prepareStripMouse;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         evolutionSlots = validateEvolutionSlots(settings.evolutionSlots);
         evolutionDrawer?.applyLayout();
@@ -6974,10 +6969,8 @@ else if (action.eventName === 'Invert Colors') {
 
         const splashScreen = document.getElementById('splashScreen'), splashText = document.getElementById('splashText');
         const openingResumeMode = resetOpeningMode || takeOpeningUpdateMode();
-        const introPreferences = initializeIntroPreferences();
+        const intro = initializeIntroPreferences();
         const directStartup = startupSettings.skipOpeningChoice === true && !openingResumeMode;
-        const intro = directStartup ? { quickStart:false, showIntro:introPreferences.showIntro } : introPreferences;
-        const openingSettings = intro.quickStart ? introStartupSettings(startupSettings) : startupSettings;
         const resumedApp = openingResumeMode ? document.getElementById('appContainer') : null;
         if (resumedApp) {
             resumedApp.inert = true;
@@ -7320,29 +7313,29 @@ applySortMethod,
         
         activePaletteIndex = resolveStartupPaletteIndex(startupSettings.paletteName);
         if (resetFromOpeningEvolution) activePaletteIndex = resolveOpeningEvolutionPalette(activePaletteIndex);
-        n = openingSettings.boardSize;
+        n = startupSettings.boardSize;
         updateLayout();
-        separatorPx = fitStartupSeparator(n, openingSettings.separatorPx, dom.boardCanvas.clientWidth);
+        separatorPx = fitStartupSeparator(n, startupSettings.separatorPx, dom.boardCanvas.clientWidth);
         separatorBeforeRelative = { width: separatorPx, snapshot: false };
-        selectedRelativeSeparator = relativeSeparatorLevel(openingSettings.separatorPx);
-        currentSortMethod = openingSettings.sortMethod;
+        selectedRelativeSeparator = relativeSeparatorLevel(startupSettings.separatorPx);
+        currentSortMethod = startupSettings.sortMethod;
         C.PALETTES.forEach(p => { p.colors = sortColorsArray(p.originalColors, currentSortMethod); });
         updateSortButtonUI();
-        brushSize = openingSettings.brushSize;
+        brushSize = startupSettings.brushSize;
 
-        symmetryMode = openingSettings.symmetry;
-        isRainbowModeActive = openingSettings.brushColor === 'rainbow';
+        symmetryMode = startupSettings.symmetry;
+        isRainbowModeActive = startupSettings.brushColor === 'rainbow';
         const brightnessOrder = sortColorsArray(palette(), 'luminance');
         const darkestIndex = palette().indexOf(brightnessOrder[0]);
         const lightestIndex = palette().indexOf(brightnessOrder.at(-1));
-        selectedColorIndex = openingSettings.brushColor === 'first' ? 0 : openingSettings.brushColor === 'darkest' ? darkestIndex :
-            openingSettings.brushColor === 'lightest' ? lightestIndex : -1;
+        selectedColorIndex = startupSettings.brushColor === 'first' ? 0 : startupSettings.brushColor === 'darkest' ? darkestIndex :
+            startupSettings.brushColor === 'lightest' ? lightestIndex : -1;
         selectedColor = selectedColorIndex >= 0 ? palette()[selectedColorIndex] : null;
         initializeBoardAndCanvas(true);
-        if (openingSettings.fill === 'random') fillRandom();
+        if (startupSettings.fill === 'random') fillRandom();
         else {
-            if (openingSettings.fill === 'seed') applyInitialPattern();
-            const initialIndex = openingSettings.fill === 'light' ? lightestIndex : darkestIndex;
+            if (startupSettings.fill === 'seed') applyInitialPattern();
+            const initialIndex = startupSettings.fill === 'light' ? lightestIndex : darkestIndex;
             boardState.forEach(tile => {
                 if (!tile.isGold) { tile.k = initialIndex; tile.v = initialIndex; }
             });
@@ -7350,8 +7343,8 @@ applySortMethod,
         hasPerformedInitialAutofill = true;
         applySeparator();
         updateUndoRedoButtons();
-        setBrushMode(openingSettings.brushMode !== 'copy', openingSettings.brushMode === 'continuous');
-        if (!resetOpeningMode && openingSettings.interfaceMode === 'simulation') toggleSimMode({ immediate: intro.quickStart || directStartup });
+        setBrushMode(startupSettings.brushMode !== 'copy', startupSettings.brushMode === 'continuous');
+        if (!resetOpeningMode && startupSettings.interfaceMode === 'simulation') toggleSimMode({ immediate: directStartup });
         updateSymmetryUI();
 updateBrightnessEvoButtonUI();
         updateBreatheEvoButtonUI(); // Add this
@@ -7372,12 +7365,7 @@ updateBrightnessEvoButtonUI();
             capture: captureProfileSettings,
             exportSettings: (snapshot, index) => saveArtRecipeFile(new File(
                 [serializeProfileFile(snapshot)], `FYI_Profile_${index + 1}_settings.txt`, { type: 'text/plain' })),
-            apply: (snapshot, options) => {
-                const stored = importWorkspaceSettings(snapshot.settings, snapshot.identity, options);
-                // Profile observation should start after the opening-only brush override.
-                if (options?.startup && intro.quickStart) setBrushMode(true, true);
-                return stored;
-            },
+            apply: (snapshot, options) => importWorkspaceSettings(snapshot.settings, snapshot.identity, options),
             canUse: () => !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
             getText
         });
@@ -7822,18 +7810,6 @@ dom.btnWind.addEventListener('keydown', event => {
             !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand &&
             !startupIntro.active() && !evolutionExplanation.isOpen() &&
             experimentalSimulations.visible(simulation) && !matchesEvolutionControl(simulation);
-        const prepareStripPreferences = createPrepareStripPreferences({
-            touchToggle: document.getElementById('prepareStripTouchToggle'),
-            mouseToggle: document.getElementById('prepareStripMouseToggle'),
-            getEnabled: type => type === 'touch' ? prepareStripTouch : prepareStripMouse,
-            setEnabled: (type, value) => {
-                if (type === 'touch') prepareStripTouch = value;
-                else prepareStripMouse = value;
-                persistWorkspaceSettings(getWorkspaceSettings());
-                settingsProfiles?.scheduleCapture();
-            },
-            onChange: () => prepareStrip.close()
-        });
         const simulationStripPlayToggle = document.getElementById('simulationStripAutoplayToggle');
         simulationStripPlayToggle.checked = simulationStripAutoplay;
         simulationStripPlayToggle.addEventListener('change', () => {
@@ -7896,8 +7872,8 @@ dom.btnWind.addEventListener('keydown', event => {
                 onHorizontalDrag: evolutionDrawer.previewSwipe,
                 shouldCommitHorizontalDrag: evolutionDrawer.shouldCommitHorizontalDrag,
                 onEnd: evolutionDrawer.endSwipe,
-                onHold: ({ touch }) => {
-                    if (prepareStripPreferences.enabled(touch) && !button.disabled && prepareStrip.open(button, simulation)) return true;
+                onHold: () => {
+                    if (!button.disabled && prepareStrip.open(button, simulation)) return true;
                     resetEvolutionCycle(simulation);
                     return false;
                 },
@@ -7926,7 +7902,7 @@ dom.btnWind.addEventListener('keydown', event => {
         window.addEventListener('contextmenu', e => e.preventDefault());
         
         if (openingResumeMode) {
-            if (!intro.quickStart && openingResumeMode === 'evolve') initializeEvolutionBoard({ randomize: true, immediate: true });
+            if (openingResumeMode === 'evolve') initializeEvolutionBoard({ randomize: true, immediate: true });
             if (intro.showIntro) startupIntro.start({ deferFocus: true });
             await revealOpeningWorkspace(splashScreen);
             splashScreen.remove();
@@ -7947,7 +7923,7 @@ dom.btnWind.addEventListener('keydown', event => {
             dom.btnPalette.classList.remove('splash-palette-reveal');
         }
         if (intro.showIntro) startupIntro.focus();
-        else if (!openingResumeMode && !intro.quickStart && !directStartup) armOpeningChoice();
+        else if (!openingResumeMode && !directStartup) armOpeningChoice();
       }
 
       initializeApp();

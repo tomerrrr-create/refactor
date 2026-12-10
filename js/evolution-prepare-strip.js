@@ -9,17 +9,6 @@ export function createSortStripPreference({ toggle, getEnabled, setEnabled, onCh
     });
     return { enabled: getEnabled };
 }
-export function createPrepareStripPreferences({ touchToggle, mouseToggle, getEnabled, setEnabled, onChange = () => {} }) {
-    for (const [type, toggle] of [['touch', touchToggle], ['mouse', mouseToggle]]) {
-        toggle.checked = getEnabled(type);
-        toggle.addEventListener('change', () => {
-            setEnabled(type, toggle.checked);
-            onChange();
-        });
-    }
-    return { enabled: touch => getEnabled(touch ? 'touch' : 'mouse') };
-}
-
 export function createEvolutionPrepareStrip({ controls, board, canPrepare, modes, current, icon, label, prepare, stripId = 'evolutionPrepareStrip', minimumModes = 2, currentFirst = () => true }) {
     const strip = document.createElement('div');
     strip.id = stripId;

@@ -133,8 +133,6 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.sortStripAllMethods = false;
     expected.simulationStripAutoplay = false;
     expected.evolutionOrientedLayout = true;
-    expected.prepareStripTouch = true;
-    expected.prepareStripMouse = true;
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
     Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation', skipOpeningChoice:true });
@@ -634,11 +632,13 @@ test('older profiles adopt browser simulation preferences once and keep later pr
 });
 
 
-test('profile 1 and 2 exchange complete factory defaults, while legacy snapshots remain available for migration',()=>{
+test('factory profiles retain legacy board settings with current layout and chooser defaults',()=>{
  const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
  assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
- assert.deepEqual(factoryProfileSnapshot(1),factoryProfileSnapshot(0,{legacyOrder:true}));
- assert.deepEqual(factoryProfileSnapshot(2),factoryProfileSnapshot(2,{legacyOrder:true}));
+ for(const [index,formerIndex] of [[1,0],[2,2]]){
+  const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;
+  assert.deepEqual(factoryProfileSnapshot(index),former);
+ }
 });
 
 test('sort strip defaults Off per profile, autosaves independent drafts and migrates only an explicit legacy On',()=>{

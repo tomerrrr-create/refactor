@@ -891,7 +891,10 @@ body {
 /* Evolution-oriented presentation leaves Creation's original controls intact. */
 #btnEvolutionHelp { display:none; }
 .sim-mode-active[data-evolution-oriented-layout] #btnToggleSimMode { display:none; }
-.sim-mode-active[data-evolution-oriented-layout] #btnDark { grid-area:4 / 7; }
+.sim-mode-active[data-evolution-oriented-layout] #btnUndo { grid-area:4 / 7; }
+.sim-mode-active[data-evolution-oriented-layout] #btnDark { grid-area:4 / 9; }
+.sim-mode-active[data-evolution-oriented-layout] #btnRedo { grid-area:4 / 3; }
+.sim-mode-active[data-evolution-oriented-layout] #btnSave { grid-area:4 / 1; }
 .sim-mode-active[data-evolution-oriented-layout] #btnEvolutionHelp { display:inline-flex; grid-area:3 / 1; }
 
 /* --- Simulation Mode Styles --- */
@@ -2730,11 +2733,19 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .drawer-motion {
   position: absolute; grid-area: 2 / 3 / 4 / 8; inset: 0; overflow: hidden; border-radius: 12px; pointer-events: none;
 }
-#controlsContainer[data-drawer-footer-below-frame] :is(#simModeBackground, .drawer-motion) {
+#controlsContainer[data-tall-evolution-drawer] :is(#simModeBackground, .drawer-motion) {
   margin-bottom: var(--drawer-footer-space);
 }
-#controlsContainer[data-drawer-footer-below-frame] .drawer-footer {
+#controlsContainer[data-tall-evolution-drawer] .drawer-footer {
   bottom: calc(-1 * var(--drawer-footer-space));
+}
+/* Tall keeps a breathing gap below the frame and between dots and label. */
+#controlsContainer[data-tall-evolution-drawer]:not([data-drawer-footer-below-frame]) .drawer-footer {
+  padding: 2px 0 0;
+  row-gap: 5px;
+  translate: 0 4px;
+}
+#controlsContainer[data-drawer-footer-below-frame] .drawer-footer {
   padding-top: 10px;
 }
 .drawer-motion-background { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
@@ -2753,6 +2764,10 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 @media (max-height: 680px) {
   #controlsContainer[data-tall-evolution-drawer] .drawer-footer { padding: 2px 0 0; gap: 2px; }
   #controlsContainer[data-drawer-footer-below-frame] .drawer-footer { padding-top: 6px; }
+  #controlsContainer[data-tall-evolution-drawer]:not([data-drawer-footer-below-frame]) .drawer-footer {
+    row-gap: 4px;
+    translate: 0 3px;
+  }
 }
 .drawer-footer-name, .drawer-compact-symbol {
   color: #bbc0c6; font: 500 10px/1 Georgia, "Times New Roman", serif;
@@ -2916,7 +2931,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 /* Permanent central drawer navigation; same full target as its neighbors. */
 #controlsContainer .evolution-drawer-internal { display:none; }
 #controlsContainer.sim-mode-active .evolution-drawer-internal { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; grid-area:3 / 5; align-self:start; width:var(--control-row-size); max-width:100%; height:calc(var(--control-row-size) + var(--drawer-footer-space)); padding:0; border:0; background:transparent; color:#c5cbc5; cursor:pointer; touch-action:none; }
-#controlsContainer.sim-mode-active[data-drawer-footer-below-frame] .evolution-drawer-internal {
+#controlsContainer.sim-mode-active[data-tall-evolution-drawer] .evolution-drawer-internal {
   box-sizing: border-box; padding-bottom: var(--drawer-footer-space);
 }
 .drawer-internal-symbol {
