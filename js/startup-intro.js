@@ -11,26 +11,26 @@ export function initializeIntroPreferences() {
     return { showIntro: showIntro.checked };
 }
 
-// Actions are reported by the existing controls: the guide never performs the lesson for the user.
-export function createStartupIntro({ board, controls, color, palette, gravity, step, play, symmetry, undo, redo, magnet,
+// The lesson observes real controls. Only the user's actions change artwork or recipes.
+export function createStartupIntro({ board, controls, color, palette, gravity, step, play, sort, symmetry, undo, redo, magnet,
     openColors, openPalettes, colorPicker, palettePicker, read, showGravity, showMagnet, prepare, getText }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
-    const next = document.getElementById('startupIntroNext');
     const skip = document.getElementById('startupIntroSkip');
     const explore = document.getElementById('startupIntroExplore');
     const stages = [
         { id:'palette-tap', button:palette },
         { id:'palette-open', button:palette, picker:palettePicker, open:openPalettes },
         { id:'color-tap', button:color },
-        { id:'color-hold', button:color },
         { id:'color-open', button:color, picker:colorPicker, open:openColors },
-        { id:'size', button:color },
-        { id:'draw', button:board },
         { id:'gravity', button:gravity },
         { id:'step', button:step },
-        { id:'play', button:play },
+        { id:'play', button:play, delay:600 },
+        { id:'magnet', button:magnet, delay:600 },
+        { id:'sort', button:sort },
+        { id:'color-hold', button:color },
+        { id:'draw', button:board, delay:600 },
         { id:'pause', button:play },
         { id:'explore', button:symmetry, choice:true },
         { id:'symmetry', button:symmetry },
@@ -38,14 +38,11 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         { id:'symmetry-next', button:symmetry },
         { id:'symmetry-draw-again', button:board },
         { id:'undo', button:undo },
-        { id:'redo', button:redo },
-        { id:'magnet', button:magnet },
-        { id:'magnet-play', button:play },
-        { id:'magnet-pause', button:play }
+        { id:'redo', button:redo }
     ];
-    const blocked = new Set();
+    const blocked = new Set(), pointers = new Set();
     let stage = -1, ready = false, complete = false, pickerOpened = false;
-    let describedBy = null, baseline, entryFocus, positionTimer;
+    let describedBy = null, baseline, entryFocus, positionTimer, advanceTimer;
     const active = () => stage >= 0;
     const current = () => stages[stage];
     const pickerVisible = () => current()?.picker?.classList.contains('modal-visible');
@@ -75,7 +72,7 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
     function focus() {
         if (!active()) return;
         ready = true;
-        if (current().choice) next.focus({preventScroll:true});
+        if (current().choice) explore.focus({preventScroll:true});
         else if (current().button !== board) current().button.focus({preventScroll:true});
     }
     function restoreStage() {
@@ -85,38 +82,49 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         if (describedBy === null) button.removeAttribute('aria-describedby');
         else button.setAttribute('aria-describedby', describedBy);
     }
+    function scheduleAdvance() {
+        clearTimeout(advanceTimer);
+        if (!active() || !complete || current().choice || pointers.size) return;
+        const previous = stage;
+        advanceTimer = setTimeout(() => {
+            if (stage === previous && complete && !pointers.size) showStage(stage + 1);
+        }, current().delay ?? 180);
+    }
+    function pointerDown(event) { pointers.add(event.pointerId); }
+    function pointerEnded(event) { pointers.delete(event.pointerId); scheduleAdvance(); }
     function notify(action) {
-        if (!active() || !ready || action !== current().id) return;
+        if (!active() || !ready || action !== current().id || complete) return;
         complete = true;
-        next.disabled = false;
-        positionLabel();
+        scheduleAdvance();
     }
     function checkAction() {
         if (!active() || !ready) return;
         const state = read(), id = current().id;
-        if (['pause','magnet-pause'].includes(id) && state.playing) {
-            complete = false; next.disabled = true; return;
+        // A quick second tap must not advance after undoing the requested live state.
+        if ((id === 'pause' && state.playing) ||
+            (id === 'play' && !state.playing) ||
+            (id === 'magnet' && (!state.magnet || !state.playing)) ||
+            (id === 'sort' && state.sort !== 'reversed')) {
+            complete = false; clearTimeout(advanceTimer); return;
         }
         if ((id === 'gravity' && state.gravity) ||
             (id === 'step' && state.edits > baseline.edits) ||
             (id === 'play' && state.playing) || (id === 'pause' && !state.playing) ||
-            (['draw','symmetry-draw','symmetry-draw-again'].includes(id) && state.edits > baseline.edits) ||
+            (['draw','symmetry-draw','symmetry-draw-again'].includes(id) && state.drawing > baseline.drawing) ||
             (['symmetry','symmetry-next'].includes(id) && state.symmetry !== 'off' && state.symmetry !== baseline.symmetry) ||
             (id === 'undo' && state.history < baseline.history) ||
             (id === 'redo' && state.future < baseline.future) ||
-            (id === 'magnet' && state.magnet) ||
-            (id === 'magnet-play' && state.playing) ||
-            (id === 'magnet-pause' && !state.playing)) notify(id);
+            (id === 'magnet' && state.magnet && state.playing) ||
+            (id === 'sort' && state.sort === 'reversed')) notify(id);
     }
     function showStage(index) {
-        clearTimeout(positionTimer); pickerObserver.disconnect(); restoreStage();
+        clearTimeout(advanceTimer); clearTimeout(positionTimer); pickerObserver.disconnect(); restoreStage();
+        if (index === stages.length) { dismiss(); return; }
         stage = index;
-        if (stage === stages.length) { stage--; dismiss(); return; }
-        complete = false; pickerOpened = false; next.disabled = true;
+        complete = false; pickerOpened = false;
         guide.dataset.stage = current().id;
         if (current().id === 'gravity') showGravity();
         if (current().id === 'magnet') showMagnet();
-        if (current().choice) { complete = true; next.disabled = false; }
         explore.hidden = !current().choice;
         explore.textContent = getText('intro_discover_symmetry');
         skip.textContent = getText(current().choice ? 'intro_continue_alone' : 'intro_skip');
@@ -129,8 +137,6 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         current().button.setAttribute('aria-describedby', [describedBy,instruction.id].filter(Boolean).join(' '));
         if (!current().choice) current().button.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + current().id.replaceAll('-','_'));
-        const nextLabel = getText(current().choice ? 'intro_discover_symmetry' : 'intro_next');
-        next.setAttribute('aria-label', nextLabel); next.title = nextLabel;
         card.hidden = false; skip.hidden = false; baseline = read();
         positionLabel(); positionTimer = setTimeout(positionLabel, 300);
         if (ready) { focus(); checkAction(); }
@@ -140,13 +146,16 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         const focused = guide.contains(document.activeElement);
         const returnTarget = entryFocus && entryFocus !== document.body && entryFocus.getClientRects().length
             ? entryFocus : (current().button === board ? palette : current().button);
-        clearTimeout(positionTimer); pickerObserver.disconnect(); restoreStage();
-        stage = -1; ready = false; guide.hidden = true; delete guide.dataset.stage;
-        board.classList.remove('startup-intro-board');
+        clearTimeout(advanceTimer); clearTimeout(positionTimer); pickerObserver.disconnect(); restoreStage();
+        stage = -1; ready = false; complete = false; guide.hidden = true; delete guide.dataset.stage;
+        board.classList.remove('startup-intro-board'); pointers.clear();
         blocked.forEach(element => { element.inert = false; }); blocked.clear();
         window.removeEventListener('resize', positionLabel);
         window.removeEventListener('scroll', positionLabel, true);
         document.removeEventListener('keydown', handleKeys, true);
+        document.removeEventListener('pointerdown', pointerDown, true);
+        document.removeEventListener('pointerup', pointerEnded, true);
+        document.removeEventListener('pointercancel', pointerEnded, true);
         if (focused) returnTarget.focus?.({preventScroll:true});
     }
     function openPicker(button, open) {
@@ -164,17 +173,15 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         } else if (event.key === 'ArrowUp' && current().open && document.activeElement === current().button) {
             event.preventDefault(); openPicker(current().button, current().open);
         } else if (event.key === 'Tab') {
-            const targets = current().choice ? [next, skip] : [current().button === board ? null : current().button, complete ? next : null, skip].filter(Boolean);
+            const targets = current().choice ? [explore, skip] : [current().button === board ? null : current().button, skip].filter(Boolean);
             const index = targets.indexOf(document.activeElement);
             event.preventDefault(); targets[(index + (event.shiftKey ? targets.length - 1 : 1)) % targets.length].focus({preventScroll:true});
         }
     }
-    // Use the same pointer/keyboard activation as the real controls. Touch
-    // progression must not depend on a compatibility click after a drawn stroke.
-    bindPickerGestures(next, {canInteract:() => active() && complete,
+    bindPickerGestures(explore, {canInteract:() => active() && current().choice,
         onTap:() => showStage(stage + 1)});
     bindPickerGestures(skip, {canInteract:active, onTap:dismiss});
-    for (const button of [gravity, step, play, symmetry, undo, redo, magnet]) {
+    for (const button of [gravity, step, play, sort, symmetry, undo, redo, magnet]) {
         for (const event of ['click','pointerup']) button.addEventListener(event, () => requestAnimationFrame(checkAction));
     }
     board.addEventListener('pointerup', () => requestAnimationFrame(checkAction));
@@ -185,6 +192,9 @@ export function createStartupIntro({ board, controls, color, palette, gravity, s
         window.addEventListener('resize', positionLabel);
         window.addEventListener('scroll', positionLabel, true);
         document.addEventListener('keydown', handleKeys, true);
+        document.addEventListener('pointerdown', pointerDown, true);
+        document.addEventListener('pointerup', pointerEnded, true);
+        document.addEventListener('pointercancel', pointerEnded, true);
         if (!deferFocus) focus();
     }
     return {start,focus,active,openPicker,notify};
