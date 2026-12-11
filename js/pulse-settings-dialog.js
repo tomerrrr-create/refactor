@@ -1,4 +1,4 @@
-import {DEFAULT_PULSE_RULES,PULSE_PRESETS,PULSE_OFFSET_MODES,PULSE_SOURCE_MODES,validatePulseRules} from './simulations/pulse-sparks.js';
+import {DEFAULT_PULSE_RULES,PULSE_PRESETS,PULSE_OFFSET_MODES,validatePulseRules} from './simulations/pulse-sparks.js';
 export function createPulseSettingsDialog({getRules,saveRules,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><p data-description></p><div data-presets class="pulse-presets"></div><fieldset data-sources><legend></legend><div data-source-options></div></fieldset><fieldset data-collisions><legend></legend><p data-steps-hint></p><div data-steps></div></fieldset><label class="pulse-visibility"><input type="checkbox" data-show-pulses><span data-show-label></span></label><fieldset data-offset><legend></legend><div data-offset-options></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
@@ -11,9 +11,9 @@ export function createPulseSettingsDialog({getRules,saveRules,getText,getLang,on
    const button=document.createElement('button');button.type='button';button.dataset.pulsePreset=id;button.textContent=getText('pulse_preset_'+id);button.setAttribute('aria-pressed',String(Object.keys(rules).filter(key=>key!=='showPulses').every(key=>rules[key]===draft[key])));button.onclick=()=>{draft={...rules,showPulses:draft.showPulses};render();};presets.append(button);
   }
   const sources=dialog.querySelector('[data-source-options]');sources.replaceChildren();
-  for(const mode of PULSE_SOURCE_MODES){const button=document.createElement('button');button.type='button';button.dataset.pulseSource=mode;button.textContent=getText('pulse_sources_'+mode);button.setAttribute('aria-pressed',String(draft.sourceMode===mode));button.onclick=()=>{draft.sourceMode=mode;render();};sources.append(button);}
+  for(const mode of ['prime','fibonacci']){const selected=draft.sourceMode==='both'||draft.sourceMode===mode;const button=document.createElement('button');button.type='button';button.dataset.pulseSource=mode;button.textContent=getText('pulse_sources_'+mode);button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-disabled',String(selected&&draft.sourceMode!=='both'));button.onclick=()=>{if(selected&&draft.sourceMode!=='both')return;draft.sourceMode=selected?(mode==='prime'?'fibonacci':'prime'):'both';render();};sources.append(button);}
   const steps=dialog.querySelector('[data-steps]');steps.replaceChildren();
-  for(const key of ['primePrime','fibonacciFibonacci','primeFibonacci','mixed']){
+  for(const key of ['primeFibonacci','fibonacciFibonacci','primePrime']){
    const label=document.createElement('label');label.className='pulse-step-row';label.htmlFor='pulse-step-'+key;const title=document.createElement('span');title.textContent=getText('pulse_step_'+key);const input=document.createElement('input');input.type='number';input.required=true;input.min='-264';input.max='264';input.step='1';input.id=label.htmlFor;input.dataset.pulseStep=key;input.value=draft[key];input.oninput=()=>{if(input.value!==''&&input.validity.valid){draft[key]=Number(input.value);presets.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed','false'));}};label.append(title,input);steps.append(label);
   }
   const offsets=dialog.querySelector('[data-offset-options]');offsets.replaceChildren();
@@ -22,5 +22,5 @@ export function createPulseSettingsDialog({getRules,saveRules,getText,getLang,on
   }
  }
  const close=()=>dialog.close();dialog.querySelector('[data-close]').onclick=close;dialog.querySelector('[data-cancel]').onclick=close;dialog.querySelector('[data-reset]').onclick=()=>{draft={...DEFAULT_PULSE_RULES};render();};dialog.addEventListener('click',event=>{if(event.target===dialog)close();});dialog.querySelector('form').onsubmit=event=>{event.preventDefault();if(saveRules(validatePulseRules(draft))!==false)close();};onLanguageChange(()=>{if(dialog.open)render();});
- return {open(){draft=validatePulseRules(getRules());render();dialog.showModal();dialog.querySelector('h2').tabIndex=-1;dialog.querySelector('h2').focus();}};
+ return {open(){draft=validatePulseRules({...getRules(),collisionPolicy:'priority'});render();dialog.showModal();dialog.querySelector('h2').tabIndex=-1;dialog.querySelector('h2').focus();}};
 }

@@ -112,18 +112,18 @@ test('standalone rules serialize through settings and profiles without runtime',
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
 });
 
-test('three emission classes and both presets implement all collision pairs',()=>{
+test('source memberships and fixed priority implement all collision pairs',()=>{
  const types=pulseTypes(24);assert.equal(types[1],2);assert.equal(types[2],3);assert.equal(types[3],3);assert.equal(types[4],0);assert.equal(types[8],2);assert.equal(types[7],1);assert.equal(types[13],3);
  for(let a=1;a<=3;a++)for(let b=1;b<=3;b++){
   assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.classic),1);
-  assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.interactions),a===3||b===3?4:a!==b?3:a===1?1:2);
+  assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.interactions),a===3||b===3||a!==b?3:a===1?1:2);
  }
  assert.deepEqual(validatePulseRules(),DEFAULT_PULSE_RULES);
  for(const rules of [{primePrime:-265},{mixed:265},{offsetMode:'reset'},{other:1}])assert.throws(()=>validatePulseRules(rules));
 });
 
 test('typed waves apply the configured jump once, including wrap and mixed sources',()=>{
- for(const [a,b,step] of [[1,1,1],[2,2,2],[1,2,3],[3,1,4],[2,3,4],[3,3,4]]) {
+ for(const [a,b,step] of [[1,1,1],[2,2,2],[1,2,3],[3,1,3],[2,3,3],[3,3,3]]) {
   const {n,board,state}=collisionFixture(false,10);state.front[0].push(a);state.front[1].push(b);
   const result=runPulseSparksGeneration(n,board,palette,state,PULSE_PRESETS.interactions);
   assert.equal(board[12].k,(10+step)%12);assert.deepEqual(result.state.sparks,[]);
@@ -150,13 +150,13 @@ test('visibility is purely presentational and emission types survive live source
  assert(next.state.front.every(w=>w[3]===2),'in-flight type is not reclassified by current source pigment');
 });
 
-test('several arriving waves apply the greatest eligible pair rule exactly once',()=>{
+test('several arriving waves apply fixed priority once regardless of numeric values',()=>{
  const {n,board,state}=collisionFixture(false,10);board[7]=tile(10);state.cooldown[7]=4;
  state.front=[[11,51,5,1],[13,72,5,2],[7,93,5,3]];
- runPulseSparksGeneration(n,board,palette,state,PULSE_PRESETS.interactions);assert.equal(board[12].k,2);
+ runPulseSparksGeneration(n,board,palette,state,PULSE_PRESETS.interactions);assert.equal(board[12].k,1);
  const another=collisionFixture(false,10);another.board[7]=tile(10);another.state.cooldown[7]=4;
  another.state.front=[[11,51,5,1],[13,72,5,1],[7,93,5,2]];
- runPulseSparksGeneration(n,another.board,palette,another.state,{...PULSE_PRESETS.interactions,primePrime:7});assert.equal(another.board[12].k,5);
+ runPulseSparksGeneration(n,another.board,palette,another.state,{...PULSE_PRESETS.interactions,primePrime:7});assert.equal(another.board[12].k,1);
 });
 
 test('Classic preserves the previous pulse engine artwork exactly, including live palette remaps',async()=>{
@@ -176,15 +176,15 @@ test('Classic preserves the previous pulse engine artwork exactly, including liv
 
 
 test('signed collision steps wrap backward immediately for every collision class',()=>{
- for(const [a,b,key,step,rank] of [[1,1,'primePrime',-1,0],[2,2,'fibonacciFibonacci',-2,1],[1,2,'primeFibonacci',-3,0],[3,1,'mixed',-4,2],[3,3,'mixed',-264,3],[1,1,'primePrime',0,3]]) {
+ for(const [a,b,key,step,rank] of [[1,1,'primePrime',-1,0],[2,2,'fibonacciFibonacci',-2,1],[1,2,'primeFibonacci',-3,0],[3,1,'primeFibonacci',-4,2],[3,3,'primeFibonacci',-264,3],[1,1,'primePrime',0,3]]) {
   const {n,board,state}=collisionFixture(false,rank);state.front[0].push(a);state.front[1].push(b);
   runPulseSparksGeneration(n,board,palette,state,{...PULSE_PRESETS.interactions,[key]:step});
   assert.equal(board[12].k,((rank+step)%12+12)%12);assert.equal(board[12].v,board[12].k);
  }
  const {n,board,state}=collisionFixture(false,10);board[7]=tile(10);state.cooldown[7]=4;state.front=[[11,51,5,1],[13,72,5,1],[7,93,5,2]];
  runPulseSparksGeneration(n,board,palette,state,{...PULSE_PRESETS.interactions,primePrime:-7,primeFibonacci:-3});
- assert.equal(board[12].k,7,'numerically greatest eligible negative step wins rather than zero');
- assert.equal(validatePulseRules({...DEFAULT_PULSE_RULES,mixed:-264}).mixed,-264);
+ assert.equal(board[12].k,7,'higher-priority cross-family rule wins, including negative values');
+ assert.equal(validatePulseRules({...DEFAULT_PULSE_RULES,primePrime:-264}).primePrime,-264);
  assert.throws(()=>validatePulseRules({...DEFAULT_PULSE_RULES,mixed:-265}));
 });
 
@@ -212,11 +212,49 @@ test('offset searches and return-to-base honor the enabled source family',()=>{
 });
 
 test('negative steps and single-family choices persist in settings, profiles and recorded snapshots',()=>{
- const rules={...PULSE_PRESETS.interactions,primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3,mixed:-4,sourceMode:'prime'};
+ const rules={...PULSE_PRESETS.interactions,primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3,sourceMode:'prime'};
  const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=rules;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,rules);
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,rules);
  const board=Array.from({length:81},(_,i)=>tile(i%12)),state=runPulseSparksGeneration(9,board,palette,undefined,rules).state;
  const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));assert.deepEqual(snapshot.rules,rules);
  const copy=structuredClone(board),a=runPulseSparksGeneration(9,board,palette,state,rules),b=runPulseSparksGeneration(9,copy,palette,snapshot.state,snapshot.rules);assert.deepEqual(a,b);
+});
+
+
+test('priority is symmetric and independent of configured step magnitude and sign',()=>{
+ for(const [primePrime,fibonacciFibonacci,primeFibonacci] of [[264,263,-264],[-264,264,0],[0,-1,-2]]){
+  const rules={...DEFAULT_PULSE_RULES,primePrime,fibonacciFibonacci,primeFibonacci};
+  for(const [a,b,key] of [[1,1,'primePrime'],[2,2,'fibonacciFibonacci'],[1,2,'primeFibonacci'],[3,1,'primeFibonacci'],[3,2,'primeFibonacci'],[3,3,'primeFibonacci']]){
+   assert.equal(pulseCollisionAdvance(a,b,rules),rules[key]);assert.equal(pulseCollisionAdvance(b,a,rules),rules[key]);
+  }
+  const {n,board,state}=collisionFixture(false,10);board[7]=tile(10);state.cooldown[7]=4;
+  state.front=[[11,51,5,1],[13,72,5,1],[7,93,5,2]];
+  runPulseSparksGeneration(n,board,palette,state,rules);
+  assert.equal(board[12].k,((10+primeFibonacci)%12+12)%12);
+ }
+});
+
+test('old four-rule snapshots keep their original collisions and exact continuation',()=>{
+ const old={primePrime:7,fibonacciFibonacci:2,primeFibonacci:-3,mixed:4,sourceMode:'both',offsetMode:'accumulate',showPulses:false};
+ const rules=validatePulseRules(old);assert.equal(rules.collisionPolicy,'legacy');
+ for(const [a,b,step] of [[1,1,7],[2,2,2],[1,2,-3],[3,1,4],[3,3,4]]){
+  const {n,board,state}=collisionFixture(false,10);state.front[0].push(a);state.front[1].push(b);
+  const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules:old,state})));
+  const copy=structuredClone(board),actual=runPulseSparksGeneration(n,board,palette,state,rules),restored=runPulseSparksGeneration(n,copy,palette,snapshot.state,snapshot.rules);
+  assert.deepEqual(actual,restored);assert.equal(board[12].k,((10+step)%12+12)%12);
+ }
+ const fixture=collisionFixture(false,10);fixture.board[7]=tile(10);fixture.state.cooldown[7]=4;fixture.state.front=[[11,51,5,1],[13,72,5,1],[7,93,5,2]];
+ runPulseSparksGeneration(fixture.n,fixture.board,palette,fixture.state,rules);assert.equal(fixture.board[12].k,5,'legacy numeric maximum');
+});
+
+test('every preset persists and evolves with its declared memberships and priority rules',()=>{
+ for(const [id,rules] of Object.entries(PULSE_PRESETS)){
+  assert.deepEqual(validatePulseRules(rules),rules,id);assert.equal(rules.collisionPolicy,'priority');assert(!Object.hasOwn(rules,'mixed'));
+  const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=rules;
+  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks??DEFAULT_PULSE_RULES,rules);
+  const board=Array.from({length:81},(_,i)=>tile(i%12));let state;let changes=0;
+  for(let frame=0;frame<48;frame++){const before=board.map(t=>t.k);state=runPulseSparksGeneration(9,board,palette,state,rules).state;changes+=board.filter((t,i)=>t.k!==before[i]).length;assert(state.front.every(w=>rules.sourceMode==='both'||w[3]===(rules.sourceMode==='prime'?1:2)));}
+  assert(changes>0,id+' changes pigments');
+ }
 });

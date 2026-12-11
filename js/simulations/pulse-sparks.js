@@ -7,14 +7,24 @@ const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
 const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
-export const DEFAULT_PULSE_RULES = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,mixed:1,offsetMode:'accumulate',showPulses:false,sourceMode:'both'});
-export const PULSE_PRESETS = Object.freeze({classic:DEFAULT_PULSE_RULES,interactions:Object.freeze({...DEFAULT_PULSE_RULES,fibonacciFibonacci:2,primeFibonacci:3,mixed:4})});
+export const DEFAULT_PULSE_RULES = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,offsetMode:'accumulate',showPulses:false,sourceMode:'both',collisionPolicy:'priority'});
+export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
+    classic:{},interactions:{fibonacciFibonacci:2,primeFibonacci:3},
+    undertow:{primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3},
+    counterpoint:{primePrime:1,fibonacciFibonacci:-1,primeFibonacci:2},
+    primeOrbit:{sourceMode:'prime',primePrime:2},
+    fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:3},
+    rendezvous:{primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,offsetMode:'return'}
+}).map(([id,overrides])=>[id,Object.freeze({...DEFAULT_PULSE_RULES,...overrides})])));
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
-    if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
+    if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>key!=='mixed'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...DEFAULT_PULSE_RULES,...value};
-    if(!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci','mixed'].some(key=>!integer(rules[key],-264,264)))throw Error('Invalid pulse rules');
+    // Old recorded rules retain their four-rule numeric-maximum semantics.
+    if(!Object.hasOwn(value,'collisionPolicy')&&Object.hasOwn(value,'mixed'))rules.collisionPolicy='legacy';
+    if(!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-264,264)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
+    if(rules.collisionPolicy==='legacy')rules.mixed=value.mixed??1;else delete rules.mixed;
     return rules;
 }
 export function pulseTypes(length,sourceMode='both') {
@@ -31,9 +41,13 @@ export function pulseTypes(length,sourceMode='both') {
     return selected;
 }
 export const pulseOrdinals = length => pulseTypes(length).map(value=>value?1:0);
+const collisionPriority=(first,second)=>((first&1)&&(second&2))||((first&2)&&(second&1))?3:((first&2)&&(second&2))?2:1;
 export function pulseCollisionAdvance(first,second,rules=DEFAULT_PULSE_RULES) {
-    if(first===3||second===3)return rules.mixed;
-    return first===second?(first===1?rules.primePrime:rules.fibonacciFibonacci):rules.primeFibonacci;
+    if(rules.collisionPolicy==='legacy'||(!rules.collisionPolicy&&Object.hasOwn(rules,'mixed'))){
+        if(first===3||second===3)return rules.mixed;
+        return first===second?(first===1?rules.primePrime:rules.fibonacciFibonacci):rules.primeFibonacci;
+    }
+    return rules[['primePrime','fibonacciFibonacci','primeFibonacci'][collisionPriority(first,second)-1]];
 }
 
 function emissionPhase(index) {
@@ -117,11 +131,12 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         cooldown[index]=REFRACTORY;
         if(collision[index]) {
             const rank=norm(board[index].k,length);
-            let advance;
+            let advance,priority=0;
             for(let first=1;first<=3;first++)for(let second=first;second<=3;second++) {
                 if(typeOrigins[first-1][index]<0||typeOrigins[second-1][index]<0||(first===second&&!(doubles[index]&(1<<(first-1)))))continue;
                 const step=pulseCollisionAdvance(first,second,rules);
-                advance=advance===undefined?step:Math.max(advance,step);
+                if(rules.collisionPolicy==='legacy')advance=advance===undefined?step:Math.max(advance,step);
+                else {const candidate=collisionPriority(first,second);if(candidate>priority){advance=step;priority=candidate;}}
             }
             setColor(index,norm(rank+(advance??0),length));
         } else front.push([index,incoming[index],life[index],incomingTypes[index]]);
