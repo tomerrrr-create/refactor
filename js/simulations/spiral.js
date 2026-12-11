@@ -29,6 +29,7 @@ let strength = 0.9; // עוצמת ברירת המחדל המקורית של הס
         case 'horizontal_gravity':
         case 'vertical_gravity':
         case 'triangle_flow':
+        case 'infinity':
         case 'triangle_orbit':
             return runPolygonCirculation(n, nextBoardState, spiralRules);
 

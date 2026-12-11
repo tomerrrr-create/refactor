@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '6840a1759aa784e85f3f';
+const VERSION = '40fb5cf8360dbaa94f90';
 const ASSETS = [
     "./",
     "./index.html",
@@ -102,6 +102,7 @@ const ASSETS = [
     "./js/simulations/geometric-flow.js",
     "./js/simulations/golden-waves.js",
     "./js/simulations/gravitational_sort.js",
+    "./js/simulations/infinity-flow.js",
     "./js/simulations/ink.js",
     "./js/simulations/islands.js",
     "./js/simulations/line-gravity.js",

@@ -1,9 +1,10 @@
+import { runInfinityGeneration } from './infinity-flow.js';
 import { runCenterLineGravity, runDiagonalGravity } from './line-gravity.js';
 
 import { LINE_GRAVITY_MODES } from '../gravity-cycle.js';
 const CENTER_LINE_MODES = ['horizontal_gravity', 'vertical_gravity'];
 const LINE_GRAVITY_PHASE_LIMIT = 65536;
-export const POLYGON_CIRCULATION_MODES = Object.freeze(['triangle_orbit', 'triangle_flow', ...LINE_GRAVITY_MODES]);
+export const POLYGON_CIRCULATION_MODES = Object.freeze(['triangle_orbit', 'triangle_flow', 'infinity', ...LINE_GRAVITY_MODES]);
 export const POLYGON_FLOW_PERIOD = 240;
 const GROWTH_GENERATIONS = 180;
 const LOCAL_PERIOD = 480;
@@ -116,6 +117,10 @@ function growThroughNeighbors(n, board, ranks, phase, growth) {
 export function runPolygonCirculation(n, board, rules, lineStrength) {
     const local = rules.method === 'triangle_flow';
     const phase = normalizePolygonFlowPhase(rules.polygonFlowPhase, rules.method);
+    if (rules.method === 'infinity') {
+        rules.polygonFlowPhase = (phase + 1) % POLYGON_FLOW_PERIOD;
+        return runInfinityGeneration(n, board, phase);
+    }
     if (LINE_GRAVITY_MODES.includes(rules.method)) {
         rules.polygonFlowPhase = (phase + 1) % LINE_GRAVITY_PHASE_LIMIT;
         return CENTER_LINE_MODES.includes(rules.method)
