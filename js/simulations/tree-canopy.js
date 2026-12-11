@@ -1,3 +1,4 @@
+import {treeRetirementOpacity} from './tree-aging.js';
 import {leafPaletteChoices,paintTreeLeaf} from './tree-leaves.js';
 import {agingTreeLeafInk,fallingTreeLeafPose} from './tree-leaf-cycle.js';
 import {advanceSeasonalLeaf,seasonalLeafClock} from './tree-seasons.js';
@@ -46,7 +47,7 @@ export function recruitTreeCanopy(living,n,rules,season){
     let added=0;
     for(let attempt=0;attempt<Math.min(384,living.nodes.length)&&added<24&&living.leaves.length<limit;attempt++){
         const index=living.canopyCursor++%living.nodes.length,node=living.nodes[index];
-        if(attached.has(index)||node.order<1||node.base>Math.max(.8,n*.022)||living.clock-node.born<40/(season?.timingScale??1)||node.px<3||node.py<3||node.px>n-4||node.py>n-4)continue;
+        if(node.retirement!==undefined||attached.has(index)||node.order<1||node.base>Math.max(.8,n*.022)||living.clock-node.born<40/(season?.timingScale??1)||node.px<3||node.py<3||node.px>n-4||node.py>n-4)continue;
         let crowded=false;const gx=Math.floor(node.px/spacing),gy=Math.floor(node.py/spacing);
         for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)for(const other of cells.get((gx+dx)+','+(gy+dy))??[])if(Math.hypot(node.px-other.px,node.py-other.py)<spacing)crowded=true;
         if(crowded)continue;
@@ -75,7 +76,7 @@ export function drawTreeCanopy(living,n,rules,palette,background,paint,cycleFor=
     for(const leaf of living.leaves){
         const sharedCycle=cycleFor?null:canopyLeafCycle(leaf,seasonalLeafClock(leaf,living.clock));if(sharedCycle&&(sharedCycle.phase==='rest'||!sharedCycle.growth))continue;
         for(let slot=0;slot<7+leaf.seed%3;slot++){
-            const pose=canopyLeafPose(living,leaf,n,slot,scale);if(pose.seed%100>=density)continue;
+            const pose=canopyLeafPose(living,leaf,n,slot,scale);if(pose.seed%100>=density*treeRetirementOpacity(living.nodes[leaf.node]))continue;
             const cycle=cycleFor?cycleFor(leaf,slot):sharedCycle;if(cycle.phase==='rest'||!cycle.growth)continue;
             const inks=canopyLeafInks(living,leaf,pose,palette,background,rules.leafColorVariety,styles);
             paintTreeLeaf(n,pose,pose.angle,pose.seed,cycle.growth,(x,y,u,v)=>{const rank=unit(Math.round(u*8)^Math.imul(Math.round(v*8),19349663)^pose.seed);paint(x,y,cycle.aging>rank?inks.old:inks.young);},scale);

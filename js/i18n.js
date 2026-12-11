@@ -9,6 +9,11 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  tree_aging_group: {"en": "Aging & renewal", "he": "הזדקנות והתחדשות", "ru": "Старение и обновление", "nl": "Veroudering en vernieuwing"},
+  tree_aging_enabled: {"en": "Aging & renewal", "he": "הזדקנות והתחדשות", "ru": "Старение и обновление", "nl": "Veroudering en vernieuwing"},
+  tree_aging_intro: {"en": "Keep the original growth, then let older branches slowly droop and small side branches make room for fresh shoots. Aging begins after 200 generations with little structural change, independently of seasons.", "he": "הצמיחה המקורית נשמרת. אחרי 200 דורות ללא שינוי משמעותי במבנה, ענפים ותיקים שוקעים בהדרגה וענפים צדדיים קטנים מפנים מקום לנצרים חדשים. התהליך אינו תלוי בעונות.", "ru": "Исходный рост сохраняется. После 200 поколений без заметных изменений старые ветви постепенно поникают, а небольшие боковые ветви освобождают место молодым побегам. Процесс не зависит от сезонов.", "nl": "Behoud de oorspronkelijke groei. Na 200 generaties met weinig verandering zakken oudere takken langzaam en maken kleine zijtakken ruimte voor jonge scheuten. Dit staat los van de seizoenen."},
+  tree_help_agingEnabled: {"en": "Off preserves the original behavior. On adds gradual aging and renewal after the structure settles. Turning it off freezes added aging; it does not undo changes already made.", "he": "כבוי שומר על ההתנהגות המקורית. דלוק מוסיף הזדקנות והתחדשות כשהמבנה נרגע. כיבוי עוצר את התהליך הנוסף ואינו מבטל שינויים שכבר התרחשו.", "ru": "Выключено — исходное поведение. Включено — постепенное старение и обновление после стабилизации. Выключение останавливает добавленный процесс, но не отменяет прошлые изменения.", "nl": "Uit behoudt het oorspronkelijke gedrag. Aan voegt veroudering en vernieuwing toe zodra de structuur rustiger wordt. Uitzetten bevriest dit proces zonder eerdere veranderingen terug te draaien."},
+
   tree_growth_debug: {en:"Tree: growth log", he:"עץ: יומן צמיחה", ru:"Дерево: журнал роста", nl:"Boom: groeilogboek"},
   tree_debug_generation: {"en": "Generation", "he": "דור", "ru": "Поколение", "nl": "Generatie"},
   tree_debug_activity_ready: {"en": "Ready to grow", "he": "מוכן לצמיחה", "ru": "Готово к росту", "nl": "Klaar om te groeien"},
