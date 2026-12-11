@@ -6,6 +6,7 @@ import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
 import {validateProfileSnapshot} from '../js/profile-state.js';
 const palette=['#000000','#ffffff','#e31324','#238e35','#1832c8','#f7dd29','#a81fc1','#13bccb','#5b2931','#80d25b','#ed9253','#7e7e7e'];
+const originalRules=validatePulseRules({mixed:1});
 const tile=(k=3,isGold=false)=>({k,v:k,isGold,prevK:null});
 function collisionFixture(same=false,rank=3) {
  const n=5,board=Array.from({length:25},()=>tile(0,true)),state=createPulseState(n);
@@ -26,9 +27,9 @@ test('sources are one-based Fibonacci or prime palette ordinals',()=>{
 test('distinct waves immediately advance the collision rank once, without a flash or pending transition',()=>{
  for(const rank of [3,11]) {
   const {n,board,state}=collisionFixture(false,rank);
-  let result=runPulseSparksGeneration(n,board,palette,state);
+  let result=runPulseSparksGeneration(n,board,palette,state,originalRules);
   assert.equal(board[12].k,(rank+1)%12);assert.deepEqual(result.state.sparks,[]);
-  result=runPulseSparksGeneration(n,board,palette,result.state);
+  result=runPulseSparksGeneration(n,board,palette,result.state,originalRules);
   assert.equal(board[12].k,(rank+1)%12);
   assert(!result.state.sparks.some(s=>s.index===12));
  }
@@ -36,7 +37,7 @@ test('distinct waves immediately advance the collision rank once, without a flas
 
 test('branches of the same emission merge without a false spark and a lone front reaches eight neighbors',()=>{
  const {n,board,state}=collisionFixture(true);
- const result=runPulseSparksGeneration(n,board,palette,state);
+ const result=runPulseSparksGeneration(n,board,palette,state,originalRules);
  assert.equal(board[12].k,3);assert.equal(result.state.sparks.length,0);
  const open=Array.from({length:25},()=>tile(3,true)),wave=createPulseState(5);
  for(const index of [6,7,8,11,12,13,16,17,18])open[index].isGold=false;
@@ -48,11 +49,11 @@ test('branches of the same emission merge without a false spark and a lone front
 
 test('source offset shifts only when absent, persists and wraps cyclically',()=>{
  const board=Array.from({length:9},()=>tile(3));let state=createPulseState(3);state.frame=1;
- state=runPulseSparksGeneration(3,board,palette,state).state;assert.equal(state.offset,1);
- board.forEach(t=>t.k=2);state=runPulseSparksGeneration(3,board,palette,state).state;assert.equal(state.offset,1);
- state.offset=11;state=runPulseSparksGeneration(3,board,palette,state).state;assert.equal(state.offset,0);
+ state=runPulseSparksGeneration(3,board,palette,state,originalRules).state;assert.equal(state.offset,1);
+ board.forEach(t=>t.k=2);state=runPulseSparksGeneration(3,board,palette,state,originalRules).state;assert.equal(state.offset,1);
+ state.offset=11;state=runPulseSparksGeneration(3,board,palette,state,originalRules).state;assert.equal(state.offset,0);
  const gold=Array.from({length:9},()=>tile(3,true));state.offset=7;
- state=runPulseSparksGeneration(3,gold,palette,state).state;assert.equal(state.offset,7);
+ state=runPulseSparksGeneration(3,gold,palette,state,originalRules).state;assert.equal(state.offset,7);
 });
 
 test('collision advancement follows all ten live sorts and does not overwrite later brush/gold edits',()=>{
@@ -61,14 +62,14 @@ test('collision advancement follows all ten live sorts and does not overwrite la
   const sorted=sortColorsArray(palette,method);
   for(const t of board)t.k=sorted.indexOf(palette[t.k]);
   const rank=sorted.indexOf(palette[3]);
-  const next=runPulseSparksGeneration(n,board,sorted,state).state;
+  const next=runPulseSparksGeneration(n,board,sorted,state,originalRules).state;
   assert.equal(board[12].k,(rank+1)%12,method);
   assert.deepEqual(next.sparks,[]);
  }
  for(const gold of [false,true]) {
-  const {n,board,state}=collisionFixture();const next=runPulseSparksGeneration(n,board,palette,state).state;
+  const {n,board,state}=collisionFixture();const next=runPulseSparksGeneration(n,board,palette,state,originalRules).state;
   board[12].k=6;board[12].isGold=gold;
-  runPulseSparksGeneration(n,board,palette,next);assert.equal(board[12].k,6);
+  runPulseSparksGeneration(n,board,palette,next,originalRules);assert.equal(board[12].k,6);
  }
 });
 
@@ -96,7 +97,7 @@ test('bounded runtime validation rejects malformed arrays, duplicate fronts and 
  const uniform=Array.from({length:81},()=>tile(0));let runtime,changes=0,emissions=0;
  for(let frame=0;frame<64;frame++) {
   const before=uniform.map(tile=>tile.k);
-  const result=runPulseSparksGeneration(9,uniform,palette,runtime);runtime=result.state;
+  const result=runPulseSparksGeneration(9,uniform,palette,runtime,originalRules);runtime=result.state;
   restorePulseState(runtime);changes+=uniform.filter((tile,index)=>tile.k!==before[index]).length;emissions+=runtime.front.length;
   assert.deepEqual(runtime.sparks,[]);
   if(frame===0)assert(runtime.front.length>0&&runtime.front.length<81,'distributed startup');
@@ -115,7 +116,7 @@ test('standalone rules serialize through settings and profiles without runtime',
 test('source memberships and fixed priority implement all collision pairs',()=>{
  const types=pulseTypes(24);assert.equal(types[1],2);assert.equal(types[2],3);assert.equal(types[3],3);assert.equal(types[4],0);assert.equal(types[8],2);assert.equal(types[7],1);assert.equal(types[13],3);
  for(let a=1;a<=3;a++)for(let b=1;b<=3;b++){
-  assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.classic),1);
+  assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.classic),a===3||b===3||a!==b?0:a===1?2:-2);
   assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.interactions),a===3||b===3||a!==b?3:a===1?1:2);
  }
  assert.deepEqual(validatePulseRules(),DEFAULT_PULSE_RULES);
@@ -159,14 +160,14 @@ test('several arriving waves apply fixed priority once regardless of numeric val
  runPulseSparksGeneration(n,another.board,palette,another.state,{...PULSE_PRESETS.interactions,primePrime:7});assert.equal(another.board[12].k,1);
 });
 
-test('Classic preserves the previous pulse engine artwork exactly, including live palette remaps',async()=>{
+test('historical rules preserve the previous pulse engine artwork exactly, including live palette remaps',async()=>{
  const {runPulseSparksGeneration:before}=await import('./fixtures/pulse-sparks-classic-before.mjs');
  for(const n of [1,2,31,100]) {
   const board=Array.from({length:n*n},(_,i)=>tile((i*7+3)%12,i%523===0)),reference=structuredClone(board);
   let current,prior;
   for(let frame=0;frame<48;frame++) {
    if(frame===12)for(let i=0;i<board.length;i++)board[i].k=reference[i].k=11-board[i].k;
-   current=runPulseSparksGeneration(n,board,palette,current,PULSE_PRESETS.classic).state;
+   current=runPulseSparksGeneration(n,board,palette,current,originalRules).state;
    prior=before(n,reference,palette,prior).state;
    assert.deepEqual(board,reference,'same pigments, ranks and gold at '+n+'/'+frame);
    assert.equal(current.offset,prior.offset);
@@ -206,7 +207,7 @@ test('offset searches and return-to-base honor the enabled source family',()=>{
  const board=Array.from({length:9},()=>tile(0)),state=createPulseState(3);state.frame=1;
  const off=runPulseSparksGeneration(3,board,palette,state,{...DEFAULT_PULSE_RULES,sourceMode:'prime',offsetMode:'off'}).state;
  assert.equal(off.front.length,0);assert.equal(off.offset,0);
- const shifted=runPulseSparksGeneration(3,board,palette,state,{...DEFAULT_PULSE_RULES,sourceMode:'prime'}).state;assert.equal(shifted.offset,2);
+ const shifted=runPulseSparksGeneration(3,board,palette,state,{...DEFAULT_PULSE_RULES,sourceMode:'prime',offsetMode:'accumulate'}).state;assert.equal(shifted.offset,2);
  const retained=runPulseSparksGeneration(3,board,palette,shifted,{...DEFAULT_PULSE_RULES,sourceMode:'prime',offsetMode:'return'}).state;assert.equal(retained.offset,2,'Fibonacci-only original sources do not reset a Prime-only offset');
  board[0].k=1;const reset=runPulseSparksGeneration(3,board,palette,retained,{...DEFAULT_PULSE_RULES,sourceMode:'prime',offsetMode:'return'}).state;assert.equal(reset.offset,0);
 });
@@ -257,4 +258,38 @@ test('every preset persists and evolves with its declared memberships and priori
   for(let frame=0;frame<48;frame++){const before=board.map(t=>t.k);state=runPulseSparksGeneration(9,board,palette,state,rules).state;changes+=board.filter((t,i)=>t.k!==before[i]).length;assert(state.front.every(w=>rules.sourceMode==='both'||w[3]===(rules.sourceMode==='prime'?1:2)));}
   assert(changes>0,id+' changes pigments');
  }
+});
+
+
+test('Classic uses the requested both-family, signed collision and no-offset defaults',()=>{
+ assert.deepEqual(PULSE_PRESETS.classic,DEFAULT_PULSE_RULES);
+ assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,-2);assert.equal(DEFAULT_PULSE_RULES.primePrime,2);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'off');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
+ for(const [a,b,step] of [[1,1,2],[2,2,-2],[1,2,0],[3,3,0]]){
+  const {n,board,state}=collisionFixture(false,1);state.front[0].push(a);state.front[1].push(b);
+  runPulseSparksGeneration(n,board,palette,state);assert.equal(board[12].k,((1+step)%12+12)%12);
+ }
+ assert.equal(validatePulseRules({mixed:1}).emissionInterval,8);assert.equal(validatePulseRules({}).emissionInterval,8);
+ for(const emissionInterval of [7,65,8.5,'24',null])assert.throws(()=>validatePulseRules({...DEFAULT_PULSE_RULES,emissionInterval}));
+});
+
+test('emission interval spaces a single source deterministically and reduces scheduled emissions',()=>{
+ for(const emissionInterval of [8,16,24,32,64]){
+  const board=Array.from({length:25},()=>tile(0,true));board[12]=tile(0);let state;const emissions=[];
+  const rules={...DEFAULT_PULSE_RULES,emissionInterval};
+  for(let frame=0;frame<192;frame++){
+   state=runPulseSparksGeneration(5,board,palette,state,rules).state;
+   for(const [index,origin] of state.front)if(origin===frame*25+index)emissions.push(frame);
+  }
+  assert.equal(emissions.length,192/emissionInterval);for(let i=1;i<emissions.length;i++)assert.equal(emissions[i]-emissions[i-1],emissionInterval);
+ }
+});
+
+test('interval changes preserve traveling waves and serialize through profiles, TXT and exact continuation',()=>{
+ const settings=defaultWorkspaceSettings(),rules={...PULSE_PRESETS.interactions,emissionInterval:24};settings.rules.pulseSparks=rules;
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,rules);assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,rules);
+ const board=Array.from({length:81},(_,i)=>tile(i%12));let state;
+ for(let f=0;f<8;f++)state=runPulseSparksGeneration(9,board,palette,state,PULSE_PRESETS.interactions).state;
+ const before=structuredClone(state);const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));assert.deepEqual(snapshot.state,before);
+ const copy=structuredClone(board);let restored=snapshot.state;
+ for(let f=0;f<64;f++){state=runPulseSparksGeneration(9,board,palette,state,rules).state;restored=runPulseSparksGeneration(9,copy,palette,restored,snapshot.rules).state;assert.deepEqual(board,copy);assert.deepEqual(state,restored);}
 });

@@ -7,23 +7,24 @@ const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
 const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
-export const DEFAULT_PULSE_RULES = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,offsetMode:'accumulate',showPulses:false,sourceMode:'both',collisionPolicy:'priority'});
+const PULSE_RULE_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,offsetMode:'accumulate',showPulses:false,sourceMode:'both',collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL});
+export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,offsetMode:'off'});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
-    classic:{},interactions:{fibonacciFibonacci:2,primeFibonacci:3},
+    classic:DEFAULT_PULSE_RULES,interactions:{fibonacciFibonacci:2,primeFibonacci:3},
     undertow:{primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3},
     counterpoint:{primePrime:1,fibonacciFibonacci:-1,primeFibonacci:2},
     primeOrbit:{sourceMode:'prime',primePrime:2},
     fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:3},
     rendezvous:{primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,offsetMode:'return'}
-}).map(([id,overrides])=>[id,Object.freeze({...DEFAULT_PULSE_RULES,...overrides})])));
+}).map(([id,overrides])=>[id,Object.freeze({...PULSE_RULE_BASELINE,...overrides})])));
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>key!=='mixed'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
-    const rules={...DEFAULT_PULSE_RULES,...value};
+    const rules={...PULSE_RULE_BASELINE,...value};
     // Old recorded rules retain their four-rule numeric-maximum semantics.
     if(!Object.hasOwn(value,'collisionPolicy')&&Object.hasOwn(value,'mixed'))rules.collisionPolicy='legacy';
-    if(!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-264,264)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
+    if(!integer(rules.emissionInterval,8,64)||!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-264,264)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
     if(rules.collisionPolicy==='legacy')rules.mixed=value.mixed??1;else delete rules.mixed;
     return rules;
 }
@@ -50,9 +51,9 @@ export function pulseCollisionAdvance(first,second,rules=DEFAULT_PULSE_RULES) {
     return rules[['primePrime','fibonacciFibonacci','primeFibonacci'][collisionPriority(first,second)-1]];
 }
 
-function emissionPhase(index) {
+function emissionPhase(index,interval) {
     const value = Math.imul(index + 1, 0x9e3779b9);
-    return ((value ^ (value >>> 16)) >>> 0) % PULSE_INTERVAL;
+    return ((value ^ (value >>> 16)) >>> 0) % interval;
 }
 
 export function createPulseState(n) {
@@ -141,10 +142,10 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
             setColor(index,norm(rank+(advance??0),length));
         } else front.push([index,incoming[index],life[index],incomingTypes[index]]);
     }
-    // Every source emits once per interval. Fixed spatial phases distribute
+    // Every source has one opportunity per interval. Fixed spatial phases distribute
     // emissions instead of flashing a dense board in synchronized bursts.
     for(let index=0;index<count;index++) {
-        if(state.frame % PULSE_INTERVAL !== emissionPhase(index) || board[index].isGold || cooldown[index] || !ordinals[norm(norm(board[index].k,length)-offset,length)+1])continue;
+        if(state.frame % rules.emissionInterval !== emissionPhase(index,rules.emissionInterval) || board[index].isGold || cooldown[index] || !ordinals[norm(norm(board[index].k,length)-offset,length)+1])continue;
         front.push([index,state.frame*count+index,PULSE_LIFETIME,ordinals[norm(norm(board[index].k,length)-offset,length)+1]]); cooldown[index]=REFRACTORY;
     }
     return {board,state:{version:2,n,frame:state.frame+1,offset,front,cooldown,sparks}};

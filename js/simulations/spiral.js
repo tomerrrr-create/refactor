@@ -26,7 +26,7 @@ let strength = 0.9; // עוצמת ברירת המחדל המקורית של הס
 
     switch (method) {
         case 'pulse_sparks': {
-            const result = runPulseSparksGeneration(n, nextBoardState, currentPalette, spiralRules.pulseState);
+            const result = runPulseSparksGeneration(n, nextBoardState, currentPalette, spiralRules.pulseState, {mixed:1});
             spiralRules.pulseState = result.state;
             return result.board;
         }

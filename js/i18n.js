@@ -615,6 +615,7 @@ export const translations = {
   pulse_preset_primeOrbit: {"en":"Prime orbit","he":"מסלול ראשוני","ru":"Орбита простых","nl":"Priembaan"},
   pulse_preset_fibonacciEcho: {"en":"Fibonacci echo","he":"הד פיבונאצ׳י","ru":"Эхо Фибоначчи","nl":"Fibonacci-echo"},
   pulse_preset_rendezvous: {"en":"Rendezvous","he":"נקודת מפגש","ru":"Рандеву","nl":"Ontmoeting"},
+  pulse_emission_interval: {"en":"Emission interval (generations)","he":"מרווח שידור (בדורות)","ru":"Интервал излучения (поколения)","nl":"Uitzendinterval (generaties)"},
   pulse_sources: {"en": "Participating sources", "he": "מקורות משתתפים", "ru": "Источники импульсов", "nl": "Deelnemende bronnen"},
   pulse_sources_both: {"en": "Prime + Fibonacci", "he": "ראשוניים ופיבונאצ׳י", "ru": "Простые и Фибоначчи", "nl": "Priem + Fibonacci"},
   pulse_sources_prime: {"en": "Primes", "he": "ראשוניים", "ru": "Простые", "nl": "Priemgetallen"},
