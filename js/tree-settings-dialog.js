@@ -12,7 +12,8 @@ export function createTreeSettingsDialog({
         ['bending', 'treeBendingHeading', 'tree_bending_group'],
         ['foliage', 'treeFoliageHeading', 'tree_foliage_group'],
         ['fruit', 'treeFruitHeading', 'tree_fruit_group'],
-        ['seasons', 'treeSeasonsHeading', 'tree_seasons_group']
+        ['seasons', 'treeSeasonsHeading', 'tree_seasons_group'],
+        ['aging', 'treeAgingHeading', 'tree_aging_group']
     ];
     const panels = groups.map(([group, id]) =>
         `<section class="cracks-settings-panel cracks-growth-panel tree-settings-group" data-tree-group="${group}" id="tree-panel-${group}" role="tabpanel" tabindex="0" aria-labelledby="tree-tab-${group}" aria-describedby="tree-intro-${group}" hidden><h3 id="${id}"></h3><p class="tree-topic-intro" id="tree-intro-${group}"></p><div data-tree-controls="${group}"></div>${group === 'bending' ? '<button type="button" data-reset-bending></button>' : ''}</section>`
@@ -32,6 +33,7 @@ export function createTreeSettingsDialog({
     const bendingKeys = new Set(['bendingDelay', 'bending']);
     const controls = () => treeControlsForMode(draft?.mode);
     const groupFor = c =>
+        c.key === 'agingEnabled' ? 'aging' :
         ['flowerDensity', 'fruitDensity'].includes(c.key) ? 'fruit' :
         ['seasonsEnabled', 'seasonLength'].includes(c.key) ? 'seasons' :
         ['leafDensity', 'leafColorVariety', 'leafSize'].includes(c.key) ? 'foliage' :
@@ -73,7 +75,7 @@ export function createTreeSettingsDialog({
             dialog.querySelector(`label[for="${input.id}"]`).textContent = getText(c.label);
             dialog.querySelector('#tree-help-' + c.key).textContent = getText('tree_help_' + c.key);
             if (c.type === 'checkbox') {
-                input.checked = draft[c.key];
+                input.checked = draft[c.key] ?? false;
                 continue;
             }
             input.disabled = c.key === 'seasonLength' && !draft.seasonsEnabled;

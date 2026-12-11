@@ -11,6 +11,7 @@ import {createTreeSpace} from './tree-space.js';
 import {treeLivingVersion} from '../tree-settings.js';
 import {runTreeGrowth} from './tree-growth.js';
 import {createTreeLayer,bendTree,compactTree} from './tree-bending.js';
+import {observeTreeAging,advanceTreeAging,restoreTreeAging} from './tree-aging.js';
 export const MAX_TREE_NODES=8192;
 export function restoreLivingTree(value,n){
     const validColorVariety=leaf=>(leaf.colorVariety===undefined||(Number.isInteger(leaf.colorVariety)&&leaf.colorVariety>=0&&leaf.colorVariety<=100))&&(leaf.scale===undefined||(Number.isFinite(leaf.scale)&&leaf.scale>=.5&&leaf.scale<=2));
@@ -18,6 +19,9 @@ export function restoreLivingTree(value,n){
        !Number.isSafeInteger(value.clock)||value.clock<0||!Number.isSafeInteger(value.thickenCursor)||value.thickenCursor<0||
        !Array.isArray(value.nodes)||value.nodes.length>MAX_TREE_NODES||value.nodes.some((v,i)=>
          ![v.x,v.y,v.width,v.base].every(Number.isFinite)||(value.version>=6?Math.abs(v.x)>n*16384||Math.abs(v.y)>n*16384:v.x<0||v.y<0||v.x>=n||v.y>=n)||v.width<=0||v.width>64||v.base<=0||v.base>64||
+         (v.agingFork!==undefined&&(!value.aging||value.version!==15||typeof v.agingFork!=='boolean'))||
+         (v.senescenceAge!==undefined&&(!value.aging||value.version!==15||!Number.isInteger(v.senescenceAge)||v.senescenceAge<0||v.senescenceAge>1200))||
+         (v.retirement!==undefined&&(!value.aging||value.version!==15||!Number.isInteger(v.retirement)||v.retirement<0||v.retirement>=600))||
          !Number.isInteger(v.parent)||v.parent< -1||v.parent>=i))throw Error('Invalid living Tree structure');
     if(value.version>=2){
         if(!Number.isSafeInteger(value.woodCursor)||value.woodCursor<0)throw Error('Invalid Tree wood cursor');
@@ -47,7 +51,8 @@ export function restoreLivingTree(value,n){
     for(const particle of [...(value.leaves??[]),...(value.fallingLeaves??[]),...(value.groundLeaves??[])])validateTreeLifeAge(particle,value.clock);
     if(value.version>=14)validateTreeOrchard(value,n);
     if(value.version>=15)validateStaggeredTreeCanopy(value);
-    return {...value,...(value.version>=14?{fruits:value.fruits.map(fruit=>({...fruit})),fallenFruits:value.fallenFruits.map(fruit=>({...fruit}))}:{}),...(value.version>=11?{groundLeaves:value.groundLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=10?{fallingLeaves:value.fallingLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=9?{leaves:value.leaves.map(leaf=>({...leaf,...(value.version>=15?{blades:leaf.blades.map(blade=>({...blade}))}:{})}))}:{}),nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{}),...(value.version>=5?{budSites:value.budSites.map(site=>({...site}))}:{})};
+    const aging=restoreTreeAging(value);
+    return {...value,...(aging?{aging}:{}),...(value.version>=14?{fruits:value.fruits.map(fruit=>({...fruit})),fallenFruits:value.fallenFruits.map(fruit=>({...fruit}))}:{}),...(value.version>=11?{groundLeaves:value.groundLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=10?{fallingLeaves:value.fallingLeaves.map(leaf=>({...leaf}))}:{}),...(value.version>=9?{leaves:value.leaves.map(leaf=>({...leaf,...(value.version>=15?{blades:leaf.blades.map(blade=>({...blade}))}:{})}))}:{}),nodes:value.nodes.map(node=>({...node})),...(value.version>=3?{palette:[...value.palette],owned:value.owned.map(e=>[...e]),pinned:[...value.pinned]}:{}),...(value.version>=5?{budSites:value.budSites.map(site=>({...site}))}:{})};
 }
 export function runLivingTreeGrowth(context,state){
     const {n,treeRules:rules,currentPalette,treeBrush}=context;
@@ -66,7 +71,7 @@ export function runLivingTreeGrowth(context,state){
         node.width>node.base*1.05||(node.born>0&&living.clock-node.born>=rules.bendingDelay)));
     const woodProjecting=living.version>=3&&living.phase==='renewal'&&((rules.bending>0&&mature)||living.hasBent);
     const foliageProjecting=living.version>=9&&living.phase==='renewal'&&((rules.leafDensity??35)>0||living.leaves.length>0||(living.fallingLeaves?.length??0)>0||(living.groundLeaves?.length??0)>0||(living.version>=14&&(rules.flowerDensity>0||rules.fruitDensity>0||living.fallenFruits.length>0)));
-    const projecting=woodProjecting||foliageProjecting;
+    const projecting=woodProjecting||foliageProjecting||living.aging?.started;
     if(projecting){if(woodProjecting)living.hasBent=true;context={...context,currentBoardState:layer.erase()};}
     const leafBackground=foliageProjecting?treeLeafBackground(context.currentBoardState,currentPalette.length):0;
     if(living.version>=3)compactTree(living,state.tips);
@@ -75,6 +80,7 @@ export function runLivingTreeGrowth(context,state){
         const id=living.nodes.length,ancestor=living.nodes[parent];
         living.nodes.push({x:tip.x,y:tip.y,width:tip.width,base:tip.width,parent,
             ...(living.version>=3?{px:tip.x,py:tip.y,bend:ancestor?.bend??0,ink:treeBrush.rainbow?((Math.imul(id+1,2654435761)>>>0)%currentPalette.length):Math.max(0,currentPalette.indexOf(treeBrush.color))}:{}),
+            ...(living.aging&&tip.bud&&tip.age===1?{agingFork:true}:{}),
             ...(living.version>=2?{order:ancestor?Math.max(ancestor.order,tip.depth):0,root:ancestor?ancestor.root:id,born:living.clock}:{})});return id;
     };
     const posed=living.version>=6,adaptive=living.version>=8;
@@ -100,7 +106,7 @@ export function runLivingTreeGrowth(context,state){
         canAdvance:posed?(tip,x,y)=>{const next=(tip.bud||living.version===7)?projectStep(tip,x,y):{x,y};return clearCell(next)&&(!adaptive||!tip.bud||growthSpace().allowed(tipPoint(tip),next,tip.width));}:undefined,
         // A renewed limb must be able to support both daughter tips. Thin
         // shoots keep extending instead of immediately splitting below .45.
-        canBranch:adaptive?undefined:living.version===7?tip=>tip.width*Math.sqrt(.16)*.94>=.5:living.version>=5?tip=>!tip.bud||tip.width*Math.sqrt(.42)*.94>=.5:undefined,onPaint:layer?.capture,onRoot:tip=>append(tip),onSegment:(before,after)=>append(after,before.node??-1)};
+        canBranch:adaptive?(living.aging?tip=>!tip.rejuvenated||tip.width*Math.sqrt(.42)*.94>=.5:undefined):living.version===7?tip=>tip.width*Math.sqrt(.16)*.94>=.5:living.version>=5?tip=>!tip.bud||tip.width*Math.sqrt(.42)*.94>=.5:undefined,onPaint:layer?.capture,onRoot:tip=>append(tip),onSegment:(before,after)=>{if(before.rejuvenated&&before.age===0&&living.aging)living.aging.renewed++;return append(after,before.node??-1);}};
     if(living.phase==='foundation'){
         const result=runTreeGrowth(traced,state);
         if(!state.tips.length&&state.roots>0)living.phase='renewal';
@@ -116,7 +122,7 @@ export function runLivingTreeGrowth(context,state){
     if(rules.renewal>0&&living.clock%interval===0&&state.tips.length<32){
         for(let attempt=0;attempt<12&&living.nodes.length;attempt++){
             const nodeIndex=Math.floor(random()*living.nodes.length),node=living.nodes[nodeIndex];
-            if(living.version>=2&&node.order===0)continue;
+            if(living.version>=2&&node.order===0||node.retirement!==undefined)continue;
             const modern=living.version>=5&&!adaptive;
             const spacing=Math.max(3,n*.055),position=point(node);
             if(modern&&(node.width<1.8||living.clock-node.born<80||
@@ -204,6 +210,7 @@ export function runLivingTreeGrowth(context,state){
                 }
         }
     }
+    advanceTreeAging(living,state,n,rules,board);
     if(projecting){
         bendTree(living,n,woodProjecting?rules.bending:0,rules.bendingDelay);
         if(living.version>=15){updateStaggeredTreeCanopy(living,n,rules,currentPalette,leafBackground,season);updateTreeOrchard(living,n,rules,currentPalette,leafBackground,season);}
@@ -212,6 +219,7 @@ export function runLivingTreeGrowth(context,state){
         else if(living.version>=9)updateTreeLeaves(living,n,rules.leafDensity??35);
         board=layer.render(living.version>=15?(paint)=>{drawStaggeredTreeCanopy(living,n,rules,currentPalette,leafBackground,paint);drawTreeOrchard(living,n,rules,currentPalette,leafBackground,paint);}:living.version>=14?(paint)=>{drawTreeCanopy(living,n,rules,currentPalette,leafBackground,paint);drawTreeOrchard(living,n,rules,currentPalette,leafBackground,paint);}:living.version>=10?(paint)=>drawCyclingTreeLeaves(living,n,currentPalette,rules.leafDensity??35,leafBackground,paint,rules.leafColorVariety??0,rules.leafColorVersion??0):living.version>=9?(paint,underlay)=>drawTreeLeaves(living,n,currentPalette,underlay,rules.leafDensity??35,paint,leafBackground,rules.leafColorVariety??0):undefined);
     }
+    observeTreeAging(living,rules);
     layer?.finish();
     return {...result,nextBoardState:board};
 }

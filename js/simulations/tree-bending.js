@@ -1,3 +1,5 @@
+import {treeAgingTorque,treeRetirementOpacity,resetTreeAgingProbe} from './tree-aging.js';
+const clampBend=value=>Math.max(-1.5,Math.min(1.5,value));
 // The moving wood owns only pixels it painted. Restoring that underlay avoids
 // trails without erasing existing artwork or a user's later brush strokes.
 export function createTreeLayer(context,living){
@@ -38,12 +40,13 @@ export function createTreeLayer(context,living){
         },
         render(decorate){
             const wood=decorate?new Set():null;
-            const paint=(x,y,width,ink)=>{
+            const paint=(x,y,width,ink,opacity=1)=>{
                 const radius=Math.max(.55,width/2);
                 for(let row=Math.max(0,Math.ceil(y-radius));row<=Math.min(n-1,Math.floor(y+radius));row++)
                     for(let col=Math.max(0,Math.ceil(x-radius));col<=Math.min(n-1,Math.floor(x+radius));col++){
                         const at=row*n+col;
                         if((col-x)**2+(row-y)**2>radius**2+.25||board[at].isGold||pinned.has(at))continue;
+                        if(opacity<1&&((Math.imul(at+1,2654435761)>>>0)/0x100000000)>=opacity)continue;
                         wood?.add(at);capture(at,board[at],ink);write(at,ink,ink);
                     }
             };
@@ -54,7 +57,7 @@ export function createTreeLayer(context,living){
                 for(let i=1;i<=samples;i++){
                     const t=i/samples;
                     paint(parent?parent.px+(node.px-parent.px)*t:node.px,parent?parent.py+(node.py-parent.py)*t:node.py,
-                        parent?parent.width+(node.width-parent.width)*t:node.width,node.ink);
+                        parent?parent.width+(node.width-parent.width)*t:node.width,node.ink,treeRetirementOpacity(node));
                 }
             }
             if(decorate)decorate((x,y,ink)=>{
@@ -70,6 +73,9 @@ export function createTreeLayer(context,living){
 
 export function bendTree(living,n,strength,delay=240){
     const nodes=living.nodes,loads=nodes.map(()=>0),originalLoads=nodes.map(()=>0);
+    // Aging must not rotate a fork safely while pushing its descendants out.
+    // Keep old display-space subtree bounds only for the opt-in runtime.
+    const bounds=living.aging?.started?nodes.map(node=>({x:node.px,y:node.py,left:node.px-node.width/2,right:node.px+node.width/2,top:node.py-node.width/2,bottom:node.py+node.width/2})):null;
     for(let i=nodes.length-1;i>=0;i--){
         const node=nodes[i],parent=nodes[node.parent];
         if(parent){
@@ -79,6 +85,7 @@ export function bendTree(living,n,strength,delay=240){
             // descendants add weight; elapsed time alone adds none.
             originalLoads[i]+=node.born===0?length*node.base**2:0;
             originalLoads[node.parent]+=originalLoads[i];
+            if(bounds){const a=bounds[node.parent],b=bounds[i];a.left=Math.min(a.left,b.left);a.right=Math.max(a.right,b.right);a.top=Math.min(a.top,b.top);a.bottom=Math.max(a.bottom,b.bottom);}
         }
     }
     for(let i=0;i<nodes.length;i++){
@@ -94,7 +101,21 @@ export function bendTree(living,n,strength,delay=240){
         const load=Math.min(2,Math.sqrt(loads[i]+1)/Math.max(1,n*.12));
         const heading=Math.atan2(dy,dx)+parent.bend;
         const torque=.065*(strength/100)*flex*load*Math.cos(heading)*length*(living.version>=4?maturity*addedLoad:age);
-        const target=Math.max(-1.5,Math.min(1.5,parent.bend+torque));
+        let ageTorque=strength>0?treeAgingTorque(node,parent,heading):0;
+        if(ageTorque&&bounds){
+            const box=bounds[i],pivot=bounds[node.parent];
+            const fits=extra=>{
+                const delta=(clampBend(parent.bend+torque+extra)-node.bend)*.12,c=Math.cos(delta),s=Math.sin(delta);
+                for(const x of [box.left,box.right])for(const y of [box.top,box.bottom]){
+                    const px=parent.px+(x-pivot.x)*c-(y-pivot.y)*s,py=parent.py+(x-pivot.x)*s+(y-pivot.y)*c;
+                    if(px<Math.min(0,box.left)-1e-6||px>Math.max(n-1,box.right)+1e-6||py<Math.min(0,box.top)-1e-6||py>Math.max(n-1,box.bottom)+1e-6)return false;
+                }
+                return true;
+            };
+            let attempts=0;
+            while(ageTorque&&!fits(ageTorque))ageTorque=++attempts===7?0:ageTorque*.5;
+        }
+        const target=clampBend(parent.bend+torque+ageTorque);
         node.bend+=(target-node.bend)*.12;
         const c=Math.cos(node.bend),s=Math.sin(node.bend);
         node.px=parent.px+dx*c-dy*s;node.py=parent.py+dx*s+dy*c;
@@ -110,7 +131,7 @@ export function compactTree(living,tips){
     const map=[],nodes=[];
     living.nodes.forEach((node,i)=>{
         const parent=living.nodes[node.parent];
-        if(i%2&&parent&&children[i]===1&&!active.has(i)&&node.order===parent.order){map[i]=map[node.parent];return;}
+        if(i%2&&parent&&children[i]===1&&!node.agingFork&&!active.has(i)&&node.order===parent.order){map[i]=map[node.parent];return;}
         map[i]=nodes.length;nodes.push({...node,parent:node.parent<0?-1:map[node.parent],root:map[node.root]??nodes.length});
     });
     for(const tip of tips)if(tip.node>=0)tip.node=map[tip.node];
@@ -118,4 +139,5 @@ export function compactTree(living,tips){
     if(living.version>=9)for(const leaf of living.leaves)leaf.node=map[leaf.node];
     if(living.version>=14)for(const fruit of living.fruits)fruit.node=map[fruit.node];
     living.nodes=nodes;
+    resetTreeAgingProbe(living);
 }

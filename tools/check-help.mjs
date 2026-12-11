@@ -1,4 +1,4 @@
-// Help content, visible feature catalog and the linked reference guide.
+// Localized help content, factory ordering and the visible feature catalog.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -25,9 +25,8 @@ const server = createServer(async (req,res) => {
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser = await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 try {
- for (const lang of ['en','he','ru','nl']) {
-  const touch = lang === 'he';
-  const context = await browser.newContext({viewport:lang==='en'?{width:1280,height:900}:{width:320,height:568},hasTouch:touch,isMobile:touch,serviceWorkers:'block',reducedMotion:'reduce'});
+ for (const lang of ['en','he','ru','nl']) for (const touch of [false,true]) {
+  const context = await browser.newContext({viewport:touch?{width:320,height:568}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block',reducedMotion:'reduce'});
   await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),lang);
   const page = await context.newPage(), errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -38,6 +37,8 @@ try {
   const state = () => page.evaluate(()=>helpCheck.state());
   const before = await state();
   await page.evaluate(()=>helpCheck.open());
+  assert.equal(await page.locator('#helpIntroText, [data-open-guide], #quickStartDialog').count(),0,'retired guide and subtitle are absent');
+  assert.equal(await page.locator('#btnShowIntroStartMenu').count(),1,'interactive Tutorial remains available');
   for (const tab of ['Creation','Evolution','Tools']) {
    await activate('#helpTab'+tab);
    assert(await page.locator('#helpPanel'+tab).isVisible());
@@ -48,32 +49,44 @@ try {
   assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
   for (const {button} of PATTERN_EVOLUTIONS) assert.equal(await page.locator('[data-help-for="'+button+'"]').count(),1);
   assert.equal(compact(await page.locator('[data-help-for="btnMagnetModes"]').innerText()),compact(translations.help_magnet[lang]));
-  for (const key of ['help_tree_details','help_fibonacci_details','help_network_details','help_mode_strip','help_drawer_navigation']) {
+  for (const key of ['help_tree_details','help_fibonacci_details','help_network_details']) {
    assert((await page.locator('#helpPanelEvolution').innerText()).includes(translations[key][lang]),key);
   }
+  assert.equal(await page.locator('#helpPanelEvolution [data-help-for="btnToggleSimMode"]').count(),0,'panel switch is absent from Evolution help');
+  assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(0,4),['btnCycleSort','btnPlayPauseLife','btnStepForward','btnWind']);
+  const expectedOrder=[];
+  for (const button of [
+   'btnGameOfLife','btnMagnetModes','btnGravitationalSort','btnErosion','btnBrightnessEvo','btnSandpile','btnNudgeBrighter','btnContour','btnIslands',
+   'btnShowBreatheMenu','btnDla','btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics','btnSpiral','btnTuring',
+   'btnTangentCircles','btnOctagonalCrystal','btnVoronoiCells','btnPenroseCrystal','btnPinwheelTiles'
+  ]) {
+   if (await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')===null) expectedOrder.push(button);
+  }
+  assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(4),expectedOrder,'help reads every factory drawer from above its selector, counterclockwise');
+  const note=page.locator('#helpPanelEvolution .help-color-order-note');
+  assert.equal((await note.locator('p').allTextContents()).join('\n'),translations.help_tip1[lang]);
+  assert(await note.evaluate(element=>element.previousElementSibling.querySelector('ol')?.children.length===3 && element.nextElementSibling.classList.contains('help-category-title')),'color order note follows Transform and precedes Controls');
+  assert.equal(await note.locator('.help-color-study[aria-hidden="true"] .help-color-study-strip').count(),2,'decorative palette study');
+  assert.equal(await page.locator('#helpPanelEvolution .space-y-3').count(),0,'no duplicate Evolution tips section');
+  assert.deepEqual(await page.locator('#helpPanelEvolution ol strong').allTextContents(),['help_choose_action','help_advance_action','help_transform_action'].map(key=>translations[key][lang]));
+  assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the three steps');
   const ids = await page.locator('#helpModal [id]').evaluateAll(elements=>elements.map(e=>e.id));
   assert.equal(new Set(ids).size,ids.length,'help IDs are unique');
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);
-  await page.screenshot({path:'/tmp/help-reference-'+lang+'.png'});
+  await page.screenshot({path:'/tmp/help-reference-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
+  await note.screenshot({path:'/tmp/help-color-order-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   await activate('#helpTabCreation');
   assert.equal(compact(await page.locator('[data-help-for="btnBrushMode"]').innerText()),compact(translations.help_brushMode[lang]));
+  assert.equal(compact(await page.locator('[data-help-for="btnDark"]').innerText()),compact(translations.help_dark[lang]),'Go Dark has only the approved help copy');
+  const creationText = await page.locator('#helpPanelCreation').innerText();
+  for (const key of ['help_tip2','help_tip4','help_tip7','evolution_layout_return']) {
+   assert(!creationText.includes(translations[key][lang]),'removed help text stays absent: '+key);
+  }
+  assert.equal(await page.locator('#helpPanelCreation .space-y-3 > p').count(),3,'only the retained creation tips are rendered');
   await activate('#helpTabTools');
   assert.equal(compact(await page.locator('[data-help-for="btnUndo"]').innerText()),compact(translations.help_undo[lang]));
   assert.deepEqual(await state(),before,'reading help does not edit artwork, settings or logger');
 
-  // Enter the existing 13-slide reference, not the separate Book of Secrets.
-  await activate('#helpModal [data-open-guide]');
-  for(let tap=0;tap<3;tap++) await activate('#quickStartDialog [data-guide-tile]');
-  await page.locator('#quickStartDialog [data-guide-content]').waitFor({state:'visible'});
-  assert.equal(await page.locator('[data-guide-dots] button').count(),13);
-  for(let step=0;step<13;step++) {
-   assert((await page.locator('#quickStartBody').innerText()).length>0);
-   const text = await page.locator('[data-guide-slide]').innerText();
-   if(lang==='en') assert(!/Pause before (choosing|switching)/.test(text),'no obsolete pause-to-switch instruction');
-   await activate('#quickStartDialog [data-guide-next]');
-  }
-  await page.waitForFunction(()=>!document.getElementById('quickStartDialog').open);
-  assert.deepEqual(await state(),before,'reading the guide preserves the workspace');
   await activate('#btnHelpModalClose');
 
   // Exercise existing feature handlers; help must follow visibility, not drawer page.
@@ -89,8 +102,13 @@ try {
   await activate('#btnHelpModalClose');await setFeatures(true);await page.evaluate(()=>helpCheck.open());await activate('#helpTabEvolution');
   assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
   assert.equal(await page.locator('[data-help-for="btnVoronoiCells"]').count(),1);
+  await activate('#btnHelpModalClose');
+  await page.evaluate(()=>document.getElementById('btnShowIntroStartMenu').click());
+  await page.waitForFunction(()=>document.getElementById('startupIntro').dataset.stage==='palette-tap');
+  await activate('#startupIntroSkip');
+  assert(await page.locator('#startupIntro').isHidden(),'interactive Tutorial still opens and dismisses');
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({lang,touch,tabs:true,referenceSlides:13,features:true,preservedWorkspace:true}));
+  console.log(JSON.stringify({lang,touch,tabs:true,guideRemoved:true,factoryOrder:true,colorOrderNote:true,features:true,preservedWorkspace:true}));
   await context.close();
  }
 } finally {

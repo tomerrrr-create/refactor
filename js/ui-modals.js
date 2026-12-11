@@ -1,5 +1,5 @@
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
-import { LUMINANCE_SORT_ICON, getRelativeLuminance } from './colors.js';
+import { LUMINANCE_SORT_ICON, getRelativeLuminance, getHue } from './colors.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from './geometric-flow-cycle.js';
 import { initializeMacroOverlaySettings } from './macro-overlay-settings.js';
@@ -21,7 +21,7 @@ import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS } from './constants.js';
 import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { RELATIVE_SEPARATOR_LEVELS, relativeSeparatorLevel } from './relative-separators.js';
 import { DEFAULT_SIM_INIT } from './sim-init-settings.js';
-import { PATTERN_EVOLUTIONS, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
+import { PATTERN_EVOLUTIONS, EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, EVOLUTION_PAGE_SIZE, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
 import { DEFAULT_SORT_CYCLE, moveSortMethod } from './sort-cycle-settings.js';
 // js/ui-modals.js
 
@@ -950,30 +950,62 @@ function populateHelpModal() {
     introSteps.className = 'space-y-2 text-sm text-gray-300';
     introSteps.style.listStyleType = 'decimal';
     introSteps.style.paddingInlineStart = '20px';
-    ['help_evolution_choose', 'help_evolution_advance', 'help_evolution_explore'].forEach(key => {
+    for (const [key, actionKey] of [
+        ['help_evolution_choose', 'help_choose_action'],
+        ['help_evolution_advance', 'help_advance_action'],
+        ['help_evolution_explore', 'help_transform_action']
+    ]) {
         const step = document.createElement('li');
-        step.textContent = app.getText(key);
+        const action = document.createElement('strong');
+        action.textContent = app.getText(actionKey);
+        step.append(action, document.createTextNode(app.getText(key).slice(action.textContent.length)));
         introSteps.appendChild(step);
+    }
+    evolutionIntro.append(introTitle, introSteps);
+    const colorOrderNote = document.createElement('aside');
+    colorOrderNote.className = 'help-color-order-note';
+    const colorStudy = document.createElement('div');
+    colorStudy.className = 'help-color-study';
+    colorStudy.setAttribute('aria-hidden', 'true');
+    // Two arrangements of the same palette sample; never reorder live colors.
+    const palette = app.C.PALETTES[app.getActivePaletteIndex()].colors;
+    const sample = Array.from({length: Math.min(18, palette.length)}, (_, index) =>
+        palette[Math.round(index * (palette.length - 1) / Math.max(1, Math.min(18, palette.length) - 1))]);
+    for (const compare of [getHue, getRelativeLuminance]) {
+        const strip = document.createElement('div');
+        strip.className = 'help-color-study-strip';
+        [...sample].sort((a, b) => compare(a) - compare(b)).forEach(color => {
+            const tile = document.createElement('span');
+            tile.style.backgroundColor = color;
+            strip.appendChild(tile);
+        });
+        colorStudy.appendChild(strip);
+    }
+    const colorOrderCopy = document.createElement('div');
+    colorOrderCopy.className = 'help-color-order-copy';
+    app.getText('help_tip1').split('\n').forEach(text => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        colorOrderCopy.appendChild(paragraph);
     });
-    const settingsHint = document.createElement('p');
-    settingsHint.className = 'text-xs text-gray-400 mt-3';
-    settingsHint.textContent = app.getText('help_evolution_settings_hint');
-    const navigationHint = document.createElement('p');
-    navigationHint.className = 'text-xs text-gray-400 mt-3';
-    navigationHint.textContent = app.getText('help_drawer_navigation');
-    const modeHint = document.createElement('p');
-    modeHint.className = 'text-xs text-gray-400 mt-3';
-    modeHint.textContent = app.getText('help_mode_strip');
-    evolutionIntro.append(introTitle, introSteps, settingsHint, navigationHint, modeHint);
-    bodies.evolution.appendChild(evolutionIntro);
+    colorOrderNote.append(colorStudy, colorOrderCopy);
+    bodies.evolution.append(evolutionIntro, colorOrderNote);
+
+    // Help reads each factory drawer from above its selector, counterclockwise.
+    // This changes the reference list only, never the actual drawer arrangement.
+    const helpDrawerOrder = [2, 1, 6, 8, 3, 0, 5, 9, 4];
+    const orderedEvolutions = Array.from({length: Math.ceil(DEFAULT_EVOLUTION_LAYOUT.length / EVOLUTION_PAGE_SIZE)}, (_, page) =>
+        helpDrawerOrder.map(slot => DEFAULT_EVOLUTION_LAYOUT[page * EVOLUTION_PAGE_SIZE + slot])).flat().filter(Boolean)
+        .map(id => EVOLUTION_CATALOG.find(evolution => evolution.id === id));
+    const patternButtons = new Set(PATTERN_EVOLUTIONS.map(pattern => pattern.button));
 
     const categories = {
         inspiration: { tab: 'creation', titleKey: 'help_category_inspiration', buttons: ['btnPalette', 'btnRandom', 'btnInvert', 'btnSpecialReset'] },
         order: { tab: 'creation', titleKey: 'help_category_order', buttons: ['btnCycleSort', 'btnResizeUp', 'btnGap', 'btnDark'] },
         touch: { tab: 'creation', titleKey: 'help_category_touch', buttons: ['btnBrushMode', 'btnSymmetry', 'btnColorPicker'] },
-        controls: { tab: 'evolution', titleKey: 'help_category_controls', buttons: ['btnToggleSimMode', 'btnPlayPauseLife', 'btnStepForward', 'btnWind'] },
-        evolution: { tab: 'evolution', titleKey: 'help_category_evolution_modes', buttons: ['btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics', 'btnIslands', 'btnShowBreatheMenu', 'btnGameOfLife', 'btnBrightnessEvo', 'btnGravitationalSort', 'btnSpiral', 'btnMagnetModes', 'btnContour', 'btnSandpile', 'btnTuring', 'btnErosion', 'btnDla', 'btnNudgeBrighter'] },
-        geometry: { tab:'evolution', titleKey:'help_category_geometry', buttons:PATTERN_EVOLUTIONS.map(pattern => pattern.button) },
+        controls: { tab: 'evolution', titleKey: 'help_category_controls', buttons: ['btnCycleSort', 'btnPlayPauseLife', 'btnStepForward', 'btnWind'] },
+        evolution: { tab: 'evolution', titleKey: 'help_category_evolution_modes', buttons: orderedEvolutions.filter(evolution => !patternButtons.has(evolution.button)).map(evolution => evolution.button) },
+        geometry: { tab:'evolution', titleKey:'help_category_geometry', buttons: orderedEvolutions.filter(evolution => patternButtons.has(evolution.button)).map(evolution => evolution.button) },
         advanced: { tab: 'tools', titleKey: 'help_category_advanced', buttons: ['btnOpenDebug'] },
         tools: { tab: 'tools', titleKey: 'help_category_tools', buttons: ['btnContoursAction', 'btnUndo', 'btnRedo', 'btnSave', 'btnMacroPlay', 'btnResetBoard'] }
     };
@@ -990,9 +1022,8 @@ function populateHelpModal() {
         btnMacroPlay: app.getText('help_macro'), btnOpenDebug: app.getText('help_technicians'),
         'btnPalette': app.getText('help_palette'), 'btnRandom': app.getText('help_random'), 'btnInvert': app.getText('help_invert'),
         'btnSpecialReset': app.getText('help_specialReset'), 'btnResizeUp': app.getText('help_resizeUp'), 'btnResizeDown': app.getText('help_resizeDown'),
-        'btnGap': app.getText('help_gap'), 'btnDark': app.getText('help_dark') +
-            (app.isEvolutionOrientedLayout?.() && app.isSimulationMode() ? '\n' + app.getText('evolution_layout_return') : ''), 'btnBrushMode': app.getText('help_brushMode'), 'btnSymmetry': app.getText('help_symmetry'),
-        'btnColorPicker': app.getText('help_colorPicker'), 'btnToggleSimMode': app.getText('help_toggleSimMode'), 'btnShowBreatheMenu': app.getText('help_breathe'),
+        'btnGap': app.getText('help_gap'), 'btnDark': app.getText('help_dark'), 'btnBrushMode': app.getText('help_brushMode'), 'btnSymmetry': app.getText('help_symmetry'),
+        'btnColorPicker': app.getText('help_colorPicker'), 'btnShowBreatheMenu': app.getText('help_breathe'),
         'btnGameOfLife': app.getText('help_gameOfLife'), 'btnBrightnessEvo': app.getText('help_brightnessEvo'), 'btnGravitationalSort': app.getText('help_gravitationalSort'),
         'btnErosion': app.getText('help_erosion'), 'btnDla': app.getText('help_dla'), 'btnPlayPauseLife': app.getText('help_playPauseLife'), 'btnUndo': app.getText('help_undo'),
         'btnRedo': app.getText('help_redo'), 'btnSave': app.getText('help_save'), 'btnResetBoard': app.getText('help_resetBoard')
@@ -1039,7 +1070,7 @@ function populateHelpModal() {
                 }
                 copy.style.display = 'block'; iconWrapper.appendChild(copy);
             } else iconWrapper.innerHTML = btn.innerHTML;
-            const ids = new Map([...iconWrapper.querySelectorAll('[id]')].map(element => [element.id, `help-${btnId}-${element.id}`]));
+            const ids = new Map([...iconWrapper.querySelectorAll('[id]')].map(element => [element.id, `help-${category.tab}-${btnId}-${element.id}`]));
             iconWrapper.querySelectorAll('*').forEach(element => {
                 if (element.id) element.id = ids.get(element.id);
                 [...element.attributes].forEach(attribute => {
@@ -1065,7 +1096,7 @@ function populateHelpModal() {
         });
     }
 
-    for (const [tab, tips] of [['creation', ['help_tip2', 'help_tip3', 'help_tip4', 'help_tip5', 'help_tip6', 'help_tip7']], ['evolution', ['help_tip1']]]) {
+    for (const [tab, tips] of [['creation', ['help_tip3', 'help_tip5', 'help_tip6']]]) {
         const contentDiv = bodies[tab];
         const tipsTitle = document.createElement('h3');
         tipsTitle.className = 'help-category-title';

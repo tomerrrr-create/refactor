@@ -439,10 +439,8 @@
     <svg id="iconSpiralRadial" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
         <polygon points="12,3 21,12 12,21 3,12"/>
     </svg>
-    <svg id="iconSpiralDown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-        <polygon points="4,12 9,5 15,5 20,12 15,19 9,19"/>
-        <polyline points="10,12 14,12"/>
-        <polyline points="13,10 14,12 13,14"/>
+    <svg id="iconSpiralDown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" style="display: none;">
+        <path d="M12 2h4l6 6v8l-6 6H8l-6-6V8l4-4h4l8 7v2l-5 5h-3l-4-4v-4l3-3h3"/>
     </svg>
     <svg id="iconSpiralTriangle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" style="display: none;">
         <path d="M12 3 22 20H2ZM12 10 16 17H8Z"/>
@@ -763,9 +761,7 @@
       </button>
       <div id="helpModalInnerContainer" class="flex flex-col min-h-0">
         <h2 id="helpModalTitle" class="text-xl font-bold text-center mb-4 text-gray-200"></h2>
-        <p id="helpIntroText" class="text-base text-gray-400 italic text-center mb-6"></p>
 
-        <button type="button" class="quick-start-entry" data-open-guide aria-haspopup="dialog" aria-controls="quickStartDialog"></button>
         <div id="helpTabs" class="help-tabs" role="tablist" aria-label="Help topics">
           <button id="helpTabCreation" type="button" role="tab" data-help-tab="creation" aria-controls="helpPanelCreation" aria-selected="true" data-debug-text="help_tab_creation"></button>
           <button id="helpTabEvolution" type="button" role="tab" data-help-tab="evolution" aria-controls="helpPanelEvolution" aria-selected="false" tabindex="-1" data-debug-text="help_tab_evolution"></button>
@@ -787,25 +783,6 @@
     </div>
   </div>
 
-  <dialog id="quickStartDialog" class="technician-dialog quick-start-dialog" aria-labelledby="quickStartTitle" aria-describedby="quickStartBody">
-    <header class="quick-start-header"><span data-guide-label></span><button type="button" data-guide-close>×</button></header>
-    <section class="guide-welcome" data-guide-welcome hidden>
-      <h2 id="guideWelcomeTitle"><span data-guide-before></span><span data-guide-intuition></span></h2>
-      <button type="button" class="guide-ripple-tile" data-guide-tile>
-        <canvas data-guide-canvas aria-hidden="true"></canvas>
-      </button>
-    </section>
-    <div data-guide-content>
-    <div class="quick-start-slide" data-guide-slide>
-      <div class="quick-start-visual" data-guide-visual aria-hidden="true"></div>
-      <p class="quick-start-count" data-guide-count></p>
-      <div aria-live="polite" aria-atomic="true"><h2 id="quickStartTitle"></h2><p id="quickStartBody" data-guide-body></p><p class="quick-start-tip" data-guide-tip></p></div>
-    </div>
-    <nav class="quick-start-dots" data-guide-dots aria-label="Steps"></nav>
-    <footer class="quick-start-footer"><button type="button" data-guide-back></button><button type="button" data-guide-next></button></footer>
-    </div>
-  </dialog>
-
   <dialog id="technicianDialog" class="technician-dialog" aria-labelledby="technicianTitle" aria-describedby="technicianSubtitle">
     <div class="modal-dismiss-bar"><button id="btnTechnicianCloseTop" type="button" class="modal-dismiss" data-i18n-title="saveModal_close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
@@ -813,7 +790,7 @@
     <header class="technician-header">
       <div class="technician-sigil" aria-hidden="true">◇</div>
       <p class="technician-eyebrow">DEBUG / 001</p>
-      <h2 id="technicianTitle"><button type="button" class="technician-guide-title" data-debug-text="debug_title" data-open-guide aria-haspopup="dialog" aria-controls="quickStartDialog"></button></h2>
+      <h2 id="technicianTitle" data-debug-text="debug_title"></h2>
       <p id="technicianSubtitle" data-debug-text="debug_subtitle"></p>
     </header>
     <div id="technicianSettingsScroll" class="technician-panel">
@@ -1377,12 +1354,10 @@
 
           <div class="geometric-shape">
             <button class="spiral-method-btn gol-preset-btn flex flex-col items-center justify-center gap-1 p-2 h-auto" type="button" data-method="down" aria-pressed="false">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="4,12 9,5 15,5 20,12 15,19 9,19"/>
-                    <polyline points="10,12 14,12"/>
-                    <polyline points="13,10 14,12 13,14"/>
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter">
+                    <path d="M12 2h4l6 6v8l-6 6H8l-6-6V8l4-4h4l8 7v2l-5 5h-3l-4-4v-4l3-3h3"/>
                 </svg>
-                <span class="text-xs" id="geometricShape-down" data-debug-text="spiral_down">Hexagon</span>
+                <span class="text-xs" id="geometricShape-down" data-debug-text="spiral_down">Octagon</span>
             </button>
             <label class="toolbar-cycle-toggle">
               <input type="checkbox" value="down" aria-labelledby="geometricFlowCycleLabel geometricShape-down" checked>
