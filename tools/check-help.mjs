@@ -1,10 +1,10 @@
-// Help content, visible feature catalog and the linked reference guide.
+// Localized help content, factory ordering and the visible feature catalog.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {translations} from '../js/i18n.js';
-import {PATTERN_EVOLUTIONS} from '../js/evolution-drawer-settings.js';
+import {PATTERN_EVOLUTIONS, DEFAULT_EVOLUTION_LAYOUT, EVOLUTION_CATALOG} from '../js/evolution-drawer-settings.js';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const compact = text => text.replace(/\s+/g,' ').trim();
@@ -37,6 +37,8 @@ try {
   const state = () => page.evaluate(()=>helpCheck.state());
   const before = await state();
   await page.evaluate(()=>helpCheck.open());
+  assert.equal(await page.locator('#helpIntroText, [data-open-guide], #quickStartDialog').count(),0,'retired guide and subtitle are absent');
+  assert.equal(await page.locator('#btnShowIntroStartMenu').count(),1,'interactive Tutorial remains available');
   for (const tab of ['Creation','Evolution','Tools']) {
    await activate('#helpTab'+tab);
    assert(await page.locator('#helpPanel'+tab).isVisible());
@@ -47,9 +49,23 @@ try {
   assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
   for (const {button} of PATTERN_EVOLUTIONS) assert.equal(await page.locator('[data-help-for="'+button+'"]').count(),1);
   assert.equal(compact(await page.locator('[data-help-for="btnMagnetModes"]').innerText()),compact(translations.help_magnet[lang]));
-  for (const key of ['help_tree_details','help_fibonacci_details','help_network_details','help_mode_strip','help_drawer_navigation']) {
+  for (const key of ['help_tree_details','help_fibonacci_details','help_network_details']) {
    assert((await page.locator('#helpPanelEvolution').innerText()).includes(translations[key][lang]),key);
   }
+  assert.equal(await page.locator('#helpPanelEvolution [data-help-for="btnToggleSimMode"]').count(),0,'panel switch is absent from Evolution help');
+  assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(0,4),['btnCycleSort','btnPlayPauseLife','btnStepForward','btnWind']);
+  const expectedOrder=[];
+  for (const id of DEFAULT_EVOLUTION_LAYOUT.filter(Boolean)) {
+   const {button}=EVOLUTION_CATALOG.find(item=>item.id===id);
+   if (await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')===null) expectedOrder.push(button);
+  }
+  assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(4),expectedOrder,'reference follows factory drawer order');
+  const note=page.locator('#helpPanelEvolution .help-color-order-note');
+  assert.equal(await note.textContent(),translations.help_tip1[lang]);
+  assert(await note.evaluate(element=>element===element.parentElement.firstElementChild),'color order note is first');
+  assert.equal(await page.locator('#helpPanelEvolution .space-y-3').count(),0,'no duplicate Evolution tips section');
+  assert.deepEqual(await page.locator('#helpPanelEvolution ol strong').allTextContents(),['help_choose_action','help_advance_action','help_transform_action'].map(key=>translations[key][lang]));
+  assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the three steps');
   const ids = await page.locator('#helpModal [id]').evaluateAll(elements=>elements.map(e=>e.id));
   assert.equal(new Set(ids).size,ids.length,'help IDs are unique');
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);
@@ -66,19 +82,6 @@ try {
   assert.equal(compact(await page.locator('[data-help-for="btnUndo"]').innerText()),compact(translations.help_undo[lang]));
   assert.deepEqual(await state(),before,'reading help does not edit artwork, settings or logger');
 
-  // Enter the existing 13-slide reference, not the separate Book of Secrets.
-  await activate('#helpModal [data-open-guide]');
-  for(let tap=0;tap<3;tap++) await activate('#quickStartDialog [data-guide-tile]');
-  await page.locator('#quickStartDialog [data-guide-content]').waitFor({state:'visible'});
-  assert.equal(await page.locator('[data-guide-dots] button').count(),13);
-  for(let step=0;step<13;step++) {
-   assert((await page.locator('#quickStartBody').innerText()).length>0);
-   const text = await page.locator('[data-guide-slide]').innerText();
-   if(lang==='en') assert(!/Pause before (choosing|switching)/.test(text),'no obsolete pause-to-switch instruction');
-   await activate('#quickStartDialog [data-guide-next]');
-  }
-  await page.waitForFunction(()=>!document.getElementById('quickStartDialog').open);
-  assert.deepEqual(await state(),before,'reading the guide preserves the workspace');
   await activate('#btnHelpModalClose');
 
   // Exercise existing feature handlers; help must follow visibility, not drawer page.
@@ -94,8 +97,13 @@ try {
   await activate('#btnHelpModalClose');await setFeatures(true);await page.evaluate(()=>helpCheck.open());await activate('#helpTabEvolution');
   assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
   assert.equal(await page.locator('[data-help-for="btnVoronoiCells"]').count(),1);
+  await activate('#btnHelpModalClose');
+  await page.evaluate(()=>document.getElementById('btnShowIntroStartMenu').click());
+  await page.waitForFunction(()=>document.getElementById('startupIntro').dataset.stage==='palette-tap');
+  await activate('#startupIntroSkip');
+  assert(await page.locator('#startupIntro').isHidden(),'interactive Tutorial still opens and dismisses');
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({lang,touch,tabs:true,referenceSlides:13,features:true,preservedWorkspace:true}));
+  console.log(JSON.stringify({lang,touch,tabs:true,guideRemoved:true,factoryOrder:true,colorOrderNote:true,features:true,preservedWorkspace:true}));
   await context.close();
  }
 } finally {

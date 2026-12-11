@@ -108,7 +108,6 @@ spiralSettingsModal: document.getElementById('spiralSettingsModal'),
   // Help Modal Elements
   btnHelpModalClose: document.getElementById('btnHelpModalClose'),
   helpModalTitle: document.getElementById('helpModalTitle'),
-  helpIntroText: document.getElementById('helpIntroText'),
 
   // Resize Modal Elements
   btnResizeModalClose: document.getElementById('btnResizeModalClose'),

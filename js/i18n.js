@@ -9,6 +9,10 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  help_choose_action: {"en": "Choose", "he": "בחרו", "ru": "Выберите", "nl": "Kies"},
+  help_advance_action: {"en": "Advance", "he": "התקדמו", "ru": "Перейдите", "nl": "Ga"},
+  help_transform_action: {"en": "Transform:", "he": "שנו:", "ru": "Преобразуйте:", "nl": "Transformeer:"},
+
   tree_aging_group: {"en": "Aging & renewal", "he": "הזדקנות והתחדשות", "ru": "Старение и обновление", "nl": "Veroudering en vernieuwing"},
   tree_aging_enabled: {"en": "Aging & renewal", "he": "הזדקנות והתחדשות", "ru": "Старение и обновление", "nl": "Veroudering en vernieuwing"},
   tree_aging_intro: {"en": "Keep the original growth, then let older branches slowly droop and small side branches make room for fresh shoots. Aging begins after 200 generations with little structural change, independently of seasons.", "he": "הצמיחה המקורית נשמרת. אחרי 200 דורות ללא שינוי משמעותי במבנה, ענפים ותיקים שוקעים בהדרגה וענפים צדדיים קטנים מפנים מקום לנצרים חדשים. התהליך אינו תלוי בעונות.", "ru": "Исходный рост сохраняется. После 200 поколений без заметных изменений старые ветви постепенно поникают, а небольшие боковые ветви освобождают место молодым побегам. Процесс не зависит от сезонов.", "nl": "Behoud de oorspronkelijke groei. Na 200 generaties met weinig verandering zakken oudere takken langzaam en maken kleine zijtakken ruimte voor jonge scheuten. Dit staat los van de seizoenen."},
@@ -604,8 +608,7 @@ export const translations = {
   help_how_it_works: {"en": "How it works", "he": "איך זה עובד?", "ru": "Как это работает", "nl": "Zo werkt het"},
   help_evolution_choose: {"en": "Choose an evolution.", "he": "בחרו אבולוציה.", "ru": "Выберите эволюцию.", "nl": "Kies een evolutie."},
   help_evolution_advance: {"en":"Advance one generation (I), or let generations evolve continuously (Play).","he":"התקדמו דור אחד (I), או תנו לדורות להתפתח ברצף (Play).","ru":"Перейдите на одно поколение вперёд (I) или запустите непрерывную эволюцию (Play).","nl":"Ga één generatie vooruit (I), of laat generaties continu evolueren (Play)."},
-  help_evolution_explore: {"en":"Tap Evolution again to explore additional modes. Try a different evolution mode, or draw while it evolves.","he":"לחצו שוב על האבולוציה כדי לגלות מצבים נוספים. נסו מצב אבולוציה אחר, או ציירו תוך כדי התפתחות.","ru":"Нажмите на эволюцию ещё раз, чтобы открыть другие режимы. Попробуйте другой режим или рисуйте во время эволюции.","nl":"Tik opnieuw op de evolutie om meer modi te ontdekken. Probeer een andere evolutiemodus, of teken terwijl deze evolueert."},
-  help_evolution_settings_hint: {"en":"Swipe up on the selected evolution to fine-tune its forces.","he":"החליקו למעלה על האבולוציה שנבחרה כדי לכוונן את הכוחות שלה.","ru":"Проведите вверх по выбранной эволюции, чтобы настроить её силы.","nl":"Veeg omhoog op de geselecteerde evolutie om de krachten ervan af te stemmen."},
+  help_evolution_explore: {"en": "Transform: Tap Evolution again to explore additional modes. Try a different evolution mode, or draw while it evolves.", "he": "שנו: לחצו שוב על האבולוציה כדי לגלות מצבים נוספים. נסו מצב אבולוציה אחר, או ציירו תוך כדי התפתחות.", "ru": "Преобразуйте: Нажмите на эволюцию ещё раз, чтобы открыть другие режимы. Попробуйте другой режим или рисуйте во время эволюции.", "nl": "Transformeer: Tik opnieuw op de evolutie om meer modi te ontdekken. Probeer een andere evolutiemodus, of teken terwijl deze evolueert."},
   help_topics: {"en": "Help topics", "he": "נושאי עזרה", "ru": "Темы справки", "nl": "Helponderwerpen"},
   help_tab_tools: {"en": "Tools", "he": "כלים", "ru": "Инструменты", "nl": "Tools"},
   help_tab_evolution: {"en": "Evolution", "he": "אבולוציה", "ru": "Эволюция", "nl": "Evolutie"},
@@ -802,10 +805,7 @@ export const translations = {
   help_pattern_octagonal: {"en": "A growing pattern with eightfold symmetry.", "he": "דפוס צומח בסימטריה מתומנת.", "ru": "Растущий узор с восьмикратной симметрией.", "nl": "Een groeiend patroon met achtvoudige symmetrie."},
   help_pattern_apollonian: {"en": "Nested tangent circles fill the available space.", "he": "מעגלים משיקים מקוננים ממלאים את החללים.", "ru": "Вложенные касающиеся круги заполняют пространство.", "nl": "Geneste rakende cirkels vullen de ruimte."},
   help_pattern_voronoi: {"en": "Regions grow around scattered sites; drawing can add new sites.", "he": "אזורים צומחים סביב מוקדים מפוזרים; ציור יכול להוסיף מוקדים.", "ru": "Области растут вокруг разбросанных точек; рисование добавляет новые точки.", "nl": "Gebieden groeien rond verspreide punten; tekenen kan punten toevoegen."},
-  help_mode_strip: {"en":"Hold an evolution button for quick access to all its modes.","he":"החזיקו כפתור אבולוציה לגישה מהירה לכל המצבים שלו.","ru":"Удерживайте кнопку эволюции для быстрого доступа ко всем её режимам.","nl":"Houd een evolutieknop ingedrukt voor snelle toegang tot alle modi."},
-  help_drawer_navigation: {"en":"Swipe sideways to explore additional realms of evolutionary forces.","he":"החליקו לצדדים כדי לגלות עולמות נוספים של כוחות אבולוציה.","ru":"Проведите в сторону, чтобы открыть другие миры сил эволюции.","nl":"Veeg opzij om meer werelden van evolutionaire krachten te ontdekken."},
   help_title: {"en":"A little guidance","he":"קצת הכוונה","ru":"Немного подсказок","nl":"Een beetje houvast"},
-  help_intro: {"en": "Choose a topic.", "he": "בחרו נושא.", "ru": "Выберите тему.", "nl": "Kies een onderwerp."},
   help_category_inspiration: {"en":"Explore colors","he":"גלו צבעים","ru":"Исследуйте цвета","nl":"Ontdek kleuren"},
   help_category_order: { en: "Order & Organization", he: "סדר וארגון", ru: "Порядок и организация", nl: "Orde & Organisatie" },
   help_category_touch: {"en":"Draw","he":"ציירו","ru":"Рисуйте","nl":"Teken"},
