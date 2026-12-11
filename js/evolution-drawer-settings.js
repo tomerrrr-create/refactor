@@ -57,10 +57,10 @@ const legacyPatternsPage = Object.freeze([...PATTERN_EVOLUTIONS.map(({ id }) => 
 export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
     'sandpile', 'magnet', 'gameOfLife', 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'contour',
-    'ink', 'dla', 'breathe', 'network', 'turing',
+    'ink', 'dla', 'pulseSparks', 'network', 'turing',
     'cymatics', 'tree', null, 'fibonacci', 'spiral',
     'crystal', 'octagonal', 'apollonian', 'voronoi', 'pinwheel-map',
-    'pulseSparks', null, null, null, null
+    'breathe', null, null, null, null
 ]);
 // Older ten/twenty-place preferences remain readable. Upgrade once: layouts
 // already reserving the two navigation places keep their exact assignments.

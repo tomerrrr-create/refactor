@@ -41,7 +41,10 @@ try {
   await page.goto(base);await page.waitForFunction(()=>window.spiralTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
   await page.evaluate(()=>spiralTest.panel(false));assert(!(await page.locator('#btnPulseSparks').isVisible()),'simulation is hidden in Creation');
   await page.evaluate(()=>spiralTest.panel(true));
-  await tap('btnEvolutionDrawerInternal');await tap('btnEvolutionDrawerInternal');
+  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),'12','Pulse Sparks defaults above second-drawer navigation');
+  assert.equal(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-slot'),'25','Breathe reserves the former Pulse Sparks place');
+  assert(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-feature-hidden')!==null,'Breathe remains hidden by default');
+  await tap('btnEvolutionDrawerInternal');
   assert(await page.locator('#btnPulseSparks').isVisible());let appearance=await style();assert.equal(appearance.stroke,appearance.rest,'paused inactive uses drawer gold');assert.equal(appearance.halo,0);
   await tap('btnPulseSparks');await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold,'selected bright gold');assert.equal(appearance.width,'2.5px');assert.equal(appearance.transform,'matrix(1, 0, 0, 1, 0, 0)','standard control size');assert.equal(appearance.halo,0,'selection is not playback');
   await page.evaluate(()=>spiralTest.prefs());const before=await state(),prefs=await page.evaluate(()=>spiralTest.pulseRules());
@@ -50,7 +53,7 @@ try {
   await tap('btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=3);await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold);assert(appearance.halo>.99,'running halo appears');
   const live=await state();await tap('btnPulseSparks');assert((await state()).playing);assert((await state()).gen>=live.gen,'single-mode tap keeps current run');
   await tap('btnTuring');assert.equal((await state()).armed,'turing');assert((await state()).playing,'live handoff continues playback');await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.muted,'inactive running uses muted gold');assert.equal(appearance.halo,0,'halo leaves old simulation');
-  await tap('btnEvolutionDrawerInternal');const other=await state();await press('btnPulseSparks',1350);assert(await page.locator('.evolution-explanation').isVisible());assert.equal((await state()).armed,'turing');assert((await state()).playing);assert((await state()).gen>=other.gen);assert.deepEqual((await state()).logs,other.logs,'inactive single-mode hold is read-only');assert(!(await page.locator('#evolutionPrepareStrip').isVisible()));await page.keyboard.press('Escape');await page.locator('.evolution-explanation').waitFor({state:'hidden'});
+  const other=await state();await press('btnPulseSparks',1350);assert(await page.locator('.evolution-explanation').isVisible());assert.equal((await state()).armed,'turing');assert((await state()).playing);assert((await state()).gen>=other.gen);assert.deepEqual((await state()).logs,other.logs,'inactive single-mode hold is read-only');assert(!(await page.locator('#evolutionPrepareStrip').isVisible()));await page.keyboard.press('Escape');await page.locator('.evolution-explanation').waitFor({state:'hidden'});
   await tap('btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');assert((await state()).playing);await tap('btnPlayPauseLife');const paused=(await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state;
   await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.halo,0);assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state,paused,'Pause freezes engine runtime');
   await tap('btnPulseSparks');assert.equal((await state()).armed,null);await page.waitForTimeout(250);appearance=await style();assert.equal(appearance.stroke,appearance.rest,'Off returns to resting gold');
