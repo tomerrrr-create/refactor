@@ -1,9 +1,10 @@
+import { RANK_FLOW_PERIOD } from './rank-flow.js';
 import { runCenterLineGravity, runDiagonalGravity } from './line-gravity.js';
 
 import { LINE_GRAVITY_MODES } from '../gravity-cycle.js';
 const CENTER_LINE_MODES = ['horizontal_gravity', 'vertical_gravity'];
 const LINE_GRAVITY_PHASE_LIMIT = 65536;
-export const POLYGON_CIRCULATION_MODES = Object.freeze(['triangle_orbit', 'triangle_flow', ...LINE_GRAVITY_MODES]);
+export const POLYGON_CIRCULATION_MODES = Object.freeze(['triangle_orbit', 'triangle_flow', 'rank_flow', ...LINE_GRAVITY_MODES]);
 export const POLYGON_FLOW_PERIOD = 240;
 const GROWTH_GENERATIONS = 180;
 const LOCAL_PERIOD = 480;
@@ -17,7 +18,7 @@ export function currentPolygonFlowMode(method) {
 }
 
 export function normalizePolygonFlowPhase(value, method) {
-    const limit = LINE_GRAVITY_MODES.includes(method) ? LINE_GRAVITY_PHASE_LIMIT
+    const limit = method === 'rank_flow' ? RANK_FLOW_PERIOD : LINE_GRAVITY_MODES.includes(method) ? LINE_GRAVITY_PHASE_LIMIT
         : method === 'triangle_flow' ? GROWTH_GENERATIONS + LOCAL_PERIOD : POLYGON_FLOW_PERIOD;
     return Number.isInteger(value) && value >= 0 && value < limit ? value : 0;
 }

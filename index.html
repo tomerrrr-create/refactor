@@ -439,6 +439,7 @@
     <svg id="iconSpiralRadial" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
         <polygon points="12,3 21,12 12,21 3,12"/>
     </svg>
+    <svg id="iconSpiralRankFlow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" style="display: none;"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8ZM10 7h4l3 3v4l-3 3h-4l-3-3v-4Z"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
     <svg id="iconSpiralDown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" style="display: none;">
         <path d="M12 2h4l6 6v8l-6 6H8l-6-6V8l4-4h4l8 7v2l-5 5h-3l-4-4v-4l3-3h3"/>
     </svg>
@@ -1376,6 +1377,16 @@
               <input type="checkbox" value="pinwheel" aria-labelledby="geometricFlowCycleLabel geometricShape-pinwheel" checked>
             </label>
           </div>
+          <div class="geometric-shape">
+            <button class="spiral-method-btn gol-preset-btn flex flex-col items-center justify-center gap-1 p-2 h-auto" type="button" data-method="rank_flow" aria-pressed="false">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8ZM10 7h4l3 3v4l-3 3h-4l-3-3v-4Z"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+                <span class="text-xs" id="geometricShape-rank_flow" data-debug-text="spiral_rank_flow">Rank Flow</span>
+            </button>
+            <label class="toolbar-cycle-toggle">
+              <input type="checkbox" value="rank_flow" aria-labelledby="geometricFlowCycleLabel geometricShape-rank_flow" checked>
+            </label>
+          </div>
+
 
 
         </div>

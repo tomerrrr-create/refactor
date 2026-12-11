@@ -1,3 +1,4 @@
+import { runRankFlowGeneration, RANK_FLOW_PERIOD } from './rank-flow.js';
 import { runTurbineGeneration } from './spiral-turbine.js';
 import { runBlackHoleGeneration } from './circle.js';
 import { runTurbine2Generation } from './spiral-turbine2.js';
@@ -5,7 +6,7 @@ import { runTornadoGeneration } from './spiral-tornado.js';
 import { runFlowTornadoGeneration } from './spiral-tornado-flow.js';
 import { runLegacyTornadoGeneration } from './spiral-tornado-legacy.js';
 import { runPolygonFlowGeneration } from './geometric-flow.js';
-import { runPolygonCirculation } from './polygon-circulation.js';
+import { runPolygonCirculation, normalizePolygonFlowPhase } from './polygon-circulation.js';
 
 let cachedRadialOrder = null;
 let cachedRadialN = null;
@@ -24,6 +25,11 @@ let strength = 0.9; // עוצמת ברירת המחדל המקורית של הס
     }
 
     switch (method) {
+        case 'rank_flow': {
+            const phase = normalizePolygonFlowPhase(spiralRules.polygonFlowPhase, method);
+            spiralRules.polygonFlowPhase = (phase + 1) % RANK_FLOW_PERIOD;
+            return runRankFlowGeneration(n, nextBoardState, currentPalette.length, phase);
+        }
         case 'triangle_gravity':
         case 'triangle_gravity_mirror':
         case 'horizontal_gravity':

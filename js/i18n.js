@@ -603,6 +603,7 @@ export const translations = {
   spiral_tornado: {"en":"Tornado","he":"טורנדו","ru":"Торнадо","nl":"Tornado"},
   spiral_b: {"en": "Pinwheel", "he": "שבשבת", "ru": "Вертушка", "nl": "Windmolentje"},
   spiral_radial: {"en": "Diamond", "he": "יהלום", "ru": "Ромб", "nl": "Diamant"},
+  spiral_rank_flow: {"en":"Rank Flow", "he":"זרימת סדר", "ru":"Поток рангов", "nl":"Rangstroom"},
   spiral_down: {"en": "Octagon", "he": "מתומן", "ru": "Восьмиугольник", "nl": "Achthoek"},
   spiral_diagonal: {en:"Diagonal Gravity ↘",he:"גרביטציה אלכסונית ↘",ru:"Диагональная гравитация ↘",nl:"Diagonale zwaartekracht ↘"},
   spiral_diagonal_mirror: {en:"Diagonal Gravity ↙",he:"גרביטציה אלכסונית ↙",ru:"Диагональная гравитация ↙",nl:"Diagonale zwaartekracht ↙"},
