@@ -199,7 +199,7 @@ These are the current implementation and regression-check entry points for the b
 | Remembered/prepared modes | `js/evolution-mode-memory.js`, `js/app.js`: `previewEvolutionMode` | `tests/evolution-mode-memory.test.mjs`, `tools/check-evolution-mode-memory.mjs` |
 | Hold strips, shading and Play on Selection | `js/evolution-prepare-strip.js`, `js/app.js`: `canPrepareEvolution` and picker bindings | `tools/check-evolution-prepare-strip.mjs` |
 | Navigation, reserved slots, layout drafts and migration | `js/evolution-drawer.js`, `js/evolution-drawer-settings.js`, `js/app.js`: `createEvolutionDrawer` bindings | `tests/evolution-drawer.test.mjs`, `tools/check-drawer-navigation.mjs`, `tools/check-drawer-layouts.mjs` (Compact/Tall/Below frame geometry, footer navigation and reopening), `tools/check-evolution-drawer.mjs` |
-| Drawer colors, selected/inactive ink, border/grid visibility and halo | `js/simulation-theme.js`, `styles.css`: `.simulation-active`, `[data-evolution-id]`, `data-simulation-running` and drawer selectors | `tests/simulation-theme.test.mjs`, `tools/check-simulation-themes.mjs`, `tools/check-drawer-button-colors.mjs` |
+| Drawer colors, selected/inactive ink, border/grid visibility and halo | `js/simulation-theme.js`, `styles.css`: `.simulation-active`, `[data-evolution-id]`, `data-simulation-running` and drawer selectors | `tests/simulation-theme.test.mjs`, `tools/check-simulation-themes.mjs`, `tools/check-drawer-button-colors.mjs`, `tools/check-pulse-drawer-contract.mjs` |
 
 ### Undo and redo
 
@@ -706,7 +706,7 @@ The shared Circle engine caches geometry by board size and convergence progress 
 
 ### Pulse Sparks
 
-**File:** `js/simulations/pulse-sparks.js` — engine ID `pulseSparks`. Its independent control starts in Geometry's bottom-left place and retains the original pulse glyph. Tap selects while paused, taps Off while selected/paused, and leaves selected playback running. Swipe up opens the native settings dialog without pausing. Geometry stays accessible with Patterns Off.
+**File:** `js/simulations/pulse-sparks.js` — engine ID `pulseSparks`. Its independent control starts in Geometry's bottom-left place and retains the original pulse glyph. It follows the shared [Simulation drawer behavior](#simulation-drawer-behavior), verified for mouse and touch by `tools/check-pulse-drawer-contract.mjs`. Tap selects while paused, taps Off while selected/paused, and leaves selected playback running. Swipe up opens the native settings dialog without pausing. Geometry stays accessible with Patterns Off.
 
 One-based ranks in the current palette order classify emissions as prime-only, Fibonacci-only or mixed (both, such as 2, 3, 5 and 13). Type is fixed at emission and retained along the wave. Sources emit every eight generations with spatial staggering; signals move to eight in-board neighbors, live up to twelve generations and use a four-generation refractory interval. Gold cells neither emit nor receive. Branches of one emission merge without self-collision. Distinct emissions collide and immediately advance the receiving color cyclically, without an intermediate flash. In a multi-wave collision, the greatest configured step among the distinct pairs is applied once.
 

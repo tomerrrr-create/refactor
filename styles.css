@@ -213,7 +213,8 @@ body {
 #btnContour,
 #btnTree,
 #btnSandpile,
-#btnTuring, 
+#btnTuring,
+#btnPulseSparks,
 #btnSpiral,
 #btnMagnetModes,
 #btnNudgeBrighter,
@@ -322,6 +323,7 @@ body {
 .sim-mode-active #btnTree,
 .sim-mode-active #btnSandpile,
 .sim-mode-active #btnTuring,
+.sim-mode-active #btnPulseSparks,
 .sim-mode-active #btnSpiral,
 .sim-mode-active #btnNudgeBrighter,
 .sim-mode-active #btnWind,
@@ -988,7 +990,8 @@ body {
 #btnSpiral.simulation-active svg,
 #btnSandpile.simulation-active svg,
 #btnNudgeBrighter.simulation-active svg,
-#btnTuring.simulation-active svg {
+#btnTuring.simulation-active svg,
+#btnPulseSparks.simulation-active svg {
   stroke: var(--gold);
   stroke-width: 2.5; /* Make the icon lines thicker */
 }
@@ -1000,7 +1003,7 @@ body {
 :root[data-simulation-running][data-simulation-effective-theme="gold"] .sim-mode-active :is(
   #btnGameOfLife, #btnMagnetModes, #btnBrightnessEvo, #btnShowBreatheMenu,
   #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour, #btnTree,
-  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnNudgeBrighter
+  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnPulseSparks, #btnNudgeBrighter
 ):not(.simulation-active):not(:disabled) > svg {
   stroke: var(--sim-color);
 }
@@ -1127,6 +1130,7 @@ body {
 #btnSpiral svg,
 #btnSandpile svg,
 #btnTuring svg,
+#btnPulseSparks svg,
 #btnShowBreatheMenu svg,
 #btnNudgeBrighter svg,
 #btnIslands svg {
@@ -1490,7 +1494,7 @@ button, .ctrl {
 }
 #btnPalette, #btnColorPicker, #btnWind, #btnCycleSort, #btnResizeUp, #btnResizeDown,
 #btnCymatics, #btnGameOfLife, #btnGravitationalSort, #btnContour, #btnTree, #btnSpiral,
-#btnMagnetModes, #btnSandpile, #btnTuring, #btnNudgeBrighter, #btnNudgeDarker {
+#btnMagnetModes, #btnSandpile, #btnTuring, #btnPulseSparks, #btnNudgeBrighter, #btnNudgeDarker {
   touch-action: none !important;
 }
 
