@@ -1793,7 +1793,7 @@ button, .ctrl {
 .technician-tutorial-button:dir(rtl)::before { border-width:1px 1px 0 0; }
 .technician-tutorial-button:dir(rtl)::after { border-width:0 0 1px 1px; }
 .technician-tutorial-button span { align-self:center; min-width:0; overflow-wrap:anywhere; }
-.technician-tutorial-button svg { width:30px; height:30px; color:#d6c08a; }
+.technician-tutorial-button svg { width:30px; height:30px; color:var(--gold); }
 .technician-tutorial-button:focus-visible { outline:1px solid #e3c677; outline-offset:4px; }
 @media (hover:hover) { .technician-tutorial-button:hover { color:#e6ddc4; border-color:#b28b3659; } }
 .technician-tutorial-button:active { background-color:#d5aa480c; }
