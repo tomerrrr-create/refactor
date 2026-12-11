@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../dist/',import.meta.url));
 const artifacts='/tmp/pulse-sparks-check';await mkdir(artifacts,{recursive:true});
 const instrument=async dir=>{let source=await readFile(path.join(dir,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.spiralTest={
  setup:()=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,'luminance'));n=31;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*7+3)%paletteLen();t.isGold=i===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
- dark:goDark, parse:parseMacroText, sort:selectSortMethod, memory:value=>cycleMemory.setEnabled(value),reset:()=>resetEvolutionCycle('spiral'),open:()=>modals.openSpiralSettingsModal(),openGravity:()=>modals.openGravitationalSortSettingsModal(),tech:()=>modals.openTechnicianMenu(),restore:applyState,project:getCurrentState,settings:getWorkspaceSettings,
+ patterns:visible=>{experimentalSimulations.set("patterns",visible);refreshExperimentalSimulationControls();evolutionDrawer.applyLayout();},openPulse:()=>pulseSettingsUI.open(),pulseRules:getPulseRules, dark:goDark, parse:parseMacroText, sort:selectSortMethod, memory:value=>cycleMemory.setEnabled(value),reset:()=>resetEvolutionCycle('spiral'),open:()=>modals.openSpiralSettingsModal(),openGravity:()=>modals.openGravitationalSortSettingsModal(),tech:()=>modals.openTechnicianMenu(),restore:applyState,project:getCurrentState,settings:getWorkspaceSettings,
  state:()=>({armed:armedSimulation,gravity:gsMode,method:spiralRules.method,mode:spiralMode,playing:isLifePlaying,gen:currentGenerationCount,loaded:isMacroLoaded,animating:isAnimating,tiles:boardState.map(t=>[t.k,t.v,t.isGold]),logs:[...artRecipeLog]})};initializeApp().then(()=>spiralTest.ready=true);`);for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');return source;};
 const source=await instrument(root);
 const server=createServer(async(req,res)=>{try{
@@ -24,68 +24,62 @@ const init=lang=>{localStorage.setItem('userLanguage',lang);window.resetSpiralRa
 const replay=async(page,text)=>{await page.locator('#projectFileInput').setInputFiles({name:'spiral.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await page.waitForFunction(()=>spiralTest.state().loaded);await page.locator('#btnMacroPlay').click();await page.waitForFunction(()=>!spiralTest.state().loaded&&!spiralTest.state().animating,{timeout:20000});return page.evaluate(()=>spiralTest.state().tiles);};
 try {
  for(const config of [{width:1440,height:1000,lang:'en'},{width:390,height:844,lang:'he'},{width:390,height:844,lang:'ru'},{width:1440,height:1000,lang:'nl'}]) {
-  const touch=config.width<600;
-  const context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
+  if(process.env.PULSE_LANG&&process.env.PULSE_LANG!==config.lang)continue;
+  const touch=config.width<600,context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
   await context.addInitScript(init,config.lang);
-  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await context.newPage(),errors=[];page.on('pageerror',error=>{errors.push(error.message);console.error(error.message);});
   const tap=selector=>touch?page.locator(selector).tap():page.locator(selector).click();
-  const state=()=>page.evaluate(()=>spiralTest.state());
-  const choose=async(method,save=true)=>{await page.evaluate(()=>spiralTest.open());await tap('.spiral-method-btn[data-method="'+method+'"]');await tap(save?'#btnSpiralSettingsSave':'#btnSpiralSettingsCancel');};
+  const state=()=>page.evaluate(()=>spiralTest.state()),rules=()=>page.evaluate(()=>spiralTest.pulseRules());
   await page.goto(base);await page.waitForFunction(()=>window.spiralTest?.ready);
-  await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+  await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));
   await page.evaluate(()=>spiralTest.setup());
-  await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(300);
-  await choose('pulse_sparks',false);assert.notEqual((await state()).mode,'pulse_sparks');
-  await choose('pulse_sparks');assert.equal((await state()).mode,'pulse_sparks');
-  assert(await page.locator('#iconSpiralPulseSparks').isVisible());
-  const checkpoint=await page.evaluate(()=>spiralTest.project());
-  const initial=(await state()).tiles;
-  await tap('#btnStepForward');const one=(await state()).tiles;
-  assert.deepEqual(one,initial); // first generation emits signals without repainting
-  assert((await page.evaluate(()=>spiralTest.project())).pulseFlowState.front.length>0);
-  assert.equal((await page.evaluate(()=>spiralTest.project())).pulseFlowState.frame,1);
-  await tap('#btnStepForward');const two=(await state()).tiles;
-  assert.notDeepEqual(two,one,'colliding waves immediately advance colors');
-  const pending=await page.evaluate(()=>spiralTest.project());
-  one.forEach((tile,index)=>{if(two[index][0]!==tile[0])assert.equal(two[index][0],(tile[0]+1)%23,'one immediate palette step, without a flash');});
-  assert.deepEqual(pending.pulseFlowState.sparks,[]);
-  assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.spiral,'pulseState'));
-  await page.screenshot({path:path.join(artifacts,config.lang+'-collision.png')});
-  await tap('#btnUndo');assert.deepEqual((await state()).tiles,one);
-  await tap('#btnRedo');assert.deepEqual((await state()).tiles,two);
-  await page.evaluate(()=>spiralTest.sort('reversed'));
-  await tap('#btnStepForward');await tap('#btnStepForward');
-  const final=(await state()).tiles, recipe=(await state()).logs.join('\n');
-  const finalRuntime=(await page.evaluate(()=>spiralTest.project())).pulseFlowState;
-  assert(recipe.includes('pulse_sparks'));assert(recipe.includes('Sort by'));
-  assert.deepEqual(await replay(page,recipe),final,'Pulse Sparks + live sorting + Undo/Redo replay');
-  assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseFlowState,finalRuntime,'wavefront and immediate collision replay');
-  await page.evaluate(p=>spiralTest.restore(p),pending);
+  for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
+  assert(await page.locator('#btnPulseSparks').isVisible(),'separate Geometry control');
+  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-page'),'2');
+  await tap('#btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');
+  await page.evaluate(()=>spiralTest.patterns(false));assert(await page.locator('#btnPulseSparks').isVisible(),'Geometry remains accessible with Patterns off');await page.evaluate(()=>spiralTest.patterns(true));
+  assert.deepEqual(await rules(),{primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,mixed:1,offsetMode:'accumulate',showPulses:false});
+  const swipe=async()=>{
+   const box=await page.locator('#btnPulseSparks').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+   if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*14}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+   else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-84,{steps:6});await page.mouse.up();}
+   await page.locator('#pulseSettingsDialog').waitFor({state:'visible'});
+  };
+  await swipe();assert(!(await page.locator('[data-show-pulses]').isChecked()));await page.locator('[data-show-pulses]').check();await tap('[data-pulse-preset="interactions"]');assert(await page.locator('[data-show-pulses]').isChecked(),'preset keeps visibility preference');
+  assert.deepEqual(await page.locator('[data-pulse-step]').evaluateAll(inputs=>inputs.map(input=>Number(input.value))),[1,2,3,4]);
+  await tap('[data-pulse-offset="return"]');await tap('#pulseSettingsDialog [data-cancel]');
+  assert.equal((await rules()).mixed,1,'Cancel discards draft');
+  await swipe();await tap('[data-pulse-preset="interactions"]');await tap('#pulseSettingsDialog [type="submit"]');
+  assert.equal((await rules()).mixed,4);
+  const checkpoint=await page.evaluate(()=>spiralTest.project()),initial=(await state()).tiles;
+  await tap('#btnStepForward');const one=(await state()).tiles;assert.deepEqual(one,initial);
+  await tap('#btnStepForward');const two=(await state()).tiles;assert.notDeepEqual(two,one);
+  const changed=two.flatMap((tile,i)=>tile[0]===one[i][0]?[]:[(tile[0]-one[i][0]+23)%23]);
+  assert(changed.every(step=>[1,2,3,4].includes(step)));assert(changed.some(step=>step>1),'typed collision advances');
+  await swipe();await page.locator('[data-pulse-step="primePrime"]').fill('9');await tap('[data-pulse-offset="return"]');await tap('#pulseSettingsDialog [type="submit"]');
+  assert.equal((await rules()).primePrime,9);const runtime=(await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state;
+  await tap('#btnUndo');assert.deepEqual((await state()).tiles,one);assert.equal((await rules()).primePrime,9,'Undo keeps preferences');
+  await tap('#btnRedo');assert.deepEqual((await state()).tiles,two);assert.equal((await rules()).primePrime,9);
+  assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state,runtime);
   await page.evaluate(()=>spiralTest.sort('reversed'));await tap('#btnStepForward');await tap('#btnStepForward');
-  assert.deepEqual((await state()).tiles,final,'collision project + sort continuation');
-  assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseFlowState,finalRuntime);
-  const bad='[00:00:00.000] STEP FORWARD -> Armed: spiral | Rules: '+JSON.stringify({method:'pulse_sparks',pulseState:{...finalRuntime,cooldown:[]}});
-  const rejection=await page.evaluate(text=>{try{spiralTest.parse(text);return '';}catch(error){return error.message;}},bad);
-  assert.match(rejection,/Invalid pulse/);
-  assert.deepEqual((await state()).tiles,final,'invalid runtime rejected before replacing artwork');
-  await page.evaluate(p=>spiralTest.restore(p),checkpoint);
-  await tap('#btnStepForward');assert.deepEqual((await state()).tiles,one,'exact project continuation');
+  const final=(await state()).tiles,recorded=await page.evaluate(()=>spiralTest.project()),recipe=(await state()).logs.join('\n');
+  assert(recipe.includes('Armed: pulseSparks'));assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'state'));
+  assert.deepEqual(await replay(page,recipe),final,'typed settings, sort and history replay');
+  assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseSnapshot,recorded.pulseSnapshot,'exact runtime and rules');
+  assert.equal((await rules()).primePrime,9,'replay does not replace preferences');
+  await page.evaluate(snapshot=>spiralTest.restore(snapshot),checkpoint);assert.equal((await rules()).primePrime,1,'explicit load restores recorded preferences');
+  await tap('#btnStepForward');assert.deepEqual((await state()).tiles,one);
   await tap('#btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=8);
-  const generation=(await state()).gen;
-  await tap('#btnSpiral');assert.equal((await state()).mode,'radial');
-  assert((await state()).playing);assert((await state()).gen>=generation);
-  await choose('pulse_sparks');assert((await state()).playing);
-  await tap('#btnPlayPauseLife');assert(!(await state()).playing);
-  await page.evaluate(()=>spiralTest.dark());
-  assert.equal((await page.evaluate(()=>spiralTest.project())).pulseFlowState.frame,0,'Go Dark clears traveling and pending pulses');
-  await tap('#btnStepForward');assert((await state()).tiles.every(tile=>tile[0]===0),'old pending sparks do not repaint the cleared board');
-  await page.evaluate(()=>spiralTest.open());
-  await page.locator('.spiral-method-btn[data-method="pulse_sparks"]').waitFor({state:'visible'});
-  await page.waitForTimeout(400);
-  await page.screenshot({path:path.join(artifacts,config.lang+'-settings.png')});
-  await tap('#btnSpiralSettingsCancel');
-  assert.deepEqual(errors,[]);
-  console.log(config.lang, touch?'touch':'mouse','Pulse Sparks selection, icon, step, sort, history, exact macro and project continuation, live handoff passed');
-  await context.close();
+  await swipe();await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [type="submit"]');assert((await state()).playing,'live Save does not pause');
+  await tap('#btnPlayPauseLife');await page.evaluate(()=>spiralTest.dark());assert.equal((await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state.frame,0);
+  await swipe();await tap('[data-pulse-preset="interactions"]');await tap('[data-pulse-offset="off"]');await page.locator('[data-show-pulses]').check();await tap('#pulseSettingsDialog [type="submit"]');
+  await page.evaluate(()=>document.getElementById('btnProfileSave').click());
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.equal((await rules()).mixed,1,'other profile starts Classic');assert.equal((await rules()).showPulses,false);
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).mixed,4,'profile retains custom rules');assert.equal((await rules()).offsetMode,'off');
+  await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).mixed,4,'reopen retains saved profile rules');assert.equal((await rules()).showPulses,true);
+  await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
+  for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
+  await tap('#btnPulseSparks');await swipe();await page.waitForTimeout(350);const fields=await page.locator('.pulse-step-row input').evaluateAll(inputs=>inputs.map(input=>input.getBoundingClientRect().left));assert(Math.max(...fields)-Math.min(...fields)<2,'numeric controls align in one column');assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1),'no horizontal overflow');await page.screenshot({path:path.join(artifacts,config.lang+'-standalone-settings.png')});await tap('#pulseSettingsDialog [data-cancel]');
+  assert.deepEqual(errors,[]);console.log(config.lang,touch?'touch':'mouse','standalone Geometry, presets, offset, live Save, history/preferences, exact macro, profiles/reopen passed');await context.close();
  }
-} finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

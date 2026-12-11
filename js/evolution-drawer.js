@@ -58,7 +58,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const darkInk='#141914',lightInk='#FFF9ED',darkLuminance=luminance(darkInk),lightLuminance=luminance(lightInk);
     let draft=null,selected=null,page=0;
     const slotsNow=()=>validateEvolutionSlots(getSlots());
-    const pageCount=()=>showPatterns()?3:2;
+    const pageCount=()=>3;
     const displaySlots=()=>{const slots=slotsNow();return evolutionSlotOrder(slots,showPatterns()).map(i=>slots[i]);};
     const entry=id=>EVOLUTION_CATALOG.find(e=>e.id===evolutionControlId(id));
     const label=id=>getText(entry(id).key).split('\n')[0];

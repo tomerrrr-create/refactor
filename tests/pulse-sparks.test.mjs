@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPulseState,restorePulseState,pulseOrdinals,runPulseSparksGeneration,PULSE_INTERVAL} from '../js/simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -105,11 +105,71 @@ test('bounded runtime validation rejects malformed arrays, duplicate fronts and 
  assert.equal(PULSE_INTERVAL,8);
 });
 
-test('new mode and custom cycle persist in settings and profiles',()=>{
- const settings=defaultWorkspaceSettings();settings.rules.spiral.method='pulse_sparks';
- settings.simulationPreferences={...defaultSimulationPreferences(),geometricFlowCycle:['pulse_sparks']};
+test('standalone rules serialize through settings and profiles without runtime',()=>{
+ const settings=defaultWorkspaceSettings();settings.rules.pulseSparks={...PULSE_PRESETS.interactions,offsetMode:'return'};
  const decoded=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.equal(decoded.rules.spiral.method,'pulse_sparks');
- assert.deepEqual(decoded.simulationPreferences.geometricFlowCycle,['pulse_sparks']);
- assert.equal(validateProfileSnapshot({settings}).settings.rules.spiral.method,'pulse_sparks');
+ assert.deepEqual(decoded.rules.pulseSparks,settings.rules.pulseSparks);
+ assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
+});
+
+test('three emission classes and both presets implement all collision pairs',()=>{
+ const types=pulseTypes(24);assert.equal(types[1],2);assert.equal(types[2],3);assert.equal(types[3],3);assert.equal(types[4],0);assert.equal(types[8],2);assert.equal(types[7],1);assert.equal(types[13],3);
+ for(let a=1;a<=3;a++)for(let b=1;b<=3;b++){
+  assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.classic),1);
+  assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.interactions),a===3||b===3?4:a!==b?3:a===1?1:2);
+ }
+ assert.deepEqual(validatePulseRules(),DEFAULT_PULSE_RULES);
+ for(const rules of [{primePrime:-1},{mixed:265},{offsetMode:'reset'},{other:1}])assert.throws(()=>validatePulseRules(rules));
+});
+
+test('typed waves apply the configured jump once, including wrap and mixed sources',()=>{
+ for(const [a,b,step] of [[1,1,1],[2,2,2],[1,2,3],[3,1,4],[2,3,4],[3,3,4]]) {
+  const {n,board,state}=collisionFixture(false,10);state.front[0].push(a);state.front[1].push(b);
+  const result=runPulseSparksGeneration(n,board,palette,state,PULSE_PRESETS.interactions);
+  assert.equal(board[12].k,(10+step)%12);assert.deepEqual(result.state.sparks,[]);
+  assert(result.state.front.every(wave=>wave.length===4));
+ }
+});
+
+test('offset modes disable shifting or return only when unshifted sources exist',()=>{
+ const board=Array.from({length:9},()=>tile(3)),state=createPulseState(3);state.frame=1;state.offset=1;
+ const off=runPulseSparksGeneration(3,board,palette,state,{...DEFAULT_PULSE_RULES,offsetMode:'off'}).state;
+ assert.equal(off.offset,0);assert.equal(off.front.length,0);
+ const shifted=runPulseSparksGeneration(3,board,palette,state,{...DEFAULT_PULSE_RULES,offsetMode:'return'}).state;assert.equal(shifted.offset,1);
+ board[0].k=0;const reset=runPulseSparksGeneration(3,board,palette,shifted,{...DEFAULT_PULSE_RULES,offsetMode:'return'}).state;assert.equal(reset.offset,0);
+});
+
+test('visibility is purely presentational and emission types survive live source-color changes',()=>{
+ const board=Array.from({length:25},(_,i)=>tile(i%12)),copy=structuredClone(board),state=createPulseState(5);
+ const a=runPulseSparksGeneration(5,board,palette,state,{...PULSE_PRESETS.interactions,showPulses:false});
+ const b=runPulseSparksGeneration(5,copy,palette,createPulseState(5),{...PULSE_PRESETS.interactions,showPulses:true});
+ assert.deepEqual(a,b);
+ const fixture=collisionFixture(true);fixture.state.front=fixture.state.front.map(w=>[...w,2]);
+ fixture.board[11].k=6;fixture.board[13].k=6;
+ const next=runPulseSparksGeneration(5,fixture.board,palette,fixture.state,PULSE_PRESETS.interactions);
+ assert(next.state.front.every(w=>w[3]===2),'in-flight type is not reclassified by current source pigment');
+});
+
+test('several arriving waves apply the greatest eligible pair rule exactly once',()=>{
+ const {n,board,state}=collisionFixture(false,10);board[7]=tile(10);state.cooldown[7]=4;
+ state.front=[[11,51,5,1],[13,72,5,2],[7,93,5,3]];
+ runPulseSparksGeneration(n,board,palette,state,PULSE_PRESETS.interactions);assert.equal(board[12].k,2);
+ const another=collisionFixture(false,10);another.board[7]=tile(10);another.state.cooldown[7]=4;
+ another.state.front=[[11,51,5,1],[13,72,5,1],[7,93,5,2]];
+ runPulseSparksGeneration(n,another.board,palette,another.state,{...PULSE_PRESETS.interactions,primePrime:7});assert.equal(another.board[12].k,5);
+});
+
+test('Classic preserves the previous pulse engine artwork exactly, including live palette remaps',async()=>{
+ const {runPulseSparksGeneration:before}=await import('./fixtures/pulse-sparks-classic-before.mjs');
+ for(const n of [1,2,31,100]) {
+  const board=Array.from({length:n*n},(_,i)=>tile((i*7+3)%12,i%523===0)),reference=structuredClone(board);
+  let current,prior;
+  for(let frame=0;frame<48;frame++) {
+   if(frame===12)for(let i=0;i<board.length;i++)board[i].k=reference[i].k=11-board[i].k;
+   current=runPulseSparksGeneration(n,board,palette,current,PULSE_PRESETS.classic).state;
+   prior=before(n,reference,palette,prior).state;
+   assert.deepEqual(board,reference,'same pigments, ranks and gold at '+n+'/'+frame);
+   assert.equal(current.offset,prior.offset);
+  }
+ }
 });

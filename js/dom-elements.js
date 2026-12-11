@@ -42,6 +42,7 @@ export const dom = {
   btnShowBreatheMenu: document.getElementById('btnShowBreatheMenu'),
   btnCymatics: document.getElementById('btnCymatics'),
   btnFibonacci: document.getElementById('btnFibonacci'),
+  btnPulseSparks: document.getElementById('btnPulseSparks'),
   btnNetwork: document.getElementById('btnNetwork'),
   btnTree: document.getElementById('btnTree'),
   btnInk: document.getElementById('btnInk'),

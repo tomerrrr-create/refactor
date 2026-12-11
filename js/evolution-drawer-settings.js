@@ -14,7 +14,7 @@ export const EVOLUTION_CATALOG = Object.freeze([
     ['breathe','btnShowBreatheMenu','help_breathe'],['turing','btnTuring','help_turing'],
     ['cymatics','btnCymatics','help_cymatics'],['nudgeBrighter','btnNudgeBrighter','help_nudge'],
     ['ink','btnInk','help_ink'],['network','btnNetwork','help_network'],['fibonacci','btnFibonacci','help_fibonacci']
-].map(([id,button,key])=>Object.freeze({id,button,key})).concat(PATTERN_EVOLUTIONS, [Object.freeze({id:'tree',button:'btnTree',key:'help_tree'})]));
+].map(([id,button,key])=>Object.freeze({id,button,key})).concat(PATTERN_EVOLUTIONS, [Object.freeze({id:'tree',button:'btnTree',key:'help_tree'}),Object.freeze({id:'pulseSparks',button:'btnPulseSparks',key:'help_pulseSparks'})]));
 // Historical first-page order, retained for compatibility with ten-slot files.
 export const DEFAULT_EVOLUTION_SLOTS = Object.freeze(EVOLUTION_CATALOG.slice(0,10).map(e=>e.id));
 export const EVOLUTION_PAGE_SIZE = 10;
@@ -51,7 +51,7 @@ export function persistDrawerNames(names, storage) {
 }
 
 export const INTERNAL_NAV_SLOTS = Object.freeze([7,17,27]);
-const previousCatalog = EVOLUTION_CATALOG.filter(({ id }) => !isPatternEvolution(id) && id!=='tree');
+const previousCatalog = EVOLUTION_CATALOG.filter(({ id }) => !isPatternEvolution(id) && id!=='tree' && id!=='pulseSparks');
 const legacyPatternsPage = Object.freeze([...PATTERN_EVOLUTIONS.map(({ id }) => id), null, null, null, null, null]);
 // Physical left-to-right order, shared by first launch, factory profiles and Reset.
 export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
@@ -60,7 +60,7 @@ export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
     'ink', 'dla', 'breathe', 'network', 'turing',
     'cymatics', 'tree', null, 'fibonacci', 'spiral',
     'crystal', 'octagonal', 'apollonian', 'voronoi', 'pinwheel-map',
-    null, null, null, null, null
+    'pulseSparks', null, null, null, null
 ]);
 // Older ten/twenty-place preferences remain readable. Upgrade once: layouts
 // already reserving the two navigation places keep their exact assignments.
@@ -109,18 +109,25 @@ function addFibonacci(slots) {
     slots[target] = 'fibonacci';
     return slots;
 }
+function addPulseSparks(slots) {
+    if(slots.includes('pulseSparks'))return slots;
+    let target=slots[25]===null?25:slots.findIndex((id,i)=>i>=20&&id===null&&!INTERNAL_NAV_SLOTS.includes(i));
+    if(target<0)target=slots.findIndex((id,i)=>id===null&&!INTERNAL_NAV_SLOTS.includes(i));
+    if(target<0)throw Error('No space for Pulse Sparks');slots[target]='pulseSparks';return slots;
+}
 function addTree(slots) {
-    if(slots.includes('tree'))return slots;
+    if(slots.includes('tree'))return addPulseSparks(slots);
     const target=slots[22]===null?22:slots.findIndex((id,i)=>i>=20&&id===null&&!INTERNAL_NAV_SLOTS.includes(i));
     const at=target>=0?target:slots.findIndex((id,i)=>id===null&&!INTERNAL_NAV_SLOTS.includes(i));
-    if(at<0)throw Error('No space for Tree');slots[at]='tree';return slots;
+    if(at<0)throw Error('No space for Tree');slots[at]='tree';return addPulseSparks(slots);
 }
 export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
     if(!Array.isArray(value))throw new Error('Invalid evolution drawer slots');
     if (value.length === DEFAULT_EVOLUTION_LAYOUT.length) {
         const slots = value.map(id => id === 'oil' ? null : evolutionControlId(id));
         const before=slots.filter(id=>id!==null);
-        if(!before.includes('tree')&&before.length===EVOLUTION_CATALOG.length-1&&new Set(before).size===before.length&&EVOLUTION_CATALOG.filter(e=>e.id!=='tree').every(e=>before.includes(e.id)))addTree(slots);
+        const missing=EVOLUTION_CATALOG.filter(entry=>!before.includes(entry.id));
+        if(missing.length&&missing.every(entry=>['tree','pulseSparks'].includes(entry.id))&&new Set(before).size===before.length)addTree(slots);
         const assigned = slots.filter(id => id !== null);
         if (assigned.length !== EVOLUTION_CATALOG.length || new Set(assigned).size !== EVOLUTION_CATALOG.length ||
             !EVOLUTION_CATALOG.every(({ id }) => assigned.includes(id)) || !INTERNAL_NAV_SLOTS.every(i => slots[i] === null)) {
@@ -150,12 +157,12 @@ export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
 // This is a view of the saved map. Re-enabling Patterns restores the saved places.
 export function evolutionSlotOrder(slots, showPatterns) {
     const order = slots.map((_, i) => i);
-    if (showPatterns) return order;
+    if (showPatterns || slots.includes('pulseSparks')) return order;
     for (let from = 2 * EVOLUTION_PAGE_SIZE; from < slots.length; from++) {
         const id = slots[from];
         if (!id || isPatternEvolution(id)) continue;
         const to = order.findIndex((source, i) => i < 2 * EVOLUTION_PAGE_SIZE && !INTERNAL_NAV_SLOTS.includes(i) && (slots[source] === null || isPatternEvolution(slots[source])));
-        [order[from], order[to]] = [order[to], order[from]];
+        if(to>=0)[order[from], order[to]] = [order[to], order[from]];
     }
     return order;
 }

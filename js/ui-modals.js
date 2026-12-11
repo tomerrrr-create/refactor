@@ -995,7 +995,7 @@ function populateHelpModal() {
         btnNudgeBrighter: app.getText('help_nudge'), btnNudgeDarker: app.getText('help_nudge_backward'),
         btnTree:app.getText('help_tree')+'\n'+app.getText('help_tree_details'),
         btnFibonacci:app.getText('help_fibonacci')+'\n'+app.getText('help_fibonacci_details'),
-        btnNetwork:app.getText('help_network')+'\n'+app.getText('help_network_details'), btnInk:app.getText('help_circular'), btnCymatics:app.getText('help_cymatics'), btnStepForward: app.getText('help_step'), btnIslands: app.getText('help_islands'),
+        btnPulseSparks:app.getText('help_pulseSparks')+'\n'+app.getText('pulse_description'), btnNetwork:app.getText('help_network')+'\n'+app.getText('help_network_details'), btnInk:app.getText('help_circular'), btnCymatics:app.getText('help_cymatics'), btnStepForward: app.getText('help_step'), btnIslands: app.getText('help_islands'),
         btnMacroPlay: app.getText('help_macro'), btnOpenDebug: app.getText('help_technicians'),
         'btnPalette': app.getText('help_palette'), 'btnRandom': app.getText('help_random'), 'btnInvert': app.getText('help_invert'),
         'btnSpecialReset': app.getText('help_specialReset'), 'btnResizeUp': app.getText('help_resizeUp'), 'btnResizeDown': app.getText('help_resizeDown'),

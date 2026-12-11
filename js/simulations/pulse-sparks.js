@@ -7,15 +7,29 @@ const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
 const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
-export function pulseOrdinals(length) {
-    const selected = new Uint8Array(length + 1);
-    for (let a = 1, b = 2; a <= length; [a,b] = [b,a+b]) selected[a] = 1;
-    for (let value = 2; value <= length; value++) {
-        let prime = true;
-        for (let divisor = 2; divisor * divisor <= value; divisor++) if (value % divisor === 0) { prime = false; break; }
-        if (prime) selected[value] = 1;
+export const DEFAULT_PULSE_RULES = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,mixed:1,offsetMode:'accumulate',showPulses:false});
+export const PULSE_PRESETS = Object.freeze({classic:DEFAULT_PULSE_RULES,interactions:Object.freeze({...DEFAULT_PULSE_RULES,fibonacciFibonacci:2,primeFibonacci:3,mixed:4})});
+export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
+export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
+    if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
+    const rules={...DEFAULT_PULSE_RULES,...value};
+    if(typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci','mixed'].some(key=>!integer(rules[key],0,264)))throw Error('Invalid pulse rules');
+    return rules;
+}
+export function pulseTypes(length) {
+    const selected = new Uint8Array(length+1);
+    for(let a=1,b=2;a<=length;[a,b]=[b,a+b])selected[a]|=2;
+    for(let value=2;value<=length;value++) {
+        let prime=true;
+        for(let divisor=2;divisor*divisor<=value;divisor++)if(value%divisor===0){prime=false;break;}
+        if(prime)selected[value]|=1;
     }
     return selected;
+}
+export const pulseOrdinals = length => pulseTypes(length).map(value=>value?1:0);
+export function pulseCollisionAdvance(first,second,rules=DEFAULT_PULSE_RULES) {
+    if(first===3||second===3)return rules.mixed;
+    return first===second?(first===1?rules.primePrime:rules.fibonacciFibonacci):rules.primeFibonacci;
 }
 
 function emissionPhase(index) {
@@ -25,18 +39,18 @@ function emissionPhase(index) {
 
 export function createPulseState(n) {
     if (!integer(n,1,327)) throw Error('Invalid pulse board size');
-    return {version:1,n,frame:0,offset:0,front:[],cooldown:Array(n*n).fill(0),sparks:[]};
+    return {version:2,n,frame:0,offset:0,front:[],cooldown:Array(n*n).fill(0),sparks:[]};
 }
 
 export function restorePulseState(value) {
-    if (!value || value.version !== 1) throw Error('Invalid pulse runtime');
+    if (!value || ![1,2].includes(value.version)) throw Error('Invalid pulse runtime');
     const state = createPulseState(value.n), count = value.n * value.n;
     if (!integer(value.frame,0,Math.floor(Number.MAX_SAFE_INTEGER / count)-1) || !integer(value.offset,0,263) ||
         !Array.isArray(value.cooldown) || value.cooldown.length !== count || value.cooldown.some(v=>!integer(v,0,REFRACTORY)) ||
         !Array.isArray(value.front) || value.front.length > count || !Array.isArray(value.sparks) || value.sparks.length > count) throw Error('Invalid pulse runtime');
     const seen = new Set();
     for (const wave of value.front) {
-        if (!Array.isArray(wave) || wave.length !== 3 || !integer(wave[0],0,count-1) || !integer(wave[1],0,Number.MAX_SAFE_INTEGER) || !integer(wave[2],1,PULSE_LIFETIME) || seen.has(wave[0])) throw Error('Invalid pulse wave');
+        if (!Array.isArray(wave) || ![3,4].includes(wave.length) || !integer(wave[0],0,count-1) || !integer(wave[1],0,Number.MAX_SAFE_INTEGER) || !integer(wave[2],1,PULSE_LIFETIME) || (wave.length===4&&!integer(wave[3],1,3)) || seen.has(wave[0])) throw Error('Invalid pulse wave');
         seen.add(wave[0]);
     }
     seen.clear();
@@ -44,10 +58,11 @@ export function restorePulseState(value) {
         if (!spark || !integer(spark.index,0,count-1) || !integer(spark.rank,0,263) || typeof spark.base !== 'string' || spark.base.length > 64 || typeof spark.flash !== 'string' || spark.flash.length > 64 || seen.has(spark.index)) throw Error('Invalid pulse spark');
         seen.add(spark.index);
     }
-    return {...state,frame:value.frame,offset:value.offset,front:value.front.map(w=>w.slice()),cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s}))};
+    return {...state,frame:value.frame,offset:value.offset,front:value.front.map(w=>w.length===3?[...w,3]:w.slice()),cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s}))};
 }
 
-export function runPulseSparksGeneration(n, board, palette, previous) {
+export function runPulseSparksGeneration(n, board, palette, previous, options=DEFAULT_PULSE_RULES) {
+    const rules = validatePulseRules(options);
     const state = previous?.n === n ? previous : createPulseState(n);
     const length = palette.length;
     if (!length) return {board,state};
@@ -63,18 +78,21 @@ export function runPulseSparksGeneration(n, board, palette, previous) {
         setColor(spark.index, ((currentRank < 0 ? spark.rank : currentRank) + 1) % length);
         resolved.add(spark.index); cooldown[spark.index] = REFRACTORY;
     }
-    const ordinals = pulseOrdinals(length), present = new Set();
+    const ordinals = pulseTypes(length), present = new Set();
     for (const tile of board) if (!tile.isGold) present.add(norm(tile.k,length));
-    let offset = norm(state.offset,length);
+    let offset = rules.offsetMode==='off'?0:norm(state.offset,length);
+    if(rules.offsetMode==='return'&&[...present].some(rank=>ordinals[rank+1]))offset=0;
     // Shift only when no currently present rank can emit; retain the shift.
-    if (present.size) for (let attempt=0; attempt<length; attempt++) {
+    if (present.size && rules.offsetMode!=='off') for (let attempt=0; attempt<length; attempt++) {
         if ([...present].some(rank=>ordinals[norm(rank-offset,length)+1])) break;
         offset = (offset + 1) % length;
     }
     const incoming = new Float64Array(count).fill(-1), life = new Uint8Array(count), collision = new Uint8Array(count);
-    const owners = new Float64Array(count).fill(-1);
-    for (const [index,origin] of state.front) if (!board[index].isGold) owners[index] = origin;
-    for (const [index,origin,remaining] of state.front) {
+    const owners = new Float64Array(count).fill(-1), ownerTypes=new Uint8Array(count), incomingTypes=new Uint8Array(count);
+    const typeOrigins=Array.from({length:3},()=>new Float64Array(count).fill(-1)), doubles=new Uint8Array(count);
+    const register=(index,origin,type)=>{const bucket=typeOrigins[type-1];if(bucket[index]<0)bucket[index]=origin;else if(bucket[index]!==origin)doubles[index]|=1<<(type-1);};
+    for (const [index,origin,,type=3] of state.front) if (!board[index].isGold) {owners[index]=origin;ownerTypes[index]=type;}
+    for (const [index,origin,remaining,type=3] of state.front) {
         if (board[index].isGold || remaining <= 1) continue;
         const row = Math.floor(index/n), col = index%n;
         for (const [dr,dc] of NEIGHBORS) {
@@ -82,8 +100,9 @@ export function runPulseSparksGeneration(n, board, palette, previous) {
             if(nr<0||nr>=n||nc<0||nc>=n)continue;
             const target=nr*n+nc;
             if(board[target].isGold||(cooldown[target]&&owners[target]<0)||resolved.has(target))continue;
-            if(owners[target]>=0&&owners[target]!==origin)collision[target]=1;
-            if(incoming[target] < 0)incoming[target]=origin;
+            if(owners[target]>=0){register(target,owners[target],ownerTypes[target]);if(owners[target]!==origin)collision[target]=1;}
+            register(target,origin,type);
+            if(incoming[target] < 0){incoming[target]=origin;incomingTypes[target]=type;}
             else if(incoming[target] !== origin)collision[target]=1;
             life[target]=Math.max(life[target],remaining-1);
         }
@@ -94,14 +113,24 @@ export function runPulseSparksGeneration(n, board, palette, previous) {
         cooldown[index]=REFRACTORY;
         if(collision[index]) {
             const rank=norm(board[index].k,length);
-            setColor(index,(rank+1)%length);
-        } else front.push([index,incoming[index],life[index]]);
+            let advance=0;
+            for(let first=1;first<=3;first++)for(let second=first;second<=3;second++) {
+                if(typeOrigins[first-1][index]<0||typeOrigins[second-1][index]<0||(first===second&&!(doubles[index]&(1<<(first-1)))))continue;
+                advance=Math.max(advance,pulseCollisionAdvance(first,second,rules));
+            }
+            setColor(index,(rank+advance)%length);
+        } else front.push([index,incoming[index],life[index],incomingTypes[index]]);
     }
     // Every source emits once per interval. Fixed spatial phases distribute
     // emissions instead of flashing a dense board in synchronized bursts.
     for(let index=0;index<count;index++) {
         if(state.frame % PULSE_INTERVAL !== emissionPhase(index) || board[index].isGold || cooldown[index] || !ordinals[norm(norm(board[index].k,length)-offset,length)+1])continue;
-        front.push([index,state.frame*count+index,PULSE_LIFETIME]); cooldown[index]=REFRACTORY;
+        front.push([index,state.frame*count+index,PULSE_LIFETIME,ordinals[norm(norm(board[index].k,length)-offset,length)+1]]); cooldown[index]=REFRACTORY;
     }
-    return {board,state:{version:1,n,frame:state.frame+1,offset,front,cooldown,sparks}};
+    return {board,state:{version:2,n,frame:state.frame+1,offset,front,cooldown,sparks}};
+}
+
+export function validatePulseSnapshot(value) {
+    if(!value||value.pulseVersion!==1)throw Error('Invalid pulse snapshot');
+    return {pulseVersion:1,rules:validatePulseRules(value.rules),state:restorePulseState(value.state)};
 }
