@@ -25,9 +25,8 @@ const server = createServer(async (req,res) => {
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser = await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 try {
- for (const lang of ['en','he','ru','nl']) {
-  const touch = lang === 'he';
-  const context = await browser.newContext({viewport:lang==='en'?{width:1280,height:900}:{width:320,height:568},hasTouch:touch,isMobile:touch,serviceWorkers:'block',reducedMotion:'reduce'});
+ for (const lang of ['en','he','ru','nl']) for (const touch of [false,true]) {
+  const context = await browser.newContext({viewport:touch?{width:320,height:568}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block',reducedMotion:'reduce'});
   await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),lang);
   const page = await context.newPage(), errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -54,9 +53,15 @@ try {
   const ids = await page.locator('#helpModal [id]').evaluateAll(elements=>elements.map(e=>e.id));
   assert.equal(new Set(ids).size,ids.length,'help IDs are unique');
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);
-  await page.screenshot({path:'/tmp/help-reference-'+lang+'.png'});
+  await page.screenshot({path:'/tmp/help-reference-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   await activate('#helpTabCreation');
   assert.equal(compact(await page.locator('[data-help-for="btnBrushMode"]').innerText()),compact(translations.help_brushMode[lang]));
+  assert.equal(compact(await page.locator('[data-help-for="btnDark"]').innerText()),compact(translations.help_dark[lang]),'Go Dark has only the approved help copy');
+  const creationText = await page.locator('#helpPanelCreation').innerText();
+  for (const key of ['help_tip2','help_tip4','help_tip7','evolution_layout_return']) {
+   assert(!creationText.includes(translations[key][lang]),'removed help text stays absent: '+key);
+  }
+  assert.equal(await page.locator('#helpPanelCreation .space-y-3 > p').count(),3,'only the retained creation tips are rendered');
   await activate('#helpTabTools');
   assert.equal(compact(await page.locator('[data-help-for="btnUndo"]').innerText()),compact(translations.help_undo[lang]));
   assert.deepEqual(await state(),before,'reading help does not edit artwork, settings or logger');
