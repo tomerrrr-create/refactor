@@ -22,7 +22,7 @@ try{for(const touch of [false,true]){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.lushTest?.ready);await page.evaluate(()=>lushTest.setup(61,1234));
  const tap=e=>touch?e.tap():e.click(),state=()=>page.evaluate(()=>lushTest.state()),stats=()=>page.evaluate(()=>lushTest.stats()),dialog=page.locator('#treeSettingsDialog'),label=touch?'touch':'mouse';
  const aging=async(value,save=true)=>{await page.evaluate(()=>lushTest.settings());await tap(dialog.locator('[data-tree-tab=aging]'));assert.equal(await dialog.locator('#tree-agingEnabled').isChecked(),Boolean((await state()).rules.agingEnabled));await dialog.locator('#tree-agingEnabled').setChecked(value);await tap(dialog.locator(save?'[type=submit]':'[data-cancel]'));};
- assert(!(await state()).rules.agingEnabled);await aging(true,false);assert(!(await state()).rules.agingEnabled);
+ assert.equal((await state()).rules.agingEnabled,true);await aging(false,false);assert.equal((await state()).rules.agingEnabled,true);
  await aging(true);assert.equal((await state()).rules.agingEnabled,true);
  await page.evaluate(()=>lushTest.settings());await tap(dialog.locator('[data-tree-tab=seasons]'));await dialog.locator('#tree-seasonLength').fill('300');await tap(dialog.locator('[type=submit]'));
  await page.evaluate(()=>lushTest.settings());await tap(dialog.locator('[data-tree-tab=aging]'));await dialog.screenshot({path:out+'/'+label+'-aging.png'});assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));await tap(dialog.locator('[data-cancel]'));

@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createTreeState,runTreeGeneration,restoreTreeState} from '../js/simulations/tree.js';
-import {DEFAULT_TREE_RULES,treeModeRules,validateTreeRules,updateTreePreferences,treeControlsForMode} from '../js/tree-settings.js';
+import {DEFAULT_TREE_RULES,defaultTreeRulesForMode,treeModeRules,validateTreeRules,updateTreePreferences,treeControlsForMode} from '../js/tree-settings.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
 import {observeTreeAging,treeAgingTorque,TREE_AGING_RAMP,treeRetirementOpacity} from '../js/simulations/tree-aging.js';
 import {compactTree,bendTree} from '../js/simulations/tree-bending.js';
 const palette=['#101815','#9b6a45','#426b35','#86d669','#ce3b55','#edce64','#aa69ca','#e5d9b8'],brush={color:palette[1],rainbow:false};
-const original={...treeModeRules(DEFAULT_TREE_RULES,'living-h'),seasonLength:300},enabled={...original,agingEnabled:true};
+const original={...treeModeRules(DEFAULT_TREE_RULES,'living-h'),seasonLength:300};delete original.agingEnabled;
+const enabled={...original,agingEnabled:true};
 const fresh=(seed=1234,n=61)=>({n,state:createTreeState(n,seed),board:Array.from({length:n*n},()=>({k:0,v:0,isGold:false}))});
 function advance(scene,count,rules=enabled){let {n,state,board}=scene;for(let i=0;i<count;i++){const r=runTreeGeneration({n,currentBoardState:board,currentPalette:palette},state,rules,brush);state=r.nextTreeState;board=r.nextBoardState;}return {n,state,board};}
 const digest=scene=>createHash('sha256').update(JSON.stringify({state:scene.state,board:scene.board})).digest('hex');
@@ -16,8 +17,13 @@ test('disabled opt-in is pixel/runtime exact against the pre-feature engine',()=
  const absent=advance(fresh(),900,original),off=advance(fresh(),900,{...original,agingEnabled:false});
  assert.equal(digest(absent),'329fdebd4eb9c901614c4b488fe14d0a41ad4d352d3f994320ab6191bff0a1d2');assert.deepEqual(off,absent);assert.equal(absent.state.living.aging,undefined);
 });
-test('only H has the opt-in; preferences, profile export and legacy rules remain independent',()=>{
- assert(!treeControlsForMode('living-f').some(c=>c.key==='agingEnabled'));assert(!treeControlsForMode('living-g').some(c=>c.key==='agingEnabled'));assert(!treeModeRules(DEFAULT_TREE_RULES,'living-h').agingEnabled);
+test('only H defaults aging on; saved Off and legacy recorded rules remain independent',()=>{
+ assert(!treeControlsForMode('living-f').some(c=>c.key==='agingEnabled'));assert(!treeControlsForMode('living-g').some(c=>c.key==='agingEnabled'));assert.equal(treeModeRules(DEFAULT_TREE_RULES,'living-h').agingEnabled,true);
+ assert.equal(defaultTreeRulesForMode('living-h').agingEnabled,true);
+ assert.equal(validateTreeRules(original).agingEnabled,undefined);
+ const offPrefs=updateTreePreferences(DEFAULT_TREE_RULES,{...enabled,agingEnabled:false});
+ const offSettings=defaultWorkspaceSettings();offSettings.rules.tree=offPrefs;
+ assert.equal(treeModeRules(deserializeWorkspaceSettings(serializeWorkspaceSettings(offSettings)).rules.tree,'living-h').agingEnabled,false);
  assert.throws(()=>validateTreeRules({...enabled,mode:'living-f'}));assert.throws(()=>validateTreeRules({...enabled,agingEnabled:1}));
  const prefs=updateTreePreferences(DEFAULT_TREE_RULES,enabled),settings=defaultWorkspaceSettings();settings.rules.tree=prefs;
  assert.equal(treeModeRules(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.tree,'living-h').agingEnabled,true);assert(!treeModeRules(prefs,'living-f').agingEnabled);

@@ -21,7 +21,7 @@ import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS } from './constants.js';
 import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { RELATIVE_SEPARATOR_LEVELS, relativeSeparatorLevel } from './relative-separators.js';
 import { DEFAULT_SIM_INIT } from './sim-init-settings.js';
-import { PATTERN_EVOLUTIONS, EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
+import { PATTERN_EVOLUTIONS, EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, EVOLUTION_PAGE_SIZE, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
 import { DEFAULT_SORT_CYCLE, moveSortMethod } from './sort-cycle-settings.js';
 // js/ui-modals.js
 
@@ -991,8 +991,11 @@ function populateHelpModal() {
     colorOrderNote.append(colorStudy, colorOrderCopy);
     bodies.evolution.append(evolutionIntro, colorOrderNote);
 
-    // Reference order follows factory drawers, independently of personal layouts.
-    const orderedEvolutions = DEFAULT_EVOLUTION_LAYOUT.filter(Boolean)
+    // Help reads each factory drawer from above its selector, counterclockwise.
+    // This changes the reference list only, never the actual drawer arrangement.
+    const helpDrawerOrder = [2, 1, 6, 8, 3, 0, 5, 9, 4];
+    const orderedEvolutions = Array.from({length: Math.ceil(DEFAULT_EVOLUTION_LAYOUT.length / EVOLUTION_PAGE_SIZE)}, (_, page) =>
+        helpDrawerOrder.map(slot => DEFAULT_EVOLUTION_LAYOUT[page * EVOLUTION_PAGE_SIZE + slot])).flat().filter(Boolean)
         .map(id => EVOLUTION_CATALOG.find(evolution => evolution.id === id));
     const patternButtons = new Set(PATTERN_EVOLUTIONS.map(pattern => pattern.button));
 

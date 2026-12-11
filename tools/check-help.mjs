@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {translations} from '../js/i18n.js';
-import {PATTERN_EVOLUTIONS, DEFAULT_EVOLUTION_LAYOUT, EVOLUTION_CATALOG} from '../js/evolution-drawer-settings.js';
+import {PATTERN_EVOLUTIONS} from '../js/evolution-drawer-settings.js';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const compact = text => text.replace(/\s+/g,' ').trim();
@@ -55,11 +55,14 @@ try {
   assert.equal(await page.locator('#helpPanelEvolution [data-help-for="btnToggleSimMode"]').count(),0,'panel switch is absent from Evolution help');
   assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(0,4),['btnCycleSort','btnPlayPauseLife','btnStepForward','btnWind']);
   const expectedOrder=[];
-  for (const id of DEFAULT_EVOLUTION_LAYOUT.filter(Boolean)) {
-   const {button}=EVOLUTION_CATALOG.find(item=>item.id===id);
+  for (const button of [
+   'btnGameOfLife','btnMagnetModes','btnGravitationalSort','btnErosion','btnBrightnessEvo','btnSandpile','btnNudgeBrighter','btnContour','btnIslands',
+   'btnShowBreatheMenu','btnDla','btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics','btnSpiral','btnTuring',
+   'btnTangentCircles','btnOctagonalCrystal','btnVoronoiCells','btnPenroseCrystal','btnPinwheelTiles'
+  ]) {
    if (await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')===null) expectedOrder.push(button);
   }
-  assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(4),expectedOrder,'reference follows factory drawer order');
+  assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(4),expectedOrder,'help reads every factory drawer from above its selector, counterclockwise');
   const note=page.locator('#helpPanelEvolution .help-color-order-note');
   assert.equal((await note.locator('p').allTextContents()).join('\n'),translations.help_tip1[lang]);
   assert(await note.evaluate(element=>element.previousElementSibling.querySelector('ol')?.children.length===3 && element.nextElementSibling.classList.contains('help-category-title')),'color order note follows Transform and precedes Controls');
