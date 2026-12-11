@@ -45,11 +45,12 @@ try {
   assert((await page.evaluate(()=>spiralTest.project())).pulseFlowState.front.length>0);
   assert.equal((await page.evaluate(()=>spiralTest.project())).pulseFlowState.frame,1);
   await tap('#btnStepForward');const two=(await state()).tiles;
-  assert.notDeepEqual(two,one,'colliding waves visibly flash');
+  assert.notDeepEqual(two,one,'colliding waves immediately advance colors');
   const pending=await page.evaluate(()=>spiralTest.project());
-  assert(pending.pulseFlowState.sparks.length>0);
+  one.forEach((tile,index)=>{if(two[index][0]!==tile[0])assert.equal(two[index][0],(tile[0]+1)%23,'one immediate palette step, without a flash');});
+  assert.deepEqual(pending.pulseFlowState.sparks,[]);
   assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.spiral,'pulseState'));
-  await page.screenshot({path:path.join(artifacts,config.lang+'-spark.png')});
+  await page.screenshot({path:path.join(artifacts,config.lang+'-collision.png')});
   await tap('#btnUndo');assert.deepEqual((await state()).tiles,one);
   await tap('#btnRedo');assert.deepEqual((await state()).tiles,two);
   await page.evaluate(()=>spiralTest.sort('reversed'));
@@ -58,10 +59,10 @@ try {
   const finalRuntime=(await page.evaluate(()=>spiralTest.project())).pulseFlowState;
   assert(recipe.includes('pulse_sparks'));assert(recipe.includes('Sort by'));
   assert.deepEqual(await replay(page,recipe),final,'Pulse Sparks + live sorting + Undo/Redo replay');
-  assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseFlowState,finalRuntime,'wavefront and pending spark replay');
+  assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseFlowState,finalRuntime,'wavefront and immediate collision replay');
   await page.evaluate(p=>spiralTest.restore(p),pending);
   await page.evaluate(()=>spiralTest.sort('reversed'));await tap('#btnStepForward');await tap('#btnStepForward');
-  assert.deepEqual((await state()).tiles,final,'pending flash project + sort continuation');
+  assert.deepEqual((await state()).tiles,final,'collision project + sort continuation');
   assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseFlowState,finalRuntime);
   const bad='[00:00:00.000] STEP FORWARD -> Armed: spiral | Rules: '+JSON.stringify({method:'pulse_sparks',pulseState:{...finalRuntime,cooldown:[]}});
   const rejection=await page.evaluate(text=>{try{spiralTest.parse(text);return '';}catch(error){return error.message;}},bad);

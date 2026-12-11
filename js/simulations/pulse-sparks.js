@@ -54,8 +54,8 @@ export function runPulseSparksGeneration(n, board, palette, previous) {
     const count = board.length, resolved = new Set();
     const cooldown = state.cooldown.map(value=>Math.max(0,value-1));
     const setColor = (index, rank) => { board[index].k = rank; board[index].v = rank; board[index].prevK = null; };
-    // Resolve from the pre-flash pigment, never from the last palette entry.
-    // A brush overwrite or gold pin takes ownership away from the pending spark.
+    // Finish pending transitions from an earlier experimental checkpoint.
+    // New collisions advance immediately and never create pending flashes.
     for (const spark of state.sparks) {
         const tile = board[spark.index];
         if (tile.isGold || palette[norm(tile.k,length)] !== spark.flash) continue;
@@ -94,8 +94,7 @@ export function runPulseSparksGeneration(n, board, palette, previous) {
         cooldown[index]=REFRACTORY;
         if(collision[index]) {
             const rank=norm(board[index].k,length);
-            sparks.push({index,rank,base:palette[rank],flash:palette[length-1]});
-            setColor(index,length-1);
+            setColor(index,(rank+1)%length);
         } else front.push([index,incoming[index],life[index]]);
     }
     // Every source emits once per interval. Fixed spatial phases distribute

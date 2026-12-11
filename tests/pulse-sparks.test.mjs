@@ -23,11 +23,11 @@ test('sources are one-based Fibonacci or prime palette ordinals',()=>{
  assert.equal(state.frame,1);
 });
 
-test('distinct waves flash the collision cell for exactly one generation then advance its original rank',()=>{
+test('distinct waves immediately advance the collision rank once, without a flash or pending transition',()=>{
  for(const rank of [3,11]) {
   const {n,board,state}=collisionFixture(false,rank);
   let result=runPulseSparksGeneration(n,board,palette,state);
-  assert.equal(board[12].k,11);assert(result.state.sparks.some(s=>s.index===12&&s.rank===rank));
+  assert.equal(board[12].k,(rank+1)%12);assert.deepEqual(result.state.sparks,[]);
   result=runPulseSparksGeneration(n,board,palette,result.state);
   assert.equal(board[12].k,(rank+1)%12);
   assert(!result.state.sparks.some(s=>s.index===12));
@@ -55,13 +55,15 @@ test('source offset shifts only when absent, persists and wraps cyclically',()=>
  state=runPulseSparksGeneration(3,gold,palette,state).state;assert.equal(state.offset,7);
 });
 
-test('flash resolution follows all ten live sorts and yields to brush/gold overwrites',()=>{
+test('collision advancement follows all ten live sorts and does not overwrite later brush/gold edits',()=>{
  for(const {method} of SORT_MODES) {
-  const {n,board,state}=collisionFixture();let next=runPulseSparksGeneration(n,board,palette,state).state;
+  const {n,board,state}=collisionFixture();
   const sorted=sortColorsArray(palette,method);
   for(const t of board)t.k=sorted.indexOf(palette[t.k]);
-  runPulseSparksGeneration(n,board,sorted,next);
-  assert.equal(board[12].k,(sorted.indexOf(palette[3])+1)%12,method);
+  const rank=sorted.indexOf(palette[3]);
+  const next=runPulseSparksGeneration(n,board,sorted,state).state;
+  assert.equal(board[12].k,(rank+1)%12,method);
+  assert.deepEqual(next.sparks,[]);
  }
  for(const gold of [false,true]) {
   const {n,board,state}=collisionFixture();const next=runPulseSparksGeneration(n,board,palette,state).state;
@@ -70,7 +72,7 @@ test('flash resolution follows all ten live sorts and yields to brush/gold overw
  }
 });
 
-test('signals, pending sparks, offset and cadence resume exactly through JSON and size changes',()=>{
+test('signals, collision results, offset and cadence resume exactly through JSON and size changes',()=>{
  for(const n of [1,2,16,51,100]) {
   const board=Array.from({length:n*n},(_,i)=>tile((i*7+3)%12,i%523===0)),rules={method:'pulse_sparks'};
   const gold=board.map((t,i)=>t.isGold?i:-1).filter(i=>i>=0);
@@ -91,13 +93,15 @@ test('signals, pending sparks, offset and cadence resume exactly through JSON an
 test('bounded runtime validation rejects malformed arrays, duplicate fronts and invalid pending sparks',()=>{
  const state=createPulseState(3);assert.deepEqual(restorePulseState(state),state);
  for(const change of [{cooldown:[]},{offset:-1},{frame:-1},{front:[[0,1,3],[0,2,3]]},{sparks:[{index:10,rank:0,base:'#000',flash:'#fff'}]}])assert.throws(()=>restorePulseState({...state,...change}));
- const uniform=Array.from({length:81},()=>tile(0));let runtime,flashes=0,emissions=0;
+ const uniform=Array.from({length:81},()=>tile(0));let runtime,changes=0,emissions=0;
  for(let frame=0;frame<64;frame++) {
+  const before=uniform.map(tile=>tile.k);
   const result=runPulseSparksGeneration(9,uniform,palette,runtime);runtime=result.state;
-  restorePulseState(runtime);flashes+=runtime.sparks.length;emissions+=runtime.front.length;
+  restorePulseState(runtime);changes+=uniform.filter((tile,index)=>tile.k!==before[index]).length;emissions+=runtime.front.length;
+  assert.deepEqual(runtime.sparks,[]);
   if(frame===0)assert(runtime.front.length>0&&runtime.front.length<81,'distributed startup');
  }
- assert(flashes>0&&emissions>0,'uniform input still evolves');
+ assert(changes>0&&emissions>0,'uniform input still evolves without flashes');
  assert.equal(PULSE_INTERVAL,8);
 });
 
