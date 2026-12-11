@@ -787,19 +787,22 @@ body {
 .color-order-comparison-dialog::backdrop { background: #000b; }
 .color-order-comparison-header { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 20px 20px 0; }
 .color-order-comparison-header h2 { margin: 0; color: #e5dfd0; font: 400 24px/1.3 Georgia, 'Times New Roman', serif; }
-.color-order-comparison-header [data-reference-palette] { margin: 6px 0 0; color: #a89b7b; font-size: 11px; }
 .color-order-comparison-header button { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; margin-top: -8px; margin-inline-end: -8px; border: 0; background: transparent; color: #a5aaa5; cursor: pointer; }
 .color-order-comparison-header button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.3; }
 .color-order-comparison-dialog [data-comparison-hint] { margin: 14px 20px 18px; color: #a5aaa5; font-size: 12px; line-height: 1.6; }
-.sort-comparison-list { padding: 0 10px 12px; }
+.sort-comparison-list { display: grid; grid-auto-rows: 1fr; padding: 0 10px 12px; }
 .sort-comparison-list > div { border-top: 1px solid #ffffff0b; }
-.sort-comparison-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; width: 100%; padding: 12px 10px; border: 0; border-radius: 8px; text-align: start; font: inherit; background: transparent; color: inherit; cursor: pointer; }
-.sort-comparison-row:hover, .sort-comparison-row[aria-expanded=true] { background: #d5aa480a; }
-.sort-comparison-symbol { grid-row: span 2; align-self: center; display: grid; place-items: center; color: #e3c677; }
+.sort-comparison-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; height: 100%; padding: 8px 10px; border: 0; border-radius: 8px; text-align: start; font: inherit; background: transparent; color: inherit; cursor: pointer; }
+.sort-comparison-row:hover, .sort-comparison-row[aria-pressed=true] { background: #d5aa480a; }
+.sort-comparison-symbol { display: grid; place-items: center; color: #e3c677; }
 .sort-comparison-symbol svg { width: 30px; height: 30px; }
-.sort-comparison-name { color: #c2bdaF; font-size: 12px; line-height: 1.4; }
+.sort-comparison-content { display: grid; align-items: center; min-height: 44px; }
+.sort-comparison-content > span { grid-area: 1 / 1; }
 .sort-comparison-colors { display: block; height: 22px; border-radius: 2px; direction: ltr; }
-.sort-comparison-description { margin: 0 10px 14px; padding-inline-start: 52px; color: #c2aa75; font-size: 12px; line-height: 1.6; }
+/* Both faces reserve their space, so toggling never changes row/dialog geometry. */
+.sort-comparison-description { visibility: hidden; color: #c2aa75; font-size: 12px; line-height: 1.6; }
+.sort-comparison-row[aria-pressed=true] .sort-comparison-description { visibility: visible; }
+.sort-comparison-row[aria-pressed=true] .sort-comparison-colors { visibility: hidden; }
 .color-order-comparison-dialog button:focus-visible { outline: 1px solid #e3c677; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .help-color-order-note { transition: none; } }
 .help-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
@@ -1774,24 +1777,31 @@ button, .ctrl {
 .technician-reset-button:focus-visible { outline: 2px solid #ffe7a0; outline-offset: 3px; }
 .technician-learning-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-block-end:22px; }
 .technician-tutorial-button {
-  display:grid; grid-template-rows:28px minmax(45px,auto); align-content:center; justify-items:center; gap:8px;
-  box-sizing:border-box; width:100%; min-width:0; min-height:106px; padding:12px 6px;
-  border:1px solid var(--learning-border,#8171b3); border-radius:12px;
-  background:radial-gradient(ellipse at 50% 5%,var(--learning-top,#373056),var(--learning-bottom,#1d1830) 80%);
-  color:var(--learning-ink,#ece3ff); font-family:inherit; font-weight:500; font-size:12px; line-height:1.25; cursor:pointer;
+  position:relative; display:grid; grid-template-rows:32px minmax(32px,auto); align-content:center; justify-items:center; gap:8px;
+  box-sizing:border-box; width:100%; min-width:0; min-height:96px; padding:12px 6px;
+  border:1px solid #b28b3617; border-radius:2px;
+  background:radial-gradient(ellipse at 50% 0,#b28b3609,transparent 75%);
+  color:#c4c0b2; font-family:inherit; font-weight:400; font-size:11px; line-height:1.3; cursor:pointer;
+  transition:border-color .2s, color .2s;
 }
+.technician-tutorial-button::before, .technician-tutorial-button::after { content:''; position:absolute; width:9px; height:9px; pointer-events:none; border-color:#bda26966; border-style:solid; }
+.technician-tutorial-button::before { top:-1px; inset-inline-start:-1px; border-width:1px 0 0 1px; }
+.technician-tutorial-button::after { bottom:-1px; inset-inline-end:-1px; border-width:0 1px 1px 0; }
+.technician-tutorial-button:dir(rtl)::before { border-width:1px 1px 0 0; }
+.technician-tutorial-button:dir(rtl)::after { border-width:0 0 1px 1px; }
 .technician-tutorial-button span { align-self:center; min-width:0; overflow-wrap:anywhere; }
-.technician-tutorial-button svg { width:28px; height:28px; color:var(--learning-icon,#c4afff); }
-.technician-help-card { --learning-border:#537a86; --learning-top:#243e49; --learning-bottom:#15252d; --learning-ink:#deeff3; --learning-icon:#9fcbd4; }
-.technician-studio-card { --learning-border:#947447; --learning-top:#44351f; --learning-bottom:#2c2216; --learning-ink:#f2e6cf; --learning-icon:#d9bc86; }
-.technician-tutorial-button:focus-visible { outline:2px solid var(--learning-icon,#e4d5ff); outline-offset:3px; }
-@media (hover:hover) { .technician-tutorial-button:hover { filter:brightness(1.15); } }
-.technician-tutorial-button:active { filter:brightness(.92); }
+.technician-tutorial-button svg { width:30px; height:30px; color:#d6c08a; }
+.technician-tutorial-button:focus-visible { outline:1px solid #e3c677; outline-offset:4px; }
+@media (hover:hover) { .technician-tutorial-button:hover { color:#e6ddc4; border-color:#b28b3659; } }
+.technician-tutorial-button:active { background-color:#d5aa480c; }
 .technician-reset-button.reset-complete svg { animation: workspace-reset-orbit .9s ease-in-out; }
 #workspaceResetStatus { margin: 10px 0 0; }
 .technician-update-section .init-settings-note { margin: 8px 0 0; }
 .technician-update-section .init-settings-note:empty { margin: 0; }
 #btnTechnicianUpdate:disabled { opacity: .6; cursor: default; }
+#btnTechnicianUpdate { background:#98d6bb; border-color:#98d6bb; color:#10251c; font-weight:500; box-shadow:0 0 18px #98d6bb15; }
+#btnTechnicianUpdate:hover { background:#b1e5ce; color:#10251c; box-shadow:0 0 22px #98d6bb25; }
+#btnTechnicianUpdate:focus-visible { outline-color:#d4ffea; }
 #workspaceResetStatus:empty { display: none; }
 @keyframes workspace-reset-orbit { from { transform: rotate(-180deg); opacity: .4; } to { transform: rotate(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .technician-reset-button.reset-complete svg { animation: none; } }

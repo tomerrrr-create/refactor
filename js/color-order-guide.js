@@ -1,6 +1,5 @@
 import { SORT_MODES, sortColorsArray } from './colors.js';
 import { PALETTES } from './data/palettes.js';
-import { getPaletteDisplayName } from './palette-display-names.js';
 import { onLanguageChange } from './i18n.js';
 
 // A fixed reference palette makes rows comparable and never touches live colors.
@@ -19,15 +18,13 @@ function symbol(mode) {
 }
 
 export function createColorOrderGuide({ getText, getCurrentLang }) {
-    let dialog, returnFocus, expanded;
+    let dialog, returnFocus, showingDescription;
 
     function render() {
         dialog.dir = getCurrentLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('color_order_comparison_title');
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
         dialog.querySelector('[data-comparison-hint]').textContent = getText('color_order_comparison_hint');
-        dialog.querySelector('[data-reference-palette]').textContent = getText('color_order_reference_palette')
-            .replace('{name}', getPaletteDisplayName(referencePalette, getCurrentLang())).replace('{n}', referenceColors.length);
         const list = dialog.querySelector('[data-comparison-list]');
         list.replaceChildren();
         SORT_MODES.forEach(mode => {
@@ -37,34 +34,38 @@ export function createColorOrderGuide({ getText, getCurrentLang }) {
             row.type = 'button';
             row.className = 'sort-comparison-row';
             row.dataset.sortComparison = mode.method;
-            row.setAttribute('aria-expanded', String(expanded === mode.method));
-            row.setAttribute('aria-controls', 'sort-explanation-' + mode.method);
+            row.setAttribute('aria-label', getText('startup_sort_' + mode.method));
+            row.setAttribute('aria-pressed', String(showingDescription === mode.method));
             const glyph = document.createElement('span');
             glyph.className = 'sort-comparison-symbol';
             glyph.appendChild(symbol(mode));
-            const name = document.createElement('span');
-            name.className = 'sort-comparison-name';
-            name.textContent = getText('startup_sort_' + mode.method);
+            const content = document.createElement('span');
+            content.className = 'sort-comparison-content';
             const colors = document.createElement('span');
             colors.className = 'sort-comparison-colors';
             colors.setAttribute('aria-hidden', 'true');
             const orderedColors = sortColorsArray([...referenceColors], mode.method);
             colors.style.backgroundImage = `linear-gradient(to right, ${orderedColors.join(', ')})`;
-            const description = document.createElement('p');
+            const description = document.createElement('span');
             description.id = 'sort-explanation-' + mode.method;
             description.className = 'sort-comparison-description';
             description.textContent = getText('sort_description_' + mode.method);
-            description.hidden = expanded !== mode.method;
-            row.append(glyph, name, colors);
+            description.setAttribute('aria-hidden', String(showingDescription !== mode.method));
+            if (showingDescription === mode.method) row.setAttribute('aria-describedby', description.id);
+            content.append(colors, description);
+            row.append(glyph, content);
             row.addEventListener('click', () => {
-                expanded = expanded === mode.method ? undefined : mode.method;
+                showingDescription = showingDescription === mode.method ? undefined : mode.method;
                 list.querySelectorAll('[data-sort-comparison]').forEach(button => {
-                    const open = button.dataset.sortComparison === expanded;
-                    button.setAttribute('aria-expanded', String(open));
-                    button.nextElementSibling.hidden = !open;
+                    const show = button.dataset.sortComparison === showingDescription;
+                    const explanation = button.querySelector('.sort-comparison-description');
+                    button.setAttribute('aria-pressed', String(show));
+                    explanation.setAttribute('aria-hidden', String(!show));
+                    if (show) button.setAttribute('aria-describedby', explanation.id);
+                    else button.removeAttribute('aria-describedby');
                 });
             });
-            item.append(row, description);
+            item.appendChild(row);
             list.appendChild(item);
         });
     }
@@ -76,7 +77,7 @@ export function createColorOrderGuide({ getText, getCurrentLang }) {
             dialog.className = 'color-order-comparison-dialog';
             dialog.setAttribute('aria-labelledby', 'colorOrderComparisonTitle');
             dialog.setAttribute('aria-describedby', 'colorOrderComparisonHint');
-            dialog.innerHTML = `<header class="color-order-comparison-header"><div><h2 id="colorOrderComparisonTitle" tabindex="-1"></h2><p data-reference-palette></p></div><button type="button" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></header><p id="colorOrderComparisonHint" data-comparison-hint></p><div class="sort-comparison-list" role="list" data-comparison-list></div>`;
+            dialog.innerHTML = `<header class="color-order-comparison-header"><h2 id="colorOrderComparisonTitle" tabindex="-1"></h2><button type="button" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></header><p id="colorOrderComparisonHint" data-comparison-hint></p><div class="sort-comparison-list" role="list" data-comparison-list></div>`;
             dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
             dialog.addEventListener('click', event => {
                 if (event.target !== dialog) return;
@@ -93,7 +94,7 @@ export function createColorOrderGuide({ getText, getCurrentLang }) {
             document.body.appendChild(dialog);
         }
         returnFocus = trigger;
-        expanded = undefined;
+        showingDescription = undefined;
         render();
         if (!dialog.open) dialog.showModal();
         dialog.scrollTop = 0;

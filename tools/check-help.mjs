@@ -88,7 +88,13 @@ try {
   await page.waitForFunction(()=>document.getElementById('colorOrderComparisonDialog')?.open);
   assert.equal(await comparison.locator('[data-sort-comparison]').count(),SORT_MODES.length);
   assert.equal(await comparison.locator('h2').innerText(),translations.color_order_comparison_title[lang]);
+  assert.equal(await comparison.locator('[data-reference-palette], .sort-comparison-name').count(),0,'only symbols and gradients, no palette subtitle or visible method names');
+  assert.equal(await comparison.locator('[data-comparison-hint]').textContent(),translations.color_order_comparison_hint[lang]);
   assert(await comparison.evaluate(element=>element.scrollWidth<=element.clientWidth),'comparison fits viewport');
+  const geometry=()=>comparison.evaluate(element=>({
+   rect:element.getBoundingClientRect().toJSON(),scrollTop:element.scrollTop,scrollHeight:element.scrollHeight,
+   rows:[...element.querySelectorAll('[data-sort-comparison]')].map(row=>[row.offsetTop,row.offsetHeight])
+  }));
   const reference=PALETTES.find(palette=>palette.originalName==='Focus 264').colors;
   assert.equal(reference.length,264);
   for (const mode of SORT_MODES) {
@@ -102,14 +108,25 @@ try {
    assert(await row.locator('.sort-comparison-symbol svg').evaluate((svg,icon)=>{
     const expected=document.createElementNS('http://www.w3.org/2000/svg','svg');expected.innerHTML=icon;return svg.innerHTML===expected.innerHTML;
    },mode.icon),'comparison uses the real toolbar glyph '+mode.method);
+   assert.equal(await row.getAttribute('aria-label'),translations['startup_sort_'+mode.method][lang],'method names remain accessible');
+   await row.scrollIntoViewIfNeeded();
+   const beforeToggle=await geometry();
    await activate('[data-sort-comparison="'+mode.method+'"]');
-   assert.equal(await row.getAttribute('aria-expanded'),'true');
+   assert.equal(await row.getAttribute('aria-pressed'),'true');
    assert.equal(await comparison.locator('.sort-comparison-description:visible').count(),1);
    assert.equal(await comparison.locator('.sort-comparison-description:visible').innerText(),translations['sort_description_'+mode.method][lang]);
+   assert(await row.locator('.sort-comparison-colors').isHidden(),'description replaces the gradient');
+   assert.deepEqual(await geometry(),beforeToggle,'showing the explanation never moves or resizes the window, rows or scroll position');
+   await activate('[data-sort-comparison="'+mode.method+'"]');
+   assert.equal(await row.getAttribute('aria-pressed'),'false');
+   assert(await row.locator('.sort-comparison-colors').isVisible(),'second click restores the gradient');
+   assert.deepEqual(await geometry(),beforeToggle,'restoring the gradient keeps the geometry');
   }
   assert.deepEqual(await state(),before,'comparison does not edit artwork, settings, palette, history or logger');
   await comparison.evaluate(element=>element.scrollTop=0);
   await comparison.screenshot({path:'/tmp/color-order-comparison-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
+  await activate('[data-sort-comparison="luminance"]');
+  await comparison.screenshot({path:'/tmp/color-order-text-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   await activate('#colorOrderComparisonDialog [data-close]');
   await page.waitForFunction(()=>!document.getElementById('colorOrderComparisonDialog').open && document.activeElement.classList.contains('help-color-order-note'));
   if (!touch) { await note.focus();await page.keyboard.press('Enter'); }

@@ -11,8 +11,7 @@ export function onLanguageChange(callback) {
 export const translations = {
   color_order_open: {"en": "Explore color order", "he": "גלו את סדר הצבעים", "ru": "Исследуйте порядок цветов", "nl": "Ontdek kleurvolgorde"},
   color_order_comparison_title: {"en": "Color order", "he": "סדר הצבעים", "ru": "Порядок цветов", "nl": "Kleurvolgorde"},
-  color_order_comparison_hint: {"en": "Same colors. Different orders. Tap a symbol to discover how.", "he": "אותם צבעים. סדרים שונים. לחצו על סמל כדי לגלות איך.", "ru": "Те же цвета. Разный порядок. Нажмите на символ, чтобы узнать больше.", "nl": "Dezelfde kleuren. Een andere volgorde. Tik op een symbool om te ontdekken hoe."},
-  color_order_reference_palette: {"en": "{name} · {n} colors", "he": "{name} · {n} צבעים", "ru": "{name} · {n} цвета", "nl": "{name} · {n} kleuren"},
+  color_order_comparison_hint: {"en": "Same colors. Different orders. Different feel.", "he": "אותם צבעים. סדרים שונים. תחושה אחרת.", "ru": "Те же цвета. Разный порядок. Разные ощущения.", "nl": "Dezelfde kleuren. Andere volgordes. Een ander gevoel."},
   "sort_description_rainbow-fold": {"en": "The rainbow folds from both ends toward the center.", "he": "הקשת מתקפלת משני הקצוות לכיוון המרכז.", "ru": "Радуга складывается с обоих краёв к центру.", "nl": "De regenboog vouwt vanaf beide uiteinden naar het midden."},
 
   help_choose_action: {"en": "Choose", "he": "בחרו", "ru": "Выберите", "nl": "Kies"},
