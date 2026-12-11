@@ -4,8 +4,8 @@ import { getPaletteDisplayName } from './palette-display-names.js';
 import { onLanguageChange } from './i18n.js';
 
 // A fixed reference palette makes rows comparable and never touches live colors.
-const journey = PALETTES.find(palette => palette.originalName === 'Journey');
-const referenceColors = Object.freeze([...(journey.originalColors ?? journey.colors)]);
+const referencePalette = PALETTES.find(palette => palette.originalName === 'Focus 264');
+const referenceColors = Object.freeze([...(referencePalette.originalColors ?? referencePalette.colors)]);
 
 function symbol(mode) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -27,7 +27,7 @@ export function createColorOrderGuide({ getText, getCurrentLang }) {
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
         dialog.querySelector('[data-comparison-hint]').textContent = getText('color_order_comparison_hint');
         dialog.querySelector('[data-reference-palette]').textContent = getText('color_order_reference_palette')
-            .replace('{name}', getPaletteDisplayName(journey, getCurrentLang())).replace('{n}', referenceColors.length);
+            .replace('{name}', getPaletteDisplayName(referencePalette, getCurrentLang())).replace('{n}', referenceColors.length);
         const list = dialog.querySelector('[data-comparison-list]');
         list.replaceChildren();
         SORT_MODES.forEach(mode => {
@@ -48,12 +48,8 @@ export function createColorOrderGuide({ getText, getCurrentLang }) {
             const colors = document.createElement('span');
             colors.className = 'sort-comparison-colors';
             colors.setAttribute('aria-hidden', 'true');
-            sortColorsArray([...referenceColors], mode.method).forEach(color => {
-                const tile = document.createElement('span');
-                tile.dataset.color = color;
-                tile.style.backgroundColor = color;
-                colors.appendChild(tile);
-            });
+            const orderedColors = sortColorsArray([...referenceColors], mode.method);
+            colors.style.backgroundImage = `linear-gradient(to right, ${orderedColors.join(', ')})`;
             const description = document.createElement('p');
             description.id = 'sort-explanation-' + mode.method;
             description.className = 'sort-comparison-description';

@@ -762,20 +762,21 @@ body {
 .help-item-text { min-width: 0; line-height: 1.6; }
 /* Read-only color-order portal: the glyphs are the actual sorting controls. */
 .help-color-order-note {
-    display: block; width: 100%; padding: 20px; text-align: center;
-    border: 1px solid #b28b362e; border-radius: 14px;
-    background: radial-gradient(ellipse at 50% 0, #c3a56a13, transparent 75%), #141615;
-    box-shadow: inset 0 1px 0 #ffffff04; cursor: pointer; font: inherit;
-    transition: border-color .2s, background-color .2s;
+    display: block; width: 100%; padding: 14px 16px; text-align: center;
+    border: 1px solid #8e7745; border-radius: 12px;
+    background: linear-gradient(130deg, #c1ac7c, #ac955f 62%, #b9a36f);
+    box-shadow: inset 0 1px 0 #e5d8af60; cursor: pointer; font: inherit;
+    transition: border-color .2s, box-shadow .2s;
 }
-.help-color-order-note:hover { border-color: #d5aa4870; background-color: #1b1d18; }
-.help-color-order-note:active { background-color: #22241c; }
+.help-color-order-note:hover { border-color: #d5bd83; box-shadow: inset 0 1px 0 #e5d8af80, 0 0 20px #b89c5920; }
+.help-color-order-note:active { box-shadow: inset 0 2px 8px #4a391f30; }
 .help-color-order-note:focus-visible { outline: 2px solid #e3c677; outline-offset: 4px; }
-.help-sort-symbols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 10px; color: #d8bb79; }
+.help-sort-symbols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 10px; color: #302616; }
 .help-sort-symbols > span { display: grid; place-items: center; }
-.help-sort-symbols svg { width: 24px; height: 24px; }
-.help-color-order-copy { display: block; margin: 18px 0; color: #e5dfd0; font: 400 16px/1.6 Georgia, 'Times New Roman', serif; }
-.help-color-order-invitation { display: block; margin-top: 18px; color: #c2aa75; font-size: 11px; letter-spacing: .06em; }
+.help-sort-symbols svg { width: 22px; height: 22px; }
+.help-sort-symbols svg [fill="#fff"] { fill: currentColor; }
+.help-color-order-copy { display: block; margin: 12px 0; color: #211b10; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.55; }
+.help-color-order-invitation { display: block; margin-top: 12px; color: #3b301c; font-size: 11px; letter-spacing: .03em; }
 .color-order-comparison-dialog {
     position: fixed; inset: 0; margin: auto; padding: 0;
     width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
@@ -797,8 +798,7 @@ body {
 .sort-comparison-symbol { grid-row: span 2; align-self: center; display: grid; place-items: center; color: #e3c677; }
 .sort-comparison-symbol svg { width: 30px; height: 30px; }
 .sort-comparison-name { color: #c2bdaF; font-size: 12px; line-height: 1.4; }
-.sort-comparison-colors { display: flex; height: 19px; gap: 1px; direction: ltr; }
-.sort-comparison-colors > span { flex: 1; min-width: 0; box-shadow: inset 0 0 0 1px #ffffff0e; }
+.sort-comparison-colors { display: block; height: 22px; border-radius: 2px; direction: ltr; }
 .sort-comparison-description { margin: 0 10px 14px; padding-inline-start: 52px; color: #c2aa75; font-size: 12px; line-height: 1.6; }
 .color-order-comparison-dialog button:focus-visible { outline: 1px solid #e3c677; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .help-color-order-note { transition: none; } }

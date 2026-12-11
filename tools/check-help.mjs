@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {translations} from '../js/i18n.js';
 import {PATTERN_EVOLUTIONS} from '../js/evolution-drawer-settings.js';
-import {SORT_MODES, sortColorsArray} from '../js/colors.js';
+import {SORT_MODES, sortColorsArray, hexToRgb} from '../js/colors.js';
 import {PALETTES} from '../js/data/palettes.js';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -89,17 +89,19 @@ try {
   assert.equal(await comparison.locator('[data-sort-comparison]').count(),SORT_MODES.length);
   assert.equal(await comparison.locator('h2').innerText(),translations.color_order_comparison_title[lang]);
   assert(await comparison.evaluate(element=>element.scrollWidth<=element.clientWidth),'comparison fits viewport');
-  const reference=PALETTES.find(palette=>palette.originalName==='Journey').colors;
+  const reference=PALETTES.find(palette=>palette.originalName==='Focus 264').colors;
+  assert.equal(reference.length,264);
   for (const mode of SORT_MODES) {
    const row=comparison.locator('[data-sort-comparison="'+mode.method+'"]');
-   assert.deepEqual(await row.locator('[data-color]').evaluateAll(tiles=>tiles.map(tile=>tile.dataset.color)),sortColorsArray([...reference],mode.method),'actual engine sorting '+mode.method);
+   const strip=await row.locator('.sort-comparison-colors').evaluate(element=>({
+    image:getComputedStyle(element).backgroundImage,children:element.childElementCount
+   }));
+   assert.equal(strip.children,0,'one continuous strip, no separate swatches');
+   assert(strip.image.startsWith('linear-gradient(to right,'),'continuous gradient');
+   assert.deepEqual(strip.image.match(/rgb\([^)]*\)/g),sortColorsArray([...reference],mode.method).map(color=>'rgb('+hexToRgb(color).join(', ')+')'),'all 264 gradient stops follow actual engine sorting '+mode.method);
    assert(await row.locator('.sort-comparison-symbol svg').evaluate((svg,icon)=>{
     const expected=document.createElementNS('http://www.w3.org/2000/svg','svg');expected.innerHTML=icon;return svg.innerHTML===expected.innerHTML;
    },mode.icon),'comparison uses the real toolbar glyph '+mode.method);
-   assert(await row.locator('[data-color]').evaluateAll(tiles=>tiles.every(tile=>{
-    const color=document.createElement('span');color.style.backgroundColor=tile.dataset.color;
-    return getComputedStyle(tile).backgroundColor===color.style.backgroundColor;
-   })),'swatches actually render the recorded colors');
    await activate('[data-sort-comparison="'+mode.method+'"]');
    assert.equal(await row.getAttribute('aria-expanded'),'true');
    assert.equal(await comparison.locator('.sort-comparison-description:visible').count(),1);
