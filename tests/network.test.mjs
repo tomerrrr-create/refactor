@@ -47,5 +47,6 @@ test('branching and sorting change structure; growth zero and tiny protected boa
 });
 test('optional Network preferences and older layouts retain their previous assignments',()=>{
  const settings=defaultWorkspaceSettings();assert(!Object.hasOwn(settings.rules,'network'));settings.rules.network={growth:80,branching:90,persistence:30};assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.network,settings.rules.network);
- for(const removed of [['network'],['network','oil'],['network','oil','ink']]){const old=DEFAULT_EVOLUTION_LAYOUT.slice(0,20).map(id=>id==='tree'||removed.includes(id)?null:id);const migrated=validateEvolutionSlots(old);for(let i=0;i<old.length;i++)if(old[i]!==null)assert.equal(migrated[i],old[i]);assert(migrated.includes('network'));}
+ const legacy=[...DEFAULT_EVOLUTION_LAYOUT];[legacy[12],legacy[25]]=[legacy[25],legacy[12]];
+ for(const removed of [['network'],['network','oil'],['network','oil','ink']]){const old=legacy.slice(0,20).map(id=>id==='tree'||removed.includes(id)?null:id);const migrated=validateEvolutionSlots(old);for(let i=0;i<old.length;i++)if(old[i]!==null)assert.equal(migrated[i],old[i]);assert(migrated.includes('network'));}
 });

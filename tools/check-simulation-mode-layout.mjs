@@ -52,7 +52,7 @@ try {
         await page.goto('http://127.0.0.1:'+server.address().port);
         await page.waitForFunction(()=>window.modeLayoutTest?.ready);
         await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());modeLayoutTest.enter();});
-        const tap=id=>touch?page.locator(id).tap():page.locator(id).click();
+        const tap=async id=>{const locator=page.locator(id);await locator.scrollIntoViewIfNeeded();if(touch)await page.waitForTimeout(180);await (touch?locator.tap():locator.click());};
         // Native touch exercises drawer controls. Click dialog actions after the CDP swipe ends.
         const state=()=>page.evaluate(()=>modeLayoutTest.state());
         const hub='#btnInk', nav='#btnEvolutionDrawerInternal', play='#btnPlayPauseLife';
@@ -111,7 +111,7 @@ try {
             assert(await editor.evaluate(el => el.scrollWidth === el.clientWidth));
         };
         const familyPicker = '#modeLayoutFamily';
-        const family = id => tap(familyPicker + ' [data-family="' + id + '"]');
+        const family = async id => {const selector=familyPicker + ' [data-family="' + id + '"]';await tap(selector);assert.equal(await page.locator(selector).getAttribute('aria-pressed'),'true','family selection registered');};
         const selectedFamily = () => page.locator(familyPicker + ' [aria-pressed=true]').getAttribute('data-family');
         const row = mode => editor.locator('[data-mode="' + mode + '"]');
         const parkedMode = mode => editor.locator('[data-parked-mode="' + mode + '"]');

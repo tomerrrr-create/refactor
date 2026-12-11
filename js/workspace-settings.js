@@ -1,3 +1,4 @@
+import {DEFAULT_PULSE_RULES,validatePulseRules} from './simulations/pulse-sparks.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
@@ -181,6 +182,7 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === '' && key === 'cymaticsStrengths') { result[key]=validateCymaticsStrengths(value); continue; }
         if (path === '' && key === 'cymaticsFrequencies') { result[key]=validateCymaticsFrequencies(value); continue; }
         if (path === '' && key === 'evolutionSlots') { result[key] = validateEvolutionSlots(value); continue; }
+        if (path === 'rules' && key === 'pulseSparks') { result[key]=validatePulseRules(value); continue; }
         if (path === 'rules' && key === 'network') { result[key]=validateNetworkRules(value); continue; }
         if (path === 'rules' && key === 'oil') { result[key]=validateOilRules(value); continue; }
         if (path === 'rules' && key === 'ink') { result[key]=validateInkRules(value); continue; }
@@ -276,7 +278,7 @@ export function validateWorkspaceSettings(value) {
             Object.entries(settings.evolutionSelections).every(([name, rules]) => ['gameOfLife','chiFlow'].includes(name) && validCycle([rules,rules,rules],name==='chiFlow'))) &&
         validCycle(settings.cycles.gameOfLife, false) && validCycle(settings.cycles.chiFlow, true) &&
         GRAVITY_DIRECTIONS.includes(r.gravity.direction) && number(r.gravity.strength, 0, 1) &&
-        ['b', 'a', 'vortex', 'radial', 'down', 'left', 'black_hole', 'turbine2', 'tornado', 'triangle', ...POLYGON_CIRCULATION_MODES].includes(r.spiral.method) &&
+        ['b', 'a', 'vortex', 'radial', 'down', 'pulse_sparks', 'left', 'black_hole', 'turbine2', 'tornado', 'triangle', ...POLYGON_CIRCULATION_MODES].includes(r.spiral.method) &&
         [1, 2, 3].includes(r.spiral.tornadoVersion) && integer(r.spiral.tornadoFrame, 0, Number.MAX_SAFE_INTEGER) &&
         ['field_magnet','field_cosmic_magnet','magnet', 'cosmic_magnet', 'time_magnet', 'expand'].includes(r.magnet.method) &&
         (!Object.hasOwn(r.magnet, 'anchorColor') || r.magnet.anchorColor === 'luminance') &&
@@ -296,6 +298,7 @@ export function validateWorkspaceSettings(value) {
     if(r.cymatics && equal(r.cymatics,INITIAL_CYMATICS_RULES))delete r.cymatics;
     if(r.ink && equal(r.ink,DEFAULT_INK_PREFERENCES))delete r.ink;
     if(r.oil && equal(r.oil,INITIAL_OIL_RULES))delete r.oil;
+    if(r.pulseSparks && equal(r.pulseSparks,DEFAULT_PULSE_RULES))delete r.pulseSparks;
     if(r.network && equal(r.network,DEFAULT_NETWORK_PREFERENCES))delete r.network;
     return settings;
 }

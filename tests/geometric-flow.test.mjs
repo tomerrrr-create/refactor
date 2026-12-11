@@ -58,7 +58,7 @@ test('Geometric Flow restores cycle membership in toolbar order and skips exclud
     assert.deepEqual(loadGravityCycle(storage), ['up', 'reverse_right', 'triangle_gravity_mirror']);
     assert.deepEqual(loadGeometricFlowCycle(storage), ['down']);
     persistGeometricFlowCycle(['down', 'radial', 'triangle_gravity_mirror', 'down'], storage);
-    assert.deepEqual(loadGeometricFlowCycle(storage), GEOMETRIC_FLOW_MODES);
+    assert.deepEqual(loadGeometricFlowCycle(storage), ['radial', 'down']);
     saveGravityCycle(['right'], storage);
     assert.deepEqual(loadGravityCycle(storage), ['right']);
 });

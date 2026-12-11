@@ -19,6 +19,7 @@ const simulations = {
     turing: ['help_turing', 'btnTuring'], breathe: ['help_breathe', 'btnShowBreatheMenu'],
     fibonacci: ['help_fibonacci','btnFibonacci'],
     ...Object.fromEntries(PATTERN_EVOLUTIONS.map(({ id, key, button }) => [id, [key, button]])),
+    pulseSparks: ['help_pulseSparks','btnPulseSparks'],
     network: ['help_network','btnNetwork'],
     tree: ['help_tree','btnTree'],
     oil: ['help_oil','iconIslandsOil'],

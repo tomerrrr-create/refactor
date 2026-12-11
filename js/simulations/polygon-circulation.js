@@ -23,6 +23,7 @@ export function normalizePolygonFlowPhase(value, method) {
 }
 
 export function restorePolygonFlowPhase(rules, phase) {
+    delete rules.pulseState;
     if (POLYGON_CIRCULATION_MODES.includes(rules.method)) rules.polygonFlowPhase = normalizePolygonFlowPhase(phase, rules.method);
     else delete rules.polygonFlowPhase;
 }
