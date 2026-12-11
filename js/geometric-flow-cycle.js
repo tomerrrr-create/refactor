@@ -15,13 +15,13 @@ export function orderGeometricFlowModes(modes) {
 export function loadGeometricFlowCycle(storage) {
     const saved = loadToolbarCycle(STORAGE_KEY, GEOMETRIC_FLOW_TOOLBAR_MODES, [], storage);
     if (saved.length) return saved;
-    const previous = loadToolbarCycle('colorGridGeometricFlowCycleV3', GEOMETRIC_FLOW_MODES, [], storage);
+    const previous = loadToolbarCycle('colorGridGeometricFlowCycleV3', ['radial', 'down'], [], storage);
     return normalizeGeometricFlowToolbarCycle(previous.length ? previous : loadLegacyGeometricFlowCycle(storage), true);
 }
 
 export function normalizeGeometricFlowToolbarCycle(modes, legacy = false) {
     const enabled = orderGeometricFlowModes(modes);
-    if (!enabled.length || legacy && enabled.join(',') === GEOMETRIC_FLOW_MODES.join(',')) {
+    if (!enabled.length || legacy && enabled.join(',') === 'radial,down') {
         return [...DEFAULT_GEOMETRIC_FLOW_CYCLE];
     }
     return enabled;

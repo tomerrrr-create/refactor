@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '6840a1759aa784e85f3f';
+const VERSION = 'f01d8313f325e1f1058b';
 const ASSETS = [
     "./",
     "./index.html",
@@ -65,6 +65,7 @@ const ASSETS = [
     "./js/preset-cycle-membership.js",
     "./js/profile-controls.js",
     "./js/profile-state.js",
+    "./js/pulse-settings-dialog.js",
     "./js/pwa.js",
     "./js/rainbow-frame.js",
     "./js/relative-separators.js",
@@ -112,6 +113,7 @@ const ASSETS = [
     "./js/simulations/oil.js",
     "./js/simulations/pattern-growth.js",
     "./js/simulations/polygon-circulation.js",
+    "./js/simulations/pulse-sparks.js",
     "./js/simulations/spiral-tornado-flow.js",
     "./js/simulations/spiral-tornado-legacy.js",
     "./js/simulations/spiral-tornado.js",

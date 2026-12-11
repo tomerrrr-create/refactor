@@ -1,3 +1,4 @@
+import { runPulseSparksGeneration } from './pulse-sparks.js';
 import { runTurbineGeneration } from './spiral-turbine.js';
 import { runBlackHoleGeneration } from './circle.js';
 import { runTurbine2Generation } from './spiral-turbine2.js';
@@ -24,6 +25,11 @@ let strength = 0.9; // עוצמת ברירת המחדל המקורית של הס
     }
 
     switch (method) {
+        case 'pulse_sparks': {
+            const result = runPulseSparksGeneration(n, nextBoardState, currentPalette, spiralRules.pulseState, {mixed:1});
+            spiralRules.pulseState = result.state;
+            return result.board;
+        }
         case 'triangle_gravity':
         case 'triangle_gravity_mirror':
         case 'horizontal_gravity':

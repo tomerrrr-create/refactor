@@ -213,7 +213,8 @@ body {
 #btnContour,
 #btnTree,
 #btnSandpile,
-#btnTuring, 
+#btnTuring,
+#btnPulseSparks,
 #btnSpiral,
 #btnMagnetModes,
 #btnNudgeBrighter,
@@ -322,6 +323,7 @@ body {
 .sim-mode-active #btnTree,
 .sim-mode-active #btnSandpile,
 .sim-mode-active #btnTuring,
+.sim-mode-active #btnPulseSparks,
 .sim-mode-active #btnSpiral,
 .sim-mode-active #btnNudgeBrighter,
 .sim-mode-active #btnWind,
@@ -988,7 +990,8 @@ body {
 #btnSpiral.simulation-active svg,
 #btnSandpile.simulation-active svg,
 #btnNudgeBrighter.simulation-active svg,
-#btnTuring.simulation-active svg {
+#btnTuring.simulation-active svg,
+#btnPulseSparks.simulation-active svg {
   stroke: var(--gold);
   stroke-width: 2.5; /* Make the icon lines thicker */
 }
@@ -1000,7 +1003,7 @@ body {
 :root[data-simulation-running][data-simulation-effective-theme="gold"] .sim-mode-active :is(
   #btnGameOfLife, #btnMagnetModes, #btnBrightnessEvo, #btnShowBreatheMenu,
   #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour, #btnTree,
-  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnNudgeBrighter
+  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnPulseSparks, #btnNudgeBrighter
 ):not(.simulation-active):not(:disabled) > svg {
   stroke: var(--sim-color);
 }
@@ -1127,6 +1130,7 @@ body {
 #btnSpiral svg,
 #btnSandpile svg,
 #btnTuring svg,
+#btnPulseSparks svg,
 #btnShowBreatheMenu svg,
 #btnNudgeBrighter svg,
 #btnIslands svg {
@@ -1441,6 +1445,7 @@ body {
 #btnSpiral.mode-radial #iconSpiralRadial { display: block !important; }
 #btnSpiral.mode-radial svg:not(#iconSpiralRadial) { display: none !important; }
 
+
 #btnSpiral.mode-down #iconSpiralDown { display: block !important; }
 #btnSpiral.mode-down svg:not(#iconSpiralDown) { display: none !important; }
 
@@ -1489,7 +1494,7 @@ button, .ctrl {
 }
 #btnPalette, #btnColorPicker, #btnWind, #btnCycleSort, #btnResizeUp, #btnResizeDown,
 #btnCymatics, #btnGameOfLife, #btnGravitationalSort, #btnContour, #btnTree, #btnSpiral,
-#btnMagnetModes, #btnSandpile, #btnTuring, #btnNudgeBrighter, #btnNudgeDarker {
+#btnMagnetModes, #btnSandpile, #btnTuring, #btnPulseSparks, #btnNudgeBrighter, #btnNudgeDarker {
   touch-action: none !important;
 }
 
@@ -1790,7 +1795,7 @@ button, .ctrl {
 .technician-tutorial-button:dir(rtl)::before { border-width:1px 1px 0 0; }
 .technician-tutorial-button:dir(rtl)::after { border-width:0 0 1px 1px; }
 .technician-tutorial-button span { align-self:center; min-width:0; overflow-wrap:anywhere; }
-.technician-tutorial-button svg { width:30px; height:30px; color:#d6c08a; }
+.technician-tutorial-button svg { width:30px; height:30px; color:var(--gold); }
 .technician-tutorial-button:focus-visible { outline:1px solid #e3c677; outline-offset:4px; }
 @media (hover:hover) { .technician-tutorial-button:hover { color:#e6ddc4; border-color:#b28b3659; } }
 .technician-tutorial-button:active { background-color:#d5aa480c; }
@@ -3476,3 +3481,29 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .tree-growth-debug [data-tree-debug-line=generation] { color:#b9c0b3; font-variant-numeric:tabular-nums; }
 
 #treeFeatureSettings .technician-switch-option:has(input:disabled) .technician-effect-heading { opacity:.45; }
+
+.pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
+.pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
+.pulse-presets { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.pulse-presets button,.pulse-settings-dialog [data-source-options] button,.pulse-settings-dialog [data-offset-options] button { background:#b28b360b; border:1px solid #b28b3633; border-radius:5px; padding:12px; color:#d6d1c5; }
+.pulse-settings-dialog button[aria-pressed="true"] { border-color:var(--gold); color:var(--gold); background:#b28b361a; }
+.pulse-settings-dialog .pulse-step-row { display:flex; text-align:start; justify-content:space-between; align-items:center; gap:16px; margin:10px 0; color:#d6d1c5; }
+.pulse-settings-dialog .pulse-step-row input { flex:0 0 76px; width:76px; min-height:44px; border:1px solid #b28b3659; background:#111; color:var(--gold); text-align:center; border-radius:4px; }
+.pulse-settings-dialog [data-offset-options] { display:grid; gap:8px; }
+.pulse-settings-dialog [data-offset-options] button { display:grid; gap:4px; text-align:start; }
+.pulse-settings-dialog [data-offset-options] span { font-size:12px; font-weight:400; color:#aaa69b; }
+
+/* Read-only symbol for older Spiral pulse recordings. */
+#btnSpiral.mode-pulse_sparks #iconSpiralPulseSparks { display:block!important; }
+#btnSpiral.mode-pulse_sparks svg:not(#iconSpiralPulseSparks) { display:none!important; }
+
+.pulse-settings-dialog .pulse-visibility { display:flex; text-align:start; gap:12px; align-items:center; min-height:44px; color:#d6d1c5; }
+.pulse-visibility input { width:20px; height:20px; accent-color:var(--gold); }
+
+.pulse-settings-dialog .pulse-step-row span { flex:1; min-width:0; }
+
+.pulse-settings-dialog [data-source-options] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.pulse-settings-dialog [data-source-options] button { min-width:0; min-height:48px; padding:10px 6px; overflow-wrap:anywhere; }
+.pulse-settings-dialog [data-steps-hint] { margin:0 0 12px; font-size:12px; color:#aaa69b; }
+
+.pulse-settings-dialog .pulse-step-row:has(input:disabled) { opacity:.4; }

@@ -8,8 +8,8 @@ import { prepareDisplayCanvas } from '../js/display-canvas.js';
 
 const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 function harness(size = 149) {
-    const screen = { drawImage() {}, fillRect() {}, setTransform() {} };
-    const h = vm.createContext({ treeGrowthDebug:null, prepareDisplayCanvas, window: { devicePixelRatio: 1 }, isSmoothDisplayAvailable, n: size, separatorPx: 0, isSmoothRendering: false, softBloom: null, softBloomIntensity: 32, isLifePlaying: false,
+    const screen = { drawImage() {}, fillRect() {}, setTransform() {}, save() {}, restore() {} };
+    const h = vm.createContext({ treeGrowthDebug:null, armedSimulation:null, spiralMode:'off', spiralRules:{}, pulseRules:{showPulses:false}, prepareDisplayCanvas, window: { devicePixelRatio: 1 }, isSmoothDisplayAvailable, n: size, separatorPx: 0, isSmoothRendering: false, softBloom: null, softBloomIntensity: 32, isLifePlaying: false,
         boardState: Array.from({ length: size * size }, (_, i) => i % 2).map(k => ({ k, v: k, isGold: false, prevK: null })),
         palette: () => ['#000000', '#ffffff'], norm: k => k % 2,
         hexToRgb, lerp, performance: { now: () => 0 }, C: {}, ctx: screen,
@@ -104,4 +104,17 @@ for (const size of [9, 21]) for (const gap of [6, 5, 3, 2]) test(`PNG export ${s
     assert(Math.abs(exportedGap - gap * 4014 / 720) < 1e-9);
     assert.equal(h.separatorPx, gap);
     assert.equal(JSON.stringify(h.boardState), board);
+});
+
+
+test('pulse signal marks render only on the screen and never mutate artwork or export colors',()=>{
+    const h=harness(),before=JSON.stringify(h.boardState);let marks=0;
+    h.ctx.fillRect=()=>marks++;
+    h.armedSimulation='spiral';h.spiralMode='pulse_sparks';h.pulseRules.showPulses=true;
+    h.spiralRules.pulseState={n:h.n,front:[[1,1,5],[2,2,5]]};
+    h.renderToScreen(null);assert.equal(marks,2);
+    h.renderBoard(h.ctx,720,720,null,false,0);assert.equal(marks,2);
+    h.pulseRules.showPulses=false;h.renderToScreen(null);assert.equal(marks,2,'off hides signals without stopping runtime');
+    assert.equal(JSON.stringify(h.boardState),before);
+    h.spiralMode='down';h.renderToScreen(null);assert.equal(marks,2);
 });
