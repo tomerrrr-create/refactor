@@ -36,7 +36,7 @@ function counts(tiles) {
 test('Geometric Flow restores cycle membership in toolbar order and skips excluded modes', () => {
     const stored = new Map();
     const storage = { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) };
-    const defaults = ['radial', 'down', 'pinwheel', 'three_neighbor'];
+    const defaults = ['radial', 'down', 'pinwheel', 'pulse_sparks'];
     assert.deepEqual(loadGeometricFlowCycle(storage), defaults);
     assert.deepEqual(DEFAULT_GEOMETRIC_FLOW_CYCLE, defaults);
     assert.deepEqual(loadGravityCycle(storage), DEFAULT_GRAVITY_CYCLE);
@@ -47,8 +47,8 @@ test('Geometric Flow restores cycle membership in toolbar order and skips exclud
     assert.equal(nextGeometricFlowMode('radial', defaults, false), 'down');
     assert.equal(nextGeometricFlowMode('left', defaults, false), 'radial');
     assert.equal(nextGeometricFlowMode('down', defaults, false), 'pinwheel');
-    assert.equal(nextGeometricFlowMode('pinwheel', defaults, false), 'three_neighbor');
-    assert.equal(nextGeometricFlowMode('three_neighbor', defaults, true), 'radial');
+    assert.equal(nextGeometricFlowMode('pinwheel', defaults, false), 'pulse_sparks');
+    assert.equal(nextGeometricFlowMode('pulse_sparks', defaults, true), 'radial');
     assert.equal(nextGeometricFlowMode('triangle_gravity', defaults, false), 'radial');
     stored.set('colorGridGravityCycleV1', JSON.stringify(['reverse_right', 'up']));
     stored.set('colorGridGeometricFlowCycleV1', JSON.stringify(['radial', 'triangle_flow']));
@@ -77,7 +77,7 @@ test('the three defaults migrate together while explicit current cycle membershi
         cycleLayoutVersion: 1,
         gravityCycleVersion: GRAVITY_CYCLE_VERSION,
         gravityCycle: ['up', 'right', 'horizontal_gravity', 'vertical_gravity', 'center_x'],
-        geometricFlowCycle: ['radial', 'down', 'pinwheel', 'three_neighbor'],
+        geometricFlowCycle: ['radial', 'down', 'pinwheel', 'pulse_sparks'],
         circularCycle: ['turbine2', 'flow', 'left', 'black_hole']
     });
     const custom = { ...settings, simulationPreferences: {

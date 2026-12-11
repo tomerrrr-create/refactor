@@ -1,3 +1,4 @@
+import {createPulseState,restorePulseState} from './simulations/pulse-sparks.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
 import {createTreeState,createTreeSession,restoreTreeState,validateTreeSnapshot,runTreeGeneration,queueTreeGrowth} from './simulations/tree.js';
@@ -524,6 +525,7 @@ currentSortMethod,
             spiralMethod: armedSimulation === 'spiral' ? spiralMode : undefined,
             ...(armedSimulation === 'spiral' && POLYGON_CIRCULATION_MODES.includes(spiralMode)
                 ? { polygonFlowPhase: normalizePolygonFlowPhase(spiralRules.polygonFlowPhase, spiralMode) } : {}),
+            ...(armedSimulation === 'spiral' && spiralMode === 'pulse_sparks' ? {pulseFlowState:restorePulseState(spiralRules.pulseState?.n === n ? spiralRules.pulseState : createPulseState(n))} : {}),
             ...(isTornadoSelected() ? {tornadoVersion: vorticesSpiralRules.tornadoVersion, tornadoFrame: vorticesSpiralRules.tornadoFrame} : {}),
             ...(armedSimulation === 'gravitationalSort' ? { gravityRules: getGravityRecordingRules() } : {}),
             erosionMode: armedSimulation === 'erosion' ? erosionRules.mode : undefined,
@@ -566,6 +568,7 @@ currentSortMethod,
         if (!stateA || !stateB) return false;
         if (stateA.tornadoVersion !== stateB.tornadoVersion || stateA.tornadoFrame !== stateB.tornadoFrame) return false;
         if (stateA.polygonFlowPhase !== stateB.polygonFlowPhase) return false;
+        if (JSON.stringify(stateA.pulseFlowState) !== JSON.stringify(stateB.pulseFlowState)) return false;
         if (JSON.stringify(stateA.gravityRules) !== JSON.stringify(stateB.gravityRules)) return false;
         if(JSON.stringify(stateA.cymaticsState)!==JSON.stringify(stateB.cymaticsState))return false;
         if(JSON.stringify(stateA.inkState)!==JSON.stringify(stateB.inkState))return false;
@@ -604,6 +607,7 @@ currentSortMethod,
         }
         if(state.cymaticsState){const c=validateCymaticsSnapshot(state.cymaticsState);if(c.state.n!==state.n)throw new Error('Cymatics board size mismatch');}
         if(state.inkState){const ink=validateInkSnapshot(state.inkState);if(ink.state.n!==state.n)throw new Error('Ink board size mismatch');}
+        if(state.pulseFlowState && restorePulseState(state.pulseFlowState).n !== state.n) throw Error('Pulse board size mismatch');
         if(state.oilState){const oil=validateOilSnapshot(state.oilState);if(oil.state.n!==state.n)throw new Error('Oil board size mismatch');}
         if(state.networkState){const network=validateNetworkSnapshot(state.networkState);if(network.state.n!==state.n)throw new Error('Network board size mismatch');}
         if(state.treeState){const tree=validateTreeSnapshot(state.treeState);if(tree.state.n!==state.n)throw Error('Tree board size mismatch');}
@@ -684,6 +688,7 @@ k: tileState.k,
             rules.tornadoVersion = [2, 3].includes(state.tornadoVersion) ? state.tornadoVersion : 1;
             rules.tornadoFrame = Number.isSafeInteger(state.tornadoFrame) && state.tornadoFrame >= 0 ? state.tornadoFrame : 0;
             restorePolygonFlowPhase(rules, state.polygonFlowPhase);
+            if (state.spiralMethod === 'pulse_sparks' && state.pulseFlowState) rules.pulseState = restorePulseState(state.pulseFlowState);
             updateSpiralButtonUI();
         }
         
@@ -799,6 +804,7 @@ k: tileState.k,
           ctx = canvas.getContext('2d');
           
           if (createEmptyState) {
+            if (typeof spiralRules !== 'undefined') delete spiralRules.pulseState;
 boardState = new Array(n * n).fill(null).map(() => ({
                 k: 0,
                 v: 0,
@@ -984,6 +990,19 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
 
 
+      function renderPulseSignals(target, width, height) {
+        if (armedSimulation !== 'spiral' || spiralMode !== 'pulse_sparks' || spiralRules.pulseState?.n !== n) return;
+        const state = spiralRules.pulseState, gap = getRenderedSeparatorWidth();
+        const size = Math.max(0,(Math.min(width,height)-(n-1)*gap)/n), pitch = size+gap;
+        target.save(); target.fillStyle='rgba(255,244,190,.7)';
+        const dot=Math.max(.6,size*.2);
+        for (const [index] of state.front) {
+            if (boardState[index]?.isGold) continue;
+            target.fillRect(index%n*pitch+(size-dot)/2,Math.floor(index/n)*pitch+(size-dot)/2,dot,dot);
+        }
+        target.restore();
+      }
+
       function updateTreeGrowthDebug(){if(!treeGrowthDebug)return;const active=armedSimulation==='tree'&&experimentalSimulations.visible('tree')&&experimentalSimulations.visible('treeGrowthDebug');treeGrowthDebug.update(active?{enabled:true,active:true,state:treeState,rules:getTreeRules(),playing:isLifePlaying}:{enabled:false,active:false});}
       function renderToScreen(timestamp) {
         updateTreeGrowthDebug();
@@ -991,6 +1010,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (!prepareDisplayCanvas(canvas, ctx, width, height, window.devicePixelRatio)) return;
         renderBoard(ctx, width, height, timestamp, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx));
+        renderPulseSignals(ctx, width, height);
         softBloom?.draw();
       }
 
@@ -1176,6 +1196,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
         dlaState = null;
         turingState = null; inkState = null; oilState = null; networkState = null; treeState = null;
+        if (typeof spiralRules !== 'undefined') delete spiralRules.pulseState;
         if (armedSimulation === 'fibonacci') {
             if (keepFibonacciMode) resetFibonacciRuntime();
             else resetFibonacciRuntime(null, 'restart');
@@ -2643,7 +2664,7 @@ if (simulationName === 'magnet') {
       }
 
       function getWorkspaceSettings() {
-        const { polygonFlowPhase, ...spiralPreferences } = spiralRules;
+        const { polygonFlowPhase, pulseState, ...spiralPreferences } = spiralRules;
         const { polygonFlowPhase: gravityPhase, lineStrength, ...gravityPreferences } = gravitationalSortRules;
         return {
             simulationPreferences: {
@@ -5134,7 +5155,7 @@ function updateSpiralButtonUI() {
         }
     }
     dom.btnSpiral.classList.remove('simulation-active');
-    const modeLabel = { left: 'spiral_left', pinwheel: 'spiral_b', three_neighbor: 'spiral_three_neighbor' }[displayMode];
+    const modeLabel = { left: 'spiral_left', pinwheel: 'spiral_b', pulse_sparks: 'spiral_pulse_sparks' }[displayMode];
     dom.btnSpiral.title = modeLabel
         ? `${getText('tooltip_spiral')}: ${getText(modeLabel)}`
         : getText('tooltip_spiral');
@@ -5396,7 +5417,7 @@ async function exportArtRecipeLog() {
 // ====== MACRO REPLAY ENGINE (POC) =========
 // ==========================================
 
-// History logging reads only fixed-size settings; it never serializes board tiles.
+// History logging records preferences and continuation runtime, never the artwork tile array.
 function getHistorySettings(state) {
     return { n: state.n, activePaletteIndex: state.activePaletteIndex,
         separatorPx: state.separatorPx, currentSortMethod: state.currentSortMethod,
@@ -5405,6 +5426,7 @@ function getHistorySettings(state) {
             ...(state.tuningSimulation ? { tuningSimulation: state.tuningSimulation } : {}) } : {}),
         ...(['left','a'].includes(state.spiralMethod) ? {spiralMethod:state.spiralMethod} : {}),
         ...(state.spiralMethod === 'tornado' ? {tornadoState:{version:state.tornadoVersion ?? 1,frame:state.tornadoFrame ?? 0}} : {}),
+        ...(state.pulseFlowState ? {pulseFlowState:state.pulseFlowState} : {}),
         ...(state.polygonFlowPhase !== undefined ? {polygonFlowState:{method:state.spiralMethod,phase:state.polygonFlowPhase}} : {}),
         ...(state.islandsState ? { islandsState: state.islandsState } : {}),
         ...(state.cymaticsState ? {cymaticsState:state.cymaticsState} : {}),
@@ -5431,6 +5453,7 @@ function validateGravitySnapshot(rules) {
 }
 
 function validateHistorySettings(settings) {
+    if (settings?.pulseFlowState && restorePulseState(settings.pulseFlowState).n !== settings.n) throw Error('Pulse board size mismatch');
     if (settings?.spiralMethod && !['left','a'].includes(settings.spiralMethod)) throw new Error('Invalid Vortices spiral method');
     if (settings?.tornadoState && (![1,2,3].includes(settings.tornadoState.version) || !Number.isSafeInteger(settings.tornadoState.frame) || settings.tornadoState.frame < 0)) throw new Error('Invalid Tornado checkpoint');
     if (settings?.polygonFlowState) {
@@ -5469,6 +5492,12 @@ function applyHistorySettings(settings) {
         spiralMode = vorticesSpiralRules.method = 'tornado';
         vorticesSpiralRules.tornadoVersion = settings.tornadoState.version;
         vorticesSpiralRules.tornadoFrame = settings.tornadoState.frame;
+        updateSpiralButtonUI();
+    }
+    if (settings.pulseFlowState) {
+        if (armedSimulation !== 'spiral') armSimulation('spiral', {spiralEntry:'pulse_sparks'});
+        spiralMode = spiralRules.method = 'pulse_sparks';
+        spiralRules.pulseState = restorePulseState(settings.pulseFlowState);
         updateSpiralButtonUI();
     }
     if (settings.polygonFlowState) {
@@ -5773,6 +5802,13 @@ function parseMacroText(text) {
         if(action.eventName==='Oil Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Oil mode');validateOilSnapshot(value);}
         if(action.eventName==='Tree Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Tree mode');validateTreeSnapshot(value);}
         if(action.eventName==='Network Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Network mode');validateNetworkSnapshot(value);}
+        if (['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName) && action.details.startsWith('Armed: spiral |')) {
+            const text = action.details.match(/\|\s+Rules:\s+(.*)$/)?.[1];
+            if (text && text !== 'No specific rules mapping') {
+                const value = JSON.parse(text);
+                if (value.method === 'pulse_sparks' && value.pulseState) restorePulseState(value.pulseState);
+            }
+        }
         if(['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName)&&action.details.startsWith('Armed: ink |'))validateInkSnapshot(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
         if(['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName)&&action.details.startsWith('Armed: oil |'))validateOilSnapshot(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
         if(['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName)&&action.details.startsWith('Armed: network |'))validateNetworkSnapshot(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
@@ -6381,6 +6417,11 @@ if (sortMethod && currentSortMethod !== sortMethod) {
                     const rules = getActiveSpiralRules();
                     Object.assign(rules, parsedRules, {tornadoVersion: [2, 3].includes(parsedRules.tornadoVersion) ? parsedRules.tornadoVersion : 1, tornadoFrame: Number.isSafeInteger(parsedRules.tornadoFrame) && parsedRules.tornadoFrame >= 0 ? parsedRules.tornadoFrame : 0});
                     restorePolygonFlowPhase(rules, parsedRules.polygonFlowPhase);
+                    if (spiralMode === 'pulse_sparks' && parsedRules.pulseState) {
+                        const pulse = restorePulseState(parsedRules.pulseState);
+                        if (pulse.n !== n) throw Error('Pulse board size mismatch');
+                        rules.pulseState = pulse;
+                    }
                     if (typeof updateSpiralButtonUI === 'function') updateSpiralButtonUI();
                 }
                 else if (sim === 'magnet') {

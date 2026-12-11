@@ -439,7 +439,7 @@
     <svg id="iconSpiralRadial" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
         <polygon points="12,3 21,12 12,21 3,12"/>
     </svg>
-    <svg id="iconSpiralThreeNeighbor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" style="display: none;"><path d="M5 17 12 6l7 11M12 6v13"/><circle cx="5" cy="17" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="19" cy="17" r="1.5"/></svg>
+    <svg id="iconSpiralPulseSparks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" style="display: none;"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
     <svg id="iconSpiralDown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" style="display: none;">
         <path d="M12 2h4l6 6v8l-6 6H8l-6-6V8l4-4h4l8 7v2l-5 5h-3l-4-4v-4l3-3h3"/>
     </svg>
@@ -1378,12 +1378,12 @@
             </label>
           </div>
           <div class="geometric-shape">
-            <button class="spiral-method-btn gol-preset-btn flex flex-col items-center justify-center gap-1 p-2 h-auto" type="button" data-method="three_neighbor" aria-pressed="false">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter"><path d="M5 17 12 6l7 11M12 6v13"/><circle cx="5" cy="17" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="19" cy="17" r="1.5"/></svg>
-                <span class="text-xs" id="geometricShape-three_neighbor" data-debug-text="spiral_three_neighbor">Three-neighbor Flow</span>
+            <button class="spiral-method-btn gol-preset-btn flex flex-col items-center justify-center gap-1 p-2 h-auto" type="button" data-method="pulse_sparks" aria-pressed="false">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                <span class="text-xs" id="geometricShape-pulse_sparks" data-debug-text="spiral_pulse_sparks">Pulse Sparks</span>
             </button>
             <label class="toolbar-cycle-toggle">
-              <input type="checkbox" value="three_neighbor" aria-labelledby="geometricFlowCycleLabel geometricShape-three_neighbor" checked>
+              <input type="checkbox" value="pulse_sparks" aria-labelledby="geometricFlowCycleLabel geometricShape-pulse_sparks" checked>
             </label>
           </div>
 

@@ -1,4 +1,4 @@
-import { runThreeNeighborFlowGeneration, THREE_NEIGHBOR_PERIOD } from './three-neighbor-flow.js';
+import { runPulseSparksGeneration } from './pulse-sparks.js';
 import { runTurbineGeneration } from './spiral-turbine.js';
 import { runBlackHoleGeneration } from './circle.js';
 import { runTurbine2Generation } from './spiral-turbine2.js';
@@ -6,7 +6,7 @@ import { runTornadoGeneration } from './spiral-tornado.js';
 import { runFlowTornadoGeneration } from './spiral-tornado-flow.js';
 import { runLegacyTornadoGeneration } from './spiral-tornado-legacy.js';
 import { runPolygonFlowGeneration } from './geometric-flow.js';
-import { runPolygonCirculation, normalizePolygonFlowPhase } from './polygon-circulation.js';
+import { runPolygonCirculation } from './polygon-circulation.js';
 
 let cachedRadialOrder = null;
 let cachedRadialN = null;
@@ -25,10 +25,10 @@ let strength = 0.9; // עוצמת ברירת המחדל המקורית של הס
     }
 
     switch (method) {
-        case 'three_neighbor': {
-            const phase = normalizePolygonFlowPhase(spiralRules.polygonFlowPhase, method);
-            spiralRules.polygonFlowPhase = (phase + 1) % THREE_NEIGHBOR_PERIOD;
-            return runThreeNeighborFlowGeneration(n, nextBoardState, phase);
+        case 'pulse_sparks': {
+            const result = runPulseSparksGeneration(n, nextBoardState, currentPalette, spiralRules.pulseState);
+            spiralRules.pulseState = result.state;
+            return result.board;
         }
         case 'triangle_gravity':
         case 'triangle_gravity_mirror':
