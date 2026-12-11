@@ -760,31 +760,48 @@ body {
     justify-content: center;
 }
 .help-item-text { min-width: 0; line-height: 1.6; }
+/* Read-only color-order portal: the glyphs are the actual sorting controls. */
 .help-color-order-note {
-    padding: 20px;
-    border: 1px solid #ffffff0d;
-    border-radius: 14px;
-    background: radial-gradient(ellipse at 0 0, #c3a56a10, transparent 75%), #141615;
-    box-shadow: inset 0 1px 0 #ffffff04;
+    display: block; width: 100%; padding: 20px; text-align: center;
+    border: 1px solid #b28b362e; border-radius: 14px;
+    background: radial-gradient(ellipse at 50% 0, #c3a56a13, transparent 75%), #141615;
+    box-shadow: inset 0 1px 0 #ffffff04; cursor: pointer; font: inherit;
+    transition: border-color .2s, background-color .2s;
 }
-.help-color-study { display: grid; gap: 5px; margin-bottom: 18px; direction: ltr; }
-.help-color-study-strip { display: flex; gap: 2px; height: 9px; margin-inline-end: 14px; }
-.help-color-study-strip + .help-color-study-strip { margin-inline: 14px 0; height: 5px; opacity: .75; }
-.help-color-study-strip span { flex: 1; min-width: 0; box-shadow: inset 0 0 0 1px #ffffff0a; }
-.help-color-order-copy p { margin: 0; }
-.help-color-order-copy p:first-child {
-    color: #e5dfd0;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 16px;
-    line-height: 1.6;
-    font-weight: 400;
+.help-color-order-note:hover { border-color: #d5aa4870; background-color: #1b1d18; }
+.help-color-order-note:active { background-color: #22241c; }
+.help-color-order-note:focus-visible { outline: 2px solid #e3c677; outline-offset: 4px; }
+.help-sort-symbols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 10px; color: #d8bb79; }
+.help-sort-symbols > span { display: grid; place-items: center; }
+.help-sort-symbols svg { width: 24px; height: 24px; }
+.help-color-order-copy { display: block; margin: 18px 0; color: #e5dfd0; font: 400 16px/1.6 Georgia, 'Times New Roman', serif; }
+.help-color-order-invitation { display: block; margin-top: 18px; color: #c2aa75; font-size: 11px; letter-spacing: .06em; }
+.color-order-comparison-dialog {
+    position: fixed; inset: 0; margin: auto; padding: 0;
+    width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+    overflow-y: auto; overscroll-behavior: contain; color: #e5dfd0;
+    border: 1px solid #b28b3645; border-radius: 16px; background: #111412;
+    font-family: inherit; box-shadow: 0 24px 90px #0009;
 }
-.help-color-order-copy p + p {
-    margin-top: 12px;
-    color: #a5aaa5;
-    font-size: 12px;
-    line-height: 1.75;
-}
+.color-order-comparison-dialog::backdrop { background: #000b; }
+.color-order-comparison-header { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 20px 20px 0; }
+.color-order-comparison-header h2 { margin: 0; color: #e5dfd0; font: 400 24px/1.3 Georgia, 'Times New Roman', serif; }
+.color-order-comparison-header [data-reference-palette] { margin: 6px 0 0; color: #a89b7b; font-size: 11px; }
+.color-order-comparison-header button { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; margin-top: -8px; margin-inline-end: -8px; border: 0; background: transparent; color: #a5aaa5; cursor: pointer; }
+.color-order-comparison-header button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.color-order-comparison-dialog [data-comparison-hint] { margin: 14px 20px 18px; color: #a5aaa5; font-size: 12px; line-height: 1.6; }
+.sort-comparison-list { padding: 0 10px 12px; }
+.sort-comparison-list > div { border-top: 1px solid #ffffff0b; }
+.sort-comparison-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; width: 100%; padding: 12px 10px; border: 0; border-radius: 8px; text-align: start; font: inherit; background: transparent; color: inherit; cursor: pointer; }
+.sort-comparison-row:hover, .sort-comparison-row[aria-expanded=true] { background: #d5aa480a; }
+.sort-comparison-symbol { grid-row: span 2; align-self: center; display: grid; place-items: center; color: #e3c677; }
+.sort-comparison-symbol svg { width: 30px; height: 30px; }
+.sort-comparison-name { color: #c2bdaF; font-size: 12px; line-height: 1.4; }
+.sort-comparison-colors { display: flex; height: 19px; gap: 1px; direction: ltr; }
+.sort-comparison-colors > span { flex: 1; min-width: 0; box-shadow: inset 0 0 0 1px #ffffff0e; }
+.sort-comparison-description { margin: 0 10px 14px; padding-inline-start: 52px; color: #c2aa75; font-size: 12px; line-height: 1.6; }
+.color-order-comparison-dialog button:focus-visible { outline: 1px solid #e3c677; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .help-color-order-note { transition: none; } }
 .help-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
 .help-tabs button { min-height: 40px; padding: 8px 4px; background: transparent; color: #aaa; border: 1px solid #b28b3630; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; }
 .help-tabs button[aria-selected="true"] { color: #e3c677; border-color: #d5aa4880; background: #d5aa4810; }

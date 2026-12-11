@@ -1,5 +1,6 @@
+import { createColorOrderGuide } from './color-order-guide.js';
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
-import { LUMINANCE_SORT_ICON, getRelativeLuminance, getHue } from './colors.js';
+import { LUMINANCE_SORT_ICON, getRelativeLuminance } from './colors.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from './geometric-flow-cycle.js';
 import { initializeMacroOverlaySettings } from './macro-overlay-settings.js';
@@ -45,6 +46,7 @@ let app;
 let contourOpenTimer = null, contourCloseTimer = null;
 let brushPicker;
 let compactColorPicker;
+let colorOrderGuide;
 let colorPickerReturnFocus;
 let colorPickerHoldOpeningClick = false;
 let presetFeedback, presetFeedbackTimer;
@@ -243,6 +245,7 @@ function closeColorPickerModal() {
 let technicianHelpReturnFocus = null;
 
 function closeHelpModal() {
+    colorOrderGuide.close();
     app.dom.helpModal.classList.remove('modal-visible');
     technicianHelpReturnFocus?.focus({ preventScroll: true });
     technicianHelpReturnFocus = null;
@@ -962,33 +965,7 @@ function populateHelpModal() {
         introSteps.appendChild(step);
     }
     evolutionIntro.append(introTitle, introSteps);
-    const colorOrderNote = document.createElement('aside');
-    colorOrderNote.className = 'help-color-order-note';
-    const colorStudy = document.createElement('div');
-    colorStudy.className = 'help-color-study';
-    colorStudy.setAttribute('aria-hidden', 'true');
-    // Two arrangements of the same palette sample; never reorder live colors.
-    const palette = app.C.PALETTES[app.getActivePaletteIndex()].colors;
-    const sample = Array.from({length: Math.min(18, palette.length)}, (_, index) =>
-        palette[Math.round(index * (palette.length - 1) / Math.max(1, Math.min(18, palette.length) - 1))]);
-    for (const compare of [getHue, getRelativeLuminance]) {
-        const strip = document.createElement('div');
-        strip.className = 'help-color-study-strip';
-        [...sample].sort((a, b) => compare(a) - compare(b)).forEach(color => {
-            const tile = document.createElement('span');
-            tile.style.backgroundColor = color;
-            strip.appendChild(tile);
-        });
-        colorStudy.appendChild(strip);
-    }
-    const colorOrderCopy = document.createElement('div');
-    colorOrderCopy.className = 'help-color-order-copy';
-    app.getText('help_tip1').split('\n').forEach(text => {
-        const paragraph = document.createElement('p');
-        paragraph.textContent = text;
-        colorOrderCopy.appendChild(paragraph);
-    });
-    colorOrderNote.append(colorStudy, colorOrderCopy);
+    const colorOrderNote = colorOrderGuide.createCard();
     bodies.evolution.append(evolutionIntro, colorOrderNote);
 
     // Help reads each factory drawer from above its selector, counterclockwise.
@@ -1413,6 +1390,7 @@ let selectedEvoMode = 'brightness'; // ישמור את הבחירה הזמנית
 
 export function initializeModals(appContext) {
     app = appContext;
+    colorOrderGuide = createColorOrderGuide({ getText: app.getText, getCurrentLang: app.getCurrentLang });
     for (const host of document.querySelectorAll('[data-luminance-bird]')) host.innerHTML = luminanceBird;
     brushPicker = initializeBrushPicker(app);
     const openSeparatorCycleModal = initializeSeparatorCycleModal(app);
