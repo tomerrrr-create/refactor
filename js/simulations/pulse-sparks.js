@@ -11,7 +11,7 @@ const PULSE_RULE_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,pri
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,offsetMode:'off'});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:DEFAULT_PULSE_RULES,interactions:{fibonacciFibonacci:2,primeFibonacci:3},
-    undertow:{primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3},
+    undertow:{sourceMode:'both',emissionInterval:16,primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,offsetMode:'off',showPulses:false},
     counterpoint:{primePrime:1,fibonacciFibonacci:-1,primeFibonacci:2},
     primeOrbit:{sourceMode:'prime',primePrime:2},
     fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:3},

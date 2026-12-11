@@ -250,6 +250,7 @@ test('old four-rule snapshots keep their original collisions and exact continuat
 });
 
 test('every preset persists and evolves with its declared memberships and priority rules',()=>{
+ assert.deepEqual(PULSE_PRESETS.undertow,{...DEFAULT_PULSE_RULES,emissionInterval:16,primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,offsetMode:'off',sourceMode:'both',showPulses:false});
  for(const [id,rules] of Object.entries(PULSE_PRESETS)){
   assert.deepEqual(validatePulseRules(rules),rules,id);assert.equal(rules.collisionPolicy,'priority');assert(!Object.hasOwn(rules,'mixed'));
   const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=rules;
