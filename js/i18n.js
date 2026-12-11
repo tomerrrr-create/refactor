@@ -9,6 +9,11 @@ export function onLanguageChange(callback) {
 }
 
 export const translations = {
+  color_order_open: {"en": "Explore color order", "he": "גלו את סדר הצבעים", "ru": "Исследуйте порядок цветов", "nl": "Ontdek kleurvolgorde"},
+  color_order_comparison_title: {"en": "Color order", "he": "סדר הצבעים", "ru": "Порядок цветов", "nl": "Kleurvolgorde"},
+  color_order_comparison_hint: {"en": "Same colors. Different orders. Different feel.", "he": "אותם צבעים. סדרים שונים. תחושה אחרת.", "ru": "Те же цвета. Разный порядок. Разные ощущения.", "nl": "Dezelfde kleuren. Andere volgordes. Een ander gevoel."},
+  "sort_description_rainbow-fold": {"en": "The rainbow folds from both ends toward the center.", "he": "הקשת מתקפלת משני הקצוות לכיוון המרכז.", "ru": "Радуга складывается с обоих краёв к центру.", "nl": "De regenboog vouwt vanaf beide uiteinden naar het midden."},
+
   help_choose_action: {"en": "Choose", "he": "בחרו", "ru": "Выберите", "nl": "Kies"},
   help_advance_action: {"en": "Advance", "he": "התקדמו", "ru": "Перейдите", "nl": "Ga"},
   help_transform_action: {"en": "Transform:", "he": "שנו:", "ru": "Преобразуйте:", "nl": "Transformeer:"},
@@ -718,7 +723,7 @@ export const translations = {
   help_category_controls: { en: "Controls", he: "כלי שליטה", ru: "Управление", nl: "Bediening" },
   help_category_evolution_modes: { en: "Evolution modes", he: "מצבי אבולוציה", ru: "Режимы эволюции", nl: "Evolutiemodi" },
   help_category_tips: { en: "Tips & Tricks", he: "טיפים וטריקים", ru: "Советы и хитрости", nl: "Tips & Trucs" },
-  help_tip1: {"en":"Color order is simple, but in the realm of evolution, it is the bible of color behavior and relationships.\nColors at the beginning of the order are considered heavier or darker, while those at the end are considered lighter.","he":"סדר הצבעים פשוט, אבל בעולם האבולוציה הוא התנ״ך של התנהגות הצבעים והיחסים ביניהם.\nצבעים בתחילת הסדר נחשבים כבדים או כהים יותר, ואלה שבסופו נחשבים קלים יותר.","ru":"Порядок цветов прост, но в мире эволюции это библия поведения цветов и отношений между ними.\nЦвета в начале порядка считаются более тяжёлыми или тёмными, а в конце — более лёгкими.","nl":"Kleurvolgorde is eenvoudig, maar in de wereld van evolutie is het de bijbel van kleurgedrag en onderlinge relaties.\nKleuren aan het begin van de volgorde gelden als zwaarder of donkerder, en die aan het einde als lichter."},
+  help_tip1: {"en": "The order of the color is the Bible of their behavior and relationship.", "he": "סדר הצבעים הוא התנ״ך של התנהגותם והיחסים ביניהם.", "ru": "Порядок цветов — библия их поведения и взаимоотношений.", "nl": "De volgorde van de kleuren is de bijbel van hun gedrag en onderlinge relaties."},
   help_tip2: {"en": "On a phone, swipe up; on a computer, drag up.", "he": "בטלפון החליקו מעלה; במחשב גררו מעלה.", "ru": "На телефоне — свайп вверх; на компьютере — перетаскивание вверх.", "nl": "Veeg op een telefoon omhoog; sleep op een computer omhoog."},
   help_tip3: {"en":"No brush color selected? Painting on the board uses the first color you touch.","he":"לא נבחר צבע למברשת? הציור על הלוח משתמש בצבע הראשון שתגעו בו.","ru":"Цвет кисти не выбран? Рисование использует первый цвет, которого вы коснётесь на поле.","nl":"Geen penseelkleur gekozen? Tekenen op het bord gebruikt de eerste kleur die je aanraakt."},
   help_tip4: {"en": "Hold a tile to clear the selected color or rainbow. If neither is selected, the color picker opens.", "he": "החזיקו אריח כדי לבטל צבע או קשת שנבחרו. אם אין בחירה, נפתח בורר הצבעים.", "ru": "Удерживайте клетку, чтобы отменить цвет или радугу. Если ничего не выбрано, откроется выбор цвета.", "nl": "Houd een tegel vast om de gekozen kleur of regenboog te wissen. Zonder selectie opent de kleurkiezer."},
