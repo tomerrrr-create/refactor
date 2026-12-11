@@ -7004,10 +7004,11 @@ else if (action.eventName === 'Invert Colors') {
         const startupIntro = createStartupIntro({
             board: dom.board, controls: dom.controlsContainer, color: dom.btnColorPicker,
             palette: dom.btnPalette, gravity:dom.btnGravitationalSort, step:dom.btnStepForward, play:dom.btnPlayPauseLife,
-            symmetry:dom.btnSymmetry, undo:dom.btnUndo, redo:dom.btnRedo, magnet:dom.btnMagnetModes,
+            sort:dom.btnCycleSort, symmetry:dom.btnSymmetry, undo:dom.btnUndo, redo:dom.btnRedo, magnet:dom.btnMagnetModes,
             prepare:()=>{if(windMode)setWindMode(false);if(!isSimModeActive)toggleSimMode({immediate:true});},
             getText, read:()=>({gravity:armedSimulation==='gravitationalSort',magnet:armedSimulation==='magnet',
-                symmetry:symmetryMode,history:history.length,future:future.length,playing:isLifePlaying,edits:artRecipeLog.length}),
+                sort:currentSortMethod,symmetry:symmetryMode,history:history.length,future:future.length,playing:isLifePlaying,edits:artRecipeLog.length,
+                drawing:artRecipeLog.findLastIndex(line=>line.includes(' DRAW_STROKE -> '))}),
             showMagnet:()=>{for(let i=0;i<3&&dom.btnMagnetModes.hasAttribute('data-evolution-page-hidden');i++)evolutionDrawer.swipePage(-1);},
             showGravity:()=>{for(let i=0;i<3&&dom.btnGravitationalSort.hasAttribute('data-evolution-page-hidden');i++)evolutionDrawer.swipePage(-1);},
             colorPicker: dom.colorPickerModal,
@@ -7667,7 +7668,7 @@ bindPickerGestures(dom.btnColorPicker, {
         startupIntro.openPicker(dom.btnColorPicker, openIntroColors);
     },
     canSwipeSide: () => !windMode,
-    onSwipeSide: direction => {cyclePaletteBrushSize(direction, dom.btnColorPicker);startupIntro.notify('size');},
+    onSwipeSide: direction => {cyclePaletteBrushSize(direction, dom.btnColorPicker);},
     onSwipeDown: () => {
         if (windMode || (!selectedColor && !isRainbowModeActive)) return;
         resetSelectedColor();
