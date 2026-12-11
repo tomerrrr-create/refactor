@@ -7,16 +7,18 @@ const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
 const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
-export const DEFAULT_PULSE_RULES = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,mixed:1,offsetMode:'accumulate',showPulses:false});
+export const DEFAULT_PULSE_RULES = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,mixed:1,offsetMode:'accumulate',showPulses:false,sourceMode:'both'});
 export const PULSE_PRESETS = Object.freeze({classic:DEFAULT_PULSE_RULES,interactions:Object.freeze({...DEFAULT_PULSE_RULES,fibonacciFibonacci:2,primeFibonacci:3,mixed:4})});
+export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...DEFAULT_PULSE_RULES,...value};
-    if(typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci','mixed'].some(key=>!integer(rules[key],0,264)))throw Error('Invalid pulse rules');
+    if(!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci','mixed'].some(key=>!integer(rules[key],-264,264)))throw Error('Invalid pulse rules');
     return rules;
 }
-export function pulseTypes(length) {
+export function pulseTypes(length,sourceMode='both') {
+    if(!PULSE_SOURCE_MODES.includes(sourceMode))throw Error('Invalid pulse sources');
     const selected = new Uint8Array(length+1);
     for(let a=1,b=2;a<=length;[a,b]=[b,a+b])selected[a]|=2;
     for(let value=2;value<=length;value++) {
@@ -24,6 +26,8 @@ export function pulseTypes(length) {
         for(let divisor=2;divisor*divisor<=value;divisor++)if(value%divisor===0){prime=false;break;}
         if(prime)selected[value]|=1;
     }
+    const allowed=sourceMode==='both'?3:sourceMode==='prime'?1:2;
+    for(let index=0;index<selected.length;index++)selected[index]&=allowed;
     return selected;
 }
 export const pulseOrdinals = length => pulseTypes(length).map(value=>value?1:0);
@@ -78,7 +82,7 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         setColor(spark.index, ((currentRank < 0 ? spark.rank : currentRank) + 1) % length);
         resolved.add(spark.index); cooldown[spark.index] = REFRACTORY;
     }
-    const ordinals = pulseTypes(length), present = new Set();
+    const ordinals = pulseTypes(length,rules.sourceMode), present = new Set();
     for (const tile of board) if (!tile.isGold) present.add(norm(tile.k,length));
     let offset = rules.offsetMode==='off'?0:norm(state.offset,length);
     if(rules.offsetMode==='return'&&[...present].some(rank=>ordinals[rank+1]))offset=0;
@@ -113,12 +117,13 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         cooldown[index]=REFRACTORY;
         if(collision[index]) {
             const rank=norm(board[index].k,length);
-            let advance=0;
+            let advance;
             for(let first=1;first<=3;first++)for(let second=first;second<=3;second++) {
                 if(typeOrigins[first-1][index]<0||typeOrigins[second-1][index]<0||(first===second&&!(doubles[index]&(1<<(first-1)))))continue;
-                advance=Math.max(advance,pulseCollisionAdvance(first,second,rules));
+                const step=pulseCollisionAdvance(first,second,rules);
+                advance=advance===undefined?step:Math.max(advance,step);
             }
-            setColor(index,(rank+advance)%length);
+            setColor(index,norm(rank+(advance??0),length));
         } else front.push([index,incoming[index],life[index],incomingTypes[index]]);
     }
     // Every source emits once per interval. Fixed spatial phases distribute

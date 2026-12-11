@@ -38,7 +38,7 @@ try {
   assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-page'),'2');
   await tap('#btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');
   await page.evaluate(()=>spiralTest.patterns(false));assert(await page.locator('#btnPulseSparks').isVisible(),'Geometry remains accessible with Patterns off');await page.evaluate(()=>spiralTest.patterns(true));
-  assert.deepEqual(await rules(),{primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,mixed:1,offsetMode:'accumulate',showPulses:false});
+  assert.deepEqual(await rules(),{primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,mixed:1,offsetMode:'accumulate',showPulses:false,sourceMode:'both'});
   const swipe=async()=>{
    const box=await page.locator('#btnPulseSparks').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
    if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*14}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
@@ -73,6 +73,7 @@ try {
   await swipe();await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [type="submit"]');assert((await state()).playing,'live Save does not pause');
   await tap('#btnPlayPauseLife');await page.evaluate(()=>spiralTest.dark());assert.equal((await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state.frame,0);
   await swipe();await tap('[data-pulse-preset="interactions"]');await tap('[data-pulse-offset="off"]');await page.locator('[data-show-pulses]').check();await tap('#pulseSettingsDialog [type="submit"]');
+  assert.equal((await rules()).mixed,4,'preset committed before profile save');
   await page.evaluate(()=>document.getElementById('btnProfileSave').click());
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.equal((await rules()).mixed,1,'other profile starts Classic');assert.equal((await rules()).showPulses,false);
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).mixed,4,'profile retains custom rules');assert.equal((await rules()).offsetMode,'off');
@@ -80,6 +81,22 @@ try {
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
   for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
   await tap('#btnPulseSparks');await swipe();await page.waitForTimeout(350);const fields=await page.locator('.pulse-step-row input').evaluateAll(inputs=>inputs.map(input=>input.getBoundingClientRect().left));assert(Math.max(...fields)-Math.min(...fields)<2,'numeric controls align in one column');assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1),'no horizontal overflow');await page.screenshot({path:path.join(artifacts,config.lang+'-standalone-settings.png')});await tap('#pulseSettingsDialog [data-cancel]');
+  for(const mode of ['prime','fibonacci','both']) {
+   await page.evaluate(()=>spiralTest.setup());
+   for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
+   await tap('#btnPulseSparks');await swipe();await tap('[data-pulse-preset="interactions"]');
+   for(const [key,value] of Object.entries({primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3,mixed:-4}))await page.locator('[data-pulse-step="'+key+'"]').fill(String(value));
+   await tap('[data-pulse-source="'+mode+'"]');await tap('#pulseSettingsDialog [type="submit"]');assert.equal((await rules()).sourceMode,mode);
+   await tap('#btnStepForward');const start=(await state()).tiles,front=(await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state.front;
+   if(mode!=='both')assert(front.every(wave=>wave[3]===(mode==='prime'?1:2)),'only selected source types emit');
+   await tap('#btnStepForward');const advanced=(await state()).tiles;
+   const deltas=advanced.flatMap((tile,i)=>tile[0]===start[i][0]?[]:[(tile[0]-start[i][0]+23)%23]);assert(deltas.length>0);
+   assert(deltas.every(delta=>mode==='prime'?delta===22:mode==='fibonacci'?delta===21:[19,20,21,22].includes(delta)),'negative collision steps follow active families');
+   const result=await page.evaluate(()=>spiralTest.project()),log=(await state()).logs.join('\n');
+   assert.deepEqual(await replay(page,log),advanced,'negative steps replay exactly');assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseSnapshot,result.pulseSnapshot);
+  }
+  await swipe();await tap('[data-pulse-source="prime"]');await tap('#pulseSettingsDialog [type="submit"]');await page.evaluate(()=>document.getElementById('btnProfileSave').click());
+  await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primePrime,-1);assert.equal((await rules()).mixed,-4);assert.equal((await rules()).sourceMode,'prime','negative rules and source filter survive reopening');
   assert.deepEqual(errors,[]);console.log(config.lang,touch?'touch':'mouse','standalone Geometry, presets, offset, live Save, history/preferences, exact macro, profiles/reopen passed');await context.close();
  }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
