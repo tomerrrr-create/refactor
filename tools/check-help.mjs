@@ -5,6 +5,8 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {translations} from '../js/i18n.js';
 import {PATTERN_EVOLUTIONS} from '../js/evolution-drawer-settings.js';
+import {SORT_MODES, sortColorsArray, hexToRgb} from '../js/colors.js';
+import {PALETTES} from '../js/data/palettes.js';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const compact = text => text.replace(/\s+/g,' ').trim();
@@ -64,9 +66,15 @@ try {
   }
   assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(4),expectedOrder,'help reads every factory drawer from above its selector, counterclockwise');
   const note=page.locator('#helpPanelEvolution .help-color-order-note');
-  assert.equal((await note.locator('p').allTextContents()).join('\n'),translations.help_tip1[lang]);
+  assert.equal(await note.locator('.help-color-order-copy').textContent(),translations.help_tip1[lang]);
+  assert(!translations.help_tip1[lang].includes('\n'),'only the main paragraph remains');
   assert(await note.evaluate(element=>element.previousElementSibling.querySelector('ol')?.children.length===3 && element.nextElementSibling.classList.contains('help-category-title')),'color order note follows Transform and precedes Controls');
-  assert.equal(await note.locator('.help-color-study[aria-hidden="true"] .help-color-study-strip').count(),2,'decorative palette study');
+  assert.deepEqual(await note.locator('[data-sort-symbol]').evaluateAll(nodes=>nodes.map(node=>node.dataset.sortSymbol)),SORT_MODES.map(mode=>mode.method),'all original sorting symbols frame the card');
+  for (const mode of SORT_MODES) {
+   assert(await note.locator('[data-sort-symbol="'+mode.method+'"] svg').evaluate((svg,icon)=>{
+    const expected=document.createElementNS('http://www.w3.org/2000/svg','svg');expected.innerHTML=icon;return svg.innerHTML===expected.innerHTML;
+   },mode.icon),'card uses the real toolbar glyph '+mode.method);
+  }
   assert.equal(await page.locator('#helpPanelEvolution .space-y-3').count(),0,'no duplicate Evolution tips section');
   assert.deepEqual(await page.locator('#helpPanelEvolution ol strong').allTextContents(),['help_choose_action','help_advance_action','help_transform_action'].map(key=>translations[key][lang]));
   assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the three steps');
@@ -75,6 +83,58 @@ try {
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);
   await page.screenshot({path:'/tmp/help-reference-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   await note.screenshot({path:'/tmp/help-color-order-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
+  await activate('.help-color-order-note');
+  const comparison=page.locator('#colorOrderComparisonDialog');
+  await page.waitForFunction(()=>document.getElementById('colorOrderComparisonDialog')?.open);
+  assert.equal(await comparison.locator('[data-sort-comparison]').count(),SORT_MODES.length);
+  assert.equal(await comparison.locator('h2').innerText(),translations.color_order_comparison_title[lang]);
+  assert.equal(await comparison.locator('[data-reference-palette], .sort-comparison-name').count(),0,'only symbols and gradients, no palette subtitle or visible method names');
+  assert.equal(await comparison.locator('[data-comparison-hint]').textContent(),translations.color_order_comparison_hint[lang]);
+  assert(await comparison.evaluate(element=>element.scrollWidth<=element.clientWidth),'comparison fits viewport');
+  const geometry=()=>comparison.evaluate(element=>({
+   rect:element.getBoundingClientRect().toJSON(),scrollTop:element.scrollTop,scrollHeight:element.scrollHeight,
+   rows:[...element.querySelectorAll('[data-sort-comparison]')].map(row=>[row.offsetTop,row.offsetHeight])
+  }));
+  const reference=PALETTES.find(palette=>palette.originalName==='Focus 264').colors;
+  assert.equal(reference.length,264);
+  for (const mode of SORT_MODES) {
+   const row=comparison.locator('[data-sort-comparison="'+mode.method+'"]');
+   const strip=await row.locator('.sort-comparison-colors').evaluate(element=>({
+    image:getComputedStyle(element).backgroundImage,children:element.childElementCount
+   }));
+   assert.equal(strip.children,0,'one continuous strip, no separate swatches');
+   assert(strip.image.startsWith('linear-gradient(to right,'),'continuous gradient');
+   assert.deepEqual(strip.image.match(/rgb\([^)]*\)/g),sortColorsArray([...reference],mode.method).map(color=>'rgb('+hexToRgb(color).join(', ')+')'),'all 264 gradient stops follow actual engine sorting '+mode.method);
+   assert(await row.locator('.sort-comparison-symbol svg').evaluate((svg,icon)=>{
+    const expected=document.createElementNS('http://www.w3.org/2000/svg','svg');expected.innerHTML=icon;return svg.innerHTML===expected.innerHTML;
+   },mode.icon),'comparison uses the real toolbar glyph '+mode.method);
+   assert.equal(await row.getAttribute('aria-label'),translations['startup_sort_'+mode.method][lang],'method names remain accessible');
+   await row.scrollIntoViewIfNeeded();
+   const beforeToggle=await geometry();
+   await activate('[data-sort-comparison="'+mode.method+'"]');
+   assert.equal(await row.getAttribute('aria-pressed'),'true');
+   assert.equal(await comparison.locator('.sort-comparison-description:visible').count(),1);
+   assert.equal(await comparison.locator('.sort-comparison-description:visible').innerText(),translations['sort_description_'+mode.method][lang]);
+   assert(await row.locator('.sort-comparison-colors').isHidden(),'description replaces the gradient');
+   assert.deepEqual(await geometry(),beforeToggle,'showing the explanation never moves or resizes the window, rows or scroll position');
+   await activate('[data-sort-comparison="'+mode.method+'"]');
+   assert.equal(await row.getAttribute('aria-pressed'),'false');
+   assert(await row.locator('.sort-comparison-colors').isVisible(),'second click restores the gradient');
+   assert.deepEqual(await geometry(),beforeToggle,'restoring the gradient keeps the geometry');
+  }
+  assert.deepEqual(await state(),before,'comparison does not edit artwork, settings, palette, history or logger');
+  await comparison.evaluate(element=>element.scrollTop=0);
+  await comparison.screenshot({path:'/tmp/color-order-comparison-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
+  await activate('[data-sort-comparison="luminance"]');
+  await comparison.screenshot({path:'/tmp/color-order-text-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
+  await activate('#colorOrderComparisonDialog [data-close]');
+  await page.waitForFunction(()=>!document.getElementById('colorOrderComparisonDialog').open && document.activeElement.classList.contains('help-color-order-note'));
+  if (!touch) { await note.focus();await page.keyboard.press('Enter'); }
+  else await activate('.help-color-order-note');
+  await page.waitForFunction(()=>document.getElementById('colorOrderComparisonDialog').open);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!document.getElementById('colorOrderComparisonDialog').open);
+  assert(await page.locator('#helpModal').evaluate(element=>element.classList.contains('modal-visible')),'Escape returns to Help');
   await activate('#helpTabCreation');
   assert.equal(compact(await page.locator('[data-help-for="btnBrushMode"]').innerText()),compact(translations.help_brushMode[lang]));
   assert.equal(compact(await page.locator('[data-help-for="btnDark"]').innerText()),compact(translations.help_dark[lang]),'Go Dark has only the approved help copy');
