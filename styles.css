@@ -1441,9 +1441,6 @@ body {
 #btnSpiral.mode-radial #iconSpiralRadial { display: block !important; }
 #btnSpiral.mode-radial svg:not(#iconSpiralRadial) { display: none !important; }
 
-#btnSpiral.mode-infinity #iconSpiralInfinity { display: block !important; }
-#btnSpiral.mode-infinity svg:not(#iconSpiralInfinity) { display: none !important; }
-
 #btnSpiral.mode-down #iconSpiralDown { display: block !important; }
 #btnSpiral.mode-down svg:not(#iconSpiralDown) { display: none !important; }
 
