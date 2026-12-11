@@ -1441,8 +1441,8 @@ body {
 #btnSpiral.mode-radial #iconSpiralRadial { display: block !important; }
 #btnSpiral.mode-radial svg:not(#iconSpiralRadial) { display: none !important; }
 
-#btnSpiral.mode-rank_flow #iconSpiralRankFlow { display: block !important; }
-#btnSpiral.mode-rank_flow svg:not(#iconSpiralRankFlow) { display: none !important; }
+#btnSpiral.mode-three_neighbor #iconSpiralThreeNeighbor { display: block !important; }
+#btnSpiral.mode-three_neighbor svg:not(#iconSpiralThreeNeighbor) { display: none !important; }
 
 #btnSpiral.mode-down #iconSpiralDown { display: block !important; }
 #btnSpiral.mode-down svg:not(#iconSpiralDown) { display: none !important; }

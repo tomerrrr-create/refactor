@@ -5134,7 +5134,7 @@ function updateSpiralButtonUI() {
         }
     }
     dom.btnSpiral.classList.remove('simulation-active');
-    const modeLabel = { left: 'spiral_left', pinwheel: 'spiral_b', rank_flow: 'spiral_rank_flow' }[displayMode];
+    const modeLabel = { left: 'spiral_left', pinwheel: 'spiral_b', three_neighbor: 'spiral_three_neighbor' }[displayMode];
     dom.btnSpiral.title = modeLabel
         ? `${getText('tooltip_spiral')}: ${getText(modeLabel)}`
         : getText('tooltip_spiral');

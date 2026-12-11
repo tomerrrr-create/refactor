@@ -1,4 +1,4 @@
-// Real Rank Flow controls, live sorting, history and logger-to-player round trips.
+// Real Three-neighbor Flow controls, live sorting, history and logger-to-player round trips.
 // Test hooks are served in memory; application sources are not instrumented on disk.
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
-const artifacts='/tmp/rank-flow-check';await mkdir(artifacts,{recursive:true});
+const artifacts='/tmp/three-neighbor-flow-check';await mkdir(artifacts,{recursive:true});
 const instrument=async dir=>{let source=await readFile(path.join(dir,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.spiralTest={
  setup:()=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,'luminance'));n=31;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*7+3)%paletteLen();t.isGold=i===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
  sort:selectSortMethod, memory:value=>cycleMemory.setEnabled(value),reset:()=>resetEvolutionCycle('spiral'),open:()=>modals.openSpiralSettingsModal(),openGravity:()=>modals.openGravitationalSortSettingsModal(),tech:()=>modals.openTechnicianMenu(),restore:applyState,project:getCurrentState,settings:getWorkspaceSettings,
@@ -35,9 +35,9 @@ try {
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
   await page.evaluate(()=>spiralTest.setup());
   await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(300);
-  await choose('rank_flow',false);assert.notEqual((await state()).mode,'rank_flow');
-  await choose('rank_flow');assert.equal((await state()).mode,'rank_flow');
-  assert(await page.locator('#iconSpiralRankFlow').isVisible());
+  await choose('three_neighbor',false);assert.notEqual((await state()).mode,'three_neighbor');
+  await choose('three_neighbor');assert.equal((await state()).mode,'three_neighbor');
+  assert(await page.locator('#iconSpiralThreeNeighbor').isVisible());
   const checkpoint=await page.evaluate(()=>spiralTest.project());
   const initial=(await state()).tiles;
   await tap('#btnStepForward');const one=(await state()).tiles;
@@ -49,23 +49,23 @@ try {
   await page.evaluate(()=>spiralTest.sort('reversed'));
   await tap('#btnStepForward');await tap('#btnStepForward');
   const final=(await state()).tiles, recipe=(await state()).logs.join('\n');
-  assert(recipe.includes('rank_flow'));assert(recipe.includes('Sort by'));
-  assert.deepEqual(await replay(page,recipe),final,'Rank Flow + live sorting + Undo/Redo replay');
+  assert(recipe.includes('three_neighbor'));assert(recipe.includes('Sort by'));
+  assert.deepEqual(await replay(page,recipe),final,'Three-neighbor Flow + live sorting + Undo/Redo replay');
   await page.evaluate(p=>spiralTest.restore(p),checkpoint);
   await tap('#btnStepForward');assert.deepEqual((await state()).tiles,one,'exact project continuation');
   await tap('#btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=8);
   const generation=(await state()).gen;
   await tap('#btnSpiral');assert.equal((await state()).mode,'radial');
   assert((await state()).playing);assert((await state()).gen>=generation);
-  await choose('rank_flow');assert((await state()).playing);
+  await choose('three_neighbor');assert((await state()).playing);
   await tap('#btnPlayPauseLife');assert(!(await state()).playing);
   await page.evaluate(()=>spiralTest.open());
-  await page.locator('.spiral-method-btn[data-method="rank_flow"]').waitFor({state:'visible'});
+  await page.locator('.spiral-method-btn[data-method="three_neighbor"]').waitFor({state:'visible'});
   await page.waitForTimeout(400);
   await page.screenshot({path:path.join(artifacts,config.lang+'-settings.png')});
   await tap('#btnSpiralSettingsCancel');
   assert.deepEqual(errors,[]);
-  console.log(config.lang, touch?'touch':'mouse','Rank Flow selection, icon, step, sort, history, exact macro and project continuation, live handoff passed');
+  console.log(config.lang, touch?'touch':'mouse','Three-neighbor Flow selection, icon, step, sort, history, exact macro and project continuation, live handoff passed');
   await context.close();
  }
 } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}

@@ -1,4 +1,4 @@
-import { runRankFlowGeneration, RANK_FLOW_PERIOD } from './rank-flow.js';
+import { runThreeNeighborFlowGeneration, THREE_NEIGHBOR_PERIOD } from './three-neighbor-flow.js';
 import { runTurbineGeneration } from './spiral-turbine.js';
 import { runBlackHoleGeneration } from './circle.js';
 import { runTurbine2Generation } from './spiral-turbine2.js';
@@ -25,10 +25,10 @@ let strength = 0.9; // עוצמת ברירת המחדל המקורית של הס
     }
 
     switch (method) {
-        case 'rank_flow': {
+        case 'three_neighbor': {
             const phase = normalizePolygonFlowPhase(spiralRules.polygonFlowPhase, method);
-            spiralRules.polygonFlowPhase = (phase + 1) % RANK_FLOW_PERIOD;
-            return runRankFlowGeneration(n, nextBoardState, currentPalette.length, phase);
+            spiralRules.polygonFlowPhase = (phase + 1) % THREE_NEIGHBOR_PERIOD;
+            return runThreeNeighborFlowGeneration(n, nextBoardState, phase);
         }
         case 'triangle_gravity':
         case 'triangle_gravity_mirror':
