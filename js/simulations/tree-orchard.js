@@ -1,3 +1,4 @@
+import {treeRetirementOpacity} from './tree-aging.js';
 import {treeLifeAge,advanceTreeLifeAge,validateTreeLifeAge} from './tree-season-time.js';
 import {canopyAnchor,canopyHash} from './tree-canopy.js';
 import {leafPaletteChoices} from './tree-leaves.js';
@@ -56,7 +57,7 @@ export function updateTreeOrchard(living,n,rules,palette,background,season){
     const limit=Math.min(MAX_TREE_FRUITS,Math.max(12,Math.round(n*.36))),attached=new Set(living.fruits.map(v=>v.node));
     for(const leaf of living.leaves){
         if(living.fruits.length>=limit)break;
-        if(attached.has(leaf.node)||treeLifeAge(leaf,living.clock)<200)continue;
+        if(living.nodes[leaf.node].retirement!==undefined||attached.has(leaf.node)||treeLifeAge(leaf,living.clock)<200)continue;
         const seed=canopyHash(leaf.seed^0x83d2),candidate={node:leaf.node,seed},pose=treeFruitAnchor(living,candidate,n),margin=radius(n,seed)+1;
         if(pose.x<margin||pose.x>n-1-margin||pose.y<margin||pose.y>n-1-margin||living.fruits.some(other=>{const p=treeFruitAnchor(living,other,n);return Math.hypot(p.x-pose.x,p.y-pose.y)<Math.max(3,n*.055);}))continue;
         living.fruits.push({...candidate,born:living.clock,age:0,cycle:0});attached.add(leaf.node);
@@ -75,6 +76,7 @@ export function drawTreeOrchard(living,n,rules,palette,background,paint){
     }
     for(const fruit of living.fruits){
         const cycle=treeFruitCycle(fruit);if(cycle.phase==='rest')continue;
+        if((fruit.seed>>>8)%100>=100*treeRetirementOpacity(living.nodes[fruit.node]))continue;
         const pose=treeFruitAnchor(living,fruit,n),inks=fruitColors(palette,pose.wood,background,fruit.seed,styles),r=radius(n,fruit.seed);
         if(cycle.phase==='flower'){
             if(fruit.seed%100>=rules.flowerDensity)continue;

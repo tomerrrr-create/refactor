@@ -49,7 +49,6 @@ import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SI
 import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode } from './opening-choice.js';
 import { initializeIntroPreferences, createStartupIntro } from './startup-intro.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
-import { initializeQuickStart } from './quick-start.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
 import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, restoreIslandsBoard, ISLANDS_OIL_RULES } from './simulations/islands.js';
 import { LEGACY_LINE_GRAVITY_STRENGTH } from './simulations/line-gravity.js';
@@ -3321,7 +3320,6 @@ function handlePointerDownCtrl(e) {
         dom.technicianDialog.dir = getCurrentLang() === 'he' ? 'rtl' : 'ltr';
         document.getElementById('sortCycleDialog').dir = getCurrentLang() === 'he' ? 'rtl' : 'ltr';
         dom.paletteModalTitle.textContent = getText('paletteModal_title');
-        dom.helpIntroText.textContent = getText('help_intro');
         document.getElementById('helpTabs').setAttribute('aria-label', getText('help_topics'));
         dom.gsSettingsTitle.textContent = getText('gs_modal_title');
         dom.btnGsSettingsCancel.textContent = getText('gs_modal_cancel');
@@ -7297,7 +7295,6 @@ downloadImage: shareOrDownloadImage,
 applySortMethod,
         };
         modals = initializeModals(contextForModals);
-        initializeQuickStart();
         const armOpeningChoice = initializeOpeningChoice({
             onEvolve: () => initializeEvolutionBoard({ randomize: true, immediate: true, fromOpeningChoice: true }),
             onCreate: () => { if (isSimModeActive) toggleSimMode({ immediate: true }); },

@@ -40,5 +40,5 @@ test('short seasons thin H canopy in winter and exact checkpoints retain all fra
 });
 test('old short-season recordings retain the pre-change F/H artwork and runtime',()=>{
  const hashes={'living-f':'8816f256c2657911d9398d221146c4fe02e17411a974b7e7a0a3de79a5e8fba1','living-h':'ffbceb0ab84a115eabddf758c9f786931240f6ed44a8044d0494dd8c26a4c425'};
- for(const [mode,hash]of Object.entries(hashes)){const {seasonTimingVersion,...rules}=treeModeRules(DEFAULT_TREE_RULES,mode);assert.equal(digest(advance(fresh(),1500,{...rules,seasonsEnabled:true,seasonLength:300})),hash);}
+ for(const [mode,hash]of Object.entries(hashes)){const {seasonTimingVersion,agingEnabled,...rules}=treeModeRules(DEFAULT_TREE_RULES,mode);assert.equal(digest(advance(fresh(),1500,{...rules,seasonsEnabled:true,seasonLength:300})),hash);}
 });
