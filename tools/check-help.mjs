@@ -61,8 +61,9 @@ try {
   }
   assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(4),expectedOrder,'reference follows factory drawer order');
   const note=page.locator('#helpPanelEvolution .help-color-order-note');
-  assert.equal(await note.textContent(),translations.help_tip1[lang]);
-  assert(await note.evaluate(element=>element===element.parentElement.firstElementChild),'color order note is first');
+  assert.equal((await note.locator('p').allTextContents()).join('\n'),translations.help_tip1[lang]);
+  assert(await note.evaluate(element=>element.previousElementSibling.querySelector('ol')?.children.length===3 && element.nextElementSibling.classList.contains('help-category-title')),'color order note follows Transform and precedes Controls');
+  assert.equal(await note.locator('.help-color-study[aria-hidden="true"] .help-color-study-strip').count(),2,'decorative palette study');
   assert.equal(await page.locator('#helpPanelEvolution .space-y-3').count(),0,'no duplicate Evolution tips section');
   assert.deepEqual(await page.locator('#helpPanelEvolution ol strong').allTextContents(),['help_choose_action','help_advance_action','help_transform_action'].map(key=>translations[key][lang]));
   assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the three steps');
@@ -70,6 +71,7 @@ try {
   assert.equal(new Set(ids).size,ids.length,'help IDs are unique');
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);
   await page.screenshot({path:'/tmp/help-reference-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
+  await note.screenshot({path:'/tmp/help-color-order-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   await activate('#helpTabCreation');
   assert.equal(compact(await page.locator('[data-help-for="btnBrushMode"]').innerText()),compact(translations.help_brushMode[lang]));
   assert.equal(compact(await page.locator('[data-help-for="btnDark"]').innerText()),compact(translations.help_dark[lang]),'Go Dark has only the approved help copy');

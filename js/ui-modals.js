@@ -1,5 +1,5 @@
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
-import { LUMINANCE_SORT_ICON, getRelativeLuminance } from './colors.js';
+import { LUMINANCE_SORT_ICON, getRelativeLuminance, getHue } from './colors.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from './geometric-flow-cycle.js';
 import { initializeMacroOverlaySettings } from './macro-overlay-settings.js';
@@ -964,8 +964,32 @@ function populateHelpModal() {
     evolutionIntro.append(introTitle, introSteps);
     const colorOrderNote = document.createElement('aside');
     colorOrderNote.className = 'help-color-order-note';
-    colorOrderNote.textContent = app.getText('help_tip1');
-    bodies.evolution.append(colorOrderNote, evolutionIntro);
+    const colorStudy = document.createElement('div');
+    colorStudy.className = 'help-color-study';
+    colorStudy.setAttribute('aria-hidden', 'true');
+    // Two arrangements of the same palette sample; never reorder live colors.
+    const palette = app.C.PALETTES[app.getActivePaletteIndex()].colors;
+    const sample = Array.from({length: Math.min(18, palette.length)}, (_, index) =>
+        palette[Math.round(index * (palette.length - 1) / Math.max(1, Math.min(18, palette.length) - 1))]);
+    for (const compare of [getHue, getRelativeLuminance]) {
+        const strip = document.createElement('div');
+        strip.className = 'help-color-study-strip';
+        [...sample].sort((a, b) => compare(a) - compare(b)).forEach(color => {
+            const tile = document.createElement('span');
+            tile.style.backgroundColor = color;
+            strip.appendChild(tile);
+        });
+        colorStudy.appendChild(strip);
+    }
+    const colorOrderCopy = document.createElement('div');
+    colorOrderCopy.className = 'help-color-order-copy';
+    app.getText('help_tip1').split('\n').forEach(text => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        colorOrderCopy.appendChild(paragraph);
+    });
+    colorOrderNote.append(colorStudy, colorOrderCopy);
+    bodies.evolution.append(evolutionIntro, colorOrderNote);
 
     // Reference order follows factory drawers, independently of personal layouts.
     const orderedEvolutions = DEFAULT_EVOLUTION_LAYOUT.filter(Boolean)
