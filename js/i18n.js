@@ -623,7 +623,7 @@ export const translations = {
   pulse_sources_both: {"en": "Prime + Fibonacci", "he": "ראשוניים ופיבונאצ׳י", "ru": "Простые и Фибоначчи", "nl": "Priem + Fibonacci"},
   pulse_sources_prime: {"en": "Primes", "he": "ראשוניים", "ru": "Простые", "nl": "Priemgetallen"},
   pulse_sources_fibonacci: {"en": "Fibonacci", "he": "פיבונאצ׳י", "ru": "Фибоначчи", "nl": "Fibonacci"},
-  pulse_steps_hint: {"en": "First matching rule wins. Negative moves backward; zero keeps the color.", "he": "הכלל המתאים הראשון קובע. שלילי מחזיר אחורה; אפס משאיר את הצבע.", "ru": "Первое подходящее правило. Минус — назад; ноль сохраняет цвет.", "nl": "De eerste passende regel geldt. Negatief gaat terug; nul behoudt de kleur."},
+  pulse_steps_hint: {"en": "First matching rule wins", "he": "הכלל המתאים הראשון קובע", "ru": "Срабатывает первое подходящее правило", "nl": "De eerste passende regel geldt"},
   pulse_collision_steps: {"en": "Colors per collision", "he": "צבעים לכל התנגשות", "ru": "Шаги цвета при столкновении", "nl": "Kleurstappen per botsing"},
   pulse_step_primePrime: {"en": "Prime + prime", "he": "ראשוני + ראשוני", "ru": "Простое + простое", "nl": "Priem + priem"},
   pulse_step_fibonacciFibonacci: {"en": "Fibonacci + Fibonacci", "he": "פיבונאצ׳י + פיבונאצ׳י", "ru": "Фибоначчи + Фибоначчи", "nl": "Fibonacci + Fibonacci"},

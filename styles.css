@@ -3506,7 +3506,8 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-range-heading label { min-width:0; }
 .pulse-range-value { display:flex; flex-shrink:0; justify-content:center; align-items:center; gap:4px; }
 .pulse-range-value output { min-width:4ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
-.pulse-range-value button { min-width:40px; }
+.pulse-range-value button { min-width:40px; padding:0; border:0; background:transparent; color:inherit; }
+.pulse-range-value button:enabled:hover { color:var(--gold); }
 .pulse-range-value button:disabled { opacity:.45; cursor:default; }
 .pulse-range-track { position:relative; }
 .pulse-range-track input { display:block; width:100%; height:28px; margin:0; accent-color:var(--gold); }
@@ -3521,10 +3522,10 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog [data-source-options] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .pulse-settings-dialog [data-source-options] button {
     display:grid;
-    justify-items:center;
+    place-items:center;
     gap:4px;
     min-width:0;
-    min-height:76px;
+    min-height:54px;
     padding:8px 6px;
     border:1px solid #9C6425;
     border-radius:8px;
@@ -3539,7 +3540,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     box-shadow:inset 0 0 0 2px #34201850;
 }
 .pulse-settings-dialog .pulse-source-symbol { font:600 1.35rem/1.05 Georgia,serif; }
-.pulse-settings-dialog .pulse-source-sequence { font:500 .68rem/1.25 monospace; }
 .pulse-settings-dialog :is(.pulse-presets,[data-source-options]) button:focus-visible {
     outline:2px solid #FFF8DC;
     outline-offset:2px;

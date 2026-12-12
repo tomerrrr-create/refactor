@@ -101,7 +101,13 @@ try {
   assert.equal(presetOrder.length,9);
   assert.deepEqual(await page.locator('#pulseSettingsDialog form').evaluate(form=>[...form.children].filter(el=>el.matches('[data-cycle-toolbar],[data-sources],[data-collisions],[data-preset-section]')).map(el=>el.getAttributeNames().find(name=>name.startsWith('data-')))),['data-cycle-toolbar','data-sources','data-collisions','data-preset-section']);
   assert.deepEqual(presetOrder.slice(0,3),['rendezvous','fibonacciEcho','classic']);
-  assert.equal(await page.locator('[data-pulse-source="fibonacci"] .pulse-source-sequence').textContent(),'1 · 1 · 2 · 3 · …');
+  assert.deepEqual(await page.locator('[data-pulse-source]').evaluateAll(buttons=>buttons.map(button=>button.children.length)),[2,2],'source buttons show only the symbol and name');
+  if(config.lang==='en')assert.equal(await page.locator('[data-steps-hint]').textContent(),'First matching rule wins');
+  const stepperStyles=await page.locator('[data-steps] button').evaluateAll(buttons=>buttons.every(button=>{
+   const style=getComputedStyle(button);
+   return style.borderStyle==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)'&&button.getBoundingClientRect().width>=40;
+  }));
+  assert(stepperStyles,'bare symbols keep a 40px hit target');
   await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [data-reset]');
   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Reset restores Rendezvous');
   const slot=index=>'#pulseSettingsDialog [data-cycle-slot="'+index+'"]';

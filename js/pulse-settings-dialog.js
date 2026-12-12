@@ -113,9 +113,9 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
   refreshInterval();
   refreshCollisions.forEach(refresh=>refresh());
   const sources=dialog.querySelector('[data-source-options]');sources.replaceChildren();
-  for(const [mode,symbol,sequence] of [
-   ['prime','ℙ','2 · 3 · 5 · 7 · …'],
-   ['fibonacci','Fₙ','1 · 1 · 2 · 3 · …']
+  for(const [mode,symbol] of [
+   ['prime','ℙ'],
+   ['fibonacci','Fₙ']
   ]){
    const selected=draft.sourceMode==='both'||draft.sourceMode===mode;
    const button=document.createElement('button');
@@ -129,12 +129,7 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
    notation.setAttribute('aria-hidden','true');
    const label=document.createElement('span');
    label.textContent=getText('pulse_sources_'+mode);
-   const ranks=document.createElement('bdi');
-   ranks.className='pulse-source-sequence';
-   ranks.dir='ltr';
-   ranks.textContent=sequence;
-   ranks.setAttribute('aria-hidden','true');
-   button.append(notation,label,ranks);
+   button.append(notation,label);
    button.onclick=()=>{
     if(selected&&draft.sourceMode!=='both')return;
     draft.sourceMode=selected?(mode==='prime'?'fibonacci':'prime'):'both';
