@@ -607,6 +607,8 @@ export const translations = {
   spiral_pulse_sparks: {"en":"Pulse Sparks","he":"ניצוצי פולס","ru":"Искры импульсов","nl":"Pulsvonken"},
   help_pulseSparks: {"en": "Pulse Sparks", "he": "ניצוצי פולס", "ru": "Искры импульсов", "nl": "Pulsvonken"},
   pulse_show_signals: {"en":"Show pulses","he":"הצגת פולסים","ru":"Показывать импульсы","nl":"Pulsen tonen"},
+  pulse_step_decrease: {en:"Decrease by one", he:"הפחתה באחד", ru:"Уменьшить на один", nl:"Met één verlagen"},
+  pulse_step_increase: {en:"Increase by one", he:"הגדלה באחד", ru:"Увеличить на один", nl:"Met één verhogen"},
   pulse_preset_classic: {"en": "Classic", "he": "קלאסי", "ru": "Классический", "nl": "Klassiek"},
   pulse_preset_interactions: {"en": "Interactions", "he": "מפגשים", "ru": "Взаимодействия", "nl": "Interacties"},
   pulse_preset_undertow: {"en":"Undertow","he":"זרם חוזר","ru":"Обратный поток","nl":"Onderstroom"},

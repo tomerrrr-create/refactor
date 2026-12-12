@@ -3501,15 +3501,22 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     background:#b28b361a;
     color:var(--gold);
 }
-.pulse-settings-dialog .pulse-step-row { display:flex; text-align:start; justify-content:space-between; align-items:center; gap:16px; margin:10px 0; color:#d6d1c5; }
-.pulse-settings-dialog .pulse-step-row input { flex:0 0 76px; width:76px; min-height:44px; border:1px solid #b28b3659; background:#111; color:var(--gold); text-align:center; border-radius:4px; }
+.pulse-settings-dialog .pulse-step-row { margin:10px 0; color:#d6d1c5; }
+.pulse-range-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.pulse-range-heading label { min-width:0; }
+.pulse-range-value { display:flex; flex-shrink:0; justify-content:center; align-items:center; gap:4px; }
+.pulse-range-value output { min-width:4ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
+.pulse-range-value button { min-width:40px; }
+.pulse-range-value button:disabled { opacity:.45; cursor:default; }
+.pulse-range-track { position:relative; }
+.pulse-range-track input { display:block; width:100%; height:28px; margin:0; accent-color:var(--gold); }
+.pulse-range-track span { display:block; color:#aaa69b; text-align:center; font-size:11px; line-height:1; }
+.pulse-range-track input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
 
 /* Read-only symbol for older Spiral pulse recordings. */
 #btnSpiral.mode-pulse_sparks #iconSpiralPulseSparks { display:block!important; }
 #btnSpiral.mode-pulse_sparks svg:not(#iconSpiralPulseSparks) { display:none!important; }
 
-
-.pulse-settings-dialog .pulse-step-row span { flex:1; min-width:0; }
 
 .pulse-settings-dialog [data-source-options] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .pulse-settings-dialog [data-source-options] button {
