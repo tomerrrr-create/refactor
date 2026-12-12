@@ -608,6 +608,7 @@ export const translations = {
   spiral_pulse_sparks: {"en":"Pulse Sparks","he":"ניצוצי פולס","ru":"Искры импульсов","nl":"Pulsvonken"},
   help_pulseSparks: {"en": "Pulse Sparks", "he": "ניצוצי פולס", "ru": "Искры импульсов", "nl": "Pulsvonken"},
   pulse_show_signals: {"en":"Show pulses","he":"הצגת פולסים","ru":"Показывать импульсы","nl":"Pulsen tonen"},
+  pulse_collision_spread: {en:"Blend neighbors on collision",he:"קירוב צבעי שכנים בהתנגשות",ru:"Сближать цвета соседних клеток при столкновении",nl:"Buurkleuren bij botsingen laten naderen"},
   pulse_emission_jitter: {en:"Vary emission timing",he:"שינוי אקראי בתזמון הפליטות",ru:"Разброс времени излучения",nl:"Uitzendtijden variëren"},
   pulse_step_decrease: {en:"Decrease by one", he:"הפחתה באחד", ru:"Уменьшить на один", nl:"Met één verlagen"},
   pulse_step_increase: {en:"Increase by one", he:"הגדלה באחד", ru:"Увеличить на один", nl:"Met één verhogen"},

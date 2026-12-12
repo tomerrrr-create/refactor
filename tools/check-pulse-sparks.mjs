@@ -58,32 +58,45 @@ try {
   if(process.env.PULSE_JITTER_ONLY==='1'){
    const selector='[data-pulse-emission-jitter]';
    const toggle=page.locator(selector);
+   const spreadSelector='[data-pulse-collision-spread]';
+   const spread=page.locator(spreadSelector);
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
    const save='#pulseSettingsDialog [type=submit]';
    const cancel='#pulseSettingsDialog [data-cancel]';
    await swipe();
-   assert.equal(await toggle.getAttribute('aria-checked'),'false');
+   assert.equal(await toggle.getAttribute('aria-checked'),'true');
    assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
+   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-emission-jitter')&&!!button.querySelector('svg path')));
+   await tap(spreadSelector);
+   assert.equal(await spread.getAttribute('aria-checked'),'true');
+   assert.equal((await rules()).collisionSpread,false,'spread is a draft until Save');
    assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
-   await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'true');
-   assert.equal((await rules()).emissionJitter,false,'the switch is a draft until Save');
+   await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'false');
+   assert.equal((await rules()).emissionJitter,true,'the switch is a draft until Save');
    await tap(cancel);
-   await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'false');
-   await tap(cancel);
+   await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'true');
+   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   const defaultRules=await rules();
+   await tap(selector);await tap(save);
+   assert.deepEqual(await rules(),{...defaultRules,emissionJitter:false},'turning timing off keeps the simulation rules');
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(selector);
+   await swipe();await tap(selector);await tap(spreadSelector);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'true','preset and cycle resets keep shared timing');
+   assert.equal(await spread.getAttribute('aria-checked'),'true','preset and cycle resets keep shared spread');
    await tap(save);
    assert.equal((await rules()).emissionJitter,true);
+   assert.equal((await rules()).collisionSpread,true);
    assert((await state()).playing,'timing Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
    assert(Number.isInteger(seed));
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,true);
+   assert.equal((await rules()).collisionSpread,true,'cycling keeps spread enabled');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
 
    await tap('#btnDark');
@@ -96,23 +109,31 @@ try {
    const final=await state(),finalRuntime=await runtime();
    await tap('#btnUndo');
    assert.equal((await rules()).emissionJitter,true,'Undo retains the active timing preference');
+   assert.equal((await rules()).collisionSpread,true,'Undo retains the active spread preference');
    await tap('#btnRedo');
    assert.deepEqual((await state()).tiles,final.tiles);
    assert.deepEqual(await runtime(),finalRuntime,'Redo restores the recorded seed with the artwork');
    assert.deepEqual(await replay(page,final.logs.join('\n')),final.tiles,'seeded live rules and Go Dark replay exactly');
    assert.deepEqual(await runtime(),finalRuntime);
 
+   const recordedRules=await rules();
+   await swipe();await tap(selector);await tap(save);
+   assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false});
+   await tap('#btnPulseSparks');
+   assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
+   const savedRules=await rules();
    await page.evaluate(()=>spiralTest.tech());
    await tap('#btnConfigureProfiles');
    await tap('[data-profile-dot="0"]');
    await tap('#btnProfileSave');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.equal((await rules()).emissionJitter,true,'profile save persists the timing switch');
+   assert.deepEqual(await rules(),savedRules,'profile save persists the off preference and preset rules');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
    assert.deepEqual(errors,[]);
-   console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true}));
+   console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true,collisionSpread:true}));
    await context.close();continue;
   }
+  await swipe();await tap('[data-pulse-emission-jitter]');await tap('#pulseSettingsDialog [type="submit"]');
   const visibilityToggle=page.locator('#pulseFeatureSettings #pulseShowPulsesToggle');
   const intervalInput=page.locator('#pulseFeatureSettings #pulseEmissionInterval');
   const openPulseFeatures=async()=>{

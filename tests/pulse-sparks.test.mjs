@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex} from '../js/simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -33,6 +33,60 @@ test('distinct waves immediately advance the collision rank once, without a flas
   assert.equal(board[12].k,(rank+1)%12);
   assert(!result.state.sparks.some(s=>s.index===12));
  }
+});
+
+test('collision spread moves only immediate neighbors by one sorted rank',()=>{
+ const n=7, colors=Array.from({length:64},(_,i)=>'#'+i.toString(16).padStart(6,'0'));
+ const board=Array.from({length:n*n},()=>tile(50,true));
+ const state=createPulseState(n);
+ state.frame=1;
+ state.front=[[23,1,5,1],[25,2,5,1]];
+ for(const [i,k] of [[23,6],[24,7],[25,49],[16,8],[17,0],[18,12],[15,6]]) {
+  board[i]=tile(k);
+  if (i!==24) state.cooldown[i]=4;
+ }
+ const fixed=structuredClone(board);
+ const rules={...DEFAULT_PULSE_RULES,primePrime:1,offsetMode:'off'};
+ runPulseSparksGeneration(n,fixed,colors,state,rules);
+ assert.deepEqual([fixed[23].k,fixed[24].k,fixed[25].k],[6,8,49]);
+ const enabled={...rules,collisionSpread:true};
+ runPulseSparksGeneration(n,board,colors,state,enabled);
+ for(const [i,k] of [[23,7],[24,8],[25,48],[16,8],[17,1],[18,11],[15,6],[30,50]]) {
+  assert.deepEqual(board[i],tile(k, i===30));
+ }
+ assert.equal(INITIAL_PULSE_RULES.collisionSpread,false);
+ assert.throws(()=>validatePulseRules({collisionSpread:1}));
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=enabled;
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks.collisionSpread,true);
+ assert.equal(validateProfileSnapshot({settings}).settings.rules.pulseSparks.collisionSpread,true);
+ assert(!Object.hasOwn(createPulseCycle(enabled).slots[0],'collisionSpread'));
+ const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules:enabled,state})));
+ assert.equal(snapshot.rules.collisionSpread,true);
+ assert.equal(validatePulseSnapshot({pulseVersion:1,rules:{primePrime:1},state}).rules.collisionSpread,false);
+});
+
+test('overlapping collision pulls cancel or move once, and collision centers keep their own outcomes',()=>{
+ const n=7;
+ for(const [secondRank,neighborRank] of [[8,5],[2,4]]) {
+  const board=Array.from({length:n*n},()=>tile(0,true));
+  const state=createPulseState(n);
+  state.frame=1;
+  state.front=[[10,1,5,1],[24,2,5,1],[38,3,5,1]];
+  for(const [i,k] of [[10,5],[17,2],[24,5],[25,5],[31,secondRank],[38,5]]) {
+   board[i]=tile(k);
+   if (i!==17 && i!==31) state.cooldown[i]=4;
+  }
+  runPulseSparksGeneration(n,board,palette,state,{...DEFAULT_PULSE_RULES,primePrime:1,collisionSpread:true});
+  assert.deepEqual([board[17].k,board[25].k,board[31].k],[3,neighborRank,secondRank+1]);
+ }
+
+ const n2=5, board=Array.from({length:n2*n2},()=>tile(0,true)),state=createPulseState(n2);
+ state.frame=1;
+ state.front=[[6,1,5,1],[8,2,5,1]];
+ for(const [i,k] of [[6,1],[7,2],[8,1],[12,4]]) board[i]=tile(k);
+ runPulseSparksGeneration(n2,board,palette,state,{...DEFAULT_PULSE_RULES,primePrime:1,collisionSpread:true});
+ assert.deepEqual([board[7].k,board[12].k],[3,5]);
 });
 
 test('branches of the same emission merge without a false spark and a lone front reaches eight neighbors',()=>{
@@ -110,6 +164,21 @@ test('standalone rules serialize through settings and profiles without runtime',
  const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=validatePulseRules({...PULSE_PRESETS.interactions,offsetMode:'return'});
  const decoded=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
  assert.deepEqual(decoded.rules.pulseSparks,settings.rules.pulseSparks);
+ assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
+});
+
+test('profiles default to varied timing and round-trip an explicit fixed preference',()=>{
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
+ const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionJitter:true}));
+ const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
+ assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
+ assert.equal(oldSnapshot.state.emissionSeed,undefined);
+
+ settings.rules.pulseSparks={...DEFAULT_PULSE_RULES,emissionJitter:false};
+ settings.cycles.pulseSparks=createPulseCycle(settings.rules.pulseSparks);
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,settings.rules.pulseSparks);
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
 });
 
@@ -376,7 +445,7 @@ test('factory cycle and three-slot profile migration preserve custom assignments
  const factory=createPulseCycle();
  assert.deepEqual(factory.sources,['primeOrbit','fibonacciEcho','undertow','rendezvous']);
  assert.deepEqual(factory.sources,PULSE_PRESET_CYCLE);
- assert.deepEqual(validatePulseRules(factory.slots[0]),INITIAL_PULSE_RULES);
+ assert.deepEqual(validatePulsePreferences(factory.slots[0]),INITIAL_PULSE_RULES);
  assert.equal(INITIAL_PULSE_RULES.showPulses,false);
  const old={
   slots:[PULSE_PRESETS.rendezvous,{...PULSE_PRESETS.jasmineEcho,primeFibonacci:-9},PULSE_PRESETS.classic],

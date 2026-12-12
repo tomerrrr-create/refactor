@@ -9,7 +9,7 @@ const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 const PULSE_PRESET_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,sourceMode:'both'});
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -25,7 +25,7 @@ const LEGACY_PULSE_PRESET_CYCLE = ['rendezvous', 'fibonacciEcho', 'classic'];
 export const PULSE_PRESET_CYCLE = Object.freeze(['primeOrbit', 'fibonacciEcho', 'undertow', 'rendezvous']);
 export const PULSE_CYCLE_VERSION = 2;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
-export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]]});
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionJitter:true});
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
@@ -36,10 +36,19 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>key!=='mixed'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...PULSE_RULE_BASELINE,...value};
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
+    if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
     // Old recorded rules retain their four-rule numeric-maximum semantics.
     if(!Object.hasOwn(value,'collisionPolicy')&&Object.hasOwn(value,'mixed'))rules.collisionPolicy='legacy';
     if(!isPulseEmissionInterval(rules.emissionInterval)||!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
     if(rules.collisionPolicy==='legacy')rules.mixed=value.mixed??1;else delete rules.mixed;
+    return rules;
+}
+
+// User settings inherit the current default. Older recordings use the fixed
+// timing defaults in validatePulseRules and never acquire a random seed.
+export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
+    const rules = validatePulseRules(value);
+    if (!Object.hasOwn(value, 'emissionJitter')) rules.emissionJitter = INITIAL_PULSE_RULES.emissionJitter;
     return rules;
 }
 export const DEFAULT_PULSE_CYCLE_SLOTS = Object.freeze(PULSE_PRESET_CYCLE.map(id => PULSE_PRESETS[id]));
@@ -211,6 +220,7 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         }
     }
     const front=[], sparks=[];
+    const collisionRanks = rules.collisionSpread ? new Map() : null;
     for(let index=0;index<count;index++) {
         if(incoming[index]<0)continue;
         cooldown[index]=REFRACTORY;
@@ -223,8 +233,31 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
                 if(rules.collisionPolicy==='legacy')advance=advance===undefined?step:Math.max(advance,step);
                 else {const candidate=collisionPriority(first,second);if(candidate>priority){advance=step;priority=candidate;}}
             }
-            setColor(index,norm(rank+(advance??0),length));
+            const nextRank = norm(rank+(advance??0),length);
+            setColor(index,nextRank);
+            collisionRanks?.set(index,nextRank);
         } else front.push([index,incoming[index],life[index],incomingTypes[index]]);
+    }
+    if (collisionRanks?.size) {
+        const influences = new Map();
+        for (const [index, rank] of collisionRanks) {
+            const row = Math.floor(index/n), col = index%n;
+            for (const [dr,dc] of NEIGHBORS) {
+                const nr = row+dr, nc = col+dc;
+                if (nr<0 || nr>=n || nc<0 || nc>=n) continue;
+                const target = nr*n+nc;
+                if (board[target].isGold || collision[target] || resolved.has(target)) continue;
+                const neighborRank = norm(board[target].k,length);
+                if (rank === neighborRank) continue;
+                const direction = rank > neighborRank ? 1 : 2;
+                influences.set(target,(influences.get(target) ?? 0) | direction);
+            }
+        }
+        // Resolve after collecting every collision, so order cannot change the result.
+        for (const [index, directions] of influences) {
+            if (directions === 3) continue;
+            setColor(index,norm(board[index].k,length)+(directions === 1 ? 1 : -1));
+        }
     }
     // Fixed spatial phases stagger emissions. At intervals shorter than three
     // generations, adjacent jitter windows would overlap, so use fixed phases.
