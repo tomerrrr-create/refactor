@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {bindPickerGestures} from '../js/picker-gestures.js';
-import {defaultEvolutionCycleMode,DEFAULT_EVOLUTION_CYCLE_MODES} from '../js/evolution-mode-memory.js';
+import {defaultEvolutionCycleMode} from '../js/evolution-mode-memory.js';
 const source=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
 function harness(t,type,{prepare=false}={}){
  const original={document:globalThis.document,window:globalThis.window,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout};t.after(()=>Object.assign(globalThis,original));
@@ -30,7 +30,7 @@ for(const type of ['mouse','touch']){
  });
 }
 test('defaults describe first cycle choices, with Nudge directions sharing one default',()=>{
- assert.equal(Object.keys(DEFAULT_EVOLUTION_CYCLE_MODES).length,18);
+ assert.equal(defaultEvolutionCycleMode('pulseSparks'),'rendezvous');
  assert.equal(defaultEvolutionCycleMode('gravitationalSort'),'up');assert.equal(defaultEvolutionCycleMode('cymatics'),4);
  assert.equal(defaultEvolutionCycleMode('nudgeDarker'),'nudgeBrighter');assert.equal(defaultEvolutionCycleMode('turing'),undefined);
 });
