@@ -652,7 +652,7 @@ try {
             await page.waitForFunction(() => window.openingTest?.ready);
             assert(await gate.isHidden());
             assert.equal((await state()).simulation, mode === 'evolve');
-            assert.equal((await state()).paletteGroup, 'classic', 'direct Technicians Origin uses the factory palette');
+            assert.equal((await state()).paletteGroup, 'classic', 'direct Hard Reset uses the factory palette');
             assert(await page.locator('#openingChoiceToggle').isChecked());
             assert.deepEqual(await page.evaluate(() => [
                 'colorGridEvolutionDrawerLayout', 'colorGridEvolutionDrawerNamesV1', 'colorGridTestProfileOverride'

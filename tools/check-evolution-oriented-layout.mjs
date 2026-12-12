@@ -30,7 +30,7 @@ try{for(const touch of [false,true]){
  const position=async(id,row,col)=>assert.deepEqual(await page.locator(id).evaluate(e=>{const s=getComputedStyle(e);return [s.gridRowStart,s.gridColumnStart];}),[String(row),String(col)]);
  const historyPositions=async swapped=>{await position('#btnUndo',4,swapped?7:9);await position('#btnRedo',4,swapped?3:1);await position('#btnSave',4,swapped?1:3);};
  const setFlag=async value=>{await page.evaluate(()=>layoutTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianModesEntry > summary');if(await page.locator('#evolutionOrientedLayoutToggle').isChecked()!==value)await tap('#evolutionOrientedLayoutToggle');await tap('#btnTechnicianCloseTop');assert.equal((await state()).flag,value);};
- const changeProfile=async index=>{await page.evaluate(()=>layoutTest.tech());await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');};
+ const changeProfile=async index=>{await page.evaluate(()=>layoutTest.tech());await tap('#btnConfigureProfiles');await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');};
  assert.equal((await state()).flag,true);await historyPositions(true);await position('#btnDark',4,9);await setFlag(false);await historyPositions(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
  await tap('#btnToggleSimMode');await page.waitForFunction(()=>!layoutTest.state().mode);await page.waitForTimeout(600);
  await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);await historyPositions(false);

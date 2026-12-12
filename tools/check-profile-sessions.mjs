@@ -33,7 +33,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  const boot=async(reload=false)=>{if(reload)await page.reload();else await page.goto(base);await page.waitForFunction(()=>window.profileTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));};
  const snap=()=>page.evaluate(()=>profileTest.snapshot());
  const tech=async()=>{await page.evaluate(()=>profileTest.tech());await page.locator('#technicianDialog').waitFor({state:'visible'});};
- const actions=async()=>{if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();};
+ const actions=async()=>{if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();};
  const golEdit=async()=>{await page.evaluate(()=>profileTest.gol());await page.locator('#btnGolPresetNaive').click();await page.locator('#btnGolSettingsSave').click();await page.waitForTimeout(350);};
  await boot();const baseline=await snap();
  // First-visit scenario: a size-9 diamond must reopen as a size-1 circle.
@@ -47,7 +47,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
 
  await golEdit();await page.evaluate(()=>profileTest.edit());const edited=await snap();
  assert.notDeepEqual(edited.settings.cycles.gameOfLife,baseline.settings.cycles.gameOfLife);
- await tech();await page.locator('[data-profile-choice="1"]').click();await page.locator('[data-profile-choice="0"]').click();
+ await tech();await page.locator('#btnConfigureProfiles').click();await page.locator('[data-profile-choice="1"]').click();await page.locator('[data-profile-choice="0"]').click();
  assert.deepEqual((await snap()).settings.rules,edited.settings.rules,'session edits survive profile switching');
  await boot(true);let reopened=await snap();
  assert.deepEqual(reopened.settings.rules,baseline.settings.rules);assert.deepEqual(reopened.settings.cycles,baseline.settings.cycles);assert.deepEqual(reopened.settings.evolutionTuning,baseline.settings.evolutionTuning);
@@ -59,7 +59,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  // Explicit Save persists all runtime simulation settings, leaving the default star.
  await golEdit();await page.evaluate(()=>profileTest.edit());const custom=await snap();await tech();await actions();
  assert.equal(await page.locator('#profileActions button').count(),4);
- assert(await page.locator('#btnProfileSave').getAttribute('aria-label'));
+ assert(await page.locator('#btnProfileSave span').isVisible());
  await page.screenshot({path:path.join(artifacts,config.lang+'-profile-actions.png')});
  await page.locator('#btnProfileSave').click();assert.equal(await page.locator('#profileStatus').getAttribute('data-debug-text'),'profile_saved');
  assert(!(await page.locator('[data-profile-choice="0"] .profile-dirty').evaluate(e=>e.hidden)));
@@ -99,7 +99,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await page.locator('#profileSettingsFile').setInputFiles(asFile(profileFile));await page.locator('#btnProfileTransferConfirm').click();
  await checkPortable();await boot(true);await checkPortable();
  // Actual reset UI removes both saved overrides and the default star.
- await tech();await page.locator('#btnResetWorkspace').click();await page.locator('#btnConfirmWorkspaceReset').click();
+ await tech();await page.locator('#btnConfigureProfiles').click();await page.locator('#btnResetWorkspace').click();await page.locator('#btnConfirmWorkspaceReset').click();
  assert(await page.locator('[data-profile-choice="0"] .profile-dirty').evaluate(e=>e.hidden));
  await boot(true);assert.deepEqual((await snap()).settings.rules,baseline.settings.rules);assert.deepEqual((await snap()).settings.cycles,baseline.settings.cycles);
  assert.deepEqual(errors,[]);results.push({...config,passed:true});console.log('PASS',JSON.stringify(config));await context.close();

@@ -127,7 +127,7 @@ try{for(const touch of [false,true]){
   const played=await replay(live.logs.join('\n'));assert.deepEqual(played.tiles,live.tiles);assert.deepEqual(played.runtime,live.runtime);
   const audit=await page.evaluate(()=>networkTest.transitionAudit());assert.equal(audit.modes.length,40);assert(audit.modes.includes('spatial'));assert(audit.modes.includes('palette'));
   await page.evaluate(()=>networkTest.setup());await tap('#btnNetwork');assert.equal((await state()).rules.mode,'spatial');
-  await page.evaluate(()=>networkTest.tech());if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.mode,'spatial');assert.equal((await state()).personal.backgroundMode,'luminance');
+  await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.mode,'spatial');assert.equal((await state()).personal.backgroundMode,'luminance');
   assert.deepEqual(errors,[]);console.log('PASS spatial-first defaults',JSON.stringify({touch,icons:true,live:true,replay:true,profile:true}));await context.close();continue;
  }
  if(process.env.NETWORK_BACKGROUND_ONLY){
@@ -146,7 +146,7 @@ try{for(const touch of [false,true]){
   await tap('#btnUndo');await tap('#btnRedo');assert.deepEqual((await state()).runtime,live.runtime);assert.deepEqual((await state()).tiles,live.tiles);
   const played=await replay((await state()).logs.join('\n'));assert.deepEqual(played.runtime,live.runtime);assert.deepEqual(played.tiles,live.tiles);
   await open();assert.equal(await pressed('first'),'true');await page.screenshot({path:path.join(artifacts,touch?'background-he.png':'background-en.png')});await dialog.locator('[data-cancel]').click();
-  await page.evaluate(()=>networkTest.tech());if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.backgroundMode,'first');
+  await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.backgroundMode,'first');
   assert.deepEqual(errors,[]);console.log('PASS background choices',touch);await context.close();continue;
  }
  if(process.env.NETWORK_SETTINGS_ONLY){
@@ -172,6 +172,6 @@ try{for(const touch of [false,true]){
  // Visual sample begins with the user's existing pigments, rather than a generated object.
  await page.evaluate(()=>{networkTest.visual();});await tap('#btnNetwork');await page.screenshot({path:path.join(artifacts,touch?'touch-before.png':'desktop-before.png')});await page.evaluate(()=>networkTest.stepMany(500));await page.waitForTimeout(400);await page.locator('#boardCanvas').screenshot({path:path.join(artifacts,touch?'touch-canvas.png':'desktop-canvas.png')});await page.screenshot({path:path.join(artifacts,touch?'touch-after.png':'desktop-after.png')});
  await page.evaluate(()=>{networkTest.setup();});await tap('#btnNetwork');await page.evaluate(()=>networkTest.resize(59));await tap('#btnStepForward');assert.equal((await state()).runtime.n,59);const resized=await state();const resizedPlayed=await replay(resized.logs.join('\n'));assert.deepEqual(resizedPlayed.tiles,resized.tiles);assert.deepEqual(resizedPlayed.runtime,resized.runtime);
- await open();await page.locator('#network-growth').fill('90');await page.locator('#networkSettingsDialog [type=submit]').click();await page.evaluate(()=>networkTest.tech());if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.growth,90);
+ await open();await page.locator('#network-growth').fill('90');await page.locator('#networkSettingsDialog [type=submit]').click();await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.growth,90);
  assert.deepEqual(errors,[]);console.log('PASS',JSON.stringify({touch,button:true,settings:true,nativePainting:true,sorting:true,undoRedo:true,macro:true,project:true,profile:true}));await context.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

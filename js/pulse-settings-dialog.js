@@ -3,26 +3,39 @@ import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
 
-export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
+export function setPulseCycleGlyph(svg, mode) {
+ for (const glyph of svg.querySelectorAll('[data-pulse-glyph]')) {
+  glyph.style.display = glyph.dataset.pulseGlyph === mode ? '' : 'none';
+ }
+}
+
+export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div></fieldset><fieldset data-collisions><legend></legend><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
  document.body.append(dialog);
- let draft,editor,showPulses;
+ let draft,editor,sharedRules;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
- const visibility=document.createElement('button');
- visibility.type='button';
- visibility.className='cycle-slot-button';
- visibility.dataset.showPulses='';
- visibility.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>';
- function updateVisibility(){
-  visibility.title=getText('pulse_show_signals');
-  visibility.setAttribute('aria-label',visibility.title);
-  visibility.setAttribute('aria-pressed',String(showPulses));
- }
- visibility.onclick=()=>{
-  showPulses=!showPulses;
-  updateVisibility();
- };
+ const switches=[
+  ['emissionJitter','pulseEmissionJitter','pulse_emission_jitter','<rect x="2" y="2" width="8" height="8" rx="1"/>'],
+  ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>']
+ ].map(([key,dataKey,label,glyph])=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='pulse-shared-switch';
+  button.dataset[dataKey]='';
+  button.setAttribute('role','switch');
+  button.innerHTML=`<svg viewBox="0 0 12 12" aria-hidden="true">${glyph}</svg>`;
+  function refresh(){
+   button.title=getText(label);
+   button.setAttribute('aria-label',button.title);
+   button.setAttribute('aria-checked',String(sharedRules[key]));
+  }
+  button.onclick=()=>{
+   sharedRules[key]=!sharedRules[key];
+   refresh();
+  };
+  return {button,refresh};
+ });
  const presets=dialog.querySelector('[data-presets]');
  const presetButtons=[];
  for(const id of [...PULSE_PRESET_CYCLE,...SETTINGS_ONLY_PRESETS]){
@@ -95,7 +108,8 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
  const steps=dialog.querySelector('[data-steps]');
  const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addCollisionRange(steps,key));
  function render(){
-  dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');updateVisibility();dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
+  dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
+  switches.forEach(({refresh})=>refresh());
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
   refreshCollisions.forEach(refresh=>refresh());
@@ -143,26 +157,23 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
   open(){
    const cycle=getCycle();
    draft={...cycle.slots[cycle.index]};
-   showPulses=getRules().showPulses;
+   sharedRules=getSharedRules();
    render();
    editor=bindPresetCycleEditor({
     toolbar,presets:presetButtons,iconButton,getText,
     state:{...cycle,yoursRules:draft},
     defaults:DEFAULT_PULSE_CYCLE_SLOTS,
     defaultSources:PULSE_PRESET_CYCLE,
-    renderSlotIcon(svg,index){
-     for(const glyph of svg.querySelectorAll('[data-pulse-glyph]')){
-      glyph.style.display=glyph.dataset.pulseGlyph===PULSE_PRESET_CYCLE[index]?'':'none';
-     }
-    },
+    disableResetAtDefaults:true,
+    renderSlotIcon:(svg,index)=>setPulseCycleGlyph(svg,PULSE_PRESET_CYCLE[index]),
     readRules:()=>draft,
     writeRules(rules){
      draft=rules;
      render();
     },
-    save:(slots,index,sources)=>saveCycle(slots,index,sources,showPulses)
+    save:(slots,index,sources)=>saveCycle(slots,index,sources,sharedRules)
    });
-   toolbar.append(visibility);
+   toolbar.append(...switches.map(({button})=>button));
    dialog.showModal();
    dialog.querySelector('h2').tabIndex=-1;
    dialog.querySelector('h2').focus();

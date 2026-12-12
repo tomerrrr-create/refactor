@@ -62,6 +62,7 @@ export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
     'crystal', 'octagonal', 'apollonian', 'voronoi', 'pinwheel-map',
     'breathe', null, null, null, null
 ]);
+export const EVOLUTION_DRAWER_SLOT_COUNT = DEFAULT_EVOLUTION_LAYOUT.length;
 // Older ten/twenty-place preferences remain readable. Upgrade once: layouts
 // already reserving the two navigation places keep their exact assignments.
 function reserveNavigation(slots) {
@@ -123,14 +124,18 @@ function addTree(slots) {
 }
 export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
     if(!Array.isArray(value))throw new Error('Invalid evolution drawer slots');
-    if (value.length === DEFAULT_EVOLUTION_LAYOUT.length) {
-        const slots = value.map(id => id === 'oil' ? null : evolutionControlId(id));
-        const before=slots.filter(id=>id!==null);
-        const missing=EVOLUTION_CATALOG.filter(entry=>!before.includes(entry.id));
-        if(missing.length&&missing.every(entry=>['tree','pulseSparks'].includes(entry.id))&&new Set(before).size===before.length)addTree(slots);
+    if (value.length >= EVOLUTION_DRAWER_SLOT_COUNT && value.length <= EVOLUTION_DRAWER_SLOT_COUNT + EVOLUTION_CATALOG.length) {
+        const slots = Array.from(value, id => id === 'oil' ? null : evolutionControlId(id));
+        if (slots.length === EVOLUTION_DRAWER_SLOT_COUNT) {
+            const before = slots.filter(id => id !== null);
+            const missing = EVOLUTION_CATALOG.filter(entry => !before.includes(entry.id));
+            if (missing.length && missing.every(entry => ['tree', 'pulseSparks'].includes(entry.id)) &&
+                new Set(before).size === before.length) addTree(slots);
+        }
         const assigned = slots.filter(id => id !== null);
         if (assigned.length !== EVOLUTION_CATALOG.length || new Set(assigned).size !== EVOLUTION_CATALOG.length ||
-            !EVOLUTION_CATALOG.every(({ id }) => assigned.includes(id)) || !INTERNAL_NAV_SLOTS.every(i => slots[i] === null)) {
+            !EVOLUTION_CATALOG.every(({ id }) => assigned.includes(id)) || !INTERNAL_NAV_SLOTS.every(i => slots[i] === null) ||
+            slots.slice(EVOLUTION_DRAWER_SLOT_COUNT).includes(null)) {
             throw new Error('Invalid evolution drawer slots');
         }
         return slots;
@@ -156,9 +161,9 @@ export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
 // Keep controls moved to drawer three reachable when the feature is off.
 // This is a view of the saved map. Re-enabling Patterns restores the saved places.
 export function evolutionSlotOrder(slots, showPatterns) {
-    const order = slots.map((_, i) => i);
+    const order = slots.slice(0, EVOLUTION_DRAWER_SLOT_COUNT).map((_, i) => i);
     if (showPatterns || slots.includes('pulseSparks')) return order;
-    for (let from = 2 * EVOLUTION_PAGE_SIZE; from < slots.length; from++) {
+    for (let from = 2 * EVOLUTION_PAGE_SIZE; from < order.length; from++) {
         const id = slots[from];
         if (!id || isPatternEvolution(id)) continue;
         const to = order.findIndex((source, i) => i < 2 * EVOLUTION_PAGE_SIZE && !INTERNAL_NAV_SLOTS.includes(i) && (slots[source] === null || isPatternEvolution(slots[source])));
@@ -171,12 +176,20 @@ export function assignEvolutionSlot(value,slot,id) {
     id=evolutionControlId(id);
     if(!Number.isInteger(slot)||slot<0||slot>=slots.length||INTERNAL_NAV_SLOTS.includes(slot)||!EVOLUTION_CATALOG.some(e=>e.id===id))throw new Error('Invalid evolution drawer assignment');
     const previous=slots.indexOf(id);
-    if(previous>=0)slots[previous]=slots[slot];
-    slots[slot]=id;return slots;
+    return swapEvolutionSlots(slots,previous,slot);
 }
 export function moveEvolutionSlot(value,from,to) {
     const slots=validateEvolutionSlots(value);
-    if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||from>=slots.length||to<0||to>=slots.length||INTERNAL_NAV_SLOTS.includes(from)||INTERNAL_NAV_SLOTS.includes(to)||slots[from]===null)throw new Error('Invalid evolution drawer move');
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from >= slots.length ||
+        to < 0 || to > slots.length || INTERNAL_NAV_SLOTS.includes(from) || INTERNAL_NAV_SLOTS.includes(to) ||
+        slots[from] === null) throw new Error('Invalid evolution drawer move');
+    return swapEvolutionSlots(slots,from,to);
+}
+
+function swapEvolutionSlots(slots,from,to) {
+    // The map always exposes one empty stockpile destination after the saved IDs.
+    if(to===slots.length)slots.push(null);
     [slots[from],slots[to]]=[slots[to],slots[from]];
+    if(from>=EVOLUTION_DRAWER_SLOT_COUNT&&slots[from]===null)slots.splice(from,1);
     return slots;
 }

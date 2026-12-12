@@ -113,9 +113,12 @@ try{for(const touch of [false,true]){
  assert.equal((await state()).playing,false);
  assert.equal((await state()).armed,null);
  await tech();
+ await page.locator('#btnConfigureProfiles').click();
  // A different profile keeps its own Geometric Flow visibility.
  await page.locator('[data-profile-choice="1"]').click();assert(await page.locator('#spiralExperimentToggle').isChecked());
  await page.locator('[data-profile-choice="0"]').click();assert(!(await page.locator('#spiralExperimentToggle').isChecked()));
+ await page.locator('#btnConfigureAbTest').click();
+ if(!await page.locator('#technicianFeaturesEntry').evaluate(entry=>entry.open))await page.locator('#btnConfigureFeatures').click();
  await toggle('spiral',true);
  await close();
  assert(await geometric.isVisible());

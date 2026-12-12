@@ -1776,7 +1776,7 @@ export function initializeModals(appContext) {
         }
         technicianUpdate.disabled = false;
     });
-    const technicianSubgroups = document.querySelectorAll('#abTestSettings > .technician-ab-group, #technicianSettings > .technician-ab-group');
+    const technicianSubgroups = document.querySelectorAll('#abTestSettings > .technician-ab-group, #technicianSettings > .technician-ab-group, #featureSettings > .technician-ab-group');
     const drawerNamesControl = document.getElementById('technicianDrawerNames');
     const drawerNameControls = DRAWER_NAME_OPTIONS.map((options, index) => {
         const fieldset = document.createElement('fieldset');
@@ -1884,12 +1884,15 @@ export function initializeModals(appContext) {
     }
 
     const pulseEmissionInterval = document.getElementById('pulseEmissionInterval');
-    function refreshPulseEmissionInterval() {
+    const pulseShowPulses = document.getElementById('pulseShowPulsesToggle');
+    function refreshPulsePreferences() {
         pulseEmissionInterval.value = app.getPulseEmissionInterval();
+        pulseShowPulses.checked = app.getPulseVisibility();
     }
+    pulseShowPulses.addEventListener('change', () => app.setPulseVisibility(pulseShowPulses.checked));
     pulseEmissionInterval.addEventListener('change', () => {
         app.setPulseEmissionInterval(pulseEmissionInterval.valueAsNumber);
-        refreshPulseEmissionInterval();
+        refreshPulsePreferences();
     });
     pulseEmissionInterval.addEventListener('keydown', event => {
         if (event.key === 'Enter' && !event.isComposing) {
@@ -1913,7 +1916,7 @@ export function initializeModals(appContext) {
         macroActivityToggle.checked = app.getMacroActivity();
         refreshSmoothControl();
         refreshBloomControls();
-        refreshPulseEmissionInterval();
+        refreshPulsePreferences();
         fillInitForm(app.getSimulationInit());
         fillStartupForm(app.getStartupSettings());
         showTechnicianSection();
@@ -1939,7 +1942,7 @@ export function initializeModals(appContext) {
         initStatus.textContent = app.getText(persisted ? 'init_saved' : 'init_saved_session');
     });
     const startupForm = document.getElementById('startupSettingsForm');
-    const technicianSections = ['AbTest', 'Settings'].map(name => {
+    const technicianSections = ['AbTest', 'Settings', 'Profiles'].map(name => {
         const toggle = document.getElementById('btnConfigure' + name);
         return [toggle, document.getElementById(toggle.getAttribute('aria-controls'))];
     });
@@ -2608,7 +2611,7 @@ return {
         closeModalSlowly,
         showSaveStatus, clearSaveStatus,
         openTechnicianMenu,
-        refreshPulseEmissionInterval,
+        refreshPulsePreferences,
         openSortCycleModal,
         openSeparatorCycleModal,
         openResizeModal,

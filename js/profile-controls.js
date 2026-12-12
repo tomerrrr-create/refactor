@@ -31,11 +31,8 @@ export function initializeProfileControls({ capture, apply, exportSettings, canU
         dots.forEach(dot => dot.setAttribute('aria-expanded', 'false'));
     }
     function refresh() {
-        host.setAttribute('aria-label', getText('profiles_title'));
         actions.querySelectorAll('[data-profile-label]').forEach(button => {
-            const label = getText(button.dataset.profileLabel);
-            button.setAttribute('aria-label', label);
-            button.title = label;
+            button.title = getText(button.dataset.profileLabel);
         });
         document.getElementById('btnProfileSave').disabled = busy;
         document.getElementById('btnProfileExport').disabled = busy;
