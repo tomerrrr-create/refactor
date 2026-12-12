@@ -12,7 +12,35 @@ export function createPulseSettingsDialog({getRules,saveRules,getText,getLang,on
   }
   const interval=dialog.querySelector('[data-pulse-interval]');interval.value=draft.emissionInterval;interval.oninput=()=>{if(interval.value!==''&&interval.validity.valid){draft.emissionInterval=Number(interval.value);presets.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed','false'));}};
   const sources=dialog.querySelector('[data-source-options]');sources.replaceChildren();
-  for(const mode of ['prime','fibonacci']){const selected=draft.sourceMode==='both'||draft.sourceMode===mode;const button=document.createElement('button');button.type='button';button.dataset.pulseSource=mode;button.textContent=getText('pulse_sources_'+mode);button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-disabled',String(selected&&draft.sourceMode!=='both'));button.onclick=()=>{if(selected&&draft.sourceMode!=='both')return;draft.sourceMode=selected?(mode==='prime'?'fibonacci':'prime'):'both';render();};sources.append(button);}
+  for(const [mode,symbol,sequence] of [
+   ['prime','ℙ','2 · 3 · 5 · 7 · …'],
+   ['fibonacci','Fₙ','1 · 2 · 3 · 5 · …']
+  ]){
+   const selected=draft.sourceMode==='both'||draft.sourceMode===mode;
+   const button=document.createElement('button');
+   button.type='button';
+   button.dataset.pulseSource=mode;
+   button.setAttribute('aria-pressed',String(selected));
+   button.setAttribute('aria-disabled',String(selected&&draft.sourceMode!=='both'));
+   const notation=document.createElement('span');
+   notation.className='pulse-source-symbol';
+   notation.textContent=symbol;
+   notation.setAttribute('aria-hidden','true');
+   const label=document.createElement('span');
+   label.textContent=getText('pulse_sources_'+mode);
+   const ranks=document.createElement('bdi');
+   ranks.className='pulse-source-sequence';
+   ranks.dir='ltr';
+   ranks.textContent=sequence;
+   ranks.setAttribute('aria-hidden','true');
+   button.append(notation,label,ranks);
+   button.onclick=()=>{
+    if(selected&&draft.sourceMode!=='both')return;
+    draft.sourceMode=selected?(mode==='prime'?'fibonacci':'prime'):'both';
+    render();
+   };
+   sources.append(button);
+  }
   const steps=dialog.querySelector('[data-steps]');steps.replaceChildren();
   for(const key of ['primeFibonacci','fibonacciFibonacci','primePrime']){
    const label=document.createElement('label');label.className='pulse-step-row';label.htmlFor='pulse-step-'+key;const title=document.createElement('span');title.textContent=getText('pulse_step_'+key);const input=document.createElement('input');input.type='number';input.required=true;input.min='-264';input.max='264';input.step='1';input.id=label.htmlFor;input.dataset.pulseStep=key;input.value=draft[key];input.disabled=draft.sourceMode!=='both'&&key!==(draft.sourceMode==='prime'?'primePrime':'fibonacciFibonacci');input.oninput=()=>{if(input.value!==''&&input.validity.valid){draft[key]=Number(input.value);presets.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed','false'));}};label.append(title,input);steps.append(label);
