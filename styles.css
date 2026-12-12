@@ -3128,8 +3128,8 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog .ink-setting-row { display:grid; text-align:start; grid-template-columns:1fr auto; gap:12px; margin:20px 0; color:#dcded7; }
 .ink-setting-row output { color:#d5aa48; font-variant-numeric:tabular-nums; }
 .ink-setting-row input { grid-column:1 / -1; width:100%; accent-color:#c2a14a; }
-.ink-settings-dialog button { min-height:40px; padding:8px 12px; border:1px solid #ffffff20; border-radius:9px; background:#282925; color:#deded5; font:inherit; font-size:13px; cursor:pointer; }
-.ink-settings-dialog button:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+.ink-settings-dialog button:where(:not(.preset-cycle-toolbar button)) { min-height:40px; padding:8px 12px; border:1px solid #ffffff20; border-radius:9px; background:#282925; color:#deded5; font:inherit; font-size:13px; cursor:pointer; }
+.ink-settings-dialog button:where(:not(.preset-cycle-toolbar button)):focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
 .ink-settings-dialog button[type=submit] { background:#d5b45d; color:#17160f; border-color:#d5b45d; font-weight:600; }
 .ink-settings-dialog button[data-reset] { margin-inline-end:auto; border-color:transparent; background:transparent; color:#b5b5aa; }
 .ink-settings-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
@@ -3484,15 +3484,8 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
-.pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; margin-top:10px; }
-.pulse-presets { display:grid; gap:10px; margin-top:12px; }
-.pulse-presets-cycle,.pulse-presets-extra { display:grid; gap:6px; }
-.pulse-presets-cycle { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.pulse-presets-extra {
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    padding-top:10px;
-    border-top:1px solid #383838;
-}
+.pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
+.pulse-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .pulse-settings-dialog .pulse-presets button {
     min-width:0;
     min-height:44px;
@@ -3508,30 +3501,31 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     background:#b28b361a;
     color:var(--gold);
 }
-.pulse-settings-dialog [data-offset-options] button { background:#b28b360b; border:1px solid #b28b3633; border-radius:5px; padding:12px; color:#d6d1c5; }
-.pulse-settings-dialog [data-offset-options] button[aria-pressed="true"] { border-color:var(--gold); color:var(--gold); background:#b28b361a; }
-.pulse-settings-dialog .pulse-step-row { display:flex; text-align:start; justify-content:space-between; align-items:center; gap:16px; margin:10px 0; color:#d6d1c5; }
-.pulse-settings-dialog .pulse-step-row input { flex:0 0 76px; width:76px; min-height:44px; border:1px solid #b28b3659; background:#111; color:var(--gold); text-align:center; border-radius:4px; }
-.pulse-settings-dialog [data-offset-options] { display:grid; gap:8px; }
-.pulse-settings-dialog [data-offset-options] button { display:grid; gap:4px; text-align:start; }
-.pulse-settings-dialog [data-offset-options] span { font-size:12px; font-weight:400; color:#aaa69b; }
+.pulse-settings-dialog .pulse-step-row { margin:10px 0; color:#d6d1c5; }
+.pulse-range-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.pulse-range-heading label { min-width:0; }
+.pulse-range-value { display:flex; flex-shrink:0; justify-content:center; align-items:center; gap:4px; }
+.pulse-range-value output { min-width:4ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
+.pulse-range-value button { min-width:40px; padding:0; border:0; background:transparent; color:inherit; }
+.pulse-range-value button:enabled:hover { color:var(--gold); }
+.pulse-range-value button:disabled { opacity:.45; cursor:default; }
+.pulse-range-track { position:relative; }
+.pulse-range-track input { display:block; width:100%; height:28px; margin:0; accent-color:var(--gold); }
+.pulse-range-track span { display:block; color:#aaa69b; text-align:center; font-size:11px; line-height:1; }
+.pulse-range-track input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
 
 /* Read-only symbol for older Spiral pulse recordings. */
 #btnSpiral.mode-pulse_sparks #iconSpiralPulseSparks { display:block!important; }
 #btnSpiral.mode-pulse_sparks svg:not(#iconSpiralPulseSparks) { display:none!important; }
 
-.pulse-settings-dialog .pulse-visibility { display:flex; text-align:start; gap:12px; align-items:center; min-height:44px; color:#d6d1c5; }
-.pulse-visibility input { width:20px; height:20px; accent-color:var(--gold); }
-
-.pulse-settings-dialog .pulse-step-row span { flex:1; min-width:0; }
 
 .pulse-settings-dialog [data-source-options] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .pulse-settings-dialog [data-source-options] button {
     display:grid;
-    justify-items:center;
+    place-items:center;
     gap:4px;
     min-width:0;
-    min-height:76px;
+    min-height:54px;
     padding:8px 6px;
     border:1px solid #9C6425;
     border-radius:8px;
@@ -3546,7 +3540,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     box-shadow:inset 0 0 0 2px #34201850;
 }
 .pulse-settings-dialog .pulse-source-symbol { font:600 1.35rem/1.05 Georgia,serif; }
-.pulse-settings-dialog .pulse-source-sequence { font:500 .68rem/1.25 monospace; }
 .pulse-settings-dialog :is(.pulse-presets,[data-source-options]) button:focus-visible {
     outline:2px solid #FFF8DC;
     outline-offset:2px;
