@@ -44,6 +44,15 @@ try {
   assert.deepEqual(await page.locator('#profileControls [data-profile-choice]').allTextContents(),['1*','2*','3*']);
   assert.equal(await page.locator('#profileControls #btnResetWorkspace').innerText(),'Reset This Profile');
   assert.equal(await page.locator('#profileControls #btnTechnicianOrigin').count(),0);
+  await tap(page.locator('[data-profile-dot="0"]'));
+  const profileActions=page.locator('#profileActions');
+  for(const action of ['Save','Export','Load','Copy']){
+   const button=profileActions.getByRole('button',{name:action,exact:true});
+   assert(await button.locator('span').isVisible());
+   assert(await button.locator('svg').isVisible());
+  }
+  assert(await profileActions.evaluate(element=>element.scrollWidth<=element.clientWidth));
+  await tap(page.locator('[data-profile-dot="0"]'));
   await tap(page.locator('#btnConfigureSettings'));
   assert(await page.locator('#profileControls').isHidden());
   assert.deepEqual(await page.locator('.technician-learning-links > button span').allTextContents(),['Tutorial','Encyclopedia','Studio']);

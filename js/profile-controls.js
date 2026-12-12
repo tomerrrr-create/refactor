@@ -32,9 +32,7 @@ export function initializeProfileControls({ capture, apply, exportSettings, canU
     }
     function refresh() {
         actions.querySelectorAll('[data-profile-label]').forEach(button => {
-            const label = getText(button.dataset.profileLabel);
-            button.setAttribute('aria-label', label);
-            button.title = label;
+            button.title = getText(button.dataset.profileLabel);
         });
         document.getElementById('btnProfileSave').disabled = busy;
         document.getElementById('btnProfileExport').disabled = busy;

@@ -59,7 +59,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  // Explicit Save persists all runtime simulation settings, leaving the default star.
  await golEdit();await page.evaluate(()=>profileTest.edit());const custom=await snap();await tech();await actions();
  assert.equal(await page.locator('#profileActions button').count(),4);
- assert(await page.locator('#btnProfileSave').getAttribute('aria-label'));
+ assert(await page.locator('#btnProfileSave span').isVisible());
  await page.screenshot({path:path.join(artifacts,config.lang+'-profile-actions.png')});
  await page.locator('#btnProfileSave').click();assert.equal(await page.locator('#profileStatus').getAttribute('data-debug-text'),'profile_saved');
  assert(!(await page.locator('[data-profile-choice="0"] .profile-dirty').evaluate(e=>e.hidden)));
