@@ -1,32 +1,27 @@
-import {DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_OFFSET_MODES,validatePulseRules} from './simulations/pulse-sparks.js';
+import {DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,validatePulseRules} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
 
 export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
- dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><p data-description></p><div data-cycle-toolbar class="preset-cycle-toolbar"></div><div data-presets class="pulse-presets"></div><fieldset data-sources><legend></legend><div data-source-options></div></fieldset><label class="pulse-step-row"><span data-interval-label></span><input type="number" data-pulse-interval min="8" max="64" step="1" required></label><fieldset data-collisions><legend></legend><p data-steps-hint></p><div data-steps></div></fieldset><label class="pulse-visibility"><input type="checkbox" data-show-pulses><span data-show-label></span></label><fieldset data-offset><legend></legend><div data-offset-options></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
+ dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div><label class="pulse-step-row"><span data-interval-label></span><input type="number" data-pulse-interval min="8" max="64" step="1" required></label></fieldset><fieldset data-collisions><legend></legend><p data-steps-hint></p><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><label class="pulse-visibility"><input type="checkbox" data-show-pulses><span data-show-label></span></label><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
  document.body.append(dialog);
  let draft,editor;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
  const presets=dialog.querySelector('[data-presets]');
  const presetButtons=[];
- for(const ids of [PULSE_PRESET_CYCLE,SETTINGS_ONLY_PRESETS]){
-  const group=document.createElement('div');
-  group.className=ids===PULSE_PRESET_CYCLE?'pulse-presets-cycle':'pulse-presets-extra';
-  for(const id of ids){
-   const button=document.createElement('button');
-   button.type='button';
-   button.dataset.pulsePreset=id;
-   const rules=PULSE_PRESETS[id];
-   button.onclick=()=>{
-    if(id==='undertow')draft.showPulses=false;
-    editor.selectPreset(id,rules);
-   };
-   presetButtons.push({button,source:id,rules});
-   group.append(button);
-  }
-  presets.append(group);
+ for(const id of [...PULSE_PRESET_CYCLE,...SETTINGS_ONLY_PRESETS]){
+  const button=document.createElement('button');
+  button.type='button';
+  button.dataset.pulsePreset=id;
+  const rules=PULSE_PRESETS[id];
+  button.onclick=()=>{
+   if(id==='undertow')draft.showPulses=false;
+   editor.selectPreset(id,rules);
+  };
+  presetButtons.push({button,source:id,rules});
+  presets.append(button);
  }
  function updatePresetButtons(){
   for(const {button,source,rules} of presetButtons){
@@ -40,8 +35,8 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
   updatePresetButtons();
  }
  function render(){
-  dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-description]').textContent=getText('pulse_description');dialog.querySelector('[data-show-label]').textContent=getText('pulse_show_signals');const visibility=dialog.querySelector('[data-show-pulses]');visibility.checked=draft.showPulses;visibility.onchange=()=>{draft.showPulses=visibility.checked;};dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
-  for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-offset] legend','pulse_offset'],['[data-sources] legend','pulse_sources'],['[data-steps-hint]','pulse_steps_hint'],['[data-interval-label]','pulse_emission_interval']])dialog.querySelector(selector).textContent=getText(key);
+  dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-show-label]').textContent=getText('pulse_show_signals');const visibility=dialog.querySelector('[data-show-pulses]');visibility.checked=draft.showPulses;visibility.onchange=()=>{draft.showPulses=visibility.checked;};dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
+  for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources'],['[data-steps-hint]','pulse_steps_hint'],['[data-interval-label]','pulse_emission_interval']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
   const interval=dialog.querySelector('[data-pulse-interval]');interval.value=draft.emissionInterval;interval.oninput=()=>{if(interval.value!==''&&interval.validity.valid){draft.emissionInterval=Number(interval.value);manualChange();}};
   const sources=dialog.querySelector('[data-source-options]');sources.replaceChildren();
@@ -78,10 +73,6 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
   const steps=dialog.querySelector('[data-steps]');steps.replaceChildren();
   for(const key of ['primeFibonacci','fibonacciFibonacci','primePrime']){
    const label=document.createElement('label');label.className='pulse-step-row';label.htmlFor='pulse-step-'+key;const title=document.createElement('span');title.textContent=getText('pulse_step_'+key);const input=document.createElement('input');input.type='number';input.required=true;input.min='-264';input.max='264';input.step='1';input.id=label.htmlFor;input.dataset.pulseStep=key;input.value=draft[key];input.disabled=draft.sourceMode!=='both'&&key!==(draft.sourceMode==='prime'?'primePrime':'fibonacciFibonacci');input.oninput=()=>{if(input.value!==''&&input.validity.valid){draft[key]=Number(input.value);manualChange();}};label.append(title,input);steps.append(label);
-  }
-  const offsets=dialog.querySelector('[data-offset-options]');offsets.replaceChildren();
-  for(const mode of PULSE_OFFSET_MODES){
-   const button=document.createElement('button');button.type='button';button.dataset.pulseOffset=mode;button.setAttribute('aria-pressed',String(draft.offsetMode===mode));const title=document.createElement('strong'),description=document.createElement('span');title.textContent=getText('pulse_offset_'+mode);description.textContent=getText('pulse_offset_'+mode+'_description');button.append(title,description);button.onclick=()=>{draft.offsetMode=mode;manualChange();render();};offsets.append(button);
   }
  }
  const close=()=>dialog.close();
