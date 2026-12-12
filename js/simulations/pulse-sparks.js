@@ -5,12 +5,16 @@ export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 const REFRACTORY = 4;
 const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+const SIDE_NEIGHBORS = NEIGHBORS.slice(0,4);
+const DIAGONAL_NEIGHBORS = NEIGHBORS.slice(4);
 const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 const PULSE_PRESET_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,sourceMode:'both'});
 const LEGACY_UNITED_PRESET = Object.freeze({primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,sourceMode:'both'});
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false});
+export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
+const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all'});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -38,6 +42,7 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     const rules={...PULSE_RULE_BASELINE,...value};
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
+    if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     // Old recorded rules retain their four-rule numeric-maximum semantics.
     if(!Object.hasOwn(value,'collisionPolicy')&&Object.hasOwn(value,'mixed'))rules.collisionPolicy='legacy';
     if(!isPulseEmissionInterval(rules.emissionInterval)||!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
@@ -140,6 +145,18 @@ function emissionPhase(index,interval) {
     return ((value ^ (value >>> 16)) >>> 0) % interval;
 }
 
+export function pulseUsesSeed(rules) {
+    return rules.emissionJitter || (rules.collisionSpread && SINGLE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode));
+}
+
+function pulseRoll(seed, index, cycle) {
+    const cycleHash = Math.imul(cycle, 0x85ebca6b) ^ Math.imul(Math.floor(cycle / 0x100000000), 0xc2b2ae35);
+    let hash = seed ^ Math.imul(index + 1, 0x9e3779b9) ^ cycleHash;
+    hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
+    hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
+    return (hash ^ (hash >>> 16)) >>> 0;
+}
+
 function jitteredEmissionDue(index, frame, framePhase, phase, interval, seed) {
     // Find the nominal opportunity at this frame or one frame away, wrapping
     // across intervals. Hash the cell and the nominal cycle, not the live frame.
@@ -149,11 +166,7 @@ function jitteredEmissionDue(index, frame, framePhase, phase, interval, seed) {
     const nominal = frame - distance;
     if (distance < -1 || distance > 1 || nominal < 0) return false;
     const cycle = Math.floor(nominal / interval);
-    const cycleHash = Math.imul(cycle, 0x85ebca6b) ^ Math.imul(Math.floor(cycle / 0x100000000), 0xc2b2ae35);
-    let hash = seed ^ Math.imul(index + 1, 0x9e3779b9) ^ cycleHash;
-    hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
-    hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
-    const roll = ((hash ^ (hash >>> 16)) >>> 0) % 100;
+    const roll = pulseRoll(seed, index, cycle) % 100;
     const shift = roll < 5 ? -1 : roll < 10 ? 1 : 0;
     return distance === shift || (nominal === 0 && frame === 0 && shift === -1);
 }
@@ -187,7 +200,7 @@ export function restorePulseState(value) {
 export function runPulseSparksGeneration(n, board, palette, previous, options=DEFAULT_PULSE_RULES) {
     const rules = validatePulseRules(options);
     const state = previous?.n === n ? previous : createPulseState(n);
-    if (rules.emissionJitter && !integer(state.emissionSeed, 0, 0xffffffff)) throw Error('Missing pulse emission seed');
+    if (pulseUsesSeed(rules) && !integer(state.emissionSeed, 0, 0xffffffff)) throw Error('Missing Pulse Sparks seed');
     const length = palette.length;
     if (!length) return {board,state};
     const count = board.length, resolved = new Set();
@@ -252,17 +265,52 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     }
     if (collisionRanks?.size) {
         const influences = new Map();
+        const mode = rules.collisionNeighborMode;
+        const offsets = mode === 'orthogonal' ? SIDE_NEIGHBORS : mode === 'diagonal' ? DIAGONAL_NEIGHBORS : NEIGHBORS;
+        const candidates = SINGLE_NEIGHBOR_MODES.includes(mode) ? [] : null;
+        function eligibleDifference(target, rank) {
+            if (board[target].isGold || collision[target] || resolved.has(target)) return 0;
+            return rank - norm(board[target].k,length);
+        }
+        function addInfluence(target, difference) {
+            if (!difference) return;
+            const direction = difference > 0 ? 1 : 2;
+            influences.set(target,(influences.get(target) ?? 0) | direction);
+        }
+
         for (const [index, rank] of collisionRanks) {
             const row = Math.floor(index/n), col = index%n;
-            for (const [dr,dc] of NEIGHBORS) {
+            let farthest = 0;
+            if (candidates) candidates.length = 0;
+            for (const [dr,dc] of offsets) {
                 const nr = row+dr, nc = col+dc;
                 if (nr<0 || nr>=n || nc<0 || nc>=n) continue;
                 const target = nr*n+nc;
-                if (board[target].isGold || collision[target] || resolved.has(target)) continue;
-                const neighborRank = norm(board[target].k,length);
-                if (rank === neighborRank) continue;
-                const direction = rank > neighborRank ? 1 : 2;
-                influences.set(target,(influences.get(target) ?? 0) | direction);
+                if (mode === 'random') {
+                    candidates.push(target);
+                    continue;
+                }
+                const difference = eligibleDifference(target,rank);
+                if (!difference) continue;
+                if (!candidates) {
+                    addInfluence(target,difference);
+                    continue;
+                }
+                if (mode === 'farthest') {
+                    const distance = Math.abs(difference);
+                    if (distance < farthest) continue;
+                    if (distance > farthest) {
+                        farthest = distance;
+                        candidates.length = 0;
+                    }
+                }
+                candidates.push(target);
+            }
+            if (candidates?.length) {
+                // Keep neighbor selection independent of emission jitter.
+                const roll = pulseRoll(state.emissionSeed ^ 0x6a09e667,index,state.frame);
+                const target = candidates[roll % candidates.length];
+                addInfluence(target,eligibleDifference(target,rank));
             }
         }
         // Resolve after collecting every collision, so order cannot change the result.
@@ -305,7 +353,7 @@ export function validatePulseSnapshot(value) {
         ? {...DEFAULT_PULSE_RULES, ...LEGACY_UNITED_PRESET}
         : value.rules);
     const state = restorePulseState(value.state);
-    if (rules.emissionJitter && state.emissionSeed === undefined) throw Error('Missing pulse emission seed');
+    if (pulseUsesSeed(rules) && state.emissionSeed === undefined) throw Error('Missing Pulse Sparks seed');
     return {
         pulseVersion:1,
         rules,

@@ -957,6 +957,17 @@
             <span class="technician-effect-heading" data-debug-text="pulse_emission_interval"></span>
             <input id="pulseEmissionInterval" type="number" min="1" max="9007199254740991" step="1" value="8" required dir="ltr">
           </label>
+          <label class="technician-option technician-switch-option pulse-neighbor-option">
+            <span class="technician-effect-heading" data-debug-text="pulse_collision_neighbors">Collision neighbors</span>
+            <select id="pulseCollisionNeighbors">
+              <option value="all" data-debug-text="pulse_neighbors_all">All neighbors</option>
+              <option value="orthogonal" data-debug-text="pulse_neighbors_orthogonal">Side neighbors</option>
+              <option value="diagonal" data-debug-text="pulse_neighbors_diagonal">Diagonal neighbors</option>
+              <option value="random" data-debug-text="pulse_neighbors_random">Random neighbor</option>
+              <option value="random-eligible" data-debug-text="pulse_neighbors_random_eligible">Random eligible neighbor</option>
+              <option value="farthest" data-debug-text="pulse_neighbors_farthest">Farthest color</option>
+            </select>
+          </label>
         </div>
       </details>
       <details id="treeFeatureSettings" class="technician-ab-group">

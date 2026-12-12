@@ -1884,12 +1884,18 @@ export function initializeModals(appContext) {
     }
 
     const pulseEmissionInterval = document.getElementById('pulseEmissionInterval');
+    const pulseCollisionNeighbors = document.getElementById('pulseCollisionNeighbors');
     const pulseShowPulses = document.getElementById('pulseShowPulsesToggle');
     function refreshPulsePreferences() {
         pulseEmissionInterval.value = app.getPulseEmissionInterval();
         pulseShowPulses.checked = app.getPulseVisibility();
+        pulseCollisionNeighbors.value = app.getPulseCollisionNeighborMode();
     }
     pulseShowPulses.addEventListener('change', () => app.setPulseVisibility(pulseShowPulses.checked));
+    pulseCollisionNeighbors.addEventListener('change', () => {
+        app.setPulseCollisionNeighborMode(pulseCollisionNeighbors.value);
+        refreshPulsePreferences();
+    });
     pulseEmissionInterval.addEventListener('change', () => {
         app.setPulseEmissionInterval(pulseEmissionInterval.valueAsNumber);
         refreshPulsePreferences();

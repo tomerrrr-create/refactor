@@ -55,6 +55,10 @@ try {
    else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-84,{steps:6});await page.mouse.up();}
    await page.locator('#pulseSettingsDialog').waitFor({state:'visible'});
   };
+  const openPulseFeatures=async()=>{
+   await page.evaluate(()=>spiralTest.tech());
+   await tap('#btnConfigureAbTest');await tap('#btnConfigureFeatures');await tap('#pulseFeatureSettings > summary');
+  };
   if(process.env.PULSE_JITTER_ONLY==='1'){
    const selector='[data-pulse-emission-jitter]';
    const toggle=page.locator(selector);
@@ -81,23 +85,41 @@ try {
    await tap(selector);await tap(spreadSelector);await tap(save);
    assert.deepEqual(await rules(),{...defaultRules,emissionJitter:false,collisionSpread:false},'turning switches off keeps the simulation rules');
 
+   await openPulseFeatures();
+   const neighbors=page.locator('#pulseCollisionNeighbors');
+   assert.equal(await neighbors.inputValue(),'all');
+   assert.deepEqual(await neighbors.locator('option').evaluateAll(options=>options.map(option=>option.value)),
+    ['all','orthogonal','diagonal','random','random-eligible','farthest']);
+   assert(await neighbors.evaluate(select=>select.getBoundingClientRect().right<=innerWidth));
+   for(const mode of ['orthogonal','diagonal','farthest','random']){
+    await neighbors.selectOption(mode);
+    assert.equal((await rules()).collisionNeighborMode,mode);
+   }
+   await tap('#btnTechnicianCloseTop');
+
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(selector);await tap(spreadSelector);
+   await swipe();await tap(spreadSelector);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
-   assert.equal(await toggle.getAttribute('aria-checked'),'true','preset and cycle resets keep shared timing');
+   assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
    assert.equal(await spread.getAttribute('aria-checked'),'true','preset and cycle resets keep shared spread');
    await tap(save);
-   assert.equal((await rules()).emissionJitter,true);
+   assert.equal((await rules()).emissionJitter,false);
    assert.equal((await rules()).collisionSpread,true);
-   assert((await state()).playing,'timing Save keeps playback running');
+   assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
-   assert(Number.isInteger(seed));
+   assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
+   await swipe();await tap(selector);await tap(save);
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,true);
    assert.equal((await rules()).collisionSpread,true,'cycling keeps spread enabled');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
+   assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
+   await openPulseFeatures();
+   await neighbors.selectOption('random-eligible');
+   await tap('#btnTechnicianCloseTop');
+   assert.equal((await rules()).collisionNeighborMode,'random-eligible');
 
    await tap('#btnDark');
    await page.waitForFunction(()=>spiralTest.state().logs.some(line=>line.includes(' GO_DARK -> pulse-seed:')));
@@ -119,6 +141,7 @@ try {
    const recordedRules=await rules();
    await swipe();await tap(selector);await tap(spreadSelector);await tap(save);
    assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false,collisionSpread:false});
+   assert.equal((await rules()).collisionNeighborMode,'random-eligible');
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
@@ -137,10 +160,6 @@ try {
   await swipe();await tap('[data-pulse-emission-jitter]');await tap('[data-pulse-collision-spread]');await tap('#pulseSettingsDialog [type="submit"]');
   const visibilityToggle=page.locator('#pulseFeatureSettings #pulseShowPulsesToggle');
   const intervalInput=page.locator('#pulseFeatureSettings #pulseEmissionInterval');
-  const openPulseFeatures=async()=>{
-   await page.evaluate(()=>spiralTest.tech());
-   await tap('#btnConfigureAbTest');await tap('#btnConfigureFeatures');await tap('#pulseFeatureSettings > summary');
-  };
   const setInterval=async value=>{
    await openPulseFeatures();
    await intervalInput.fill(String(value));await intervalInput.press('Enter');

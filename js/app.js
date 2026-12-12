@@ -1,4 +1,4 @@
-import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,validatePulsePreferences,validatePulseSnapshot} from './simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_MODES,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
@@ -1222,7 +1222,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
       function goDarkAction() {
         animateBoardTransition(() => {
-            const pulseEmissionSeed = armedSimulation === 'pulseSparks' && getPulseRules().emissionJitter
+            const pulseEmissionSeed = armedSimulation === 'pulseSparks' && pulseUsesSeed(getPulseRules())
                 ? newPulseEmissionSeed() : undefined;
             const details = pulseEmissionSeed !== undefined ? `pulse-seed:${pulseEmissionSeed}`
                 : armedSimulation === 'fibonacci' ? 'keep-cycle-mode' : '---';
@@ -4632,7 +4632,7 @@ function readPulseDarkSeed(details) {
 }
 function pulseRuntimeForBoard(rules) {
     if (pulseState?.n !== n) pulseState = createPulseState(n);
-    if (rules.emissionJitter && pulseState.emissionSeed === undefined) {
+    if (pulseUsesSeed(rules) && pulseState.emissionSeed === undefined) {
         pulseState.emissionSeed = newPulseEmissionSeed();
     }
     return pulseState;
@@ -4681,8 +4681,8 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const { showPulses, emissionInterval, emissionJitter, collisionSpread } = pulseRules;
-    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread};
+    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode } = pulseRules;
+    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode};
     pulseCycleEnded = false;
 }
 function updatePulseButtonUI() {
@@ -4722,6 +4722,14 @@ function cyclePulsePreset() {
 function setPulseEmissionInterval(value) {
     if (!isPulseEmissionInterval(value) || value === pulseRules.emissionInterval || isMacroLoaded || isMacroPlaying) return;
     pulseRules.emissionInterval = value;
+    recordLiveSimulationRules('pulseSparks');
+    persistWorkspaceSettings(getWorkspaceSettings());
+    settingsProfiles?.scheduleCapture();
+}
+
+function setPulseCollisionNeighborMode(value) {
+    if (!PULSE_NEIGHBOR_MODES.includes(value) || value === pulseRules.collisionNeighborMode || isMacroLoaded || isMacroPlaying) return;
+    pulseRules.collisionNeighborMode = value;
     recordLiveSimulationRules('pulseSparks');
     persistWorkspaceSettings(getWorkspaceSettings());
     settingsProfiles?.scheduleCapture();
@@ -7163,6 +7171,8 @@ else if (action.eventName === 'Invert Colors') {
             refreshProfiles: () => settingsProfiles?.refresh(),
             getPulseEmissionInterval: () => pulseRules.emissionInterval,
             setPulseEmissionInterval,
+            getPulseCollisionNeighborMode: () => pulseRules.collisionNeighborMode,
+            setPulseCollisionNeighborMode,
             getPulseVisibility: () => pulseRules.showPulses,
             setPulseVisibility,
             refreshLuminanceAnchor: () => luminanceAnchorPreference?.refresh(),

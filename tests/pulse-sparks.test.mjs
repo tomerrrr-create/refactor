@@ -68,6 +68,54 @@ test('collision spread moves only immediate neighbors by one sorted rank',()=>{
  assert.equal(validatePulseSnapshot({pulseVersion:1,rules:{primePrime:1},state}).rules.collisionSpread,false);
 });
 
+test('collision neighbor modes use the four sides, four diagonals or one seeded pick',()=>{
+ const n=7, colors=Array.from({length:64},(_,i)=>'#'+i.toString(16).padStart(6,'0'));
+ const neighbors=[17,31,23,25,16,18,30,32];
+ const compare=(mode,{seed=0,eligible=neighbors,active=true}={})=>{
+  const board=Array.from({length:n*n},()=>tile(30,true));
+  const state=createPulseState(n,seed);
+  state.frame=1;
+  state.front=[[23,1,5,1],[25,2,5,1]];
+  board[23]=tile(30);
+  board[25]=tile(30);
+  board[24]=tile(8);
+  for(const index of neighbors){
+   if(eligible.includes(index)) board[index]=tile(index===17?0:6);
+   else if(index===23||index===25) board[index]=tile(9);
+   state.cooldown[index]=4;
+  }
+  const before=board.map(tile=>tile.k);
+  const rules={...DEFAULT_PULSE_RULES,primePrime:1,collisionSpread:active,collisionNeighborMode:mode};
+  const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
+  const copy=structuredClone(board);
+  assert.deepEqual(runPulseSparksGeneration(n,board,colors,state,rules),
+   runPulseSparksGeneration(n,copy,colors,snapshot.state,snapshot.rules));
+  assert.equal(board[24].k,9);
+  return neighbors.filter(index=>board[index].k!==before[index]);
+ };
+ assert.deepEqual(compare('all'),neighbors);
+ assert.deepEqual(compare('orthogonal'),neighbors.slice(0,4));
+ assert.deepEqual(compare('diagonal'),neighbors.slice(4));
+ assert.deepEqual(compare('farthest'),[17]);
+ assert.deepEqual(compare('farthest',{active:false}),[]);
+ const randomChoices=new Set();
+ for(let seed=0;seed<48;seed++){
+  const eligible=[16];
+  const move=compare('random',{seed,eligible});
+  assert(move.length===0||move[0]===16);
+  randomChoices.add(move.length);
+  assert.deepEqual(compare('random-eligible',{seed,eligible}),eligible);
+ }
+ assert.deepEqual([...randomChoices].sort(),[0,1]);
+ const rules={...DEFAULT_PULSE_RULES,collisionSpread:true,collisionNeighborMode:'random-eligible'};
+ assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}),/seed/);
+ assert.throws(()=>validatePulseRules({collisionNeighborMode:'invalid'}));
+ assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'collisionNeighborMode'));
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=rules;
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks.collisionNeighborMode,'random-eligible');
+});
+
 test('overlapping collision pulls cancel or move once, and collision centers keep their own outcomes',()=>{
  const n=7;
  for(const [secondRank,neighborRank] of [[8,5],[2,4]]) {
