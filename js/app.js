@@ -1,4 +1,4 @@
-import {createPulseState,restorePulseState,runPulseSparksGeneration,DEFAULT_PULSE_RULES,PULSE_PRESET_CYCLE,createPulseCycle,validatePulseCycle,pulsePresetForRules,validatePulseRules,validatePulseSnapshot} from './simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,runPulseSparksGeneration,DEFAULT_PULSE_RULES,PULSE_PRESET_CYCLE,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,validatePulseRules,validatePulseSnapshot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
@@ -2830,6 +2830,7 @@ if (simulationName === 'magnet') {
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
         pulseRules={...validatePulseRules(settings.rules.pulseSparks??DEFAULT_PULSE_RULES),offsetMode:'accumulate'};
         pulseCycle=settings.cycles.pulseSparks??createPulseCycle(pulseRules);
+        modals?.refreshPulseEmissionInterval();
         pulseCycleEnded=false;
         const previousTreeMode=getTreeRules().mode??'classic';
         treeRules=validateTreePreferences(settings.rules.tree??DEFAULT_TREE_RULES);
@@ -4633,7 +4634,8 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    pulseRules = {...pulseCycle.slots[index],showPulses:pulseRules.showPulses};
+    const { showPulses, emissionInterval } = pulseRules;
+    pulseRules = {...DEFAULT_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval};
     pulseCycleEnded = false;
 }
 function updatePulseButtonUI() {
@@ -4672,6 +4674,14 @@ function cyclePulsePreset() {
     window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());
     updatePulseButtonUI();
 }
+function setPulseEmissionInterval(value) {
+    if (!isPulseEmissionInterval(value) || value === pulseRules.emissionInterval || isMacroLoaded || isMacroPlaying) return;
+    pulseRules.emissionInterval = value;
+    recordLiveSimulationRules('pulseSparks');
+    persistWorkspaceSettings(getWorkspaceSettings());
+    settingsProfiles?.scheduleCapture();
+}
+
 function savePulseSettings(slots,index,sources,showPulses) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     pulseCycle = validatePulseCycle({slots,index,sources});
@@ -7070,6 +7080,8 @@ else if (action.eventName === 'Invert Colors') {
                 isSimModeActive && armedSimulation === simulation && !isBreathing &&
                 !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
             refreshProfiles: () => settingsProfiles?.refresh(),
+            getPulseEmissionInterval: () => pulseRules.emissionInterval,
+            setPulseEmissionInterval,
             refreshLuminanceAnchor: () => luminanceAnchorPreference?.refresh(),
             syncLuminanceAnchor: () => {
                 luminanceAnchorPreference?.sync();

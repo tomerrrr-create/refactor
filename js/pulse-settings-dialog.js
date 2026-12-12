@@ -1,4 +1,4 @@
-import {DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,validatePulseRules} from './simulations/pulse-sparks.js';
+import {DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
@@ -7,7 +7,7 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div></fieldset><fieldset data-collisions><legend></legend><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
  document.body.append(dialog);
- let draft,editor;
+ let draft,editor,showPulses;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
  const visibility=document.createElement('button');
  visibility.type='button';
@@ -17,10 +17,10 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
  function updateVisibility(){
   visibility.title=getText('pulse_show_signals');
   visibility.setAttribute('aria-label',visibility.title);
-  visibility.setAttribute('aria-pressed',String(draft.showPulses));
+  visibility.setAttribute('aria-pressed',String(showPulses));
  }
  visibility.onclick=()=>{
-  draft.showPulses=!draft.showPulses;
+  showPulses=!showPulses;
   updateVisibility();
  };
  const presets=dialog.querySelector('[data-presets]');
@@ -30,58 +30,51 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
   button.type='button';
   button.dataset.pulsePreset=id;
   const rules=PULSE_PRESETS[id];
-  button.onclick=()=>{
-   if(id==='undertow')draft.showPulses=false;
-   editor.selectPreset(id,rules);
-  };
+  button.onclick=()=>editor.selectPreset(id,rules);
   presetButtons.push({button,source:id,rules});
   presets.append(button);
  }
  function updatePresetButtons(){
   for(const {button,source,rules} of presetButtons){
    button.textContent=getText('pulse_preset_'+source);
-   button.setAttribute('aria-pressed',String(Object.keys(rules).every(key=>key==='showPulses'||rules[key]===draft[key])));
+   button.setAttribute('aria-pressed',String(Object.keys(rules).every(key=>rules[key]===draft[key])));
   }
  }
  function manualChange(){
-  draft=validatePulseRules({...draft,collisionPolicy:'priority'});
   editor.manualChange();
   updatePresetButtons();
  }
- function addRange(host,key,labelKey,min,max){
-  const collision=min<0;
+ function addCollisionRange(host,key){
+  const min=-PULSE_MAX_COLLISION_STEP,max=PULSE_MAX_COLLISION_STEP;
   const id='pulse-'+key;
   const row=document.createElement('div');
   row.className='pulse-step-row';
   row.innerHTML=`<div class="pulse-range-heading">
     <label for="${id}"></label>
     <div class="pulse-range-value" dir="ltr">
-     ${collision?'<button type="button" data-decrease>−</button>':''}
+     <button type="button" data-decrease>−</button>
      <output for="${id}" aria-live="off"></output>
-     ${collision?'<button type="button" data-increase>+</button>':''}
+     <button type="button" data-increase>+</button>
     </div>
    </div>
    <div class="pulse-range-track" dir="ltr">
     <input id="${id}" type="range" min="${min}" max="${max}" step="1">
-    ${collision?'<span aria-hidden="true">0</span>':''}
+    <span aria-hidden="true">0</span>
    </div>`;
   const label=row.querySelector('label');
   const input=row.querySelector('input');
   const output=row.querySelector('output');
   const decrease=row.querySelector('[data-decrease]');
   const increase=row.querySelector('[data-increase]');
-  if(collision)input.dataset.pulseStep=key;
-  else input.dataset.pulseInterval='';
+  input.dataset.pulseStep=key;
   host.append(row);
 
   function refreshValue(){
    const value=draft[key];
    input.value=value;
-   output.value=collision&&value>0?'+'+value:String(value).replace('-','−');
-   if(collision){
-    decrease.disabled=input.disabled||value===min;
-    increase.disabled=input.disabled||value===max;
-   }
+   output.value=value>0?'+'+value:String(value).replace('-','−');
+   decrease.disabled=input.disabled||value===min;
+   increase.disabled=input.disabled||value===max;
   }
   function setValue(value){
    draft[key]=value;
@@ -89,28 +82,22 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
    refreshValue();
   }
   input.oninput=()=>setValue(input.valueAsNumber);
-  if(collision){
-   decrease.onclick=()=>setValue(draft[key]-1);
-   increase.onclick=()=>setValue(draft[key]+1);
-  }
+  decrease.onclick=()=>setValue(draft[key]-1);
+  increase.onclick=()=>setValue(draft[key]+1);
   return ()=>{
-   label.textContent=getText(labelKey);
-   if(collision){
-    input.disabled=draft.sourceMode!=='both'&&key!==(draft.sourceMode==='prime'?'primePrime':'fibonacciFibonacci');
-    decrease.setAttribute('aria-label',getText('pulse_step_decrease')+' · '+label.textContent);
-    increase.setAttribute('aria-label',getText('pulse_step_increase')+' · '+label.textContent);
-   }
+   label.textContent=getText('pulse_step_'+key);
+   input.disabled=draft.sourceMode!=='both'&&key!==(draft.sourceMode==='prime'?'primePrime':'fibonacciFibonacci');
+   decrease.setAttribute('aria-label',getText('pulse_step_decrease')+' · '+label.textContent);
+   increase.setAttribute('aria-label',getText('pulse_step_increase')+' · '+label.textContent);
    refreshValue();
   };
  }
- const refreshInterval=addRange(dialog.querySelector('[data-sources]'),'emissionInterval','pulse_emission_interval',8,64);
  const steps=dialog.querySelector('[data-steps]');
- const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addRange(steps,key,'pulse_step_'+key,-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP));
+ const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addCollisionRange(steps,key));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');updateVisibility();dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
-  refreshInterval();
   refreshCollisions.forEach(refresh=>refresh());
   const sources=dialog.querySelector('[data-source-options]');sources.replaceChildren();
   for(const [mode,symbol] of [
@@ -155,7 +142,8 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
  return {
   open(){
    const cycle=getCycle();
-   draft={...cycle.slots[cycle.index],showPulses:getRules().showPulses};
+   draft={...cycle.slots[cycle.index]};
+   showPulses=getRules().showPulses;
    render();
    editor=bindPresetCycleEditor({
     toolbar,presets:presetButtons,iconButton,getText,
@@ -169,10 +157,10 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
     },
     readRules:()=>draft,
     writeRules(rules){
-     draft={...rules,showPulses:draft.showPulses};
+     draft=rules;
      render();
     },
-    save:(slots,index,sources)=>saveCycle(slots,index,sources,draft.showPulses)
+    save:(slots,index,sources)=>saveCycle(slots,index,sources,showPulses)
    });
    toolbar.append(visibility);
    dialog.showModal();

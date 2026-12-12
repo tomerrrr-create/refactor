@@ -107,7 +107,7 @@ test('bounded runtime validation rejects malformed arrays, duplicate fronts and 
 });
 
 test('standalone rules serialize through settings and profiles without runtime',()=>{
- const settings=defaultWorkspaceSettings();settings.rules.pulseSparks={...PULSE_PRESETS.interactions,offsetMode:'return'};
+ const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=validatePulseRules({...PULSE_PRESETS.interactions,offsetMode:'return'});
  const decoded=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
  assert.deepEqual(decoded.rules.pulseSparks,settings.rules.pulseSparks);
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
@@ -216,7 +216,7 @@ test('offset searches and return-to-base honor the enabled source family',()=>{
 });
 
 test('negative steps and single-family choices persist in settings, profiles and recorded snapshots',()=>{
- const rules={...PULSE_PRESETS.interactions,primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3,sourceMode:'prime'};
+ const rules=validatePulseRules({...PULSE_PRESETS.interactions,primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3,sourceMode:'prime'});
  const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=rules;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,rules);
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,rules);
@@ -253,9 +253,11 @@ test('old four-rule snapshots keep their original collisions and exact continuat
 });
 
 test('every preset persists and evolves with its declared memberships and priority rules',()=>{
- assert.deepEqual(PULSE_PRESETS.undertow,{...DEFAULT_PULSE_RULES,emissionInterval:16,primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,offsetMode:'accumulate',sourceMode:'both',showPulses:false});
- for(const [id,rules] of Object.entries(PULSE_PRESETS)){
-  assert.deepEqual(validatePulseRules(rules),rules,id);assert.equal(rules.collisionPolicy,'priority');assert(!Object.hasOwn(rules,'mixed'));
+ assert.deepEqual(PULSE_PRESETS.undertow,{primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,sourceMode:'both'});
+ for(const [id,preset] of Object.entries(PULSE_PRESETS)){
+  assert.deepEqual(Object.keys(preset),['primePrime','fibonacciFibonacci','primeFibonacci','sourceMode'],id);
+  const rules=validatePulseRules(preset);
+  assert.equal(rules.emissionInterval,8);
   const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=rules;
   assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks??DEFAULT_PULSE_RULES,rules);
   const board=Array.from({length:81},(_,i)=>tile(i%12));let state;let changes=0;
@@ -266,14 +268,14 @@ test('every preset persists and evolves with its declared memberships and priori
 
 
 test('Rendezvous defaults to cross-family color changes with accumulated offset',()=>{
- assert.deepEqual(PULSE_PRESETS.rendezvous,DEFAULT_PULSE_RULES);
+ assert.deepEqual(validatePulseRules(PULSE_PRESETS.rendezvous),DEFAULT_PULSE_RULES);
  assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,5);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.primePrime,0);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'accumulate');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
  for(const [a,b,step] of [[1,1,0],[2,2,0],[1,2,5],[3,3,5]]){
   const {n,board,state}=collisionFixture(false,1);state.front[0].push(a);state.front[1].push(b);
   runPulseSparksGeneration(n,board,palette,state);assert.equal(board[12].k,((1+step)%12+12)%12);
  }
  assert.equal(validatePulseRules({mixed:1}).emissionInterval,8);assert.equal(validatePulseRules({}).emissionInterval,8);
- for(const emissionInterval of [7,65,8.5,'24',null])assert.throws(()=>validatePulseRules({...DEFAULT_PULSE_RULES,emissionInterval}));
+ for(const emissionInterval of [0,-1,8.5,'24',null,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>validatePulseRules({...DEFAULT_PULSE_RULES,emissionInterval}));
 });
 
 test('emission interval spaces a single source deterministically and reduces scheduled emissions',()=>{
@@ -289,7 +291,7 @@ test('emission interval spaces a single source deterministically and reduces sch
 });
 
 test('interval changes preserve traveling waves and serialize through profiles, TXT and exact continuation',()=>{
- const settings=defaultWorkspaceSettings(),rules={...PULSE_PRESETS.interactions,emissionInterval:24};settings.rules.pulseSparks=rules;
+ const settings=defaultWorkspaceSettings(),rules=validatePulseRules({...PULSE_PRESETS.interactions,emissionInterval:24});settings.rules.pulseSparks=rules;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,rules);assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,rules);
  const board=Array.from({length:81},(_,i)=>tile(i%12));let state;
  for(let f=0;f<8;f++)state=runPulseSparksGeneration(9,board,palette,state,PULSE_PRESETS.interactions).state;
@@ -301,10 +303,10 @@ test('interval changes preserve traveling waves and serialize through profiles, 
 
 test('custom Pulse cycle positions round-trip in profile and TXT settings',()=>{
  const cycle=createPulseCycle({...PULSE_PRESETS.classic,offsetMode:'off'});
- assert.equal(cycle.slots[2].offsetMode,'accumulate');
+ assert.deepEqual(cycle.slots[2],PULSE_PRESETS.classic);
  assert.equal(cycle.index,2,'legacy named rules retain their matching position');
  const custom=createPulseCycle({...DEFAULT_PULSE_RULES,emissionInterval:24});
- assert.equal(custom.slots[0].emissionInterval,24,'legacy custom rules seed the first position');
+ assert.deepEqual(custom.slots[0],PULSE_PRESETS.rendezvous,'shared interval is excluded from the slot');
  cycle.slots[1]={...PULSE_PRESETS.jasmineEcho,primeFibonacci:-7};
  cycle.sources[1]='custom-1';
  const settings=defaultWorkspaceSettings();
@@ -312,5 +314,5 @@ test('custom Pulse cycle positions round-trip in profile and TXT settings',()=>{
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.pulseSparks,cycle);
  assert.deepEqual(validateProfileSnapshot({settings}).settings.cycles.pulseSparks,cycle);
  assert.throws(()=>validatePulseCycle({...cycle,index:3}));
- assert.equal(validatePulseCycle({...cycle,slots:cycle.slots.map(rules=>({...rules,offsetMode:'return'}))}).slots[1].offsetMode,'accumulate');
+ assert.deepEqual(validatePulseCycle({...cycle,slots:cycle.slots.map(rules=>({...rules,offsetMode:'return',emissionInterval:16,showPulses:true}))}),cycle);
 });

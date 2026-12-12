@@ -3045,6 +3045,17 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #technicianSettingsScroll :is(#abTestSettings, #technicianSettings) .technician-group-title { margin-block-end: 0; font-weight: 650; }
 #btnReopenOpeningChoice:disabled { opacity: .6; cursor: default; }
 #technicianSettingsScroll .profile-controls > .technician-group-title {text-align:center;}
+#pulseEmissionInterval {
+  flex: 0 0 5.5rem;
+  width: 5.5rem;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #b28b3659;
+  border-radius: 8px;
+  background: #171717;
+  color: inherit;
+  font-size: 16px;
+}
 #technicianSettingsScroll .technician-start-settings > .technician-group-title {margin-top:0;}
 
 /* Magnet uses the Save tile grid and Evolution map frame, header and footer. */
