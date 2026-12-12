@@ -1,4 +1,4 @@
-import {DEFAULT_PULSE_RULES,validatePulseRules,validatePulseCycle} from './simulations/pulse-sparks.js';
+import {DEFAULT_PULSE_RULES,validatePulseRules,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
@@ -260,6 +260,14 @@ export function validateWorkspaceSettings(value) {
     settings.startup.brushSize = normalizeBrushSize(settings.startup.brushSize);
     settings.simulationInit.brushSize = normalizeBrushSize(settings.simulationInit.brushSize);
     const r = settings.rules;
+    const importedPulseCycle = value?.cycles?.pulseSparks;
+    if (importedPulseCycle?.slots.length === 3 && r.pulseSparks) {
+        const { index, sources, slots } = settings.cycles.pulseSparks;
+        const oldSource = importedPulseCycle.sources[index];
+        if (sources[index] !== oldSource && pulsePresetForRules(r.pulseSparks) === oldSource) {
+            r.pulseSparks = { ...r.pulseSparks, ...slots[index] };
+        }
+    }
     if (Object.hasOwn(settings, 'evolutionTuning')) settings.evolutionTuning = validateEvolutionTuning(settings.evolutionTuning);
     const valid = equal(normalizeStartup(settings.startup), settings.startup) && validateSimInit(settings.simulationInit) &&
         equal(normalizeSortCycle(settings.sortCycle), settings.sortCycle) && integer(settings.nudgeIntervalMs, 0, 200) &&

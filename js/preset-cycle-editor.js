@@ -1,6 +1,6 @@
 import { cloneCycleRules } from './evolution-cycle-settings.js';
 
-// Modal Save and quick preset selection commit the same three-slot snapshot.
+// Modal Save and quick preset selection commit the same cycle snapshot.
 export function commitCycleEditorDraft(draft, save) {
     return save(draft.slots.map(cloneCycleRules), draft.index, [...draft.sources], cloneCycleRules(draft.yoursRules)) !== false;
 }
@@ -19,7 +19,7 @@ function comparableRules(rules) {
 }
 
 export function adjacentCyclePreset(state, presets, direction) {
-    if (!presets.length || ![-1,1].includes(direction) || ![0,1,2].includes(state.index)) return null;
+    if (!presets.length || ![-1,1].includes(direction) || (!Number.isInteger(state.index) || state.index < 0 || state.index >= state.slots.length)) return null;
     const source = state.sources[state.index];
     let index = presets.findIndex(preset => (preset.source || preset.button.id) === source);
     if (index < 0) index = presets.findIndex(preset => comparableRules(preset.rules) === comparableRules(state.slots[state.index]));
@@ -33,9 +33,9 @@ export function createCycleEditorDraft(state, defaults = state.slots, defaultSou
         slots: state.slots.map(cloneCycleRules), sources: [...state.sources],
         // Retain the recording API's personal snapshot for backward compatibility.
         yoursRules: cloneCycleRules(state.yoursRules),
-        index: state.index >= 0 && state.index < 3 ? state.index : 0,
+        index: Number.isInteger(state.index) && state.index >= 0 && state.index < state.slots.length ? state.index : 0,
         selectSlot(index) {
-            if (Number.isInteger(index) && index >= 0 && index < 3) this.index = index;
+            if (Number.isInteger(index) && index >= 0 && index < this.slots.length) this.index = index;
         },
         assign(rules, source) {
             this.slots[this.index] = cloneCycleRules(rules);
@@ -52,7 +52,7 @@ export function createCycleEditorDraft(state, defaults = state.slots, defaultSou
     };
 }
 
-export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, defaults, defaultSources, readRules, writeRules, save, getText }) {
+export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, defaults, defaultSources, readRules, writeRules, save, getText, renderSlotIcon }) {
     const draft = createCycleEditorDraft(state, defaults, defaultSources);
     toolbar.replaceChildren();
     const buttons = [];
@@ -76,7 +76,7 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
         writeRules(cloneCycleRules(rules));
         refresh();
     }
-    for (let index = 0; index < 3; index++) {
+    for (let index = 0; index < draft.slots.length; index++) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'cycle-slot-button';
@@ -84,10 +84,11 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
         const svg = iconButton.querySelector('svg').cloneNode(true);
         svg.removeAttribute('id');
         svg.setAttribute('aria-hidden', 'true');
-        svg.querySelectorAll('[data-gol-star], [data-chi-star], [data-pulse-star]').forEach((star, i) => {
+        svg.querySelectorAll('[data-gol-star], [data-chi-star]').forEach((star, i) => {
             star.style.display = '';
             star.style.opacity = i < index ? '1' : '0';
         });
+        renderSlotIcon?.(svg, index);
         button.append(svg);
         button.onclick = () => {
             draft.selectSlot(index);

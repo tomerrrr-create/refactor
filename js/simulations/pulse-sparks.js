@@ -21,8 +21,11 @@ export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     jasmineEcho:{primePrime:0,fibonacciFibonacci:23,primeFibonacci:1},
     crosscurrent:{primePrime:3,fibonacciFibonacci:-11,primeFibonacci:-2}
 }).map(([id,overrides])=>[id,Object.freeze({...PULSE_PRESET_BASELINE,...overrides})])));
-export const PULSE_PRESET_CYCLE = Object.freeze(['rendezvous', 'fibonacciEcho', 'classic']);
+const LEGACY_PULSE_PRESET_CYCLE = ['rendezvous', 'fibonacciEcho', 'classic'];
+export const PULSE_PRESET_CYCLE = Object.freeze(['primeOrbit', 'fibonacciEcho', 'undertow', 'rendezvous']);
+export const PULSE_CYCLE_VERSION = 2;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]]});
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
@@ -52,8 +55,9 @@ export function pulsePresetForRules(rules) {
 }
 
 export function validatePulseCycle(value) {
-    if (!value || !Array.isArray(value.slots) || value.slots.length !== 3 ||
-        !Array.isArray(value.sources) || value.sources.length !== 3 || !integer(value.index,0,2)) {
+    const slotCount = value?.slots?.length;
+    if (!Array.isArray(value?.slots) || ![LEGACY_PULSE_PRESET_CYCLE.length, PULSE_PRESET_CYCLE.length].includes(slotCount) ||
+        !Array.isArray(value.sources) || value.sources.length !== slotCount || !integer(value.index, 0, slotCount - 1)) {
         throw Error('Invalid Pulse Sparks cycle');
     }
     const slots = value.slots.map(rules => pulseSlotRules(validatePulseRules(rules)));
@@ -63,10 +67,20 @@ export function validatePulseCycle(value) {
         }
         return source;
     });
+    if (slotCount === LEGACY_PULSE_PRESET_CYCLE.length) {
+        // Update factory assignments while keeping edited positions and the selected slot.
+        LEGACY_PULSE_PRESET_CYCLE.forEach((id, index) => {
+            if (sources[index] !== id || pulsePresetForRules(slots[index]) !== id) return;
+            sources[index] = PULSE_PRESET_CYCLE[index];
+            slots[index] = { ...DEFAULT_PULSE_CYCLE_SLOTS[index] };
+        });
+        sources.push(PULSE_PRESET_CYCLE[slotCount]);
+        slots.push({ ...DEFAULT_PULSE_CYCLE_SLOTS[slotCount] });
+    }
     return {slots,sources,index:value.index};
 }
 
-export function createPulseCycle(rules = DEFAULT_PULSE_RULES) {
+export function createPulseCycle(rules = INITIAL_PULSE_RULES) {
     const slots = DEFAULT_PULSE_CYCLE_SLOTS.map(slot => ({...slot}));
     const sources = [...PULSE_PRESET_CYCLE];
     const preset = pulsePresetForRules(rules);
@@ -199,13 +213,26 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     return {board,state:{version:2,n,frame:state.frame+1,offset,front,cooldown,sparks}};
 }
 
+export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
+    if (cycleVersion === PULSE_CYCLE_VERSION && cycleIndex !== undefined) return cycleIndex;
+    const preset = pulsePresetForRules(rules);
+    if (cycleIndex !== undefined && preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) return cycleIndex;
+    const index = PULSE_PRESET_CYCLE.indexOf(preset);
+    return index < 0 ? cycleIndex ?? 0 : index;
+}
+
 export function validatePulseSnapshot(value) {
     if(!value||value.pulseVersion!==1)throw Error('Invalid pulse snapshot');
-    if (value.cycleIndex !== undefined && !integer(value.cycleIndex,0,2)) throw Error('Invalid Pulse Sparks cycle position');
+    const cycle = value.cycleVersion === undefined ? LEGACY_PULSE_PRESET_CYCLE : PULSE_PRESET_CYCLE;
+    if ((value.cycleVersion !== undefined && value.cycleVersion !== PULSE_CYCLE_VERSION) ||
+        (value.cycleIndex !== undefined && !integer(value.cycleIndex, 0, cycle.length - 1))) {
+        throw Error('Invalid Pulse Sparks cycle position');
+    }
     return {
         pulseVersion:1,
         rules:validatePulseRules(value.rules),
         state:restorePulseState(value.state),
+        ...(value.cycleVersion === undefined ? {} : {cycleVersion:value.cycleVersion}),
         ...(value.cycleIndex === undefined ? {} : {cycleIndex:value.cycleIndex})
     };
 }
