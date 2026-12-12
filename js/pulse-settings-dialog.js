@@ -9,12 +9,26 @@ export function setPulseCycleGlyph(svg, mode) {
  }
 }
 
-export function createPulseSettingsDialog({getCycle,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
+export function createPulseSettingsDialog({getCycle,getEmissionJitter,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div></fieldset><fieldset data-collisions><legend></legend><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
  document.body.append(dialog);
- let draft,editor;
+ let draft,editor,draftJitter;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
+ const jitterButton=document.createElement('button');
+ jitterButton.type='button';
+ jitterButton.className='pulse-emission-jitter';
+ jitterButton.dataset.pulseEmissionJitter='';
+ jitterButton.setAttribute('role','switch');
+ function refreshJitterButton(){
+  jitterButton.title=getText('pulse_emission_jitter');
+  jitterButton.setAttribute('aria-label',jitterButton.title);
+  jitterButton.setAttribute('aria-checked',String(draftJitter));
+ }
+ jitterButton.onclick=()=>{
+  draftJitter=!draftJitter;
+  refreshJitterButton();
+ };
  const presets=dialog.querySelector('[data-presets]');
  const presetButtons=[];
  for(const id of [...PULSE_PRESET_CYCLE,...SETTINGS_ONLY_PRESETS]){
@@ -88,6 +102,7 @@ export function createPulseSettingsDialog({getCycle,saveCycle,iconButton,getText
  const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addCollisionRange(steps,key));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
+  refreshJitterButton();
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
   refreshCollisions.forEach(refresh=>refresh());
@@ -135,6 +150,7 @@ export function createPulseSettingsDialog({getCycle,saveCycle,iconButton,getText
   open(){
    const cycle=getCycle();
    draft={...cycle.slots[cycle.index]};
+   draftJitter=getEmissionJitter();
    render();
    editor=bindPresetCycleEditor({
     toolbar,presets:presetButtons,iconButton,getText,
@@ -148,8 +164,9 @@ export function createPulseSettingsDialog({getCycle,saveCycle,iconButton,getText
      draft=rules;
      render();
     },
-    save:saveCycle
+    save:(slots,index,sources)=>saveCycle(slots,index,sources,draftJitter)
    });
+   toolbar.append(jitterButton);
    dialog.showModal();
    dialog.querySelector('h2').tabIndex=-1;
    dialog.querySelector('h2').focus();

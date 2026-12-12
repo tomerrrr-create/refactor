@@ -9,7 +9,7 @@ const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 const PULSE_PRESET_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,sourceMode:'both'});
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -35,6 +35,7 @@ export function isPulseEmissionInterval(value) {
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>key!=='mixed'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...PULSE_RULE_BASELINE,...value};
+    if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     // Old recorded rules retain their four-rule numeric-maximum semantics.
     if(!Object.hasOwn(value,'collisionPolicy')&&Object.hasOwn(value,'mixed'))rules.collisionPolicy='legacy';
     if(!isPulseEmissionInterval(rules.emissionInterval)||!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
@@ -118,14 +119,34 @@ function emissionPhase(index,interval) {
     return ((value ^ (value >>> 16)) >>> 0) % interval;
 }
 
-export function createPulseState(n) {
+function jitteredEmissionDue(index, frame, framePhase, phase, interval, seed) {
+    // Find the nominal opportunity at this frame or one frame away, wrapping
+    // across intervals. Hash the cell and the nominal cycle, not the live frame.
+    let distance = framePhase - phase;
+    if (distance === interval - 1) distance = -1;
+    else if (distance === 1 - interval) distance = 1;
+    const nominal = frame - distance;
+    if (distance < -1 || distance > 1 || nominal < 0) return false;
+    const cycle = Math.floor(nominal / interval);
+    const cycleHash = Math.imul(cycle, 0x85ebca6b) ^ Math.imul(Math.floor(cycle / 0x100000000), 0xc2b2ae35);
+    let hash = seed ^ Math.imul(index + 1, 0x9e3779b9) ^ cycleHash;
+    hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
+    hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
+    const roll = ((hash ^ (hash >>> 16)) >>> 0) % 100;
+    const shift = roll < 5 ? -1 : roll < 10 ? 1 : 0;
+    return distance === shift || (nominal === 0 && frame === 0 && shift === -1);
+}
+
+export function createPulseState(n, emissionSeed) {
     if (!integer(n,1,327)) throw Error('Invalid pulse board size');
-    return {version:2,n,frame:0,offset:0,front:[],cooldown:Array(n*n).fill(0),sparks:[]};
+    if (emissionSeed !== undefined && !integer(emissionSeed, 0, 0xffffffff)) throw Error('Invalid pulse emission seed');
+    return {version:2,n,frame:0,offset:0,front:[],cooldown:Array(n*n).fill(0),sparks:[],
+        ...(emissionSeed === undefined ? {} : {emissionSeed})};
 }
 
 export function restorePulseState(value) {
     if (!value || ![1,2].includes(value.version)) throw Error('Invalid pulse runtime');
-    const state = createPulseState(value.n), count = value.n * value.n;
+    const state = createPulseState(value.n, value.emissionSeed), count = value.n * value.n;
     if (!integer(value.frame,0,Math.floor(Number.MAX_SAFE_INTEGER / count)-1) || !integer(value.offset,0,263) ||
         !Array.isArray(value.cooldown) || value.cooldown.length !== count || value.cooldown.some(v=>!integer(v,0,REFRACTORY)) ||
         !Array.isArray(value.front) || value.front.length > count || !Array.isArray(value.sparks) || value.sparks.length > count) throw Error('Invalid pulse runtime');
@@ -145,6 +166,7 @@ export function restorePulseState(value) {
 export function runPulseSparksGeneration(n, board, palette, previous, options=DEFAULT_PULSE_RULES) {
     const rules = validatePulseRules(options);
     const state = previous?.n === n ? previous : createPulseState(n);
+    if (rules.emissionJitter && !integer(state.emissionSeed, 0, 0xffffffff)) throw Error('Missing pulse emission seed');
     const length = palette.length;
     if (!length) return {board,state};
     const count = board.length, resolved = new Set();
@@ -204,13 +226,19 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
             setColor(index,norm(rank+(advance??0),length));
         } else front.push([index,incoming[index],life[index],incomingTypes[index]]);
     }
-    // Every source has one opportunity per interval. Fixed spatial phases distribute
-    // emissions instead of flashing a dense board in synchronized bursts.
+    // Fixed spatial phases stagger emissions. At intervals shorter than three
+    // generations, adjacent jitter windows would overlap, so use fixed phases.
+    const interval = rules.emissionInterval;
+    const framePhase = state.frame % interval;
+    const useJitter = rules.emissionJitter && interval >= 3;
     for(let index=0;index<count;index++) {
-        if(state.frame % rules.emissionInterval !== emissionPhase(index,rules.emissionInterval) || board[index].isGold || cooldown[index] || !ordinals[norm(norm(board[index].k,length)-offset,length)+1])continue;
+        const phase = emissionPhase(index, interval);
+        const due = useJitter ? jitteredEmissionDue(index, state.frame, framePhase, phase, interval, state.emissionSeed) : framePhase === phase;
+        if(!due || board[index].isGold || cooldown[index] || !ordinals[norm(norm(board[index].k,length)-offset,length)+1])continue;
         front.push([index,state.frame*count+index,PULSE_LIFETIME,ordinals[norm(norm(board[index].k,length)-offset,length)+1]]); cooldown[index]=REFRACTORY;
     }
-    return {board,state:{version:2,n,frame:state.frame+1,offset,front,cooldown,sparks}};
+    return {board,state:{version:2,n,frame:state.frame+1,offset,front,cooldown,sparks,
+        ...(state.emissionSeed === undefined ? {} : {emissionSeed:state.emissionSeed})}};
 }
 
 export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
@@ -228,10 +256,13 @@ export function validatePulseSnapshot(value) {
         (value.cycleIndex !== undefined && !integer(value.cycleIndex, 0, cycle.length - 1))) {
         throw Error('Invalid Pulse Sparks cycle position');
     }
+    const rules = validatePulseRules(value.rules);
+    const state = restorePulseState(value.state);
+    if (rules.emissionJitter && state.emissionSeed === undefined) throw Error('Missing pulse emission seed');
     return {
         pulseVersion:1,
-        rules:validatePulseRules(value.rules),
-        state:restorePulseState(value.state),
+        rules,
+        state,
         ...(value.cycleVersion === undefined ? {} : {cycleVersion:value.cycleVersion}),
         ...(value.cycleIndex === undefined ? {} : {cycleIndex:value.cycleIndex})
     };

@@ -24,7 +24,8 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const init=lang=>{localStorage.setItem('userLanguage',lang);window.resetSpiralRandom=()=>{let seed=14327;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};Date.now=()=>1700000000000;};
 const replay=async(page,text)=>{await page.locator('#projectFileInput').setInputFiles({name:'spiral.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await page.waitForFunction(()=>spiralTest.state().loaded);await page.locator('#btnMacroPlay').click();await page.waitForFunction(()=>!spiralTest.state().loaded&&!spiralTest.state().animating,{timeout:20000});return page.evaluate(()=>spiralTest.state().tiles);};
 try {
- for(const config of [{width:1440,height:1000,lang:'en'},{width:390,height:844,lang:'he'},{width:390,height:844,lang:'ru'},{width:1440,height:1000,lang:'nl'}]) {
+ const mobileWidth=process.env.PULSE_JITTER_ONLY==='1'?320:390;
+ for(const config of [{width:1440,height:1000,lang:'en'},{width:mobileWidth,height:844,lang:'he'},{width:mobileWidth,height:844,lang:'ru'},{width:1440,height:1000,lang:'nl'}]) {
   if(process.env.PULSE_LANG&&process.env.PULSE_LANG!==config.lang)continue;
   const touch=config.width<600,context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
   await context.addInitScript(init,config.lang);
@@ -54,6 +55,64 @@ try {
    else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-84,{steps:6});await page.mouse.up();}
    await page.locator('#pulseSettingsDialog').waitFor({state:'visible'});
   };
+  if(process.env.PULSE_JITTER_ONLY==='1'){
+   const selector='[data-pulse-emission-jitter]';
+   const toggle=page.locator(selector);
+   const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
+   const save='#pulseSettingsDialog [type=submit]';
+   const cancel='#pulseSettingsDialog [data-cancel]';
+   await swipe();
+   assert.equal(await toggle.getAttribute('aria-checked'),'false');
+   assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
+   assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
+   await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'true');
+   assert.equal((await rules()).emissionJitter,false,'the switch is a draft until Save');
+   await tap(cancel);
+   await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'false');
+   await tap(cancel);
+
+   await tap('#btnPlayPauseLife');
+   await page.waitForFunction(()=>spiralTest.state().gen>=3);
+   await swipe();await tap(selector);
+   await tap('[data-pulse-preset="interactions"]');
+   await tap('#pulseSettingsDialog .cycle-reset-dot');
+   assert.equal(await toggle.getAttribute('aria-checked'),'true','preset and cycle resets keep shared timing');
+   await tap(save);
+   assert.equal((await rules()).emissionJitter,true);
+   assert((await state()).playing,'timing Save keeps playback running');
+   const seed=(await runtime()).emissionSeed;
+   assert(Number.isInteger(seed));
+   await tap('#btnPulseSparks');
+   assert.equal((await rules()).emissionJitter,true);
+   assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
+
+   await tap('#btnDark');
+   await page.waitForFunction(()=>spiralTest.state().logs.some(line=>line.includes(' GO_DARK -> pulse-seed:')));
+   const resetSeed=(await runtime()).emissionSeed;
+   assert.notEqual(resetSeed,seed);
+   const generation=(await state()).gen;
+   await page.waitForFunction(gen=>spiralTest.state().gen>gen+6,generation);
+   await tap('#btnPlayPauseLife');
+   const final=await state(),finalRuntime=await runtime();
+   await tap('#btnUndo');
+   assert.equal((await rules()).emissionJitter,true,'Undo retains the active timing preference');
+   await tap('#btnRedo');
+   assert.deepEqual((await state()).tiles,final.tiles);
+   assert.deepEqual(await runtime(),finalRuntime,'Redo restores the recorded seed with the artwork');
+   assert.deepEqual(await replay(page,final.logs.join('\n')),final.tiles,'seeded live rules and Go Dark replay exactly');
+   assert.deepEqual(await runtime(),finalRuntime);
+
+   await page.evaluate(()=>spiralTest.tech());
+   await tap('#btnConfigureProfiles');
+   await tap('[data-profile-dot="0"]');
+   await tap('#btnProfileSave');
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   assert.equal((await rules()).emissionJitter,true,'profile save persists the timing switch');
+   assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
+   assert.deepEqual(errors,[]);
+   console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true}));
+   await context.close();continue;
+  }
   const visibilityToggle=page.locator('#pulseFeatureSettings #pulseShowPulsesToggle');
   const intervalInput=page.locator('#pulseFeatureSettings #pulseEmissionInterval');
   const openPulseFeatures=async()=>{

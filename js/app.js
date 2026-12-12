@@ -1194,7 +1194,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
           startAnimationLoop();
       }
 
-      function goDark({ keepFibonacciMode = true } = {}) {
+      function goDark({ keepFibonacciMode = true, pulseEmissionSeed } = {}) {
         const darkestIndex = 0;
         const now = performance.now();
         boardState.forEach(tile => {
@@ -1209,6 +1209,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
         dlaState = null;
         turingState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
+        if (pulseEmissionSeed !== undefined) pulseState = createPulseState(n, pulseEmissionSeed);
         if (typeof spiralRules !== 'undefined') delete spiralRules.pulseState;
         if (armedSimulation === 'fibonacci') {
             if (keepFibonacciMode) resetFibonacciRuntime();
@@ -1221,8 +1222,12 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
       function goDarkAction() {
         animateBoardTransition(() => {
-            window.logArtEvent('GO_DARK', armedSimulation === 'fibonacci' ? 'keep-cycle-mode' : '---');
-            performAction(goDark);
+            const pulseEmissionSeed = armedSimulation === 'pulseSparks' && getPulseRules().emissionJitter
+                ? newPulseEmissionSeed() : undefined;
+            const details = pulseEmissionSeed !== undefined ? `pulse-seed:${pulseEmissionSeed}`
+                : armedSimulation === 'fibonacci' ? 'keep-cycle-mode' : '---';
+            window.logArtEvent('GO_DARK', details);
+            performAction(() => goDark({ pulseEmissionSeed }));
         });
       }
       
@@ -1603,7 +1608,7 @@ case 'brightnessEvo':
             case 'cymatics': boardState=runCymaticsEvolution(context); break;
                 case 'ink': boardState=runInkEvolution(context); break;
                 case 'oil': boardState=runOilEvolution(context); break;
-                case 'pulseSparks': boardState=runPulseEvolution(context); break;
+                case 'pulseSparks': boardState=runPulseEvolution(); break;
                 case 'network': boardState=runNetworkEvolution(context); break;
                 case 'tree': boardState=runTreeEvolution(context); break;
                 case 'fibonacci': boardState = runFibonacciEvolution(context); break;
@@ -1750,7 +1755,7 @@ case 'brightnessEvo':
                 case 'cymatics': boardState=runCymaticsEvolution(context); break;
                 case 'ink': boardState=runInkEvolution(context); break;
                 case 'oil': boardState=runOilEvolution(context); break;
-                case 'pulseSparks': boardState=runPulseEvolution(context); break;
+                case 'pulseSparks': boardState=runPulseEvolution(); break;
                 case 'network': boardState=runNetworkEvolution(context); break;
                 case 'tree': boardState=runTreeEvolution(context); break;
                 case 'fibonacci': boardState = runFibonacciEvolution(context); break;
@@ -4616,8 +4621,25 @@ function saveTreeSettings(value){
 }
 
 function getPulseRules(){return replayPulseRules??pulseRules;}
+function newPulseEmissionSeed() {
+    return crypto.getRandomValues(new Uint32Array(1))[0];
+}
+function readPulseDarkSeed(details) {
+    if (!details.startsWith('pulse-seed:')) return undefined;
+    const match = /^pulse-seed:(\d{1,10})$/.exec(details);
+    if (!match || Number(match[1]) > 0xffffffff) throw Error('Invalid Pulse Sparks reset seed');
+    return Number(match[1]);
+}
+function pulseRuntimeForBoard(rules) {
+    if (pulseState?.n !== n) pulseState = createPulseState(n);
+    if (rules.emissionJitter && pulseState.emissionSeed === undefined) {
+        pulseState.emissionSeed = newPulseEmissionSeed();
+    }
+    return pulseState;
+}
 function getPulseSnapshot(){
-    return {pulseVersion:1,rules:{...getPulseRules()},state:restorePulseState(pulseState?.n===n?pulseState:createPulseState(n)),cycleVersion:PULSE_CYCLE_VERSION,cycleIndex:pulseCycleIndex()};
+    const rules = getPulseRules();
+    return {pulseVersion:1,rules:{...rules},state:restorePulseState(pulseRuntimeForBoard(rules)),cycleVersion:PULSE_CYCLE_VERSION,cycleIndex:pulseCycleIndex()};
 }
 function pulseCycleIndex() {
     return replayPulseRules ? replayPulseCycleIndex : pulseCycle.index;
@@ -4628,8 +4650,10 @@ function pulsePresetLabel(mode) {
 }
 function restorePulseSnapshot(value,{preservePreferences=false}={}){
     const snapshot=validatePulseSnapshot(value);
+    const seed = preservePreferences && pulseState?.n === n ? pulseState.emissionSeed : undefined;
     if(armedSimulation!=='pulseSparks')armSimulation('pulseSparks');
     pulseState=snapshot.state;
+    if (pulseState.emissionSeed === undefined && seed !== undefined) pulseState.emissionSeed = seed;
     const index = pulseSnapshotCycleIndex(snapshot);
     if(isMacroPlaying||isExecutingMacroCommand) {
         replayPulseRules=snapshot.rules;
@@ -4644,7 +4668,12 @@ function restorePulseSnapshot(value,{preservePreferences=false}={}){
     }
     updatePulseButtonUI();
 }
-function runPulseEvolution(context){const result=runPulseSparksGeneration(n,boardState,palette(),pulseState,getPulseRules());pulseState=result.state;return result.board;}
+function runPulseEvolution() {
+    const rules = getPulseRules();
+    const result = runPulseSparksGeneration(n,boardState,palette(),pulseRuntimeForBoard(rules),rules);
+    pulseState = result.state;
+    return result.board;
+}
 function currentPulsePreset() {
     return PULSE_PRESET_CYCLE[pulseCycleIndex()];
 }
@@ -4652,8 +4681,8 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const { showPulses, emissionInterval } = pulseRules;
-    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval};
+    const { showPulses, emissionInterval, emissionJitter } = pulseRules;
+    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter};
     pulseCycleEnded = false;
 }
 function updatePulseButtonUI() {
@@ -4707,10 +4736,11 @@ function setPulseVisibility(visible) {
     settingsProfiles?.scheduleCapture();
 }
 
-function savePulseSettings(slots,index,sources) {
+function savePulseSettings(slots,index,sources,emissionJitter) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     pulseCycle = validatePulseCycle({slots,index,sources});
     selectPulsePreset(PULSE_PRESET_CYCLE[index]);
+    pulseRules.emissionJitter = emissionJitter;
     rememberCurrentCycle();
     updatePulseButtonUI();
     recordLiveSimulationRules('pulseSparks');
@@ -5961,6 +5991,7 @@ function parseMacroText(text) {
         if(action.eventName==='Oil Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Oil mode');validateOilSnapshot(value);}
         if(action.eventName==='Tree Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Tree mode');validateTreeSnapshot(value);}
         if(action.eventName==='Pulse Sparks Mode Changed')validatePulseSnapshot(JSON.parse(action.details));
+        if(action.eventName==='GO_DARK'&&action.details.startsWith('pulse-seed:'))readPulseDarkSeed(action.details);
         if(['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName)&&action.details.startsWith('Armed: pulseSparks |'))validatePulseSnapshot(JSON.parse(action.details.match(/\|\s+Rules:\s+(.*)$/)[1]));
         if(action.eventName==='Network Mode Changed'){const value=JSON.parse(action.details);if(value.mode!=='off')throw Error('Invalid Network mode');validateNetworkSnapshot(value);}
         if (['PLAY','STEP FORWARD','SIMULATION_RULES'].includes(action.eventName) && action.details.startsWith('Armed: spiral |')) {
@@ -6761,7 +6792,10 @@ function executeMacroAction(action) {
     } 
     else if (action.eventName === 'GO_DARK') {
         // Earlier recipes reset to the first Fibonacci mode when clearing.
-        performAction(() => goDark({ keepFibonacciMode: action.details === 'keep-cycle-mode' }));
+        performAction(() => goDark({
+            keepFibonacciMode: action.details === 'keep-cycle-mode',
+            pulseEmissionSeed: armedSimulation === 'pulseSparks' ? readPulseDarkSeed(action.details) : undefined
+        }));
     }
     else if (action.eventName === 'ADAPT_COLORS') {
         adaptColors();
@@ -7508,7 +7542,8 @@ updateBrightnessEvoButtonUI();
         });
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
-        pulseSettingsUI=createPulseSettingsDialog({getCycle:()=>pulseCycle,saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
+        pulseSettingsUI=createPulseSettingsDialog({getCycle:()=>pulseCycle,getEmissionJitter:()=>pulseRules.emissionJitter,
+            saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
             getCycle:()=>resonanceCycle,

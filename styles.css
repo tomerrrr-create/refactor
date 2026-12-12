@@ -3492,6 +3492,19 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
+.pulse-emission-jitter {
+    display:inline-grid; place-items:center; width:32px; height:44px; padding:0;
+    border:0; border-radius:8px; background:transparent; color:#a58b54; cursor:pointer;
+}
+.pulse-emission-jitter::before { content:""; width:9px; height:9px; border:1px solid currentColor; border-radius:1px; }
+.pulse-emission-jitter[aria-checked="true"] { color:var(--gold); }
+.pulse-emission-jitter[aria-checked="true"]::before { background:currentColor; }
+.pulse-emission-jitter:focus-visible { outline:1px solid var(--gold); outline-offset:2px; }
+@media (hover:hover) { .pulse-emission-jitter:hover { background:#d5aa4814; } }
+@media (max-width:360px) {
+    .pulse-settings-dialog [data-cycle-toolbar] { gap:4px; }
+    .pulse-settings-dialog .cycle-slot-button { width:34px; }
+}
 .pulse-settings-dialog [data-steps],
 .pulse-settings-dialog footer { position:relative; }
 .pulse-settings-dialog [data-steps]::after,

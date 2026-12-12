@@ -113,6 +113,60 @@ test('standalone rules serialize through settings and profiles without runtime',
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
 });
 
+test('seeded emission timing shifts roughly ten percent of opportunities by one generation',()=>{
+ const n=12, count=n*n, interval=8;
+ const board=Array.from({length:count},()=>tile(0));
+ const record=(enabled,seed,rate=interval)=>{
+  const frames=Array.from({length:count},()=>[]);
+  for(let frame=0;frame<81;frame++){
+   const state=createPulseState(n,seed);state.frame=frame;
+   const {state:next}=runPulseSparksGeneration(n,board,palette,state,{...DEFAULT_PULSE_RULES,emissionInterval:rate,emissionJitter:enabled});
+   for(const [index] of next.front)frames[index].push(frame);
+  }
+  return frames;
+ };
+ const fixed=record(false,31),jittered=record(true,31);
+ assert.deepEqual(record(true,31),jittered);
+ assert.notDeepEqual(record(true,32),jittered);
+ const shifts=[];
+ for(const [index,nominal] of fixed.entries())for(const frame of nominal.filter(frame=>frame>0&&frame<80)){
+  const matches=jittered[index].filter(at=>Math.abs(at-frame)<=1);
+  assert.equal(matches.length,1,'each nominal opportunity stays unique');
+  shifts.push(matches[0]-frame);
+ }
+ for(const direction of [-1,1]){
+  const ratio=shifts.filter(shift=>shift===direction).length/shifts.length;
+  assert(ratio>.035&&ratio<.065,`roughly five percent shift by ${direction}`);
+ }
+ for(const rate of [1,2])assert.deepEqual(record(true,31,rate),record(false,31,rate));
+});
+
+test('jitter is a shared preference and a recorded seed resumes exact artwork',()=>{
+ const rules={...INITIAL_PULSE_RULES,emissionJitter:true};
+ const n=9, board=Array.from({length:n*n},()=>tile(0));
+ let state=createPulseState(n,0);
+ for(let i=0;i<17;i++)state=runPulseSparksGeneration(n,board,palette,state,rules).state;
+ const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
+ const copy=structuredClone(board);
+ let restored=snapshot.state;
+ assert.equal(restored.emissionSeed,0);
+ for(let i=0;i<30;i++){
+  state=runPulseSparksGeneration(n,board,palette,state,rules).state;
+  restored=runPulseSparksGeneration(n,copy,palette,restored,snapshot.rules).state;
+  assert.deepEqual(copy,board);
+  assert.deepEqual(restored,state);
+ }
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=rules;
+ const decoded=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.equal(decoded.rules.pulseSparks.emissionJitter,true);
+ assert(!Object.hasOwn(decoded.rules.pulseSparks,'emissionSeed'));
+ assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'emissionJitter'));
+ assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}));
+ assert.throws(()=>restorePulseState({...state,emissionSeed:0x100000000}));
+ assert.throws(()=>validatePulseRules({emissionJitter:1}));
+});
+
 test('source memberships and fixed priority implement all collision pairs',()=>{
  const types=pulseTypes(24);assert.equal(types[1],2);assert.equal(types[2],3);assert.equal(types[3],3);assert.equal(types[4],0);assert.equal(types[8],2);assert.equal(types[7],1);assert.equal(types[13],3);
  for(let a=1;a<=3;a++)for(let b=1;b<=3;b++){
