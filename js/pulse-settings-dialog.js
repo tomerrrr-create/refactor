@@ -5,10 +5,24 @@ const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRE
 
 export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
- dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div><label class="pulse-step-row"><span data-interval-label></span><input type="number" data-pulse-interval min="8" max="64" step="1" required></label></fieldset><fieldset data-collisions><legend></legend><p data-steps-hint></p><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><label class="pulse-visibility"><input type="checkbox" data-show-pulses><span data-show-label></span></label><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
+ dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div><label class="pulse-step-row"><span data-interval-label></span><input type="number" data-pulse-interval min="8" max="64" step="1" required></label></fieldset><fieldset data-collisions><legend></legend><p data-steps-hint></p><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
  document.body.append(dialog);
  let draft,editor;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
+ const visibility=document.createElement('button');
+ visibility.type='button';
+ visibility.className='cycle-slot-button';
+ visibility.dataset.showPulses='';
+ visibility.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>';
+ function updateVisibility(){
+  visibility.title=getText('pulse_show_signals');
+  visibility.setAttribute('aria-label',visibility.title);
+  visibility.setAttribute('aria-pressed',String(draft.showPulses));
+ }
+ visibility.onclick=()=>{
+  draft.showPulses=!draft.showPulses;
+  updateVisibility();
+ };
  const presets=dialog.querySelector('[data-presets]');
  const presetButtons=[];
  for(const id of [...PULSE_PRESET_CYCLE,...SETTINGS_ONLY_PRESETS]){
@@ -35,7 +49,7 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
   updatePresetButtons();
  }
  function render(){
-  dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-show-label]').textContent=getText('pulse_show_signals');const visibility=dialog.querySelector('[data-show-pulses]');visibility.checked=draft.showPulses;visibility.onchange=()=>{draft.showPulses=visibility.checked;};dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
+  dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');updateVisibility();dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources'],['[data-steps-hint]','pulse_steps_hint'],['[data-interval-label]','pulse_emission_interval']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
   const interval=dialog.querySelector('[data-pulse-interval]');interval.value=draft.emissionInterval;interval.oninput=()=>{if(interval.value!==''&&interval.validity.valid){draft.emissionInterval=Number(interval.value);manualChange();}};
@@ -110,6 +124,7 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
     },
     save:(slots,index,sources)=>saveCycle(slots,index,sources,draft.showPulses)
    });
+   toolbar.append(visibility);
    dialog.showModal();
    dialog.querySelector('h2').tabIndex=-1;
    dialog.querySelector('h2').focus();

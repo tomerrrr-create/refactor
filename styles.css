@@ -3508,8 +3508,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 #btnSpiral.mode-pulse_sparks #iconSpiralPulseSparks { display:block!important; }
 #btnSpiral.mode-pulse_sparks svg:not(#iconSpiralPulseSparks) { display:none!important; }
 
-.pulse-settings-dialog .pulse-visibility { display:flex; text-align:start; gap:12px; align-items:center; min-height:44px; color:#d6d1c5; }
-.pulse-visibility input { width:20px; height:20px; accent-color:var(--gold); }
 
 .pulse-settings-dialog .pulse-step-row span { flex:1; min-width:0; }
 
