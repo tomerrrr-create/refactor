@@ -80,7 +80,7 @@ try{for(const touch of process.env.MAGNET_REFERENCE_ONLY?[false]:[false,true]){
  await page.evaluate(text=>fieldTest.replay(text),legacy);await page.waitForFunction(()=>fieldTest.done(),null,{timeout:30000});assert.deepEqual((await state()).tiles,combined.tiles);
  // The named type persists through the existing profile path.
  await page.evaluate(()=>fieldTest.setup());await tap('#btnMagnetModes');await open();await choose('field_magnet');await save();await page.evaluate(()=>fieldTest.tech());
- if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await page.reload();await page.waitForFunction(()=>fieldTest.ready);assert.equal((await state()).settings.rules.magnet.method,'field_magnet');
+ if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await page.reload();await page.waitForFunction(()=>fieldTest.ready);assert.equal((await state()).settings.rules.magnet.method,'field_magnet');
  await page.setViewportSize({width:320,height:568});await open();
  assert(await page.locator('#magnetMethodContainer').evaluate(container=>{
   const bounds=container.getBoundingClientRect();

@@ -108,7 +108,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   // Session-only versus explicit profile Save; layout-independent preference storage.
   await setup(2);await swipe(button,35);const preference=(await state())[key];
   await page.reload();await page.waitForFunction(()=>window.presetTest?.ready);assert.notDeepEqual((await state())[key].slots,preference.slots,'unsaved simulation edits do not replace the profile baseline');
-  await setup(2);await swipe(button,35);const retained=(await state())[key];await page.evaluate(()=>presetTest.tech());await tap(page.locator('[data-profile-dot="0"]'));await tap(page.locator('#btnProfileSave'));
+  await setup(2);await swipe(button,35);const retained=(await state())[key];await page.evaluate(()=>presetTest.tech());await tap(page.locator('#btnConfigureProfiles'));await tap(page.locator('[data-profile-dot="0"]'));await tap(page.locator('#btnProfileSave'));
   await page.reload();await page.waitForFunction(()=>window.presetTest?.ready);assert.deepEqual((await state())[key].slots,retained.slots,'Save to profile persists assignment');assert.deepEqual((await state())[key].sources,retained.sources);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
   await page.screenshot({path:path.join(artifacts,config.lang+'-'+sim+'.png'),animations:'disabled'});

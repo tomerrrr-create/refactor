@@ -1689,9 +1689,7 @@ button, .ctrl {
 #sortCycleForm .init-settings-actions { justify-content: center; }
 .technician-panel { padding: 32px 26px 24px; text-align: center; }
 .technician-sigil { color: #d5aa48; font-size: 48px; line-height: 1; }
-.technician-eyebrow { color: #a58b54; font: 11px monospace; letter-spacing: 3px; margin: 16px 0 10px; }
 #technicianTitle { font-size: 24px; font-weight: 500; margin: 0 0 10px; }
-#technicianSubtitle { color: #95958b; font-size: 14px; margin: 0 0 28px; }
 .technician-option {
   display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 20px;
   text-align: start; border: 1px solid #b28b3645; border-radius: 12px;
@@ -2382,17 +2380,15 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 .technician-header {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr);
-    grid-template-areas: "sigil eyebrow" "sigil title" "sigil subtitle";
-    column-gap: 14px; row-gap: 4px;
+    grid-template-areas: "sigil title";
+    column-gap: 14px;
     align-items: center; flex-shrink: 0;
-    padding: 24px 54px 20px 26px;
+    padding: 14px 54px 14px 26px;
     border-bottom: 1px solid #ae955836;
     text-align: start;
 }
 .technician-header .technician-sigil { grid-area: sigil; text-align: center; }
-.technician-header .technician-eyebrow { grid-area: eyebrow; margin: 0; }
 .technician-header #technicianTitle { grid-area: title; margin: 0; }
-.technician-header #technicianSubtitle { grid-area: subtitle; margin: 0; }
 #technicianSettingsScroll {
     flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     padding: 22px 26px 24px;
@@ -3046,7 +3042,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #technicianSettingsScroll :is(#abTestSettings, #technicianSettings) :is(.technician-option, .technician-effect-heading, legend, .drawer-name-options button) { color: var(--ab-text); }
 #technicianSettingsScroll :is(#abTestSettings, #technicianSettings) .technician-group-title { margin-block-end: 0; font-weight: 650; }
 #btnReopenOpeningChoice:disabled { opacity: .6; cursor: default; }
-#technicianSettingsScroll .profile-controls > .technician-group-title {text-align:center;}
 #pulseEmissionInterval {
   flex: 0 0 5.5rem;
   width: 5.5rem;

@@ -22,7 +22,7 @@ const groups={
  technicianModesEntry:['simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
  technicianIntroEntry:['openingChoiceToggle','introShowToggle'],
  technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
- technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','patternsExperimentToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
+ technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','patternsExperimentToggle','pulseShowPulsesToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
 };
 try {
  for (const touch of [false,true]) {
@@ -34,6 +34,18 @@ try {
   const boot=async reload=>{await(reload?page.reload():page.goto('http://127.0.0.1:'+server.address().port));await page.waitForFunction(()=>window.abTest?.ready);};
   const open=async()=>{await page.evaluate(()=>abTest.tech());await tap(page.locator('#btnConfigureAbTest'));};
   await boot(false);await page.evaluate(()=>abTest.tech());
+  assert.deepEqual(await page.locator('.technician-header :is(h2,p)').allTextContents(),['Debug']);
+  assert.equal(await page.locator('#technicianUpdateNote').count(),0);
+  assert.equal(await page.locator('#btnTechnicianOrigin').innerText(),'Hard Reset');
+  assert(await page.locator('#btnTechnicianOrigin').isVisible());
+  assert(await page.locator('#profileControls').isHidden());
+  await tap(page.locator('#btnConfigureProfiles'));
+  assert(await page.locator('#profileControls').isVisible());
+  assert.deepEqual(await page.locator('#profileControls [data-profile-choice]').allTextContents(),['1*','2*','3*']);
+  assert.equal(await page.locator('#profileControls #btnResetWorkspace').innerText(),'Reset This Profile');
+  assert.equal(await page.locator('#profileControls #btnTechnicianOrigin').count(),0);
+  await tap(page.locator('#btnConfigureSettings'));
+  assert(await page.locator('#profileControls').isHidden());
   assert.deepEqual(await page.locator('.technician-learning-links > button span').allTextContents(),['Tutorial','Encyclopedia','Studio']);
   assert.equal(await page.locator('.technician-learning-links > button svg').count(),3);
   assert.equal(await page.locator('#technicianStartupTitle').count(),0);
@@ -41,15 +53,22 @@ try {
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
   const settings=await page.evaluate(()=>abTest.settings());
   assert.deepEqual(await page.locator('#abTestSettings > details').evaluateAll(es=>es.map(e=>e.id)),Object.keys(groups));
-  assert.equal(await page.locator('#abTestSettings details details').count(),0);
+  assert.deepEqual(await page.locator('#featureSettings > details').evaluateAll(es=>es.map(e=>e.id)),['pulseFeatureSettings','treeFeatureSettings']);
   assert.equal(await page.locator('#abTestSettings details[open]').count(),0);
   for (const [id,controls] of Object.entries(groups)) {
    assert.deepEqual(await page.locator('#'+id+' input[type=checkbox]').evaluateAll(es=>es.map(e=>e.id)),controls);
    const summary=page.locator('#'+id+' > summary');
    if(touch)await tap(summary);else {await summary.focus();await page.keyboard.press('Enter');}
+   if(id==='technicianFeaturesEntry'){
+    assert(await page.locator('#treeExperimentToggle').isHidden());
+    await tap(page.locator('#btnConfigureTree'));
+    assert.deepEqual(await page.locator('#treeExperimentalControls label > span').allTextContents(),['Enabled','Comparison','Growth Log']);
+    assert(await page.locator('#pulseShowPulsesToggle').isHidden());
+    await tap(page.locator('#pulseFeatureSettings > summary'));
+   }
    for(const control of controls)assert(await page.locator('#'+control).isVisible(),control+' accessible');
   }
-  assert.equal(await page.locator('#abTestSettings details[open]').count(),5,'groups stay independently open');
+  assert.equal(await page.locator('#abTestSettings > details[open]').count(),5,'groups stay independently open');
   assert.deepEqual(await page.evaluate(()=>abTest.settings()),settings,'opening groups changes no preferences');
   assert(!(await page.locator('#introShowToggle').isDisabled()));
   assert.equal(await page.locator('#introQuickStartToggle').count(),0);
@@ -60,6 +79,8 @@ try {
   assert.equal(await page.locator('#abTestSettings details[open]').count(),0,'reopening collapses all groups');
   await tap(page.locator('#technicianModesEntry > summary'));
   assert(await page.locator('#simulationStripAutoplayToggle').isChecked());
+  await tap(page.locator('#btnConfigureProfiles'));
+  assert(await page.locator('#abTestSettings').isHidden());
   await tap(page.locator('[data-profile-choice="1"]'));assert(!(await page.locator('#simulationStripAutoplayToggle').isChecked()));
   await tap(page.locator('[data-profile-choice="0"]'));assert(await page.locator('#simulationStripAutoplayToggle').isChecked());
   await tap(page.locator('#btnTechnicianCloseTop'));await boot(true);await open();
@@ -79,6 +100,16 @@ try {
   for(const id of ['Display','Macro','Init','Startup'])assert.equal(await page.locator('#btnConfigure'+id).evaluate(e=>getComputedStyle(e).flexDirection),'row','Settings shares the A/B summary layout');
   await tap(page.locator('#btnConfigureInit'));assert.equal(await page.locator('#initBoardSize').inputValue(),'101');assert.equal(await page.locator('#initBrushSize').inputValue(),'5');
   await tap(page.locator('#btnConfigureStartup'));assert.equal(await page.locator('#startupBoardSize').inputValue(),'149');
+  await tap(page.locator('#btnConfigureProfiles'));
+  const resetProfile=page.locator('#btnResetWorkspace');
+  await tap(resetProfile);
+  assert(await page.locator('#workspaceResetConfirmation').isVisible());
+  await tap(page.locator('#btnCancelWorkspaceReset'));
+  assert.equal(await resetProfile.getAttribute('aria-expanded'),'false');
+  await tap(resetProfile);
+  await tap(page.locator('#btnConfirmWorkspaceReset'));
+  assert.equal(await page.locator('#workspaceResetStatus').getAttribute('data-debug-text'),'workspace_reset_done');
+  assert.notEqual((await page.evaluate(()=>abTest.settings())).startup.boardSize,149);
   const duplicateIds=await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return ids.filter((id,i)=>ids.indexOf(id)!==i);});assert.deepEqual(duplicateIds,[]);
   assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse + keyboard')+': five A/B groups, four Settings groups, saved forms, independent expansion, intro switches, unchanged settings and persistence passed');
   await context.close();

@@ -35,12 +35,12 @@ try{for(const touch of [false,true])for(const previous of [null,1,2]){
  assert.equal(await page.locator('#startupBoardSize').inputValue(),'249');
  await page.locator('#startupBoardSize').selectOption('101');await page.locator('#startupSort').selectOption('reversed');await tap('#startupSettingsForm [type=submit]');
  await boot(true);current=await page.evaluate(()=>profileTwo.state());assert.equal(current.n,101);assert.equal(current.sort,'reversed');
- await tech();await tap('[data-profile-choice="2"]');await boot(true);
+ await tech();await tap('#btnConfigureProfiles');await tap('[data-profile-choice="2"]');await boot(true);
  current=await page.evaluate(()=>profileTwo.state());assert.equal(current.profile,2);assert.equal(current.n,previous===null?15:55);
- await tech();await tap('[data-profile-choice="0"]');
+ await tech();await tap('#btnConfigureProfiles');await tap('[data-profile-choice="0"]');
  // Reset via the existing profile Reset action restores the exchanged factory values.
  await tap('#btnConfigureSettings');await tap('#btnConfigureStartup');await tap('#btnResetStartup');await tap('#startupSettingsForm [type=submit]');
  await boot(true);current=await page.evaluate(()=>profileTwo.state());assert.equal(current.profile,0);assert.equal(current.n,249);assert.equal(current.settings.startup.skipOpeningChoice,true);
- if(previous===null){await tech();await tap('[data-profile-choice="1"]');await boot(true);assert(!(await page.locator('#openingChoiceGate').isVisible()),'new profile 2 opens directly by default');}
+ if(previous===null){await tech();await tap('#btnConfigureProfiles');await tap('[data-profile-choice="1"]');await boot(true);assert(!(await page.locator('#openingChoiceGate').isVisible()),'new profile 2 opens directly by default');}
  assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,previous,passed:true}));await context.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

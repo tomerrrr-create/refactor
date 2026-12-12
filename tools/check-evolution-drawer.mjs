@@ -677,6 +677,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.deepEqual((await state()).slots,custom);unchanged(initial,await state());
  await reload();assert.deepEqual((await state()).slots,custom,'arrangement survives reopening');assert.equal(await container.getAttribute('data-evolution-page'),'0');
  await page.evaluate(()=>drawerTest.tech());assert.equal(await page.locator('[data-drawer-view]').count(),0);
+ await tap(page.locator('#btnConfigureProfiles'));
  const profileCycles = [['Harmony','Ripples','Alexis'], ['Electric','Harmony','Alexis']];
  for(const [index, sources] of profileCycles.entries()){
   await tap(page.locator('[data-profile-choice="'+(index+1)+'"]'));

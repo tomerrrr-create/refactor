@@ -59,8 +59,9 @@ export const translations = {
   tree_debug_fruit_ground: {en:"Fruit landing", he:"פירות נוחתים על הקרקע", ru:"Плоды опускаются на землю", nl:"Vruchten landen"},
   tree_debug_decay: {en:"Ground litter decomposing", he:"השלכת והפרי על הקרקע מתפרקים", ru:"Опад и плоды разлагаются", nl:"Bladeren en vruchten vergaan"},
 
-  tree_enabled: {en:"Tree enabled",he:"עץ פעיל",ru:"Дерево включено",nl:"Boom ingeschakeld"},
-  tree_comparison_modes: {en:'Tree: comparison modes',he:'עץ: מצבי השוואה',ru:'Дерево: режимы сравнения',nl:'Boom: vergelijkingsmodi'},
+  tree_enabled: {en:"Enabled",he:"פעיל",ru:"Включено",nl:"Ingeschakeld"},
+  tree_comparison_modes: {en:"Comparison",he:"השוואה",ru:"Сравнение",nl:"Vergelijking"},
+  tree_growth_log: {en:"Growth Log",he:"יומן צמיחה",ru:"Журнал роста",nl:"Groeilogboek"},
   tree_mode_classic: {en:'Classic',he:'קלאסי',ru:'Классический',nl:'Klassiek'},
   tree_mode_living: {en:'Living · B',he:'חי · ב׳',ru:'Живой · B',nl:'Levend · B'},
   'tree_mode_living-a': {en:'Living · A',he:'חי · א׳',ru:'Живой · A',nl:'Levend · A'},
@@ -498,7 +499,6 @@ export const translations = {
   profile_replay_busy: {"en": "Finish macro playback before changing profiles.", "he": "יש לסיים את ניגון המאקרו לפני שינוי פרופילים.", "ru": "Завершите воспроизведение макроса перед сменой профиля.", "nl": "Voltooi de macro voordat je van profiel wisselt."},
 
   pwa_update_checking: { en: "Checking for updates…", he: "בודק אם יש עדכון…", ru: "Проверяем обновления…", nl: "Controleren op updates…" },
-  pwa_update_save_first: { en: "Save your artwork before updating.", he: "יש לשמור את היצירה לפני העדכון.", ru: "Сохраните работу перед обновлением.", nl: "Sla je werk op voordat je bijwerkt." },
   pwa_update_current: { en: "You’re up to date.", he: "הגרסה שלך עדכנית.", ru: "У вас последняя версия.", nl: "Je hebt de nieuwste versie." },
   pwa_update_check_failed: { en: "Couldn’t check or install the update.", he: "לא ניתן לבדוק או להתקין את העדכון.", ru: "Не удалось проверить или установить обновление.", nl: "Controleren of installeren is niet gelukt." },
   pwa_update_ready: { en: "New version ready. Save your work before updating.", he: "גרסה חדשה מוכנה. יש לשמור את העבודה לפני העדכון.", ru: "Новая версия готова. Сохраните работу перед обновлением.", nl: "Nieuwe versie klaar. Sla je werk op voordat je bijwerkt." },
@@ -512,7 +512,7 @@ export const translations = {
   settings_aligned: {"en": "Settings applied", "he": "ההגדרות הוחלו", "ru": "Настройки применены", "nl": "Instellingen toegepast"},
   settings_session_only: {"en": "For this session", "he": "לכניסה זו", "ru": "На этот сеанс", "nl": "Voor deze sessie"},
 
-  workspace_reset: {"en": "Reset this profile", "he": "איפוס הפרופיל הנוכחי", "ru": "Сбросить текущий профиль", "nl": "Dit profiel herstellen"},
+  workspace_reset: {"en": "Reset This Profile", "he": "איפוס הפרופיל הנוכחי", "ru": "Сбросить текущий профиль", "nl": "Dit profiel herstellen"},
   workspace_reset_title: {"en": "Restore selected profile defaults", "he": "שחזור ברירות המחדל של הפרופיל הנבחר", "ru": "Восстановить настройки выбранного профиля", "nl": "Standaardinstellingen van het geselecteerde profiel herstellen"},
   workspace_reset_prompt: {"en": "Restore this profile’s defaults? Your board stays.", "he": "לשחזר את ברירות המחדל של הפרופיל הזה? הלוח נשאר.", "ru": "Восстановить настройки этого профиля по умолчанию? Поле останется.", "nl": "Standaardinstellingen van dit profiel herstellen? Je bord blijft behouden."},
   workspace_reset_done: {"en": "Defaults restored. Your board is unchanged.", "he": "ברירות המחדל שוחזרו. הלוח נשאר כפי שהיה.", "ru": "Настройки восстановлены. Поле не изменено.", "nl": "Standaardinstellingen hersteld. Je bord is ongewijzigd."},
@@ -732,8 +732,6 @@ export const translations = {
   init_saved_session: { en: "Saved for this visit. Browser storage is unavailable.", he: "נשמר לביקור הנוכחי. אחסון הדפדפן אינו זמין.", ru: "Сохранено для этого сеанса. Хранилище браузера недоступно.", nl: "Opgeslagen voor dit bezoek. Browseropslag is niet beschikbaar." },
   // Technician menu
   debug_button: { en: "Debug · Technician Menu", he: "דיבאג · תפריט טכנאים", ru: "Отладка · Меню техников", nl: "Debug · Technicusmenu" },
-  debug_title: { en: "Behind the veil", he: "מאחורי הקלעים", ru: "За завесой", nl: "Achter de sluier" },
-  debug_subtitle: { en: "Technician Menu", he: "תפריט טכנאים", ru: "Меню техников", nl: "Technicusmenu" },
   debug_soon: { en: "Coming soon", he: "בקרוב", ru: "Скоро", nl: "Binnenkort" },
   debug_init: { en: "Configure initialization", he: "הגדרת האתחול", ru: "Настройка инициализации", nl: "Initialisatie instellen" },
   debug_init_description: { en: "What happens when you long-press the simulation entry button.", he: "מה קורה בלחיצה ארוכה על כפתור הכניסה לסימולציה.", ru: "Что происходит при долгом нажатии кнопки входа в симуляцию.", nl: "Wat er gebeurt wanneer je de knop voor de simulatiemodus lang indrukt." },

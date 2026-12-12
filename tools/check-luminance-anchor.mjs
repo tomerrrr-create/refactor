@@ -105,7 +105,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await modal('life',true);toggle=await tech();assert(!(await toggle.isChecked()),'Contour can keep the combined switch Off');await closeTech();
  await contour('luminance');toggle=await tech();assert(await toggle.isChecked(),'all three independent On values enable the switch');await closeTech();
  // Persist conflicting profile values, then verify that the device preference wins at startup.
- await page.evaluate(()=>{anchorTest.raw(false,false);anchorTest.saveProfile();});await page.evaluate(()=>anchorTest.tech());if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await closeTech();await boot();assert((await state()).magnet&&(await state()).life,'saved technician On overrides profile/modal Off');
+ await page.evaluate(()=>{anchorTest.raw(false,false);anchorTest.saveProfile();});await page.evaluate(()=>anchorTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await closeTech();await boot();assert((await state()).magnet&&(await state()).life,'saved technician On overrides profile/modal Off');
  await modal('life',false);assert((await state()).magnet&&!(await state()).life);toggle=await tech();assert(!(await toggle.isChecked()));await closeTech();await boot();assert(!(await state()).magnet&&!(await state()).life);
  toggle=await tech();await toggle.focus();await page.keyboard.press('Space');assert((await state()).magnet&&(await state()).life);await toggle.uncheck();assert(!(await state()).magnet&&!(await state()).life);assert.equal((await state()).anchorIndex,-1);await closeTech();
  // Updating the switch during a run uses existing live-rule recording and leaves playback running.
@@ -115,6 +115,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  toggle=await tech();await toggle.uncheck();
  const beforeReset=await state();
  const resetDialog=page.locator('#workspaceResetConfirmation');
+ await page.locator('#btnConfigureProfiles').click();
  await page.locator('#btnResetWorkspace').click();
  await page.locator('#btnCancelWorkspaceReset').click();
  await resetDialog.waitFor({state:'hidden'});
