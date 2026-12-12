@@ -51,6 +51,9 @@ try {
    await page.locator('#pulseSettingsDialog').waitFor({state:'visible'});
   };
   await swipe();
+  assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Rendezvous is selected on first open');
+  await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [data-reset]');
+  assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Reset restores Rendezvous');
   for(const invalid of ['7','65']){await page.locator('[data-pulse-interval]').fill(invalid);assert(!(await page.locator('[data-pulse-interval]').evaluate(input=>input.checkValidity())));}
   assert.equal(await page.locator('[data-pulse-source]').count(),2);assert.equal(await page.locator('[data-pulse-step="mixed"]').count(),0);
   for(const [id,preset] of Object.entries(PULSE_PRESETS)){
@@ -102,7 +105,7 @@ try {
   await swipe();await tap('[data-pulse-preset="interactions"]');await tap('[data-pulse-offset="off"]');await page.locator('[data-pulse-interval]').fill('32');await page.locator('[data-show-pulses]').check();await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).primeFibonacci,3,'preset committed before profile save');
   await page.evaluate(()=>document.getElementById('btnProfileSave').click());
-  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.equal((await rules()).primeFibonacci,0,'other profile starts Classic');assert.equal((await rules()).showPulses,false);
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),PULSE_PRESETS.rendezvous,'other profile starts with Rendezvous');
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).primeFibonacci,3,'profile retains custom rules');assert.equal((await rules()).offsetMode,'off');
   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primeFibonacci,3,'reopen retains saved profile rules');assert.equal((await rules()).emissionInterval,32);assert.equal((await rules()).showPulses,true);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());

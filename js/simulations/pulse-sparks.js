@@ -8,15 +8,16 @@ const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 const PULSE_RULE_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,offsetMode:'accumulate',showPulses:false,sourceMode:'both',collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL});
-export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,offsetMode:'off'});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
-    classic:DEFAULT_PULSE_RULES,interactions:{fibonacciFibonacci:2,primeFibonacci:3},
+    classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,offsetMode:'off'},
+    interactions:{fibonacciFibonacci:2,primeFibonacci:3},
     undertow:{sourceMode:'both',emissionInterval:16,primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,offsetMode:'off',showPulses:false},
     counterpoint:{primePrime:2,fibonacciFibonacci:2,primeFibonacci:-10},
     primeOrbit:{sourceMode:'prime',primePrime:2},
     fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:3},
     rendezvous:{primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,offsetMode:'return'}
 }).map(([id,overrides])=>[id,Object.freeze({...PULSE_RULE_BASELINE,...overrides})])));
+export const DEFAULT_PULSE_RULES = PULSE_PRESETS.rendezvous;
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {

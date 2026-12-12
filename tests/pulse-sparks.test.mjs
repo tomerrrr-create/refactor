@@ -262,10 +262,10 @@ test('every preset persists and evolves with its declared memberships and priori
 });
 
 
-test('Classic uses the requested both-family, signed collision and no-offset defaults',()=>{
- assert.deepEqual(PULSE_PRESETS.classic,DEFAULT_PULSE_RULES);
- assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,-2);assert.equal(DEFAULT_PULSE_RULES.primePrime,2);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'off');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
- for(const [a,b,step] of [[1,1,2],[2,2,-2],[1,2,0],[3,3,0]]){
+test('Rendezvous defaults to cross-family color changes with Return to base',()=>{
+ assert.deepEqual(PULSE_PRESETS.rendezvous,DEFAULT_PULSE_RULES);
+ assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,5);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.primePrime,0);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'return');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
+ for(const [a,b,step] of [[1,1,0],[2,2,0],[1,2,5],[3,3,5]]){
   const {n,board,state}=collisionFixture(false,1);state.front[0].push(a);state.front[1].push(b);
   runPulseSparksGeneration(n,board,palette,state);assert.equal(board[12].k,((1+step)%12+12)%12);
  }
