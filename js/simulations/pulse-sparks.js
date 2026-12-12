@@ -18,6 +18,7 @@ export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     rendezvous:{primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,offsetMode:'return'},
     jasmineEcho:{primePrime:0,fibonacciFibonacci:23,primeFibonacci:1,offsetMode:'return'}
 }).map(([id,overrides])=>[id,Object.freeze({...PULSE_RULE_BASELINE,...overrides})])));
+export const PULSE_PRESET_CYCLE = Object.freeze(['classic', 'rendezvous', 'jasmineEcho']);
 export const DEFAULT_PULSE_RULES = PULSE_PRESETS.rendezvous;
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
