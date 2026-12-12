@@ -1011,9 +1011,6 @@ body {
   fill: var(--sim-color);
 }
 
-#btnPulseSparks > svg { color: var(--sim-color); }
-#btnPulseSparks.simulation-active > svg { color: var(--gold); }
-
 /* --- Play/Pause Button Icon Colors --- */
 
 /* צובע את אייקון ה-Play (כשהוא זמין) ואת אייקון ה-Pause בצבע זהב */
@@ -3493,6 +3490,19 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
+.pulse-settings-dialog [data-steps],
+.pulse-settings-dialog footer { position:relative; }
+.pulse-settings-dialog [data-steps]::after,
+.pulse-settings-dialog footer::before {
+    content:"";
+    position:absolute;
+    inset-inline:0;
+    height:1px;
+    background:#b28b363d;
+    pointer-events:none;
+}
+.pulse-settings-dialog [data-steps]::after { inset-block-end:-12px; }
+.pulse-settings-dialog footer::before { inset-block-start:-12px; }
 .pulse-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .pulse-settings-dialog .pulse-presets button {
     min-width:0;
