@@ -3484,6 +3484,7 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
+.pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; margin-top:10px; }
 .pulse-presets { display:grid; gap:10px; margin-top:12px; }
 .pulse-presets-cycle,.pulse-presets-extra { display:grid; gap:6px; }
 .pulse-presets-cycle { grid-template-columns:repeat(3,minmax(0,1fr)); }

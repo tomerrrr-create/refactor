@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot} from '../js/simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -293,4 +293,19 @@ test('interval changes preserve traveling waves and serialize through profiles, 
  const before=structuredClone(state);const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));assert.deepEqual(snapshot.state,before);
  const copy=structuredClone(board);let restored=snapshot.state;
  for(let f=0;f<64;f++){state=runPulseSparksGeneration(9,board,palette,state,rules).state;restored=runPulseSparksGeneration(9,copy,palette,restored,snapshot.rules).state;assert.deepEqual(board,copy);assert.deepEqual(state,restored);}
+});
+
+
+test('custom Pulse cycle positions round-trip in profile and TXT settings',()=>{
+ const cycle=createPulseCycle(PULSE_PRESETS.classic);
+ assert.equal(cycle.index,2,'legacy named rules retain their matching position');
+ const custom=createPulseCycle({...DEFAULT_PULSE_RULES,emissionInterval:24});
+ assert.equal(custom.slots[0].emissionInterval,24,'legacy custom rules seed the first position');
+ cycle.slots[1]={...PULSE_PRESETS.jasmineEcho,primeFibonacci:-7};
+ cycle.sources[1]='custom-1';
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.pulseSparks=cycle;
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.pulseSparks,cycle);
+ assert.deepEqual(validateProfileSnapshot({settings}).settings.cycles.pulseSparks,cycle);
+ assert.throws(()=>validatePulseCycle({...cycle,index:3}));
 });

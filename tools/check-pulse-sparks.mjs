@@ -57,6 +57,28 @@ try {
   assert.equal(await page.locator('[data-pulse-source="fibonacci"] .pulse-source-sequence').textContent(),'1 · 1 · 2 · 3 · …');
   await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [data-reset]');
   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Reset restores Rendezvous');
+  const slot=index=>'#pulseSettingsDialog [data-cycle-slot="'+index+'"]';
+  const draftStep=()=>page.locator('[data-pulse-step="primeFibonacci"]').inputValue();
+  await tap(slot(1));await tap('[data-pulse-preset="jasmineEcho"]');
+  await tap(slot(0));assert.equal(await draftStep(),'5','unmodified first slot');
+  await tap(slot(1));assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'23','preset stays in its draft slot');
+  await page.locator('[data-pulse-step="primeFibonacci"]').fill('17');
+  await tap(slot(2));assert.equal(await draftStep(),'0','unmodified third slot');
+  await tap(slot(1));assert.equal(await draftStep(),'17','manual edit stays in its draft slot');
+  await tap('#pulseSettingsDialog [data-cancel]');await swipe();
+  assert.equal(await page.locator(slot(0)).getAttribute('aria-pressed'),'true','Cancel discards selected slot');
+  await tap(slot(1));assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'3','Cancel discards assignment');
+  await tap('[data-pulse-preset="jasmineEcho"]');await tap('#pulseSettingsDialog [type="submit"]');
+  assert.equal((await rules()).fibonacciFibonacci,23);
+  await tap('#btnPulseSparks');assert.equal((await rules()).primePrime,2,'next tap uses third slot');
+  await tap('#btnPulseSparks');assert.equal((await state()).armed,null);
+  await tap('#btnPulseSparks');assert.equal((await rules()).primeFibonacci,5,'restart uses first slot');
+  await tap('#btnPulseSparks');assert.equal((await rules()).fibonacciFibonacci,23,'toolbar runs the reassigned preset in the second slot');
+  await swipe();assert.equal(await page.locator(slot(1)).getAttribute('aria-pressed'),'true','Save keeps selected slot');
+  await tap('#pulseSettingsDialog .cycle-reset-dot');
+  assert.equal(await page.locator(slot(1)).getAttribute('aria-pressed'),'true','cycle reset preserves position');
+  assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'3','cycle reset restores assignment');
+  await tap(slot(0));await tap('#pulseSettingsDialog [type="submit"]');await swipe();
   for(const invalid of ['7','65']){await page.locator('[data-pulse-interval]').fill(invalid);assert(!(await page.locator('[data-pulse-interval]').evaluate(input=>input.checkValidity())));}
   assert.equal(await page.locator('[data-pulse-source]').count(),2);assert.equal(await page.locator('[data-pulse-step="mixed"]').count(),0);
   for(const [id,preset] of Object.entries(PULSE_PRESETS)){
@@ -128,8 +150,10 @@ try {
    const result=await page.evaluate(()=>spiralTest.project()),log=(await state()).logs.join('\n');
    assert.deepEqual(await replay(page,log),advanced,'negative steps replay exactly');assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseSnapshot,result.pulseSnapshot);
   }
-  await swipe();await selectSources('prime');await page.locator('[data-pulse-interval]').fill('64');await tap('#pulseSettingsDialog [type="submit"]');await page.evaluate(()=>document.getElementById('btnProfileSave').click());
+  await swipe();await tap(slot(2));await tap('[data-pulse-preset="jasmineEcho"]');await tap(slot(0));
+  await selectSources('prime');await page.locator('[data-pulse-interval]').fill('64');await tap('#pulseSettingsDialog [type="submit"]');await page.evaluate(()=>document.getElementById('btnProfileSave').click());
   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primePrime,-1);assert.equal((await rules()).primeFibonacci,-3);assert.equal((await rules()).sourceMode,'prime','negative rules and source filter survive reopening');assert.equal((await rules()).emissionInterval,64);
+  assert.equal((await page.evaluate(()=>spiralTest.settings())).cycles.pulseSparks.slots[2].fibonacciFibonacci,23,'inactive slot survives profile reopening');
   assert.deepEqual(errors,[]);console.log(config.lang,touch?'touch':'mouse','standalone Geometry, presets, offset, live Save, history/preferences, exact macro, profiles/reopen passed');await context.close();
  }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
