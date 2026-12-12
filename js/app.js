@@ -4681,8 +4681,8 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode } = pulseRules;
-    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode};
+    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode, emissionCooldown } = pulseRules;
+    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown};
     pulseCycleEnded = false;
 }
 function updatePulseButtonUI() {
@@ -4744,7 +4744,7 @@ function setPulseVisibility(visible) {
     settingsProfiles?.scheduleCapture();
 }
 
-function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread}) {
+function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,emissionCooldown}) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     const cycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources});
     if (JSON.stringify(cycle) !== JSON.stringify(pulseCycle)) {
@@ -4753,6 +4753,7 @@ function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread})
     }
     pulseRules.emissionJitter = emissionJitter;
     pulseRules.collisionSpread = collisionSpread;
+    pulseRules.emissionCooldown = emissionCooldown;
     rememberCurrentCycle();
     updatePulseButtonUI();
     recordLiveSimulationRules('pulseSparks');
@@ -7557,7 +7558,7 @@ updateBrightnessEvoButtonUI();
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
         pulseSettingsUI=createPulseSettingsDialog({getCycle:()=>pulseCycle,
-            getSharedRules:()=>({emissionJitter:pulseRules.emissionJitter,collisionSpread:pulseRules.collisionSpread}),
+            getSharedRules:()=>({emissionJitter:pulseRules.emissionJitter,collisionSpread:pulseRules.collisionSpread,emissionCooldown:pulseRules.emissionCooldown}),
             saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,

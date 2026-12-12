@@ -464,6 +464,51 @@ test('emission interval spaces a single source deterministically and reduces sch
  }
 });
 
+test('emission cooldown skips scheduled opportunities and preserves wave interactions',()=>{
+ for(const [emissionCooldown,emissionInterval,gap] of [[4,1,4],[60,1,60],[4,8,8],[60,8,64]]){
+  const board=[tile(0)];
+  const frames=[];
+  let state;
+  for(let frame=0;frame<145;frame++){
+   state=runPulseSparksGeneration(1,board,palette,state,{...DEFAULT_PULSE_RULES,emissionCooldown,emissionInterval}).state;
+   if(state.front.length)frames.push(frame);
+  }
+  assert(frames.length>1);
+  assert(frames.slice(1).every((frame,index)=>frame-frames[index]===gap));
+  if(emissionCooldown===4)assert(!Object.hasOwn(state,'emissionCooldowns'));
+ }
+ const {n,board,state}=collisionFixture(false,1);
+ state.emissionCooldowns=Array(n*n).fill(0);
+ state.emissionCooldowns[12]=55;
+ runPulseSparksGeneration(n,board,palette,state,{...DEFAULT_PULSE_RULES,emissionCooldown:60});
+ assert.equal(board[12].k,2,'an extended emission cooldown does not stop incoming collisions');
+});
+
+test('extended cooldown checkpoints finish after a shorter duration is selected',()=>{
+ const rules={...DEFAULT_PULSE_RULES,emissionCooldown:60,emissionInterval:1};
+ const board=[tile(0)];
+ const {state}=runPulseSparksGeneration(1,board,palette,undefined,rules);
+ assert.deepEqual(state.emissionCooldowns,[60]);
+ const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
+ const shorter={...rules,emissionCooldown:4};
+ let current=state,restored=snapshot.state;
+ for(let frame=1;frame<=60;frame++){
+  current=runPulseSparksGeneration(1,board,palette,current,shorter).state;
+  restored=runPulseSparksGeneration(1,structuredClone(board),palette,restored,shorter).state;
+  assert.deepEqual(current,restored);
+  assert.equal(current.front.length,frame===60?1:0);
+ }
+ assert(!Object.hasOwn(current,'emissionCooldowns'));
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=rules;
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks.emissionCooldown,60);
+ assert.equal(validateProfileSnapshot({settings}).settings.rules.pulseSparks.emissionCooldown,60);
+ assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'emissionCooldown'));
+ assert.equal(validatePulseRules({}).emissionCooldown,4);
+ assert.throws(()=>validatePulseRules({emissionCooldown:61}));
+ assert.throws(()=>restorePulseState({...state,emissionCooldowns:[61]}));
+});
+
 test('interval changes preserve traveling waves and serialize through profiles, TXT and exact continuation',()=>{
  const settings=defaultWorkspaceSettings(),rules=validatePulseRules({...PULSE_PRESETS.interactions,emissionInterval:24});settings.rules.pulseSparks=rules;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,rules);assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,rules);

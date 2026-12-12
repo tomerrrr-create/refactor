@@ -64,10 +64,16 @@ try {
    const toggle=page.locator(selector);
    const spreadSelector='[data-pulse-collision-spread]';
    const spread=page.locator(spreadSelector);
+   const cooldownSelector='#pulse-emission-cooldown';
+   const cooldown=page.locator(cooldownSelector);
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
    const save='#pulseSettingsDialog [type=submit]';
    const cancel='#pulseSettingsDialog [data-cancel]';
    await swipe();
+   assert.deepEqual(await cooldown.evaluate(input=>[input.min,input.max,input.value]),['4','60','4']);
+   await setRange(cooldownSelector,60);
+   assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'60');
+   assert.equal((await rules()).emissionCooldown,4,'cooldown is a draft until Save');
    assert.equal(await toggle.getAttribute('aria-checked'),'true');
    assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
    assert.equal(await spread.getAttribute('aria-checked'),'false');
@@ -80,6 +86,7 @@ try {
    assert.equal((await rules()).emissionJitter,true,'the switch is a draft until Save');
    await tap(cancel);
    await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'true');
+   assert.equal(await cooldown.inputValue(),'4','Cancel discards the cooldown draft');
    assert.equal(await spread.getAttribute('aria-checked'),'false');
    const defaultRules=await rules();
    await tap(selector);await tap(save);
@@ -99,14 +106,16 @@ try {
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(spreadSelector);
+   await swipe();await tap(spreadSelector);await setRange(cooldownSelector,60);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
    assert.equal(await spread.getAttribute('aria-checked'),'true','preset and cycle resets keep shared spread');
+   assert.equal(await cooldown.inputValue(),'60','preset and cycle resets keep the shared cooldown');
    await tap(save);
    assert.equal((await rules()).emissionJitter,false);
    assert.equal((await rules()).collisionSpread,true);
+   assert.equal((await rules()).emissionCooldown,60);
    assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
    assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
@@ -114,6 +123,7 @@ try {
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,true);
    assert.equal((await rules()).collisionSpread,true,'cycling keeps spread enabled');
+   assert.equal((await rules()).emissionCooldown,60,'cycling keeps the emission cooldown');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
    assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
    await openPulseFeatures();
@@ -129,6 +139,7 @@ try {
    await page.waitForFunction(gen=>spiralTest.state().gen>gen+6,generation);
    await tap('#btnPlayPauseLife');
    const final=await state(),finalRuntime=await runtime();
+   assert(finalRuntime.emissionCooldowns?.some(value=>value>4),'the recording contains pending cooldowns');
    await tap('#btnUndo');
    assert.equal((await rules()).emissionJitter,true,'Undo retains the active timing preference');
    assert.equal((await rules()).collisionSpread,true,'Undo retains the active spread preference');
@@ -186,7 +197,8 @@ try {
   assert.equal(await page.locator('[data-pulse-preset="fibonacciEcho"]').getAttribute('aria-pressed'),'true','Fibonacci is selected on first open');
   await tap('[data-pulse-preset="rendezvous"]');
   assert(await cycleReset.isEnabled(),'assigning another preset enables the cycle reset');
-  assert.equal(await page.locator('#pulseSettingsDialog input').count(),3,'only collision sliders remain');
+  assert.equal(await page.locator('#pulseSettingsDialog [data-pulse-step]').count(),3);
+  assert.equal(await page.locator('#pulse-emission-cooldown').inputValue(),'4');
   const primeFibonacciRow='.pulse-step-row:has([data-pulse-step="primeFibonacci"])';
   assert.equal(await page.locator(primeFibonacciRow+' .pulse-range-track span').textContent(),'0');
   await tap(primeFibonacciRow+' [data-decrease]');

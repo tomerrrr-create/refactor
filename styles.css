@@ -3559,6 +3559,17 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-range-track span { display:block; color:#aaa69b; text-align:center; font-size:11px; line-height:1; }
 .pulse-range-track input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
 
+.pulse-settings-dialog .pulse-cooldown {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(60px,.9fr) 2.4ch;
+    align-items:center;
+    gap:8px;
+    margin-top:8px;
+    color:#d6d1c5;
+    font-size:13px;
+}
+.pulse-cooldown output { color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
+
 /* Read-only symbol for older Spiral pulse recordings. */
 #btnSpiral.mode-pulse_sparks #iconSpiralPulseSparks { display:block!important; }
 #btnSpiral.mode-pulse_sparks svg:not(#iconSpiralPulseSparks) { display:none!important; }

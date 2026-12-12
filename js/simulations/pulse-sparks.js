@@ -4,6 +4,8 @@ export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 const REFRACTORY = 4;
+export const PULSE_MIN_EMISSION_COOLDOWN = REFRACTORY;
+export const PULSE_MAX_EMISSION_COOLDOWN = 60;
 const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
 const SIDE_NEIGHBORS = NEIGHBORS.slice(0,4);
 const DIAGONAL_NEIGHBORS = NEIGHBORS.slice(4);
@@ -14,7 +16,7 @@ const PULSE_PRESET_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,p
 const LEGACY_UNITED_PRESET = Object.freeze({primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,sourceMode:'both'});
 export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all'});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -44,6 +46,9 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
+    if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
+        throw Error('Invalid Pulse Sparks emission cooldown');
+    }
     // Old recorded rules retain their four-rule numeric-maximum semantics.
     if(!Object.hasOwn(value,'collisionPolicy')&&Object.hasOwn(value,'mixed'))rules.collisionPolicy='legacy';
     if(!isPulseEmissionInterval(rules.emissionInterval)||!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
@@ -187,6 +192,11 @@ export function restorePulseState(value) {
     if (!integer(value.frame,0,Math.floor(Number.MAX_SAFE_INTEGER / count)-1) || !integer(value.offset,0,263) ||
         !Array.isArray(value.cooldown) || value.cooldown.length !== count || value.cooldown.some(v=>!integer(v,0,REFRACTORY)) ||
         !Array.isArray(value.front) || value.front.length > count || !Array.isArray(value.sparks) || value.sparks.length > count) throw Error('Invalid pulse runtime');
+    const {emissionCooldowns} = value;
+    if (emissionCooldowns !== undefined && (!Array.isArray(emissionCooldowns) ||
+        emissionCooldowns.length !== count || emissionCooldowns.some(v=>!integer(v,0,PULSE_MAX_EMISSION_COOLDOWN)))) {
+        throw Error('Invalid Pulse Sparks emission cooldowns');
+    }
     const seen = new Set();
     for (const wave of value.front) {
         if (!Array.isArray(wave) || ![3,4].includes(wave.length) || !integer(wave[0],0,count-1) || !integer(wave[1],0,Number.MAX_SAFE_INTEGER) || !integer(wave[2],1,PULSE_LIFETIME) || (wave.length===4&&!integer(wave[3],1,3)) || seen.has(wave[0])) throw Error('Invalid pulse wave');
@@ -197,7 +207,8 @@ export function restorePulseState(value) {
         if (!spark || !integer(spark.index,0,count-1) || !integer(spark.rank,0,263) || typeof spark.base !== 'string' || spark.base.length > 64 || typeof spark.flash !== 'string' || spark.flash.length > 64 || seen.has(spark.index)) throw Error('Invalid pulse spark');
         seen.add(spark.index);
     }
-    return {...state,frame:value.frame,offset:value.offset,front:value.front.map(w=>w.length===3?[...w,3]:w.slice()),cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s}))};
+    return {...state,frame:value.frame,offset:value.offset,front:value.front.map(w=>w.length===3?[...w,3]:w.slice()),cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s})),
+        ...(emissionCooldowns === undefined ? {} : {emissionCooldowns:emissionCooldowns.slice()})};
 }
 
 export function runPulseSparksGeneration(n, board, palette, previous, options=DEFAULT_PULSE_RULES) {
@@ -327,13 +338,27 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     const interval = rules.emissionInterval;
     const framePhase = state.frame % interval;
     const useJitter = rules.emissionJitter && interval >= 3;
+    // Extra cooldown only blocks emissions. The four-generation refractory
+    // rules still govern incoming waves and collisions.
+    let emissionCooldowns = state.emissionCooldowns?.map(value=>Math.max(0,value-1));
+    let hasEmissionCooldowns = false;
     for(let index=0;index<count;index++) {
+        if (emissionCooldowns?.[index]) {
+            hasEmissionCooldowns = true;
+            continue;
+        }
         const phase = emissionPhase(index, interval);
         const due = useJitter ? jitteredEmissionDue(index, state.frame, framePhase, phase, interval, state.emissionSeed) : framePhase === phase;
         if(!due || board[index].isGold || cooldown[index] || !ordinals[norm(norm(board[index].k,length)-offset,length)+1])continue;
         front.push([index,state.frame*count+index,PULSE_LIFETIME,ordinals[norm(norm(board[index].k,length)-offset,length)+1]]); cooldown[index]=REFRACTORY;
+        if (rules.emissionCooldown > REFRACTORY) {
+            emissionCooldowns ??= Array(count).fill(0);
+            emissionCooldowns[index] = rules.emissionCooldown;
+            hasEmissionCooldowns = true;
+        }
     }
     return {board,state:{version:2,n,frame:state.frame+1,offset,front,cooldown,sparks,
+        ...(hasEmissionCooldowns ? {emissionCooldowns} : {}),
         ...(state.emissionSeed === undefined ? {} : {emissionSeed:state.emissionSeed})}};
 }
 

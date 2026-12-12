@@ -628,6 +628,7 @@ export const translations = {
   pulse_preset_rendezvous: {"en":"United","he":"United","ru":"United","nl":"United"},
   pulse_preset_jasmineEcho: {"en":"Jasmine","he":"Jasmine","ru":"Jasmine","nl":"Jasmine"},
   pulse_preset_crosscurrent: {"en":"Core","he":"Core","ru":"Core","nl":"Core"},
+  pulse_emission_cooldown: {en:"Emission cooldown (generations)",he:"צינון אחרי פליטה (דורות)",ru:"Пауза после импульса (поколения)",nl:"Pauze na uitzending (generaties)"},
   pulse_emission_interval: {"en":"Pulse Sparks emission interval (generations)","he":"מרווח שידור של Pulse Sparks (בדורות)","ru":"Интервал излучения Pulse Sparks (поколения)","nl":"Uitzendinterval van Pulse Sparks (generaties)"},
   pulse_sources: {"en":"Sources","he":"מקורות","ru":"Источники","nl":"Bronnen"},
   pulse_sources_both: {"en": "Prime + Fibonacci", "he": "ראשוניים ופיבונאצ׳י", "ru": "Простые и Фибоначчи", "nl": "Priem + Fibonacci"},
