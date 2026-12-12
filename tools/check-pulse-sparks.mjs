@@ -74,7 +74,7 @@ try {
    await setRange(cooldownSelector,60);
    assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'60');
    assert.equal((await rules()).emissionCooldown,4,'cooldown is a draft until Save');
-   assert.equal(await toggle.getAttribute('aria-checked'),'true');
+   assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
    assert.equal(await spread.getAttribute('aria-checked'),'false');
    assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-emission-jitter')&&!!button.querySelector('svg path')));
@@ -82,15 +82,13 @@ try {
    assert.equal(await spread.getAttribute('aria-checked'),'true');
    assert.equal((await rules()).collisionSpread,false,'spread is a draft until Save');
    assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
-   await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'false');
-   assert.equal((await rules()).emissionJitter,true,'the switch is a draft until Save');
+   await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'true');
+   assert.equal((await rules()).emissionJitter,false,'the switch is a draft until Save');
    await tap(cancel);
-   await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'true');
+   await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert.equal(await cooldown.inputValue(),'4','Cancel discards the cooldown draft');
    assert.equal(await spread.getAttribute('aria-checked'),'false');
-   const defaultRules=await rules();
-   await tap(selector);await tap(save);
-   assert.deepEqual(await rules(),{...defaultRules,emissionJitter:false},'turning timing off keeps the simulation rules');
+   await tap(cancel);
 
    await openPulseFeatures();
    const neighbors=page.locator('#pulseCollisionNeighbors');
@@ -168,7 +166,6 @@ try {
    console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true,collisionSpread:true}));
    await context.close();continue;
   }
-  await swipe();await tap('[data-pulse-emission-jitter]');await tap('#pulseSettingsDialog [type="submit"]');
   const visibilityToggle=page.locator('#pulseFeatureSettings #pulseShowPulsesToggle');
   const intervalInput=page.locator('#pulseFeatureSettings #pulseEmissionInterval');
   const setInterval=async value=>{

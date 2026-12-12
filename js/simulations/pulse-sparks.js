@@ -33,7 +33,7 @@ const PREVIOUS_PULSE_PRESET_CYCLE = ['primeOrbit', 'fibonacciEcho', 'undertow', 
 export const PULSE_PRESET_CYCLE = Object.freeze(['fibonacciEcho', 'primeOrbit', 'rendezvous', 'crosscurrent']);
 export const PULSE_CYCLE_VERSION = 3;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
-export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionJitter:true});
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]]});
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
@@ -56,12 +56,8 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     return rules;
 }
 
-// User settings inherit the current defaults. Recordings normalize separately
-// so omitted switches keep their original fixed timing and color behavior.
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
-    const rules = validatePulseRules(value);
-    if (!Object.hasOwn(value, 'emissionJitter')) rules.emissionJitter = INITIAL_PULSE_RULES.emissionJitter;
-    return rules;
+    return validatePulseRules(value);
 }
 export const DEFAULT_PULSE_CYCLE_SLOTS = Object.freeze(PULSE_PRESET_CYCLE.map(id => PULSE_PRESETS[id]));
 

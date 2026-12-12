@@ -217,19 +217,22 @@ test('standalone rules serialize through settings and profiles without runtime',
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
 });
 
-test('profiles default to varied timing and round-trip an explicit fixed preference',()=>{
+test('profiles default to fixed timing and round-trip explicit timing preferences',()=>{
  const settings=defaultWorkspaceSettings();
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
- assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionJitter:true,collisionSpread:false}));
+ assert.equal(INITIAL_PULSE_RULES.emissionJitter,false);
+ assert.deepEqual(inherited,validatePulseRules(settings.rules.pulseSparks));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
  assert.equal(oldSnapshot.state.emissionSeed,undefined);
 
- settings.rules.pulseSparks={...DEFAULT_PULSE_RULES,emissionJitter:false};
- settings.cycles.pulseSparks=createPulseCycle(settings.rules.pulseSparks);
- assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,settings.rules.pulseSparks);
- assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
+ for (const emissionJitter of [true,false]) {
+  settings.rules.pulseSparks={...DEFAULT_PULSE_RULES,emissionJitter};
+  settings.cycles.pulseSparks=createPulseCycle(settings.rules.pulseSparks);
+  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,settings.rules.pulseSparks);
+  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
+ }
 });
 
 test('seeded emission timing shifts roughly ten percent of opportunities by one generation',()=>{
