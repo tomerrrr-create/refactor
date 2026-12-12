@@ -73,9 +73,19 @@ try {
   await tap('#btnTechnicianCloseTop');
   assert.equal((await rules()).showPulses,true,'Technicians applies the display setting immediately');
   await swipe();
+  const cycleReset=page.locator('#pulseSettingsDialog .cycle-reset-dot');
+  const resetColor=()=>cycleReset.evaluate(element=>getComputedStyle(element,'::before').backgroundColor);
+  assert(await cycleReset.isDisabled(),'factory assignments disable the cycle reset');
+  const disabledResetColor=await resetColor();
+  await setRange('[data-pulse-step="primePrime"]',3);
+  assert(await cycleReset.isEnabled(),'manual changes enable the cycle reset');
+  assert.notEqual(await resetColor(),disabledResetColor);
+  await setRange('[data-pulse-step="primePrime"]',2);
+  assert(await cycleReset.isDisabled(),'restoring factory values disables the cycle reset');
   assert.equal(await page.locator('#pulseSettingsDialog [data-show-pulses], #pulseSettingsDialog #pulseShowPulsesToggle').count(),0);
   assert.equal(await page.locator('[data-pulse-preset="primeOrbit"]').getAttribute('aria-pressed'),'true','Prime is selected on first open');
   await tap('[data-pulse-preset="rendezvous"]');
+  assert(await cycleReset.isEnabled(),'assigning another preset enables the cycle reset');
   assert.equal(await page.locator('#pulseSettingsDialog input').count(),3,'only collision sliders remain');
   const primeFibonacciRow='.pulse-step-row:has([data-pulse-step="primeFibonacci"])';
   assert.equal(await page.locator(primeFibonacciRow+' .pulse-range-track span').textContent(),'0');
@@ -92,6 +102,7 @@ try {
   assert(await page.locator(primeFibonacciRow+' [data-decrease]').isDisabled());
   await tap('#pulseSettingsDialog [data-cancel]');
   await swipe();
+  assert(await cycleReset.isDisabled(),'Cancel leaves the saved factory assignments intact');
   assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+1','Cancel restores the original Prime preset');
   const glyphsCentered=await page.locator('#pulseSettingsDialog [data-cycle-slot]').evaluateAll(buttons=>buttons.every(button=>{
    const bounds=button.getBoundingClientRect(),icon=button.querySelector('svg').getBoundingClientRect();
@@ -131,7 +142,8 @@ try {
    assert.equal(await page.locator(slot(index)+' [data-pulse-glyph]:visible').getAttribute('data-pulse-glyph'),mode);
   }
   const draftStep=()=>page.locator('[data-pulse-step="primeFibonacci"]').inputValue();
-  await tap(slot(1));await tap('[data-pulse-preset="jasmineEcho"]');
+  await tap(slot(1));assert(await cycleReset.isDisabled(),'selecting a different slot leaves reset disabled');
+  await tap('[data-pulse-preset="jasmineEcho"]');
   await tap(slot(0));assert.equal(await draftStep(),'1','unmodified first slot');
   await tap(slot(1));assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'23','preset stays in its draft slot');
   await setRange('[data-pulse-step="primeFibonacci"]',17);
@@ -148,7 +160,10 @@ try {
   await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'prime','restart uses Prime');
   await tap('#btnPulseSparks');assert.equal((await rules()).fibonacciFibonacci,23,'toolbar runs the reassigned preset in the second slot');
   await swipe();assert.equal(await page.locator(slot(1)).getAttribute('aria-pressed'),'true','Save keeps selected slot');
+  assert(await cycleReset.isEnabled(),'a saved custom assignment enables cycle reset on reopen');
   await tap('#pulseSettingsDialog .cycle-reset-dot');
+  assert(await cycleReset.isDisabled(),'resetting all slots disables the dot immediately');
+  assert.equal(await resetColor(),disabledResetColor);
   assert.equal(await page.locator(slot(1)).getAttribute('aria-pressed'),'true','cycle reset preserves position');
   assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'3','cycle reset restores assignment');
   await tap(slot(0));await tap('#pulseSettingsDialog [type="submit"]');await swipe();

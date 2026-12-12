@@ -52,8 +52,9 @@ export function createCycleEditorDraft(state, defaults = state.slots, defaultSou
     };
 }
 
-export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, defaults, defaultSources, readRules, writeRules, save, getText, renderSlotIcon }) {
+export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, defaults = state.slots, defaultSources = state.sources, readRules, writeRules, save, getText, renderSlotIcon, disableResetAtDefaults = false }) {
     const draft = createCycleEditorDraft(state, defaults, defaultSources);
+    const defaultSignatures = disableResetAtDefaults ? defaults.map(comparableRules) : null;
     toolbar.replaceChildren();
     const buttons = [];
     function refresh() {
@@ -61,6 +62,10 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
         if (reset) {
             reset.title = getText('cycle_reset');
             reset.setAttribute('aria-label', reset.title);
+            if (defaultSignatures) {
+                reset.disabled = draft.slots.every((rules, index) =>
+                    draft.sources[index] === defaultSources[index] && comparableRules(rules) === defaultSignatures[index]);
+            }
         }
         buttons.forEach((button, index) => {
             button.setAttribute('aria-pressed', String(draft.index === index));
@@ -112,7 +117,14 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
     refresh();
     return {
         refresh, selectPreset,
-        manualChange() { draft.manualChange(readRules()); refresh(); },
+        manualChange() {
+            draft.manualChange(readRules());
+            const index = draft.index;
+            if (defaultSignatures && comparableRules(draft.slots[index]) === defaultSignatures[index]) {
+                draft.sources[index] = defaultSources[index];
+            }
+            refresh();
+        },
         commit() { return commitCycleEditorDraft(draft, save); }
     };
 }
