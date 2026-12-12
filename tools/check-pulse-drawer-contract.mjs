@@ -48,21 +48,23 @@ try {
   assert(await page.locator('#btnPulseSparks').isVisible());let appearance=await style();assert.equal(appearance.stroke,appearance.rest,'paused inactive uses drawer gold');assert.equal(appearance.halo,0);
   await tap('btnPulseSparks');await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold,'selected bright gold');assert.equal(appearance.width,'2.5px');assert.equal(appearance.transform,'matrix(1, 0, 0, 1, 0, 0)','standard control size');assert.equal(appearance.halo,0,'selection is not playback');
   const pulse=page.locator('#btnPulseSparks');
-  const stars=()=>pulse.locator('[data-pulse-star]:visible').count();
+  const glyph=()=>pulse.locator('[data-pulse-glyph]:visible').getAttribute('data-pulse-glyph');
   const crossStep=()=>page.evaluate(()=>spiralTest.pulseRules().primeFibonacci);
-  assert.equal(await crossStep(),5);assert.equal(await stars(),1,'initial Rendezvous');
-  await tap('btnPulseSparks');assert.equal(await crossStep(),1);assert.equal(await stars(),2,'Jasmine Echo');
-  await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Jasmine Echo');
-  await tap('btnPulseSparks');assert.equal(await crossStep(),0);assert.equal(await stars(),0,'Classic starts the next cycle');
+  assert.equal(await crossStep(),5);assert.equal(await glyph(),'rendezvous');
+  await tap('btnPulseSparks');assert.equal(await glyph(),'fibonacciEcho');
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'fibonacci');
+  await tap('btnPulseSparks');assert.equal(await crossStep(),0);assert.equal(await glyph(),'classic');
+  await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Classic');
+  await tap('btnPulseSparks');assert.equal(await crossStep(),5);assert.equal(await glyph(),'rendezvous');
   await page.evaluate(()=>spiralTest.prefs());
   await press('btnPulseSparks',700);
-  assert.equal(await crossStep(),0,'hold resets to Classic');
+  assert.equal(await crossStep(),5,'hold resets to Rendezvous');
   const before=await state();
   await press('btnPulseSparks',1350);assert(await page.locator('.evolution-explanation').isVisible());assert.deepEqual((await state()).logs,before.logs);await page.keyboard.press('Escape');await page.locator('.evolution-explanation').waitFor({state:'hidden'});
   await tap('btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=3);await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold);assert(appearance.halo>.99,'running halo appears');
   const live=await state();
-  for(const [step,count] of [[5,1],[1,2],[0,0]]) {
-   await tap('btnPulseSparks');assert.equal(await crossStep(),step);assert.equal(await stars(),count);
+  for(const [step,mode] of [[1,'fibonacciEcho'],[0,'classic'],[5,'rendezvous']]) {
+   await tap('btnPulseSparks');assert.equal(await crossStep(),step);assert.equal(await glyph(),mode);
    assert((await state()).playing);assert((await state()).gen>=live.gen,'preset cycling keeps the current run');
   }
   assert.equal((await state()).logs.slice(live.logs.length).filter(line=>line.includes('SIMULATION_RULES')).length,3);

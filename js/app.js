@@ -4626,10 +4626,10 @@ function updatePulseButtonUI() {
     const first = PULSE_PRESET_CYCLE[0];
     const mode = active ? currentPulsePreset()
         : cycleMemory.entry('pulseSparks') ?? (pulseCycleEnded ? first : currentPulsePreset());
-    const stars = PULSE_PRESET_CYCLE.indexOf(mode);
-    button.querySelectorAll('[data-pulse-star]').forEach((star,index) => {
-        star.style.display = index < stars ? '' : 'none';
-    });
+    const visibleGlyph = mode === 'custom' ? 'classic' : mode;
+    for (const glyph of button.querySelectorAll('[data-pulse-glyph]')) {
+        glyph.style.display = glyph.dataset.pulseGlyph === visibleGlyph ? '' : 'none';
+    }
     const name = getText(mode === 'custom' ? 'cycle_custom' : 'pulse_preset_' + mode);
     button.classList.toggle('simulation-active',active);
     button.setAttribute('aria-pressed',String(active));
