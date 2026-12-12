@@ -14,7 +14,7 @@ function harness({direction = 'nudgeBrighter', stored = null, blockedStorage = f
         localStorage: {getItem:k=>{if(blockedStorage) throw Error('blocked');return storage.get(k);},
             setItem:(k,v)=>{if(blockedStorage) throw Error('blocked');storage.set(k,v);}},
         performance: {now:()=>now}, window: {logArtEvent:(...args)=>logs.push(args)},
-        isLifePlaying:true, isMacroPlaying:false, replayWindBatch:null,currentGenerationCount:0,
+        isLifePlaying:true, isMacroPlaying:false, replayWindBatch:null,macroTimerId:null,currentGenerationCount:0,
         armedSimulation:direction, C:{PALETTES:[{originalColors:Array(97)}]}, activePaletteIndex:0, n:2, boardState:[{k:2,v:2},{k:8,v:8,isGold:true}],
         palette:()=>Array(paletteSize), paletteLen:()=>paletteSize, automaticNudgeInterval, DEFAULT_NUDGE_INTERVAL, isNudgeInterval,
         norm:v=>(v+paletteSize)%paletteSize, startAnimationLoop:()=>{},

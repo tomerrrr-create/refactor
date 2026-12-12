@@ -50,7 +50,7 @@ import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode 
 import { initializeIntroPreferences, createStartupIntro } from './startup-intro.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
-import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, restoreIslandsBoard, ISLANDS_OIL_RULES } from './simulations/islands.js';
+import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, recordIslandsBoard, restoreIslandsBoard, ISLANDS_OIL_RULES } from './simulations/islands.js';
 import { LEGACY_LINE_GRAVITY_STRENGTH } from './simulations/line-gravity.js';
 import { POLYGON_CIRCULATION_MODES, currentPolygonFlowMode, normalizePolygonFlowPhase, restorePolygonFlowPhase } from './simulations/polygon-circulation.js';
 import { GEOMETRIC_FLOW_MODES, loadGeometricFlowCycle, nextGeometricFlowMode, orderGeometricFlowModes, persistGeometricFlowCycle } from './geometric-flow-cycle.js';
@@ -92,6 +92,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let interfaceZoom = loadInterfaceZoom();
       let boardState = []; 
       let simulationStartState = null; // For saving simulation history
+      let liveWindSegmentStart = null;
       let simulationHasBrushInput = false;
       let replayBrushBefore = null;
       let islandsSession = null;
@@ -1668,7 +1669,7 @@ break;
                     if (didAdvance) currentGenerationCount++; // Count actual Nudge shifts; other simulations are unchanged.
             
                     // --- MACRO INTERCEPTOR: בדיקה אם המאקרו ממתין לדור הזה ---
-                    if (isMacroPlaying && currentMacroStep < macroQueue.length) {
+                    if (isMacroPlaying && macroTimerId === null && currentMacroStep < macroQueue.length) {
                         let nextAction = macroQueue[currentMacroStep];
                         while (nextAction && nextAction.isGenBased && currentGenerationCount >= nextAction.targetGen && !replayWindBatch?.ending) {
                             executeMacroAction(nextAction);
@@ -1830,6 +1831,7 @@ function pauseLife() {
               }
               simulationStartState = null; // Reset for the next session
           }
+          liveWindSegmentStart = null;
           simulationHasBrushInput = false;
 
           dom.iconPlay.style.display = 'block';
@@ -3592,10 +3594,9 @@ function commitWindPainting(reason = 'complete') {
             elapsed: Math.max(0, performance.now() - windBatch.time), reason }));
         windBatch = null;
     }
-    const after = getCurrentState();
     // During playback the live-input checkpoint already opened this segment.
-    // Pause or the next live input closes it as one history entry.
-    if (!isLifePlaying || !simulationStartState) pushHistory({ before, after });
+    // A later simulation boundary closes it as one history entry.
+    if (!isLifePlaying || !simulationStartState) pushHistory({ before, after: getCurrentState() });
     hasPerformedInitialAutofill = true;
 }
 function setWindMode(enabled) {
@@ -3700,6 +3701,7 @@ function initializeWindMode() {
             windBefore = getCurrentState();
             if (isLifePlaying && simulationStartState) {
                 recordLiveInputCheckpoint(windBefore, 'wind');
+                liveWindSegmentStart = windBefore;
                 simulationHasBrushInput = true;
             }
         },
@@ -3714,15 +3716,21 @@ const pointerState = { id: null, downIndex: -1, downX: 0, downY: 0, longPressTim
 
 // Reuse the recorded brush boundary for live Wind, so Undo/Redo keeps the
 // generations before the input and replay resumes at the same generation.
-function recordLiveInputCheckpoint(boundary, tool = 'brush') {
-    const checkpoint = JSON.stringify({
+function recordLiveInputCheckpoint(boundary, tool = 'brush', { preserveFibonacciArtwork = false } = {}) {
+    const checkpoint = {
         version: 1, simulation: armedSimulation, generation: currentGenerationCount,
         elapsed: armedSimulation === 'breathe' ? Math.max(0, performance.now() - breatheStartTime) : 0,
         ...(tool === 'wind' ? { tool } : {})
-    });
-    window.logArtEvent('BRUSH_CHECKPOINT', checkpoint);
+    };
+    // Wind advances by wall time. A recording can paint a ring on a different
+    // generation during replay, so retain the exact artwork at this boundary.
+    window.logArtEvent('BRUSH_CHECKPOINT', JSON.stringify(preserveFibonacciArtwork ? {
+        ...checkpoint, windArtwork: {
+            board: recordIslandsBoard(boundary.tiles), fibonacci: boundary.fibonacciState
+        }
+    } : checkpoint));
     checkpointLiveSimulation(boundary);
-    window.logArtEvent('BRUSH_CONTINUE', checkpoint);
+    window.logArtEvent('BRUSH_CONTINUE', JSON.stringify(checkpoint));
 }
 
 // Share one snapshot across the adjacent history segments without pausing.
@@ -3733,6 +3741,7 @@ function checkpointLiveSimulation(boundary) {
     // that lead-in outside the stroke so Undo never leaves an orphan GEN wait.
     pushHistory({ before: simulationStartState, after: boundary });
     simulationStartState = boundary;
+    liveWindSegmentStart = null;
     simulationHasBrushInput = false;
 }
 
@@ -4460,6 +4469,12 @@ function updateFibonacciButtonUI() {
 function selectFibonacciMode(mode) {
     const state = getFibonacciState();
     const changed = state.mode !== mode;
+    if (changed && isLifePlaying && liveWindSegmentStart && liveWindSegmentStart === simulationStartState &&
+        !isMacroPlaying && !isExecutingMacroCommand) {
+        windPainter?.stop();
+        // Preserve the painted ring before subsequent generations use the new mode.
+        recordLiveInputCheckpoint(getCurrentState(), 'brush', { preserveFibonacciArtwork: true });
+    }
     if (mode === 'crystal' && state.mode !== mode) state.crystalSettings = fibonacciCrystalSettings;
     const layoutSeed = changed && mode === 'apollonian' && !isExecutingMacroCommand
         ? Math.floor(Math.random() * 2 ** 32) : state.seed;
@@ -5970,6 +5985,11 @@ function parseMacroText(text) {
             if (record.version !== 1 || typeof record.simulation !== 'string' ||
                 !Number.isSafeInteger(record.generation) || record.generation < 0 ||
                 !Number.isFinite(record.elapsed) || record.elapsed < 0) throw Error('Invalid live brush checkpoint');
+            if (record.windArtwork !== undefined) {
+                if (action.eventName !== 'BRUSH_CHECKPOINT' || record.simulation !== 'fibonacci') throw Error('Invalid Wind artwork checkpoint');
+                const fibonacci = validateFibonacciState(record.windArtwork.fibonacci);
+                restoreIslandsBoard(fibonacci.n, record.windArtwork.board);
+            }
         }
         if (action.eventName === 'BRUSH_START') {
             if (brushOpen || JSON.parse(action.details).version !== 1 || action.isGenBased) throw new Error('Invalid brush motion start');
@@ -6319,6 +6339,7 @@ function stopMacro({ preserveFullscreen = false, preserveActivity = false } = {}
         finishBrushReplay();
     }
     clearTimeout(macroTimerId);
+    macroTimerId = null;
     macroQueue = [];
     macroPaletteContext.reset();
     isMacroLoaded = false;
@@ -6402,6 +6423,7 @@ function playMacro() {
 function pauseMacro() {
     isMacroPlaying = false;
     clearTimeout(macroTimerId);
+    macroTimerId = null;
     dom.macroOverlay.classList.remove('active');
     dom.iconPlay.style.display = 'block';
     dom.iconPause.style.display = 'none';
@@ -6409,7 +6431,9 @@ function pauseMacro() {
 
 function scheduleNextMacroStep() {
         if (!isMacroPlaying || currentMacroStep >= macroQueue.length) return;
-    if (replayWindBatch?.ending) return;
+    // A timed action owns the queue until it fires. Simulation frames can
+    // arrive meanwhile and must never schedule or consume that action again.
+    if (macroTimerId !== null || replayWindBatch?.ending) return;
     
         let nextAction = macroQueue[currentMacroStep];
     // After Redo resumes a checkpoint, paint same-generation samples before
@@ -6432,7 +6456,7 @@ function scheduleNextMacroStep() {
         const delay = Math.max(0, targetTime - performance.now());
     
         macroTimerId = setTimeout(() => {
-        
+        macroTimerId = null;
         if (!isMacroPlaying) return;
         
         executeMacroAction(nextAction);
@@ -6963,6 +6987,16 @@ else if (action.eventName === 'Invert Colors') {
 
 
         else if (action.eventName === 'BRUSH_CHECKPOINT') {
+            const { windArtwork, generation } = JSON.parse(action.details);
+            if (windArtwork && isLifePlaying && armedSimulation === 'fibonacci' && windArtwork.fibonacci.n === n) {
+                const tiles = restoreIslandsBoard(n, windArtwork.board);
+                boardState = tiles.map((tile, index) => ({
+                    ...boardState[index], ...tile, prevK: null, animStart: 0, startDelay: 0
+                }));
+                restoreFibonacciState(validateFibonacciState(windArtwork.fibonacci));
+                currentGenerationCount = generation;
+                renderToScreen(null);
+            }
             checkpointLiveSimulation();
         }
         else if (action.eventName === 'BRUSH_CONTINUE') {
