@@ -4,13 +4,19 @@ export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 const REFRACTORY = 4;
+export const PULSE_MIN_EMISSION_COOLDOWN = REFRACTORY;
+export const PULSE_MAX_EMISSION_COOLDOWN = 60;
 const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+const SIDE_NEIGHBORS = NEIGHBORS.slice(0,4);
+const DIAGONAL_NEIGHBORS = NEIGHBORS.slice(4);
 const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 const PULSE_PRESET_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,sourceMode:'both'});
 const LEGACY_UNITED_PRESET = Object.freeze({primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,sourceMode:'both'});
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false});
+export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
+const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -23,10 +29,11 @@ export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     crosscurrent:{primePrime:3,fibonacciFibonacci:-11,primeFibonacci:-2}
 }).map(([id,overrides])=>[id,Object.freeze({...PULSE_PRESET_BASELINE,...overrides})])));
 const LEGACY_PULSE_PRESET_CYCLE = ['rendezvous', 'fibonacciEcho', 'classic'];
-export const PULSE_PRESET_CYCLE = Object.freeze(['primeOrbit', 'fibonacciEcho', 'undertow', 'rendezvous']);
-export const PULSE_CYCLE_VERSION = 2;
+const PREVIOUS_PULSE_PRESET_CYCLE = ['primeOrbit', 'fibonacciEcho', 'undertow', 'rendezvous'];
+export const PULSE_PRESET_CYCLE = Object.freeze(['fibonacciEcho', 'primeOrbit', 'rendezvous', 'crosscurrent']);
+export const PULSE_CYCLE_VERSION = 3;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
-export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionJitter:true,collisionSpread:true});
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]]});
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
@@ -38,6 +45,10 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     const rules={...PULSE_RULE_BASELINE,...value};
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
+    if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
+    if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
+        throw Error('Invalid Pulse Sparks emission cooldown');
+    }
     // Old recorded rules retain their four-rule numeric-maximum semantics.
     if(!Object.hasOwn(value,'collisionPolicy')&&Object.hasOwn(value,'mixed'))rules.collisionPolicy='legacy';
     if(!isPulseEmissionInterval(rules.emissionInterval)||!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
@@ -45,14 +56,8 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     return rules;
 }
 
-// User settings inherit the current defaults. Recordings normalize separately
-// so omitted switches keep their original fixed timing and color behavior.
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
-    const rules = validatePulseRules(value);
-    for (const key of ['emissionJitter', 'collisionSpread']) {
-        if (!Object.hasOwn(value, key)) rules[key] = INITIAL_PULSE_RULES[key];
-    }
-    return rules;
+    return validatePulseRules(value);
 }
 export const DEFAULT_PULSE_CYCLE_SLOTS = Object.freeze(PULSE_PRESET_CYCLE.map(id => PULSE_PRESETS[id]));
 
@@ -73,7 +78,10 @@ export function pulsePresetForRules(rules) {
 
 export function validatePulseCycle(value) {
     const slotCount = value?.slots?.length;
-    if (!Array.isArray(value?.slots) || ![LEGACY_PULSE_PRESET_CYCLE.length, PULSE_PRESET_CYCLE.length].includes(slotCount) ||
+    const current = value?.version === PULSE_CYCLE_VERSION;
+    if (!Array.isArray(value?.slots) ||
+        (current ? slotCount !== PULSE_PRESET_CYCLE.length : value.version !== undefined ||
+            ![LEGACY_PULSE_PRESET_CYCLE.length, PREVIOUS_PULSE_PRESET_CYCLE.length].includes(slotCount)) ||
         !Array.isArray(value.sources) || value.sources.length !== slotCount || !integer(value.index, 0, slotCount - 1)) {
         throw Error('Invalid Pulse Sparks cycle');
     }
@@ -84,22 +92,23 @@ export function validatePulseCycle(value) {
         }
         return source;
     });
-    if (slotCount === LEGACY_PULSE_PRESET_CYCLE.length) {
-        // Update factory assignments while keeping edited positions and the selected slot.
-        LEGACY_PULSE_PRESET_CYCLE.forEach((id, index) => {
-            if (sources[index] !== id || pulsePresetForRules(slots[index]) !== id) return;
-            sources[index] = PULSE_PRESET_CYCLE[index];
-            slots[index] = { ...DEFAULT_PULSE_CYCLE_SLOTS[index] };
+    if (!current) {
+        // Refresh inherited positions while keeping personal assignments and the selected slot.
+        const previous = slotCount === LEGACY_PULSE_PRESET_CYCLE.length
+            ? LEGACY_PULSE_PRESET_CYCLE : PREVIOUS_PULSE_PRESET_CYCLE;
+        PULSE_PRESET_CYCLE.forEach((id, index) => {
+            const former = previous[index];
+            if (former && (sources[index] !== former || pulsePresetForRules(slots[index]) !== former)) return;
+            sources[index] = id;
+            slots[index] = {...DEFAULT_PULSE_CYCLE_SLOTS[index]};
         });
-        sources.push(PULSE_PRESET_CYCLE[slotCount]);
-        slots.push({ ...DEFAULT_PULSE_CYCLE_SLOTS[slotCount] });
     }
     sources.forEach((id, index) => {
         if (id === 'rendezvous' && matchesPulsePreset(slots[index], LEGACY_UNITED_PRESET)) {
             slots[index] = {...PULSE_PRESETS.rendezvous};
         }
     });
-    return {slots,sources,index:value.index};
+    return {version:PULSE_CYCLE_VERSION,slots,sources,index:value.index};
 }
 
 export function createPulseCycle(rules = INITIAL_PULSE_RULES) {
@@ -109,7 +118,7 @@ export function createPulseCycle(rules = INITIAL_PULSE_RULES) {
     const index = Math.max(0,PULSE_PRESET_CYCLE.indexOf(preset));
     slots[index] = pulseSlotRules(validatePulseRules(rules));
     sources[index] = preset ?? 'custom-' + index;
-    return {slots,sources,index};
+    return {version:PULSE_CYCLE_VERSION,slots,sources,index};
 }
 
 export function pulseTypes(length,sourceMode='both') {
@@ -140,6 +149,18 @@ function emissionPhase(index,interval) {
     return ((value ^ (value >>> 16)) >>> 0) % interval;
 }
 
+export function pulseUsesSeed(rules) {
+    return rules.emissionJitter || (rules.collisionSpread && SINGLE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode));
+}
+
+function pulseRoll(seed, index, cycle) {
+    const cycleHash = Math.imul(cycle, 0x85ebca6b) ^ Math.imul(Math.floor(cycle / 0x100000000), 0xc2b2ae35);
+    let hash = seed ^ Math.imul(index + 1, 0x9e3779b9) ^ cycleHash;
+    hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
+    hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
+    return (hash ^ (hash >>> 16)) >>> 0;
+}
+
 function jitteredEmissionDue(index, frame, framePhase, phase, interval, seed) {
     // Find the nominal opportunity at this frame or one frame away, wrapping
     // across intervals. Hash the cell and the nominal cycle, not the live frame.
@@ -149,11 +170,7 @@ function jitteredEmissionDue(index, frame, framePhase, phase, interval, seed) {
     const nominal = frame - distance;
     if (distance < -1 || distance > 1 || nominal < 0) return false;
     const cycle = Math.floor(nominal / interval);
-    const cycleHash = Math.imul(cycle, 0x85ebca6b) ^ Math.imul(Math.floor(cycle / 0x100000000), 0xc2b2ae35);
-    let hash = seed ^ Math.imul(index + 1, 0x9e3779b9) ^ cycleHash;
-    hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
-    hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
-    const roll = ((hash ^ (hash >>> 16)) >>> 0) % 100;
+    const roll = pulseRoll(seed, index, cycle) % 100;
     const shift = roll < 5 ? -1 : roll < 10 ? 1 : 0;
     return distance === shift || (nominal === 0 && frame === 0 && shift === -1);
 }
@@ -171,6 +188,11 @@ export function restorePulseState(value) {
     if (!integer(value.frame,0,Math.floor(Number.MAX_SAFE_INTEGER / count)-1) || !integer(value.offset,0,263) ||
         !Array.isArray(value.cooldown) || value.cooldown.length !== count || value.cooldown.some(v=>!integer(v,0,REFRACTORY)) ||
         !Array.isArray(value.front) || value.front.length > count || !Array.isArray(value.sparks) || value.sparks.length > count) throw Error('Invalid pulse runtime');
+    const {emissionCooldowns} = value;
+    if (emissionCooldowns !== undefined && (!Array.isArray(emissionCooldowns) ||
+        emissionCooldowns.length !== count || emissionCooldowns.some(v=>!integer(v,0,PULSE_MAX_EMISSION_COOLDOWN)))) {
+        throw Error('Invalid Pulse Sparks emission cooldowns');
+    }
     const seen = new Set();
     for (const wave of value.front) {
         if (!Array.isArray(wave) || ![3,4].includes(wave.length) || !integer(wave[0],0,count-1) || !integer(wave[1],0,Number.MAX_SAFE_INTEGER) || !integer(wave[2],1,PULSE_LIFETIME) || (wave.length===4&&!integer(wave[3],1,3)) || seen.has(wave[0])) throw Error('Invalid pulse wave');
@@ -181,13 +203,14 @@ export function restorePulseState(value) {
         if (!spark || !integer(spark.index,0,count-1) || !integer(spark.rank,0,263) || typeof spark.base !== 'string' || spark.base.length > 64 || typeof spark.flash !== 'string' || spark.flash.length > 64 || seen.has(spark.index)) throw Error('Invalid pulse spark');
         seen.add(spark.index);
     }
-    return {...state,frame:value.frame,offset:value.offset,front:value.front.map(w=>w.length===3?[...w,3]:w.slice()),cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s}))};
+    return {...state,frame:value.frame,offset:value.offset,front:value.front.map(w=>w.length===3?[...w,3]:w.slice()),cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s})),
+        ...(emissionCooldowns === undefined ? {} : {emissionCooldowns:emissionCooldowns.slice()})};
 }
 
 export function runPulseSparksGeneration(n, board, palette, previous, options=DEFAULT_PULSE_RULES) {
     const rules = validatePulseRules(options);
     const state = previous?.n === n ? previous : createPulseState(n);
-    if (rules.emissionJitter && !integer(state.emissionSeed, 0, 0xffffffff)) throw Error('Missing pulse emission seed');
+    if (pulseUsesSeed(rules) && !integer(state.emissionSeed, 0, 0xffffffff)) throw Error('Missing Pulse Sparks seed');
     const length = palette.length;
     if (!length) return {board,state};
     const count = board.length, resolved = new Set();
@@ -252,17 +275,52 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     }
     if (collisionRanks?.size) {
         const influences = new Map();
+        const mode = rules.collisionNeighborMode;
+        const offsets = mode === 'orthogonal' ? SIDE_NEIGHBORS : mode === 'diagonal' ? DIAGONAL_NEIGHBORS : NEIGHBORS;
+        const candidates = SINGLE_NEIGHBOR_MODES.includes(mode) ? [] : null;
+        function eligibleDifference(target, rank) {
+            if (board[target].isGold || collision[target] || resolved.has(target)) return 0;
+            return rank - norm(board[target].k,length);
+        }
+        function addInfluence(target, difference) {
+            if (!difference) return;
+            const direction = difference > 0 ? 1 : 2;
+            influences.set(target,(influences.get(target) ?? 0) | direction);
+        }
+
         for (const [index, rank] of collisionRanks) {
             const row = Math.floor(index/n), col = index%n;
-            for (const [dr,dc] of NEIGHBORS) {
+            let farthest = 0;
+            if (candidates) candidates.length = 0;
+            for (const [dr,dc] of offsets) {
                 const nr = row+dr, nc = col+dc;
                 if (nr<0 || nr>=n || nc<0 || nc>=n) continue;
                 const target = nr*n+nc;
-                if (board[target].isGold || collision[target] || resolved.has(target)) continue;
-                const neighborRank = norm(board[target].k,length);
-                if (rank === neighborRank) continue;
-                const direction = rank > neighborRank ? 1 : 2;
-                influences.set(target,(influences.get(target) ?? 0) | direction);
+                if (mode === 'random') {
+                    candidates.push(target);
+                    continue;
+                }
+                const difference = eligibleDifference(target,rank);
+                if (!difference) continue;
+                if (!candidates) {
+                    addInfluence(target,difference);
+                    continue;
+                }
+                if (mode === 'farthest') {
+                    const distance = Math.abs(difference);
+                    if (distance < farthest) continue;
+                    if (distance > farthest) {
+                        farthest = distance;
+                        candidates.length = 0;
+                    }
+                }
+                candidates.push(target);
+            }
+            if (candidates?.length) {
+                // Keep neighbor selection independent of emission jitter.
+                const roll = pulseRoll(state.emissionSeed ^ 0x6a09e667,index,state.frame);
+                const target = candidates[roll % candidates.length];
+                addInfluence(target,eligibleDifference(target,rank));
             }
         }
         // Resolve after collecting every collision, so order cannot change the result.
@@ -276,20 +334,37 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     const interval = rules.emissionInterval;
     const framePhase = state.frame % interval;
     const useJitter = rules.emissionJitter && interval >= 3;
+    // Extra cooldown only blocks emissions. The four-generation refractory
+    // rules still govern incoming waves and collisions.
+    let emissionCooldowns = state.emissionCooldowns?.map(value=>Math.max(0,value-1));
+    let hasEmissionCooldowns = false;
     for(let index=0;index<count;index++) {
+        if (emissionCooldowns?.[index]) {
+            hasEmissionCooldowns = true;
+            continue;
+        }
         const phase = emissionPhase(index, interval);
         const due = useJitter ? jitteredEmissionDue(index, state.frame, framePhase, phase, interval, state.emissionSeed) : framePhase === phase;
         if(!due || board[index].isGold || cooldown[index] || !ordinals[norm(norm(board[index].k,length)-offset,length)+1])continue;
         front.push([index,state.frame*count+index,PULSE_LIFETIME,ordinals[norm(norm(board[index].k,length)-offset,length)+1]]); cooldown[index]=REFRACTORY;
+        if (rules.emissionCooldown > REFRACTORY) {
+            emissionCooldowns ??= Array(count).fill(0);
+            emissionCooldowns[index] = rules.emissionCooldown;
+            hasEmissionCooldowns = true;
+        }
     }
     return {board,state:{version:2,n,frame:state.frame+1,offset,front,cooldown,sparks,
+        ...(hasEmissionCooldowns ? {emissionCooldowns} : {}),
         ...(state.emissionSeed === undefined ? {} : {emissionSeed:state.emissionSeed})}};
 }
 
 export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
     if (cycleVersion === PULSE_CYCLE_VERSION && cycleIndex !== undefined) return cycleIndex;
-    const preset = pulsePresetForRules(rules);
-    if (cycleIndex !== undefined && preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) return cycleIndex;
+    let preset = pulsePresetForRules(rules);
+    if (cycleIndex !== undefined) {
+        if (cycleVersion === 2) preset = PREVIOUS_PULSE_PRESET_CYCLE[cycleIndex];
+        else if (preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) return cycleIndex;
+    }
     const index = PULSE_PRESET_CYCLE.indexOf(preset);
     return index < 0 ? cycleIndex ?? 0 : index;
 }
@@ -297,7 +372,7 @@ export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
 export function validatePulseSnapshot(value) {
     if(!value||value.pulseVersion!==1)throw Error('Invalid pulse snapshot');
     const cycle = value.cycleVersion === undefined ? LEGACY_PULSE_PRESET_CYCLE : PULSE_PRESET_CYCLE;
-    if ((value.cycleVersion !== undefined && value.cycleVersion !== PULSE_CYCLE_VERSION) ||
+    if ((value.cycleVersion !== undefined && value.cycleVersion !== 2 && value.cycleVersion !== PULSE_CYCLE_VERSION) ||
         (value.cycleIndex !== undefined && !integer(value.cycleIndex, 0, cycle.length - 1))) {
         throw Error('Invalid Pulse Sparks cycle position');
     }
@@ -305,7 +380,7 @@ export function validatePulseSnapshot(value) {
         ? {...DEFAULT_PULSE_RULES, ...LEGACY_UNITED_PRESET}
         : value.rules);
     const state = restorePulseState(value.state);
-    if (rules.emissionJitter && state.emissionSeed === undefined) throw Error('Missing pulse emission seed');
+    if (pulseUsesSeed(rules) && state.emissionSeed === undefined) throw Error('Missing Pulse Sparks seed');
     return {
         pulseVersion:1,
         rules,
