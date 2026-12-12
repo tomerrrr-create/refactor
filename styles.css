@@ -3484,31 +3484,28 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
-.pulse-presets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-/* Preset accents and source gradients use swatches from Jasmine Eclipse 264. */
-.pulse-presets [data-pulse-preset="classic"] { --pulse-accent:#F1CC80; }
-.pulse-presets [data-pulse-preset="interactions"] { --pulse-accent:#A067AF; }
-.pulse-presets [data-pulse-preset="undertow"] { --pulse-accent:#70B7B9; }
-.pulse-presets [data-pulse-preset="counterpoint"] { --pulse-accent:#DF8179; }
-.pulse-presets [data-pulse-preset="primeOrbit"] { --pulse-accent:#7659AD; }
-.pulse-presets [data-pulse-preset="fibonacciEcho"] { --pulse-accent:#C39ACC; }
-.pulse-presets [data-pulse-preset="rendezvous"] { --pulse-accent:#ECC065; }
-.pulse-presets [data-pulse-preset="jasmineEcho"] { --pulse-accent:#FFF0C8; }
+.pulse-presets { display:grid; gap:10px; margin-top:12px; }
+.pulse-presets-cycle,.pulse-presets-extra { display:grid; gap:6px; }
+.pulse-presets-cycle { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.pulse-presets-extra {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    padding-top:10px;
+    border-top:1px solid #383838;
+}
 .pulse-settings-dialog .pulse-presets button {
     min-width:0;
     min-height:44px;
-    padding:8px;
-    border:1px solid color-mix(in srgb,var(--pulse-accent,#ECC065) 46%,#090615);
-    border-block-start:2px solid var(--pulse-accent,#ECC065);
-    border-radius:6px;
-    background:linear-gradient(155deg,color-mix(in srgb,var(--pulse-accent,#ECC065) 22%,#1E163C),#100817);
-    color:#FFF8DC;
+    padding:8px 6px;
+    border:1px solid #414141;
+    border-radius:5px;
+    background:#232323;
+    color:#e0ddd5;
     overflow-wrap:anywhere;
 }
 .pulse-settings-dialog .pulse-presets button[aria-pressed="true"] {
-    border-color:var(--pulse-accent,#ECC065);
-    box-shadow:inset 0 0 0 1px var(--pulse-accent,#ECC065);
-    background:linear-gradient(155deg,color-mix(in srgb,var(--pulse-accent,#ECC065) 38%,#1E163C),#100817);
+    border-color:var(--gold);
+    background:#b28b361a;
+    color:var(--gold);
 }
 .pulse-settings-dialog [data-offset-options] button { background:#b28b360b; border:1px solid #b28b3633; border-radius:5px; padding:12px; color:#d6d1c5; }
 .pulse-settings-dialog [data-offset-options] button[aria-pressed="true"] { border-color:var(--gold); color:var(--gold); background:#b28b361a; }

@@ -52,6 +52,9 @@ try {
   };
   await swipe();
   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Rendezvous is selected on first open');
+  const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
+  assert.deepEqual(presetOrder.slice(0,3),['classic','rendezvous','jasmineEcho']);
+  assert.equal(await page.locator('[data-pulse-source="fibonacci"] .pulse-source-sequence').textContent(),'1 · 1 · 2 · 3 · …');
   await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [data-reset]');
   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Reset restores Rendezvous');
   for(const invalid of ['7','65']){await page.locator('[data-pulse-interval]').fill(invalid);assert(!(await page.locator('[data-pulse-interval]').evaluate(input=>input.checkValidity())));}
