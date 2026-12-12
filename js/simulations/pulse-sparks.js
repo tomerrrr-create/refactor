@@ -9,14 +9,14 @@ const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min
 
 const PULSE_RULE_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,offsetMode:'accumulate',showPulses:false,sourceMode:'both',collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
-    classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,offsetMode:'off'},
+    classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
-    undertow:{sourceMode:'both',emissionInterval:16,primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,offsetMode:'off',showPulses:false},
+    undertow:{sourceMode:'both',emissionInterval:16,primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,showPulses:false},
     counterpoint:{primePrime:2,fibonacciFibonacci:2,primeFibonacci:-10},
     primeOrbit:{sourceMode:'prime',primePrime:2},
     fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:3},
-    rendezvous:{primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,offsetMode:'return'},
-    jasmineEcho:{primePrime:0,fibonacciFibonacci:23,primeFibonacci:1,offsetMode:'return'},
+    rendezvous:{primePrime:0,fibonacciFibonacci:0,primeFibonacci:5},
+    jasmineEcho:{primePrime:0,fibonacciFibonacci:23,primeFibonacci:1},
     crosscurrent:{primePrime:3,fibonacciFibonacci:-11,primeFibonacci:-2}
 }).map(([id,overrides])=>[id,Object.freeze({...PULSE_RULE_BASELINE,...overrides})])));
 export const PULSE_PRESET_CYCLE = Object.freeze(['rendezvous', 'fibonacciEcho', 'classic']);
@@ -36,7 +36,7 @@ export const DEFAULT_PULSE_CYCLE_SLOTS = Object.freeze(PULSE_PRESET_CYCLE.map(id
 
 export function pulsePresetForRules(rules) {
     return Object.keys(PULSE_PRESETS).find(id => Object.keys(PULSE_PRESETS[id])
-        .every(key => key === 'showPulses' || PULSE_PRESETS[id][key] === rules[key]));
+        .every(key => key === 'showPulses' || key === 'offsetMode' || PULSE_PRESETS[id][key] === rules[key]));
 }
 
 export function validatePulseCycle(value) {
@@ -44,7 +44,7 @@ export function validatePulseCycle(value) {
         !Array.isArray(value.sources) || value.sources.length !== 3 || !integer(value.index,0,2)) {
         throw Error('Invalid Pulse Sparks cycle');
     }
-    const slots = value.slots.map(rules => ({...validatePulseRules(rules),showPulses:false}));
+    const slots = value.slots.map(rules => ({...validatePulseRules(rules),offsetMode:"accumulate",showPulses:false}));
     const sources = value.sources.map((source,index) => {
         if (typeof source !== 'string' || (source !== 'custom-' + index && !Object.hasOwn(PULSE_PRESETS,source))) {
             throw Error('Invalid Pulse Sparks preset');
@@ -55,6 +55,7 @@ export function validatePulseCycle(value) {
 }
 
 export function createPulseCycle(rules = DEFAULT_PULSE_RULES) {
+    rules = {...rules,offsetMode:'accumulate'};
     const slots = DEFAULT_PULSE_CYCLE_SLOTS.map(slot => ({...slot}));
     const sources = [...PULSE_PRESET_CYCLE];
     const preset = pulsePresetForRules(rules);

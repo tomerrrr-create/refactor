@@ -30,6 +30,10 @@ try {
   await context.addInitScript(init,config.lang);
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>{errors.push(error.message);console.error(error.message);});
   const tap=async selector=>{const locator=page.locator(selector);await locator.scrollIntoViewIfNeeded();if(touch)await page.waitForTimeout(180);await (touch?locator.tap():locator.click());};
+  const setRange=(selector,value)=>page.locator(selector).evaluate((input,next)=>{
+   input.valueAsNumber=next;
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+  },Number(value));
   const state=()=>page.evaluate(()=>spiralTest.state()),rules=()=>page.evaluate(()=>spiralTest.pulseRules());
   const selectSources=async mode=>{
    for(const family of ['prime','fibonacci'])if(mode==='both'||mode===family){const b=page.locator('[data-pulse-source="'+family+'"]');if(await b.getAttribute('aria-pressed')!=='true')await tap('[data-pulse-source="'+family+'"]');}
@@ -50,11 +54,60 @@ try {
    else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-84,{steps:6});await page.mouse.up();}
    await page.locator('#pulseSettingsDialog').waitFor({state:'visible'});
   };
+  const visibilityButton='#pulseSettingsDialog [data-cycle-toolbar] button[data-show-pulses]';
+  const isVisibilityOn=async()=>await page.locator(visibilityButton).getAttribute('aria-pressed')==='true';
+  const enableVisibility=async()=>{if(!await isVisibilityOn())await tap(visibilityButton);};
   await swipe();
+  assert.equal(await isVisibilityOn(),false,'pulse display defaults off');
+  await tap(visibilityButton);
+  assert.equal(await isVisibilityOn(),true);
+  await tap('#pulseSettingsDialog [data-cancel]');
+  await swipe();
+  assert.equal(await isVisibilityOn(),false,'Cancel discards pulse display change');
   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Rendezvous is selected on first open');
+  const intervalRange=page.locator('[data-pulse-interval]');
+  await intervalRange.scrollIntoViewIfNeeded();
+  const intervalWidth=(await intervalRange.boundingBox()).width;
+  const position={x:Math.round(intervalWidth*.65),y:14};
+  await (touch?intervalRange.tap({position}):intervalRange.click({position}));
+  assert(Number(await intervalRange.inputValue())>8,'pointing at the track changes the interval');
+  assert.equal(await page.locator('[data-sources] output').textContent(),await intervalRange.inputValue());
+  assert.equal(await page.locator('#pulseSettingsDialog input[type="number"]').count(),0);
+  const primeFibonacciRow='.pulse-step-row:has([data-pulse-step="primeFibonacci"])';
+  assert.equal(await page.locator(primeFibonacciRow+' .pulse-range-track span').textContent(),'0');
+  await tap(primeFibonacciRow+' [data-decrease]');
+  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+4');
+  await tap(primeFibonacciRow+' [data-increase]');
+  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+5');
+  await setRange('[data-pulse-step="primeFibonacci"]',0);
+  await tap(primeFibonacciRow+' [data-decrease]');
+  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'−1');
+  await setRange('[data-pulse-step="primeFibonacci"]',264);
+  assert(await page.locator(primeFibonacciRow+' [data-increase]').isDisabled());
+  await setRange('[data-pulse-step="primeFibonacci"]',-264);
+  assert(await page.locator(primeFibonacciRow+' [data-decrease]').isDisabled());
+  await tap('#pulseSettingsDialog [data-cancel]');
+  await swipe();
+  assert.equal(await intervalRange.inputValue(),'8','Cancel discards the slider edit');
+  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+5','Cancel discards precise and range edits');
+  const glyphsCentered=await page.locator('#pulseSettingsDialog [data-cycle-slot]').evaluateAll(buttons=>buttons.every(button=>{
+   const bounds=button.getBoundingClientRect(),icon=button.querySelector('svg').getBoundingClientRect();
+   return Math.abs((bounds.left+bounds.right)-(icon.left+icon.right))<1 &&
+      Math.abs((bounds.top+bounds.bottom)-(icon.top+icon.bottom))<1 &&
+      getComputedStyle(button).padding==='0px';
+  }));
+  assert(glyphsCentered,'cycle icons are centered and use shared toolbar padding');
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
+  assert.equal(presetOrder.length,9);
+  assert.deepEqual(await page.locator('#pulseSettingsDialog form').evaluate(form=>[...form.children].filter(el=>el.matches('[data-cycle-toolbar],[data-sources],[data-collisions],[data-preset-section]')).map(el=>el.getAttributeNames().find(name=>name.startsWith('data-')))),['data-cycle-toolbar','data-sources','data-collisions','data-preset-section']);
   assert.deepEqual(presetOrder.slice(0,3),['rendezvous','fibonacciEcho','classic']);
-  assert.equal(await page.locator('[data-pulse-source="fibonacci"] .pulse-source-sequence').textContent(),'1 · 1 · 2 · 3 · …');
+  assert.deepEqual(await page.locator('[data-pulse-source]').evaluateAll(buttons=>buttons.map(button=>button.children.length)),[2,2],'source buttons show only the symbol and name');
+  if(config.lang==='en')assert.equal(await page.locator('[data-steps-hint]').textContent(),'First matching rule wins');
+  const stepperStyles=await page.locator('[data-steps] button').evaluateAll(buttons=>buttons.every(button=>{
+   const style=getComputedStyle(button);
+   return style.borderStyle==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)'&&button.getBoundingClientRect().width>=40;
+  }));
+  assert(stepperStyles,'bare symbols keep a 40px hit target');
   await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [data-reset]');
   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Reset restores Rendezvous');
   const slot=index=>'#pulseSettingsDialog [data-cycle-slot="'+index+'"]';
@@ -62,7 +115,7 @@ try {
   await tap(slot(1));await tap('[data-pulse-preset="jasmineEcho"]');
   await tap(slot(0));assert.equal(await draftStep(),'5','unmodified first slot');
   await tap(slot(1));assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'23','preset stays in its draft slot');
-  await page.locator('[data-pulse-step="primeFibonacci"]').fill('17');
+  await setRange('[data-pulse-step="primeFibonacci"]',17);
   await tap(slot(2));assert.equal(await draftStep(),'0','unmodified third slot');
   await tap(slot(1));assert.equal(await draftStep(),'17','manual edit stays in its draft slot');
   await tap('#pulseSettingsDialog [data-cancel]');await swipe();
@@ -79,30 +132,33 @@ try {
   assert.equal(await page.locator(slot(1)).getAttribute('aria-pressed'),'true','cycle reset preserves position');
   assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'3','cycle reset restores assignment');
   await tap(slot(0));await tap('#pulseSettingsDialog [type="submit"]');await swipe();
-  for(const invalid of ['7','65']){await page.locator('[data-pulse-interval]').fill(invalid);assert(!(await page.locator('[data-pulse-interval]').evaluate(input=>input.checkValidity())));}
+  assert.equal(await intervalRange.getAttribute('min'),'8');
+  assert.equal(await intervalRange.getAttribute('max'),'64');
   assert.equal(await page.locator('[data-pulse-source]').count(),2);assert.equal(await page.locator('[data-pulse-step="mixed"]').count(),0);
   for(const [id,preset] of Object.entries(PULSE_PRESETS)){
-   if(id==='undertow')await page.locator('[data-show-pulses]').check();
+   if(id==='undertow')await enableVisibility();
    await tap('[data-pulse-preset="'+id+'"]');
    assert.deepEqual(await page.locator('[data-pulse-step]').evaluateAll(inputs=>inputs.map(i=>Number(i.value))),[preset.primeFibonacci,preset.fibonacciFibonacci,preset.primePrime],id+' displayed values');assert.equal(await page.locator('[data-pulse-interval]').inputValue(),String(preset.emissionInterval));
    assert.equal(await page.locator('[data-pulse-source="prime"]').getAttribute('aria-pressed'),String(preset.sourceMode!=='fibonacci'));
    assert.equal(await page.locator('[data-pulse-source="fibonacci"]').getAttribute('aria-pressed'),String(preset.sourceMode!=='prime'));
    for(const key of ['primeFibonacci','fibonacciFibonacci','primePrime'])assert.equal(await page.locator('[data-pulse-step="'+key+'"]').isDisabled(),preset.sourceMode!=='both'&&key!==(preset.sourceMode==='prime'?'primePrime':'fibonacciFibonacci'),'only relevant collision rules are editable');
-   await tap('#pulseSettingsDialog [type="submit"]');assert.deepEqual(await rules(),preset,'preset applies all rules');await swipe();if(id==='undertow')assert(!(await page.locator('[data-show-pulses]').isChecked()),'Undertow explicitly disables pulse display');
+   await tap('#pulseSettingsDialog [type="submit"]');assert.deepEqual(await rules(),preset,'preset applies all rules');await swipe();if(id==='undertow')assert(!(await isVisibilityOn()),'Undertow explicitly disables pulse display');
   }
   await selectSources('prime');assert(await page.locator('[data-pulse-source="prime"]').isDisabled());await (touch?page.locator('[data-pulse-source="prime"]').tap({force:true}):page.locator('[data-pulse-source="prime"]').click({force:true}));assert.equal(await page.locator('[data-pulse-source="prime"]').getAttribute('aria-pressed'),'true','cannot deselect last family');
   await selectSources('both');assert.equal(await page.locator('[data-pulse-source="prime"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-pulse-source="fibonacci"]').getAttribute('aria-pressed'),'true');
   await tap('[data-pulse-preset="interactions"]');
-  await page.locator('[data-pulse-step="primeFibonacci"]').fill('-7');await page.locator('[data-pulse-step="fibonacciFibonacci"]').fill('8');
+  await setRange('[data-pulse-step="primeFibonacci"]',-7);await setRange('[data-pulse-step="fibonacciFibonacci"]',8);
   await selectSources('prime');assert(await page.locator('[data-pulse-step="primeFibonacci"]').isDisabled());assert(await page.locator('[data-pulse-step="fibonacciFibonacci"]').isDisabled());assert(await page.locator('[data-pulse-step="primePrime"]').isEnabled());
-  assert(Number(await page.locator('[data-pulse-step="primeFibonacci"]').evaluate(input=>getComputedStyle(input.closest('label')).opacity))<.6,'irrelevant row is dimmed');
+  assert(Number(await page.locator('[data-pulse-step="primeFibonacci"]').evaluate(input=>getComputedStyle(input.closest('.pulse-step-row')).opacity))<.6,'irrelevant row is dimmed');
+  assert(await page.locator(primeFibonacciRow+' [data-decrease]').isDisabled());assert(await page.locator(primeFibonacciRow+' [data-increase]').isDisabled());
   await tap('#pulseSettingsDialog [type="submit"]');await swipe();assert.equal(await page.locator('[data-pulse-step="primeFibonacci"]').inputValue(),'-7');assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'8');assert(await page.locator('[data-pulse-step="primeFibonacci"]').isDisabled());
   await selectSources('fibonacci');assert(await page.locator('[data-pulse-step="primePrime"]').isDisabled());assert(await page.locator('[data-pulse-step="fibonacciFibonacci"]').isEnabled());
   await selectSources('both');for(const key of ['primeFibonacci','fibonacciFibonacci','primePrime'])assert(await page.locator('[data-pulse-step="'+key+'"]').isEnabled());assert.equal(await page.locator('[data-pulse-step="primeFibonacci"]').inputValue(),'-7');assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'8');
   await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [type="submit"]');
-  await swipe();assert(!(await page.locator('[data-show-pulses]').isChecked()));await page.locator('[data-show-pulses]').check();await tap('[data-pulse-preset="interactions"]');assert(await page.locator('[data-show-pulses]').isChecked(),'preset keeps visibility preference');
+  await swipe();assert(!(await isVisibilityOn()));await enableVisibility();await tap('[data-pulse-preset="interactions"]');assert(await isVisibilityOn(),'preset keeps visibility preference');
   assert.deepEqual(await page.locator('[data-pulse-step]').evaluateAll(inputs=>inputs.map(input=>Number(input.value))),[3,2,1]);
-  await tap('[data-pulse-offset="return"]');await tap('#pulseSettingsDialog [data-cancel]');
+  assert.equal(await page.locator('#pulseSettingsDialog [data-offset]').count(),0);
+  await tap('#pulseSettingsDialog [data-cancel]');
   assert.equal((await rules()).primeFibonacci,0,'Cancel discards draft');
   await swipe();await tap('[data-pulse-preset="interactions"]');await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).primeFibonacci,3);
@@ -111,7 +167,7 @@ try {
   await tap('#btnStepForward');const two=(await state()).tiles;assert.notDeepEqual(two,one);
   const changed=two.flatMap((tile,i)=>tile[0]===one[i][0]?[]:[(tile[0]-one[i][0]+23)%23]);
   assert(changed.every(step=>[3,2,1].includes(step)));assert(changed.some(step=>step>1),'typed collision advances');
-  await swipe();await page.locator('[data-pulse-step="primePrime"]').fill('9');await page.locator('[data-pulse-interval]').fill('24');await tap('[data-pulse-offset="return"]');await tap('#pulseSettingsDialog [type="submit"]');
+  await swipe();await setRange('[data-pulse-step="primePrime"]',9);await setRange('[data-pulse-interval]',24);await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).primePrime,9);assert.equal((await rules()).emissionInterval,24);const runtime=(await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state;
   await tap('#btnUndo');assert.deepEqual((await state()).tiles,one);assert.equal((await rules()).primePrime,9,'Undo keeps preferences');
   await tap('#btnRedo');assert.deepEqual((await state()).tiles,two);assert.equal((await rules()).primePrime,9);
@@ -127,11 +183,11 @@ try {
   await tap('#btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=8);
   await swipe();await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [type="submit"]');assert((await state()).playing,'live Save does not pause');
   await tap('#btnPlayPauseLife');await page.evaluate(()=>spiralTest.dark());assert.equal((await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state.frame,0);
-  await swipe();await tap('[data-pulse-preset="interactions"]');await tap('[data-pulse-offset="off"]');await page.locator('[data-pulse-interval]').fill('32');await page.locator('[data-show-pulses]').check();await tap('#pulseSettingsDialog [type="submit"]');
+  await swipe();await tap('[data-pulse-preset="interactions"]');await setRange('[data-pulse-interval]',32);await enableVisibility();await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).primeFibonacci,3,'preset committed before profile save');
   await page.evaluate(()=>document.getElementById('btnProfileSave').click());
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),PULSE_PRESETS.rendezvous,'other profile starts with Rendezvous');
-  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).primeFibonacci,3,'profile retains custom rules');assert.equal((await rules()).offsetMode,'off');
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).primeFibonacci,3,'profile retains custom rules');assert.equal((await rules()).offsetMode,'accumulate');
   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primeFibonacci,3,'reopen retains saved profile rules');assert.equal((await rules()).emissionInterval,32);assert.equal((await rules()).showPulses,true);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
   for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
@@ -140,7 +196,7 @@ try {
    await page.evaluate(()=>spiralTest.setup());
    for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
    await tap('#btnPulseSparks');await swipe();await tap('[data-pulse-preset="interactions"]');
-   for(const [key,value] of Object.entries({primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3}))await page.locator('[data-pulse-step="'+key+'"]').fill(String(value));
+   for(const [key,value] of Object.entries({primePrime:-1,fibonacciFibonacci:-2,primeFibonacci:-3}))await setRange('[data-pulse-step="'+key+'"]',value);
    await selectSources(mode);await tap('#pulseSettingsDialog [type="submit"]');assert.equal((await rules()).sourceMode,mode);
    await tap('#btnStepForward');const start=(await state()).tiles,front=(await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state.front;
    if(mode!=='both')assert(front.every(wave=>wave[3]===(mode==='prime'?1:2)),'only selected source types emit');
@@ -151,7 +207,7 @@ try {
    assert.deepEqual(await replay(page,log),advanced,'negative steps replay exactly');assert.deepEqual((await page.evaluate(()=>spiralTest.project())).pulseSnapshot,result.pulseSnapshot);
   }
   await swipe();await tap(slot(2));await tap('[data-pulse-preset="jasmineEcho"]');await tap(slot(0));
-  await selectSources('prime');await page.locator('[data-pulse-interval]').fill('64');await tap('#pulseSettingsDialog [type="submit"]');await page.evaluate(()=>document.getElementById('btnProfileSave').click());
+  await selectSources('prime');await setRange('[data-pulse-interval]',64);await tap('#pulseSettingsDialog [type="submit"]');await page.evaluate(()=>document.getElementById('btnProfileSave').click());
   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primePrime,-1);assert.equal((await rules()).primeFibonacci,-3);assert.equal((await rules()).sourceMode,'prime','negative rules and source filter survive reopening');assert.equal((await rules()).emissionInterval,64);
   assert.equal((await page.evaluate(()=>spiralTest.settings())).cycles.pulseSparks.slots[2].fibonacciFibonacci,23,'inactive slot survives profile reopening');
   assert.deepEqual(errors,[]);console.log(config.lang,touch?'touch':'mouse','standalone Geometry, presets, offset, live Save, history/preferences, exact macro, profiles/reopen passed');await context.close();

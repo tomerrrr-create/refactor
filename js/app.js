@@ -2941,7 +2941,7 @@ if (simulationName === 'magnet') {
         inkRules=validateInkRules(settings.rules.ink ?? DEFAULT_INK_PREFERENCES);
         oilRules=validateOilRules(settings.rules.oil);
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
-        pulseRules=validatePulseRules(settings.rules.pulseSparks??DEFAULT_PULSE_RULES);
+        pulseRules={...validatePulseRules(settings.rules.pulseSparks??DEFAULT_PULSE_RULES),offsetMode:'accumulate'};
         pulseCycle=settings.cycles.pulseSparks??createPulseCycle(pulseRules);
         pulseCycleEnded=false;
         const previousTreeMode=getTreeRules().mode??'classic';

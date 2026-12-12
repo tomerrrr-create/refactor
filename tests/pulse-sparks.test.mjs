@@ -250,7 +250,7 @@ test('old four-rule snapshots keep their original collisions and exact continuat
 });
 
 test('every preset persists and evolves with its declared memberships and priority rules',()=>{
- assert.deepEqual(PULSE_PRESETS.undertow,{...DEFAULT_PULSE_RULES,emissionInterval:16,primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,offsetMode:'off',sourceMode:'both',showPulses:false});
+ assert.deepEqual(PULSE_PRESETS.undertow,{...DEFAULT_PULSE_RULES,emissionInterval:16,primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,offsetMode:'accumulate',sourceMode:'both',showPulses:false});
  for(const [id,rules] of Object.entries(PULSE_PRESETS)){
   assert.deepEqual(validatePulseRules(rules),rules,id);assert.equal(rules.collisionPolicy,'priority');assert(!Object.hasOwn(rules,'mixed'));
   const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=rules;
@@ -262,9 +262,9 @@ test('every preset persists and evolves with its declared memberships and priori
 });
 
 
-test('Rendezvous defaults to cross-family color changes with Return to base',()=>{
+test('Rendezvous defaults to cross-family color changes with accumulated offset',()=>{
  assert.deepEqual(PULSE_PRESETS.rendezvous,DEFAULT_PULSE_RULES);
- assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,5);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.primePrime,0);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'return');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
+ assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,5);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.primePrime,0);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'accumulate');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
  for(const [a,b,step] of [[1,1,0],[2,2,0],[1,2,5],[3,3,5]]){
   const {n,board,state}=collisionFixture(false,1);state.front[0].push(a);state.front[1].push(b);
   runPulseSparksGeneration(n,board,palette,state);assert.equal(board[12].k,((1+step)%12+12)%12);
@@ -297,7 +297,8 @@ test('interval changes preserve traveling waves and serialize through profiles, 
 
 
 test('custom Pulse cycle positions round-trip in profile and TXT settings',()=>{
- const cycle=createPulseCycle(PULSE_PRESETS.classic);
+ const cycle=createPulseCycle({...PULSE_PRESETS.classic,offsetMode:'off'});
+ assert.equal(cycle.slots[2].offsetMode,'accumulate');
  assert.equal(cycle.index,2,'legacy named rules retain their matching position');
  const custom=createPulseCycle({...DEFAULT_PULSE_RULES,emissionInterval:24});
  assert.equal(custom.slots[0].emissionInterval,24,'legacy custom rules seed the first position');
@@ -308,4 +309,5 @@ test('custom Pulse cycle positions round-trip in profile and TXT settings',()=>{
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.pulseSparks,cycle);
  assert.deepEqual(validateProfileSnapshot({settings}).settings.cycles.pulseSparks,cycle);
  assert.throws(()=>validatePulseCycle({...cycle,index:3}));
+ assert.equal(validatePulseCycle({...cycle,slots:cycle.slots.map(rules=>({...rules,offsetMode:'return'}))}).slots[1].offsetMode,'accumulate');
 });
