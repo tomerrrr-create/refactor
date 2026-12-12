@@ -1,4 +1,4 @@
-import {validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
+import {DEFAULT_PULSE_CYCLE_SLOTS,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
@@ -271,6 +271,10 @@ export function validateWorkspaceSettings(value) {
         if ((sources[index] !== oldSource || migratedUnited) && pulsePresetForRules(r.pulseSparks) === oldSource) {
             r.pulseSparks = { ...r.pulseSparks, ...slots[index] };
         }
+    }
+    // Saved Prime rules without a cycle were the former opening slot plus shared preferences.
+    if (!importedPulseCycle && r.pulseSparks && pulsePresetForRules(r.pulseSparks) === 'primeOrbit') {
+        r.pulseSparks = {...r.pulseSparks, ...DEFAULT_PULSE_CYCLE_SLOTS[0]};
     }
     if (Object.hasOwn(settings, 'evolutionTuning')) settings.evolutionTuning = validateEvolutionTuning(settings.evolutionTuning);
     const valid = equal(normalizeStartup(settings.startup), settings.startup) && validateSimInit(settings.simulationInit) &&

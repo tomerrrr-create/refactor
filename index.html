@@ -139,20 +139,21 @@
  </button>
  <button id="btnPulseSparks" class="ctrl" type="button" data-i18n-title="help_pulseSparks" aria-label="Pulse Sparks">
   <svg id="iconPulseSparks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-   <g data-pulse-glyph="primeOrbit">
+   <g data-pulse-glyph="primeOrbit" style="display:none">
     <path d="M6 17.5v-11h4.1c2.1 0 3.3 1.1 3.3 2.9s-1.2 2.9-3.3 2.9H6"/>
     <path stroke-width="1.1" d="M15.5 18.5v-4.6m0 1.3c.5-.9 1.1-1.3 2-1.3 1 0 1.5.6 1.5 1.7v2.9"/>
    </g>
-   <g data-pulse-glyph="fibonacciEcho" style="display:none">
+   <g data-pulse-glyph="fibonacciEcho">
     <path d="M6 17.5v-11h7.4M6 11.8h5.5"/>
     <path stroke-width="1.1" d="M15.5 18.5v-4.6m0 1.3c.5-.9 1.1-1.3 2-1.3 1 0 1.5.6 1.5 1.7v2.9"/>
    </g>
-   <g data-pulse-glyph="undertow" style="display:none">
-    <path d="M3.5 17v-9h3.1c1.6 0 2.6.9 2.6 2.4s-1 2.4-2.6 2.4H3.5M15 17v-9h5.5m-5.5 4.4h4.2"/>
-    <path stroke-width="1.1" d="M12 7v11"/>
-   </g>
    <g data-pulse-glyph="rendezvous" style="display:none">
     <path d="M5 17v-9h3.1c1.6 0 2.6.9 2.6 2.4s-1 2.4-2.6 2.4H5M13.5 17v-9H19m-5.5 4.4h4.2"/>
+   </g>
+   <g data-pulse-glyph="crosscurrent" style="display:none">
+    <circle cx="12" cy="5.4" r="2.05"/>
+    <path d="M4.2 14.6c2.5 0 3.8-1 4.8-3.4a3.2 3.2 0 0 1 6 0c1 2.4 2.3 3.4 4.8 3.4"/>
+    <path d="M9.5 13.5v1.7l-4.4 2.6a1.4 1.4 0 0 0 .7 2.6h12.4a1.4 1.4 0 0 0 .7-2.6l-4.4-2.6v-1.7M8.8 17.5l5.1 2.9"/>
    </g>
   </svg>
  </button>
@@ -961,6 +962,17 @@
           <label class="technician-option technician-switch-option">
             <span class="technician-effect-heading" data-debug-text="pulse_emission_interval"></span>
             <input id="pulseEmissionInterval" type="number" min="1" max="9007199254740991" step="1" value="8" required dir="ltr">
+          </label>
+          <label class="technician-option technician-switch-option pulse-neighbor-option">
+            <span class="technician-effect-heading" data-debug-text="pulse_collision_neighbors">Collision neighbors</span>
+            <select id="pulseCollisionNeighbors">
+              <option value="all" data-debug-text="pulse_neighbors_all">All neighbors</option>
+              <option value="orthogonal" data-debug-text="pulse_neighbors_orthogonal">Side neighbors</option>
+              <option value="diagonal" data-debug-text="pulse_neighbors_diagonal">Diagonal neighbors</option>
+              <option value="random" data-debug-text="pulse_neighbors_random">Random neighbor</option>
+              <option value="random-eligible" data-debug-text="pulse_neighbors_random_eligible">Random eligible neighbor</option>
+              <option value="farthest" data-debug-text="pulse_neighbors_farthest">Farthest color</option>
+            </select>
           </label>
         </div>
       </details>

@@ -1,4 +1,5 @@
-import {DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP} from './simulations/pulse-sparks.js';
+import {DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
+ PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
@@ -36,6 +37,20 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   };
   return {button,refresh};
  });
+ const cooldown=document.createElement('div');
+ cooldown.className='pulse-cooldown';
+ cooldown.innerHTML=`<label for="pulse-emission-cooldown"></label>
+  <div class="pulse-range-track" dir="ltr"><input id="pulse-emission-cooldown" type="range"
+   min="${PULSE_MIN_EMISSION_COOLDOWN}" max="${PULSE_MAX_EMISSION_COOLDOWN}" step="1"></div>
+  <output for="pulse-emission-cooldown" aria-live="off"></output>`;
+ toolbar.after(cooldown);
+ const cooldownLabel=cooldown.querySelector('label');
+ const cooldownRange=cooldown.querySelector('input');
+ const cooldownValue=cooldown.querySelector('output');
+ cooldownRange.oninput=()=>{
+  sharedRules.emissionCooldown=cooldownRange.valueAsNumber;
+  cooldownValue.value=cooldownRange.value;
+ };
  const presets=dialog.querySelector('[data-presets]');
  const presetButtons=[];
  for(const id of [...PULSE_PRESET_CYCLE,...SETTINGS_ONLY_PRESETS]){
@@ -110,6 +125,9 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
   switches.forEach(({refresh})=>refresh());
+  cooldownLabel.textContent=getText('pulse_emission_cooldown');
+  cooldownRange.value=sharedRules.emissionCooldown;
+  cooldownValue.value=cooldownRange.value;
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
   refreshCollisions.forEach(refresh=>refresh());
