@@ -2813,6 +2813,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   #evolutionDrawerDialog[data-patterns] .drawer-pages { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 #evolutionDrawerDialog .drawer-pages > section { container-type:inline-size; }
+#evolutionDrawerDialog .drawer-stockpile { grid-column:1 / -1; }
+#evolutionDrawerDialog .drawer-stockpile .drawer-slots {
+  grid-template-columns:repeat(auto-fill,44px);
+  width:100%;
+}
 .drawer-color-options {
   display:grid; grid-template-columns:repeat(3,44px); justify-content:center; margin-top:4px;
 }

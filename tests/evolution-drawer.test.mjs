@@ -57,8 +57,32 @@ test('arranging occupied and empty places preserves every simulation and protect
  const moved=moveEvolutionSlot(swap,13,26);assert.equal(moved[13],null);assert.equal(moved[26],'nudgeBrighter');complete(moved);
  assert.deepEqual(original,DEFAULT_EVOLUTION_LAYOUT);assert.deepEqual(moveEvolutionSlot(moved,26,26),moved);
  assert.deepEqual(assignEvolutionSlot(original,18,'nudgeBrighter'),moveEvolutionSlot(original,5,18));
- for(const [from,to] of [[-1,0],[0,30],[.5,0],[26,0],[0,7],[0,17],[0,27],[7,0]])assert.throws(()=>moveEvolutionSlot(original,from,to));
+ for(const [from,to] of [[-1,0],[0,31],[.5,0],[26,0],[0,7],[0,17],[0,27],[7,0]])assert.throws(()=>moveEvolutionSlot(original,from,to));
  for(const reserved of INTERNAL_NAV_SLOTS)assert.throws(()=>assignEvolutionSlot(original,reserved,'dla'));
+});
+test('stockpile moves and swaps share the drawer move and settings format',()=>{
+ const count=DEFAULT_EVOLUTION_LAYOUT.length;
+ const stored=moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,12,count);
+ assert.equal(stored[12],null);
+ assert.deepEqual(stored.slice(count),['pulseSparks']);
+ const swapped=moveEvolutionSlot(stored,count,1);
+ assert.equal(swapped[1],'pulseSparks');
+ assert.deepEqual(swapped.slice(count),['magnet']);
+ const two=moveEvolutionSlot(swapped,4,swapped.length);
+ assert.deepEqual(two.slice(count),['magnet','islands']);
+ const reordered=moveEvolutionSlot(two,count,two.length);
+ assert.deepEqual(reordered.slice(count),['islands','magnet']);
+ const restored=moveEvolutionSlot(reordered,count,12);
+ assert.equal(restored[12],'islands');
+ assert.deepEqual(restored.slice(count),['magnet']);
+ assert.deepEqual(assignEvolutionSlot(restored,4,'magnet'),moveEvolutionSlot(restored,count,4));
+ assert.equal(moveEvolutionSlot(restored,count,4).length,count);
+ for(const layout of [stored,swapped,two,reordered,restored]){
+  complete(layout);
+  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings({...defaultWorkspaceSettings(),evolutionSlots:layout})).evolutionSlots,layout);
+  for(const showPatterns of [false,true])assert.deepEqual(evolutionSlotOrder(layout,showPatterns),Array.from({length:count},(_,i)=>i));
+ }
+ for(const invalid of [[...stored,null],[...stored,'magnet'],[...stored.slice(0,count),'unknown']])assert.throws(()=>validateEvolutionSlots(invalid));
 });
 test('drawer-three moves survive settings round-trips and hidden-page projection',()=>{
  const layout=moveEvolutionSlot(moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,0,20),1,21);
