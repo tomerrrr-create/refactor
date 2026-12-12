@@ -261,10 +261,14 @@ export function validateWorkspaceSettings(value) {
     settings.simulationInit.brushSize = normalizeBrushSize(settings.simulationInit.brushSize);
     const r = settings.rules;
     const importedPulseCycle = value?.cycles?.pulseSparks;
-    if (importedPulseCycle?.slots.length === 3 && r.pulseSparks) {
+    if (importedPulseCycle && r.pulseSparks) {
         const { index, sources, slots } = settings.cycles.pulseSparks;
         const oldSource = importedPulseCycle.sources[index];
-        if (sources[index] !== oldSource && pulsePresetForRules(r.pulseSparks) === oldSource) {
+        const oldSlot = importedPulseCycle.slots[index];
+        const migratedUnited = oldSource === 'rendezvous' && sources[index] === oldSource &&
+            r.pulseSparks.primeFibonacci === oldSlot.primeFibonacci &&
+            slots[index].primeFibonacci !== oldSlot.primeFibonacci;
+        if ((sources[index] !== oldSource || migratedUnited) && pulsePresetForRules(r.pulseSparks) === oldSource) {
             r.pulseSparks = { ...r.pulseSparks, ...slots[index] };
         }
     }

@@ -54,7 +54,9 @@ test('collision spread moves only immediate neighbors by one sorted rank',()=>{
  for(const [i,k] of [[23,7],[24,8],[25,48],[16,8],[17,1],[18,11],[15,6],[30,50]]) {
   assert.deepEqual(board[i],tile(k, i===30));
  }
- assert.equal(INITIAL_PULSE_RULES.collisionSpread,false);
+ assert.equal(INITIAL_PULSE_RULES.collisionSpread,true);
+ assert.equal(validatePulsePreferences({}).collisionSpread,true);
+ assert.equal(validatePulsePreferences({collisionSpread:false}).collisionSpread,false);
  assert.throws(()=>validatePulseRules({collisionSpread:1}));
  const settings=defaultWorkspaceSettings();
  settings.rules.pulseSparks=enabled;
@@ -171,7 +173,7 @@ test('profiles default to varied timing and round-trip an explicit fixed prefere
  const settings=defaultWorkspaceSettings();
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
- assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionJitter:true}));
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionJitter:true,collisionSpread:true}));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
  assert.equal(oldSnapshot.state.emissionSeed,undefined);
@@ -392,8 +394,8 @@ test('every preset persists and evolves with its declared memberships and priori
 
 test('United applies cross-family color changes with accumulated offset',()=>{
  assert.deepEqual(validatePulseRules(PULSE_PRESETS.rendezvous),DEFAULT_PULSE_RULES);
- assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,5);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.primePrime,0);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'accumulate');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
- for(const [a,b,step] of [[1,1,0],[2,2,0],[1,2,5],[3,3,5]]){
+ assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,1);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.primePrime,0);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'accumulate');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
+ for(const [a,b,step] of [[1,1,0],[2,2,0],[1,2,1],[3,3,1]]){
   const {n,board,state}=collisionFixture(false,1);state.front[0].push(a);state.front[1].push(b);
   runPulseSparksGeneration(n,board,palette,state);assert.equal(board[12].k,((1+step)%12+12)%12);
  }
@@ -461,6 +463,28 @@ test('factory cycle and three-slot profile migration preserve custom assignments
  });
  assert.deepEqual(migrated.rules.pulseSparks,
   validatePulseRules({...PULSE_PRESETS.undertow,showPulses:true,emissionInterval:19}));
+});
+
+test('old United assignments update to +1 and keep custom slots, Off and recorded +5',()=>{
+ const oldUnited={...PULSE_PRESETS.rendezvous,primeFibonacci:5};
+ const cycle=createPulseCycle();
+ cycle.index=3;
+ cycle.slots[3]=oldUnited;
+ cycle.slots[0]={...oldUnited};
+ cycle.sources[0]='custom-0';
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.pulseSparks=cycle;
+ settings.rules.pulseSparks={...oldUnited,collisionSpread:false};
+ const migrated=validateProfileSnapshot({settings}).settings;
+ assert.deepEqual(migrated.cycles.pulseSparks.slots[3],PULSE_PRESETS.rendezvous);
+ assert.deepEqual(migrated.cycles.pulseSparks.slots[0],oldUnited);
+ assert.equal(migrated.rules.pulseSparks.primeFibonacci,1);
+ assert.equal(migrated.rules.pulseSparks.collisionSpread,false);
+ const {n,board,state}=collisionFixture(false,1);
+ const recorded=validatePulseSnapshot({pulseVersion:1,rules:oldUnited,state,cycleIndex:0});
+ assert.equal(pulseSnapshotCycleIndex(recorded),3);
+ runPulseSparksGeneration(n,board,palette,recorded.state,recorded.rules);
+ assert.equal(board[12].k,6);
 });
 
 test('old and new snapshots resolve cycle positions without changing their recorded rules', () => {

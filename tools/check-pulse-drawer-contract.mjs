@@ -56,7 +56,7 @@ try {
   await tap('btnPulseSparks');assert.equal(await glyph(),'fibonacciEcho');
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'fibonacci');
   await tap('btnPulseSparks');assert.equal(await glyph(),'undertow');assert.equal(await crossStep(),0);
-  await tap('btnPulseSparks');assert.equal(await glyph(),'rendezvous');assert.equal(await crossStep(),5);
+  await tap('btnPulseSparks');assert.equal(await glyph(),'rendezvous');assert.equal(await crossStep(),1);
   assert.match(await pulse.getAttribute('aria-label'),/United$/);
   assert.equal(await pulse.locator('[data-pulse-glyph="rendezvous"] path').first().evaluate(node=>getComputedStyle(node).stroke),appearance.gold);
   await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows United');
@@ -68,7 +68,7 @@ try {
   await press('btnPulseSparks',1350);assert(await page.locator('.evolution-explanation').isVisible());assert.deepEqual((await state()).logs,before.logs);await page.keyboard.press('Escape');await page.locator('.evolution-explanation').waitFor({state:'hidden'});
   await tap('btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=3);await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold);assert(appearance.halo>.99,'running halo appears');
   const live=await state();
-  for(const [step,mode] of [[1,'fibonacciEcho'],[0,'undertow'],[5,'rendezvous'],[1,'primeOrbit']]) {
+  for(const [step,mode] of [[1,'fibonacciEcho'],[0,'undertow'],[1,'rendezvous'],[1,'primeOrbit']]) {
    await tap('btnPulseSparks');assert.equal(await crossStep(),step);assert.equal(await glyph(),mode);
    assert((await state()).playing);assert((await state()).gen>=live.gen,'preset cycling keeps the current run');
   }

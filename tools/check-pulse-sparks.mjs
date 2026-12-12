@@ -66,20 +66,20 @@ try {
    await swipe();
    assert.equal(await toggle.getAttribute('aria-checked'),'true');
    assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
-   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert.equal(await spread.getAttribute('aria-checked'),'true');
    assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-emission-jitter')&&!!button.querySelector('svg path')));
    await tap(spreadSelector);
-   assert.equal(await spread.getAttribute('aria-checked'),'true');
-   assert.equal((await rules()).collisionSpread,false,'spread is a draft until Save');
+   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert.equal((await rules()).collisionSpread,true,'spread is a draft until Save');
    assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
    await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).emissionJitter,true,'the switch is a draft until Save');
    await tap(cancel);
    await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'true');
-   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert.equal(await spread.getAttribute('aria-checked'),'true');
    const defaultRules=await rules();
-   await tap(selector);await tap(save);
-   assert.deepEqual(await rules(),{...defaultRules,emissionJitter:false},'turning timing off keeps the simulation rules');
+   await tap(selector);await tap(spreadSelector);await tap(save);
+   assert.deepEqual(await rules(),{...defaultRules,emissionJitter:false,collisionSpread:false},'turning switches off keeps the simulation rules');
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
@@ -117,10 +117,11 @@ try {
    assert.deepEqual(await runtime(),finalRuntime);
 
    const recordedRules=await rules();
-   await swipe();await tap(selector);await tap(save);
-   assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false});
+   await swipe();await tap(selector);await tap(spreadSelector);await tap(save);
+   assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false,collisionSpread:false});
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
+   assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
    const savedRules=await rules();
    await page.evaluate(()=>spiralTest.tech());
    await tap('#btnConfigureProfiles');
@@ -133,7 +134,7 @@ try {
    console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true,collisionSpread:true}));
    await context.close();continue;
   }
-  await swipe();await tap('[data-pulse-emission-jitter]');await tap('#pulseSettingsDialog [type="submit"]');
+  await swipe();await tap('[data-pulse-emission-jitter]');await tap('[data-pulse-collision-spread]');await tap('#pulseSettingsDialog [type="submit"]');
   const visibilityToggle=page.locator('#pulseFeatureSettings #pulseShowPulsesToggle');
   const intervalInput=page.locator('#pulseFeatureSettings #pulseEmissionInterval');
   const openPulseFeatures=async()=>{
@@ -235,7 +236,7 @@ try {
   await tap('[data-pulse-preset="jasmineEcho"]');await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).fibonacciFibonacci,23);
   await tap('#btnPulseSparks');assert.equal((await rules()).primePrime,4,'next tap uses Bi');
-  await tap('#btnPulseSparks');assert.equal((await rules()).primeFibonacci,5,'next tap uses United');
+  await tap('#btnPulseSparks');assert.equal((await rules()).primeFibonacci,1,'next tap uses United');
   await tap('#btnPulseSparks');assert.equal((await state()).armed,null);
   await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'prime','restart uses Prime');
   await tap('#btnPulseSparks');assert.equal((await rules()).fibonacciFibonacci,23,'toolbar runs the reassigned preset in the second slot');
