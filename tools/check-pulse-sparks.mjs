@@ -52,6 +52,13 @@ try {
   };
   await swipe();
   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Rendezvous is selected on first open');
+  const glyphsCentered=await page.locator('#pulseSettingsDialog [data-cycle-slot]').evaluateAll(buttons=>buttons.every(button=>{
+   const bounds=button.getBoundingClientRect(),icon=button.querySelector('svg').getBoundingClientRect();
+   return Math.abs((bounds.left+bounds.right)-(icon.left+icon.right))<1 &&
+      Math.abs((bounds.top+bounds.bottom)-(icon.top+icon.bottom))<1 &&
+      getComputedStyle(button).padding==='0px';
+  }));
+  assert(glyphsCentered,'cycle icons are centered and use shared toolbar padding');
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
   assert.equal(presetOrder.length,9);
   assert.deepEqual(await page.locator('#pulseSettingsDialog form').evaluate(form=>[...form.children].filter(el=>el.matches('[data-cycle-toolbar],[data-sources],[data-collisions],[data-preset-section]')).map(el=>el.getAttributeNames().find(name=>name.startsWith('data-')))),['data-cycle-toolbar','data-sources','data-collisions','data-preset-section']);
