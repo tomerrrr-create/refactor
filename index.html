@@ -139,16 +139,20 @@
  </button>
  <button id="btnPulseSparks" class="ctrl" type="button" data-i18n-title="help_pulseSparks" aria-label="Pulse Sparks">
   <svg id="iconPulseSparks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-   <g data-pulse-glyph="rendezvous">
-    <path d="m4 6 5 6-5 6m16-12-5 6 5 6"/>
-    <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+   <g data-pulse-glyph="primeOrbit">
+    <path d="M6 17.5v-11h4.1c2.1 0 3.3 1.1 3.3 2.9s-1.2 2.9-3.3 2.9H6"/>
+    <path stroke-width="1.1" d="M15.5 18.5v-4.6m0 1.3c.5-.9 1.1-1.3 2-1.3 1 0 1.5.6 1.5 1.7v2.9"/>
    </g>
    <g data-pulse-glyph="fibonacciEcho" style="display:none">
-    <path d="M3 12a9 9 0 1 1 9 9 6 6 0 1 1 6-6 3 3 0 1 1-3-3"/>
+    <path d="M6 17.5v-11h7.4M6 11.8h5.5"/>
+    <path stroke-width="1.1" d="M15.5 18.5v-4.6m0 1.3c.5-.9 1.1-1.3 2-1.3 1 0 1.5.6 1.5 1.7v2.9"/>
    </g>
-   <g data-pulse-glyph="classic" style="display:none">
-    <circle cx="12" cy="12" r="3"/>
-    <path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M12 2v3m0 14v3M2 12h3m14 0h3"/>
+   <g data-pulse-glyph="undertow" style="display:none">
+    <path d="M3.5 17v-9h3.1c1.6 0 2.6.9 2.6 2.4s-1 2.4-2.6 2.4H3.5M15 17v-9h5.5m-5.5 4.4h4.2"/>
+    <path stroke-width="1.1" d="M12 7v11"/>
+   </g>
+   <g data-pulse-glyph="rendezvous" style="display:none">
+    <path d="M5 17v-9h3.1c1.6 0 2.6.9 2.6 2.4s-1 2.4-2.6 2.4H5M13.5 17v-9H19m-5.5 4.4h4.2"/>
    </g>
   </svg>
  </button>
@@ -800,15 +804,13 @@
     </div>
   </div>
 
-  <dialog id="technicianDialog" class="technician-dialog" aria-labelledby="technicianTitle" aria-describedby="technicianSubtitle">
+  <dialog id="technicianDialog" class="technician-dialog" aria-labelledby="technicianTitle">
     <div class="modal-dismiss-bar"><button id="btnTechnicianCloseTop" type="button" class="modal-dismiss" data-i18n-title="saveModal_close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
         </button></div>
     <header class="technician-header">
       <div class="technician-sigil" aria-hidden="true">◇</div>
-      <p class="technician-eyebrow">DEBUG / 001</p>
-      <h2 id="technicianTitle" data-debug-text="debug_title"></h2>
-      <p id="technicianSubtitle" data-debug-text="debug_subtitle"></p>
+      <h2 id="technicianTitle" lang="en">Debug</h2>
     </header>
     <div id="technicianSettingsScroll" class="technician-panel">
       <div class="technician-learning-links">
@@ -828,12 +830,11 @@
       <div class="technician-primary-actions">
         <div class="technician-reset-section technician-update-section">
           <div class="technician-reset-actions">
-            <button id="btnTechnicianUpdate" type="button" class="technician-reset-button" aria-describedby="technicianUpdateNote">
+            <button id="btnTechnicianUpdate" type="button" class="technician-reset-button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
               <span data-debug-text="pwa_update">Update</span>
             </button>
           </div>
-          <p id="technicianUpdateNote" class="init-settings-note" data-debug-text="pwa_update_save_first">Save your artwork before updating.</p>
           <p id="technicianUpdateStatus" class="init-settings-note" role="status"></p>
         </div>
         <div class="technician-reset-section">
@@ -947,11 +948,29 @@
           </summary>
       <div id="featureSettings" class="technician-display-settings">
       <div id="experimentalSimulationControls"></div>
-      <label class="technician-option technician-switch-option">
-        <span class="technician-effect-heading" data-debug-text="pulse_emission_interval"></span>
-        <input id="pulseEmissionInterval" type="number" min="1" max="9007199254740991" step="1" value="8" required dir="ltr">
-      </label>
-      <div id="treeFeatureSettings" class="technician-display-settings"><div id="treeExperimentalControls"></div></div>
+      <details id="pulseFeatureSettings" class="technician-ab-group">
+        <summary class="technician-option technician-switch-option">
+          <span class="technician-effect-heading" data-debug-text="help_pulseSparks">Pulse Sparks</span>
+          <svg class="evolution-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="technician-display-settings">
+          <label class="technician-option technician-switch-option">
+            <span class="technician-effect-heading" data-debug-text="pulse_show_signals">Show pulses</span>
+            <input id="pulseShowPulsesToggle" class="technician-switch" type="checkbox" role="switch">
+          </label>
+          <label class="technician-option technician-switch-option">
+            <span class="technician-effect-heading" data-debug-text="pulse_emission_interval"></span>
+            <input id="pulseEmissionInterval" type="number" min="1" max="9007199254740991" step="1" value="8" required dir="ltr">
+          </label>
+        </div>
+      </details>
+      <details id="treeFeatureSettings" class="technician-ab-group">
+        <summary id="btnConfigureTree" class="technician-option technician-switch-option" aria-controls="treeExperimentalControls">
+          <span class="technician-effect-heading" data-debug-text="technician_group_tree">Tree</span>
+          <svg class="evolution-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div id="treeExperimentalControls" class="technician-display-settings"></div>
+      </details>
       </div>
         </details>
       </div>
@@ -1070,8 +1089,11 @@
       </div>
       </section>
 
-      <section id="profileControls" class="profile-controls" aria-label="Profiles" data-i18n-label="profiles_title" aria-labelledby="technicianProfilesTitle">
-        <h3 id="technicianProfilesTitle" class="technician-group-title" data-debug-text="profiles_title">Profiles</h3>
+      <section class="technician-start-settings technician-settings-card" aria-labelledby="technicianProfilesTitle">
+      <button id="btnConfigureProfiles" type="button" class="technician-option" aria-expanded="false" aria-controls="profileControls">
+        <span class="technician-option-heading"><bdi><span id="technicianProfilesTitle" data-debug-text="profiles_title">Profiles</span> /</bdi><span class="technician-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><path d="M6 19v-1a6 6 0 0 1 12 0v1M4 9a2 2 0 0 0 0 4m16-4a2 2 0 0 1 0 4M3 17v2m18-2v2"/></svg></span></span>
+      </button>
+      <div id="profileControls" class="profile-controls technician-display-settings" hidden>
         <div class="profile-buttons">
           <div class="profile-slot">
             <button type="button" class="profile-choice" data-profile-choice="0" aria-pressed="true">1<span class="profile-dirty" hidden aria-hidden="true">*</span></button>
@@ -1089,21 +1111,23 @@
         <div id="profileActions" class="profile-actions" hidden>
           <button id="btnProfileSave" type="button" data-profile-label="profile_store">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></svg>
+            <span data-debug-text="profile_action_save">Save</span>
           </button>
           <button id="btnProfileExport" type="button" data-profile-label="profile_export">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v16m-6-6 6 6 6-6"/></svg>
+            <span data-debug-text="profile_action_export">Export</span>
           </button>
           <button id="btnProfileLoad" type="button" data-profile-label="profile_load">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>
+            <span data-debug-text="profile_action_load">Load</span>
           </button>
           <button id="btnProfileCopy" type="button" data-profile-label="profile_copy" aria-haspopup="dialog" aria-controls="profileTransferDialog">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+            <span data-debug-text="profile_action_copy">Copy</span>
           </button>
         </div>
         <input id="profileSettingsFile" type="file" accept=".txt,text/plain" hidden>
         <p id="profileStatus" class="init-settings-note" role="status" aria-live="polite"></p>
-      </section>
-      <div class="technician-reset-section">
         <div class="technician-reset-actions">
           <button id="btnResetWorkspace" type="button" class="technician-reset-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="workspaceResetConfirmation" data-i18n-title="workspace_reset_title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1112,11 +1136,16 @@
             </svg>
             <span data-debug-text="workspace_reset"></span>
           </button>
+        </div>
+        <p id="workspaceResetStatus" class="init-settings-note" role="status" aria-live="polite"></p>
+      </div>
+      </section>
+      <div class="technician-reset-section">
+        <div class="technician-reset-actions">
           <button id="btnReopenOpeningChoice" type="button" class="technician-reset-button" aria-haspopup="dialog" aria-controls="openingChoiceDialog" data-debug-text="opening_choice_reopen">Open startup choices</button>
-          <button id="btnTechnicianOrigin" type="button" class="technician-reset-button" lang="en" aria-describedby="openingOriginDetails" data-i18n-title="opening_reset_label">Origin</button>
+          <button id="btnTechnicianOrigin" type="button" class="technician-reset-button" lang="en" aria-describedby="openingOriginDetails" data-i18n-title="opening_reset_label">Hard Reset</button>
         </div>
         <p id="technicianOriginError" class="init-settings-note" role="status" data-debug-text="opening_reset_error" hidden></p>
-        <p id="workspaceResetStatus" class="init-settings-note" role="status" aria-live="polite"></p>
       </div>
     </div>
   </dialog>

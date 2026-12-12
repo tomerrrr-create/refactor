@@ -1689,9 +1689,7 @@ button, .ctrl {
 #sortCycleForm .init-settings-actions { justify-content: center; }
 .technician-panel { padding: 32px 26px 24px; text-align: center; }
 .technician-sigil { color: #d5aa48; font-size: 48px; line-height: 1; }
-.technician-eyebrow { color: #a58b54; font: 11px monospace; letter-spacing: 3px; margin: 16px 0 10px; }
 #technicianTitle { font-size: 24px; font-weight: 500; margin: 0 0 10px; }
-#technicianSubtitle { color: #95958b; font-size: 14px; margin: 0 0 28px; }
 .technician-option {
   display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 20px;
   text-align: start; border: 1px solid #b28b3645; border-radius: 12px;
@@ -1763,6 +1761,8 @@ button, .ctrl {
 .cycle-slot-button[aria-pressed="true"] { color: var(--gold); opacity: 1; background: #d5aa4814; }
 .cycle-reset-dot { width: 32px; margin-inline-start: 4px; }
 .cycle-reset-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #d5aa48; box-shadow: 0 0 7px #d5aa4840; }
+.cycle-reset-dot:disabled { cursor: default; }
+.cycle-reset-dot:disabled::before { background: #756033; box-shadow: none; }
 #golCycleToolbar { direction: ltr; gap: 8px; }
 .gol-genetics-dot { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 40px; margin-inline-end: 4px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
 .gol-genetics-dot::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: conic-gradient(#ef5350 0deg 120deg, #66bb6a 120deg 240deg, #42a5f5 240deg 360deg); }
@@ -1770,7 +1770,7 @@ button, .ctrl {
 .gol-genetics-dot:focus-visible { outline: 1px solid #d5aa48; outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .gol-genetics-dot:hover { background: #d5aa4814; } }
 .cycle-slot-button:focus-visible, .cycle-reset-dot:focus-visible { outline: 1px solid #d5aa48; outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .cycle-slot-button:hover, .cycle-reset-dot:hover { background: #d5aa4814; opacity: 1; } }
+@media (hover: hover) and (pointer: fine) { .cycle-slot-button:hover, .cycle-reset-dot:enabled:hover { background: #d5aa4814; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cycle-slot-button { transition: none; } }
 
 .technician-primary-actions { display: grid; gap: 12px; margin-block-end: 22px; }
@@ -1876,10 +1876,20 @@ button, .ctrl {
 .profile-dot { width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: #e3c677; font-size: 17px; cursor: pointer; }
 .profile-dot:disabled { color: #604b23; cursor: default; }
 .profile-dot:not(:disabled) span { filter: drop-shadow(0 0 5px #d5aa4855); }
-.profile-actions { width: fit-content; margin: 2px auto 0; padding: 6px; border: 1px solid #b28b3645; border-radius: 14px; background: linear-gradient(145deg, #1c1a12, #0d0e0c); }
-.profile-actions:not([hidden]) { display: flex; gap: 6px; direction: ltr; }
-.profile-actions button { display: grid; place-items: center; width: 50px; height: 48px; padding: 11px; border: 1px solid #b28b3630; border-radius: 9px; background: #d5aa4808; color: #e3c677; cursor: pointer; transition: background .18s ease, border-color .18s ease; }
-.profile-actions svg { width: 25px; height: 25px; }
+.profile-actions { width: min(100%, 390px); margin: 2px auto 0; padding: 6px; border: 1px solid #b28b3645; border-radius: 14px; background: linear-gradient(145deg, #1c1a12, #0d0e0c); }
+.profile-actions:not([hidden]) { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+.profile-actions button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 58px; padding: 6px; border: 1px solid #b28b3630; border-radius: 9px;
+  background: #d5aa4808; color: #e3c677; font: inherit; font-size: 12px; text-align: center;
+  cursor: pointer; transition: background .18s ease, border-color .18s ease;
+}
+.profile-actions button span { min-width: 0; overflow-wrap: anywhere; }
+.profile-actions svg { width: 23px; height: 23px; flex: none; }
+@media (max-width: 430px) {
+  .profile-actions:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .profile-actions button { flex-direction: row; gap: 8px; min-height: 48px; }
+}
 .profile-actions button:hover { background: #d5aa481c; border-color: #d5aa4880; }
 .profile-actions button:active { background: #d5aa482b; }
 @media (prefers-reduced-motion: reduce) { .profile-actions button { transition: none; } }
@@ -2380,17 +2390,15 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 .technician-header {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr);
-    grid-template-areas: "sigil eyebrow" "sigil title" "sigil subtitle";
-    column-gap: 14px; row-gap: 4px;
+    grid-template-areas: "sigil title";
+    column-gap: 14px;
     align-items: center; flex-shrink: 0;
-    padding: 24px 54px 20px 26px;
+    padding: 14px 54px 14px 26px;
     border-bottom: 1px solid #ae955836;
     text-align: start;
 }
 .technician-header .technician-sigil { grid-area: sigil; text-align: center; }
-.technician-header .technician-eyebrow { grid-area: eyebrow; margin: 0; }
 .technician-header #technicianTitle { grid-area: title; margin: 0; }
-.technician-header #technicianSubtitle { grid-area: subtitle; margin: 0; }
 #technicianSettingsScroll {
     flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     padding: 22px 26px 24px;
@@ -2815,6 +2823,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   #evolutionDrawerDialog[data-patterns] .drawer-pages { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 #evolutionDrawerDialog .drawer-pages > section { container-type:inline-size; }
+#evolutionDrawerDialog .drawer-stockpile { grid-column:1 / -1; }
+#evolutionDrawerDialog .drawer-stockpile .drawer-slots {
+  grid-template-columns:repeat(auto-fill,44px);
+  width:100%;
+}
 .drawer-color-options {
   display:grid; grid-template-columns:repeat(3,44px); justify-content:center; margin-top:4px;
 }
@@ -3044,7 +3057,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #technicianSettingsScroll :is(#abTestSettings, #technicianSettings) :is(.technician-option, .technician-effect-heading, legend, .drawer-name-options button) { color: var(--ab-text); }
 #technicianSettingsScroll :is(#abTestSettings, #technicianSettings) .technician-group-title { margin-block-end: 0; font-weight: 650; }
 #btnReopenOpeningChoice:disabled { opacity: .6; cursor: default; }
-#technicianSettingsScroll .profile-controls > .technician-group-title {text-align:center;}
 #pulseEmissionInterval {
   flex: 0 0 5.5rem;
   width: 5.5rem;
@@ -3579,6 +3591,32 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
+.pulse-shared-switch {
+    display:inline-grid; place-items:center; width:32px; height:44px; padding:0;
+    border:0; border-radius:8px; background:transparent; color:#a58b54; cursor:pointer;
+}
+.pulse-shared-switch svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-linejoin:round; }
+.pulse-shared-switch[aria-checked="true"] { color:var(--gold); }
+.pulse-shared-switch[aria-checked="true"] svg { fill:currentColor; }
+.pulse-shared-switch:focus-visible { outline:1px solid var(--gold); outline-offset:2px; }
+@media (hover:hover) { .pulse-shared-switch:hover { background:#d5aa4814; } }
+@media (max-width:360px) {
+    .pulse-settings-dialog [data-cycle-toolbar] { gap:4px; }
+    .pulse-settings-dialog .cycle-slot-button { width:34px; }
+}
+.pulse-settings-dialog [data-steps],
+.pulse-settings-dialog footer { position:relative; }
+.pulse-settings-dialog [data-steps]::after,
+.pulse-settings-dialog footer::before {
+    content:"";
+    position:absolute;
+    inset-inline:0;
+    height:1px;
+    background:#b28b363d;
+    pointer-events:none;
+}
+.pulse-settings-dialog [data-steps]::after { inset-block-end:-12px; }
+.pulse-settings-dialog footer::before { inset-block-start:-12px; }
 .pulse-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .pulse-settings-dialog .pulse-presets button {
     min-width:0;

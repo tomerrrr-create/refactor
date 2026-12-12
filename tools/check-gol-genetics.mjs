@@ -59,7 +59,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  // A dialog Save updates the session, not the next app opening, until Save Profile.
  await page.waitForTimeout(350);await boot(true);assert.equal(await mode(),'rgb');
  await page.evaluate(()=>geneticsTest.setup());await open();await dot.click();await save();await page.evaluate(()=>geneticsTest.tech());
- if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await mode(),'palette-order','explicit profile save persists the shared mode');
+ if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await mode(),'palette-order','explicit profile save persists the shared mode');
  await open();await page.locator('#btnGolSettingsReset').click();assert.equal(await dot.getAttribute('aria-checked'),'false');assert.equal(await mode(),'palette-order');await close();
  await open();assert.equal(await dot.getAttribute('aria-checked'),'true');await page.locator('#btnGolSettingsReset').click();await save();assert.equal(await mode(),'rgb','Reset to Default applies RGB only on Save');
  await page.evaluate(()=>geneticsTest.reset());assert.equal(await mode(),'rgb');
@@ -94,7 +94,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await open();await dead.click();await save();assert.equal(await deadMode(),'luminance');
  await boot(true);assert.equal(await deadMode(),'current','dialog Save remains session-only');
  await page.evaluate(()=>geneticsTest.setup());await open();await dead.click();await save();await page.evaluate(()=>geneticsTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#luminanceAnchorToggle').check();
- if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await deadMode(),'luminance','Save to profile retains dead anchor');
+ if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await deadMode(),'luminance','Save to profile retains dead anchor');
  await open();await page.locator('#btnGolSettingsReset').click();assert.equal(await dead.getAttribute('aria-checked'),'false');assert.equal(await deadMode(),'luminance');await close();
  await open();assert.equal(await dead.getAttribute('aria-checked'),'true');await page.locator('#btnGolSettingsReset').click();await save();assert.equal(await deadMode(),'current');
  // New preference changes while running are generation stamped and replay through the existing loader.

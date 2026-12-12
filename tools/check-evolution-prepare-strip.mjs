@@ -43,6 +43,7 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
  assert(!(await page.locator('#btnFibonacci').evaluate(e=>e.classList.contains('simulation-active'))));
  await tap(page.locator('#btnFibonacci'));assert.equal((await state()).mode,prepared,'ordinary tap activates prepared mode');
  await switches();await page.locator('#simulationStripAutoplayToggle').setChecked(true);
+ await tap(page.locator('#btnConfigureProfiles'));
  await page.locator('[data-profile-choice="1"]').click();await page.waitForTimeout(250);
  assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),false,'profile two stays Off');
  await page.locator('[data-profile-choice="0"]').click();await page.waitForTimeout(250);

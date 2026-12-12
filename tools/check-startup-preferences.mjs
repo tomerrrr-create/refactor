@@ -41,7 +41,7 @@ try{for(const touch of [false,true]){
  }
  await introGroup();await page.locator('#openingChoiceToggle').uncheck();await page.locator('#introShowToggle').uncheck();await tap('#btnTechnicianCloseTop');
  for(const [index,size] of [[1,21],[2,15]]){
-  await page.evaluate(()=>startupTest.tech());await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');await boot(true);
+  await page.evaluate(()=>startupTest.tech());await tap('#btnConfigureProfiles');await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');await boot(true);
   assert.equal((await state()).profile,index);assert.equal((await state()).size,size);assert(!(await gate.isVisible()));assert(!(await guide.isVisible()));
   await introGroup();assert(!(await page.locator('#openingChoiceToggle').isChecked()));assert(!(await page.locator('#introShowToggle').isChecked()));await tap('#btnTechnicianCloseTop');
  }

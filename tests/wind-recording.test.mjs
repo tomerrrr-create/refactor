@@ -197,11 +197,14 @@ test('live Wind undo keeps the earlier batch and generations, and redo resumes t
 
 test('scheduler uses batch clock for drag events and waits for generation before first wave',()=>{
  let time=1000,timer;const executed=[];
- const c=vm.createContext({performance:{now:()=>time},replayWindBatch:null,replayWindClocks:new Map([[1,1000]]),macroStartTime:0,isMacroPlaying:true,
+ const c=vm.createContext({performance:{now:()=>time},replayWindBatch:null,replayWindClocks:new Map([[1,1000]]),macroStartTime:0,isMacroPlaying:true,macroTimerId:null,
   currentMacroStep:0,macroQueue:[{...action('WIND_WAVE',record('batch-a',300)),windGroup:1,windElapsed:300}],isLifePlaying:true,currentGenerationCount:0,
   setTimeout:(fn,delay)=>(timer={fn,delay},1),executeMacroAction:a=>executed.push(a),finishMacroPlayback(){c.isMacroPlaying=false;}});
  vm.runInContext(source.slice(source.indexOf('function scheduleNextMacroStep('),source.indexOf('function applyMacroRules(')),c);
- c.scheduleNextMacroStep();assert.equal(timer.delay,300);time=1300;timer.fn();assert.equal(executed.length,1);
+ c.scheduleNextMacroStep();assert.equal(timer.delay,300);
+ const pending=timer;
+ time=1100;c.scheduleNextMacroStep();assert.equal(timer,pending,'a simulation frame cannot replace the pending Wind timer');
+ time=1300;timer.fn();assert.equal(executed.length,1);assert.equal(c.macroTimerId,null);
  c.isMacroPlaying=true;c.currentMacroStep=0;c.macroQueue=[{...action('WIND_WAVE',record(),120),delta:0}];timer=null;
  c.scheduleNextMacroStep();assert.equal(timer,null);c.currentGenerationCount=120;c.scheduleNextMacroStep();assert.equal(timer.delay,0);
 });

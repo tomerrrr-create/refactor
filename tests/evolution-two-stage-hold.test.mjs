@@ -30,7 +30,7 @@ for(const type of ['mouse','touch']){
  });
 }
 test('defaults describe first cycle choices, with Nudge directions sharing one default',()=>{
- assert.equal(defaultEvolutionCycleMode('pulseSparks'),'rendezvous');
+ assert.equal(defaultEvolutionCycleMode('pulseSparks'),'primeOrbit');
  assert.equal(defaultEvolutionCycleMode('gravitationalSort'),'up');assert.equal(defaultEvolutionCycleMode('cymatics'),4);
  assert.equal(defaultEvolutionCycleMode('nudgeDarker'),'nudgeBrighter');assert.equal(defaultEvolutionCycleMode('turing'),undefined);
 });

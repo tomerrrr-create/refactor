@@ -87,7 +87,7 @@ try {
             if (checkMenu) {
                 const panel = page.locator('#technicianSettingsScroll');
                 const actionIds = ['btnTechnicianUpdate', 'btnSimulationModeEditor'];
-                const tabIds = ['btnConfigureAbTest', 'btnConfigureSettings'];
+                const tabIds = ['btnConfigureAbTest', 'btnConfigureSettings', 'btnConfigureProfiles'];
                 const ids = await panel.locator([...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace', 'btnShowIntroStartMenu'].map(id => '#' + id).join(',')).evaluateAll(nodes => nodes.map(node => node.id));
                 assert.deepEqual(ids, ['btnShowIntroStartMenu', ...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace']);
                 for (const id of actionIds) assert(await panel.locator('#' + id).isEnabled());
@@ -99,6 +99,9 @@ try {
                 assert(await panel.locator('#displaySettings').isVisible());
                 assert(!(await panel.locator('#abTestSettings').isVisible()));
                 await tap('#btnConfigureDisplay');
+                await tap('#btnConfigureProfiles');
+                assert(await panel.locator('#profileControls').isVisible());
+                assert(!(await panel.locator('#technicianSettings').isVisible()));
                 await tap('#btnResetWorkspace');
                 await page.locator('#workspaceResetConfirmation').waitFor({state:'visible'});
                 await tap('#btnCancelWorkspaceReset');

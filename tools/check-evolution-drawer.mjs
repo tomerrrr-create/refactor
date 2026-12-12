@@ -35,6 +35,82 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.drawerTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  assert.deepEqual((await page.evaluate(()=>drawerTest.state())).slots,DEFAULT_EVOLUTION_LAYOUT,'first launch uses the requested layout before any test setup');
+ if(process.env.EVOLUTION_STOCKPILE_ONLY==='1'){
+  const tap=locator=>config.width<600?locator.tap():locator.click();
+  const modal=page.locator('#evolutionDrawerDialog');
+  const slot=index=>modal.locator(`[data-drawer-slot="${index}"]`);
+  const stored=index=>modal.locator(`[data-stockpile-slot="${index}"]`);
+  const id=locator=>locator.getAttribute('data-drawer-evolution');
+  const state=()=>page.evaluate(()=>drawerTest.state());
+  const open=async()=>{
+   await page.evaluate(()=>drawerTest.open());
+   await modal.waitFor({state:'visible'});
+  };
+  const close=async selector=>{
+   await tap(modal.locator(selector));
+   await modal.waitFor({state:'hidden'});
+  };
+  const setup=()=>page.evaluate(()=>{
+   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+   drawerTest.setup();
+  });
+  await setup();
+  const initial=await state();
+  await open();
+  assert.equal(await modal.locator('.drawer-stockpile .drawer-empty').count(),1);
+  await tap(slot(1));await tap(stored(0));
+  assert.equal(await id(stored(0)),'magnet');
+  assert.equal(await id(slot(1)),null);
+  assert.deepEqual((await state()).slots,initial.slots,'draft does not change the toolbar');
+  await close('[data-cancel]');
+  await open();
+  assert.equal(await id(stored(0)),null,'Cancel discards the stockpile move');
+  await page.evaluate(async()=>{
+   document.getElementById('evolutionDrawerDialog').close();
+   drawerTest.open();
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
+  await tap(slot(1));await tap(stored(0));await close('[type=submit]');
+  assert.equal(await page.locator('#btnMagnetModes').getAttribute('data-evolution-slot'),null);
+  assert(await page.locator('#btnMagnetModes').isHidden());
+  assert.deepEqual((await state()).board,initial.board);
+  assert.deepEqual((await state()).logs,initial.logs);
+
+  await open();
+  await tap(stored(0));await tap(slot(12));
+  assert.equal(await id(slot(12)),'magnet');
+  assert.equal(await id(stored(0)),'pulseSparks','occupied targets swap in both directions');
+  await tap(stored(0));await tap(slot(1));
+  assert.equal(await id(slot(1)),'pulseSparks','empty drawers receive the stored simulation');
+  assert.equal(await id(stored(0)),null);
+  await tap(slot(1));await tap(stored(0));await close('[type=submit]');
+  const saved=(await state()).slots;
+  assert.deepEqual(saved.slice(DEFAULT_EVOLUTION_LAYOUT.length),['pulseSparks']);
+
+  await page.reload();await page.waitForFunction(()=>window.drawerTest?.ready);await setup();
+  assert.deepEqual((await state()).slots,saved);
+  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),null);
+  await open();
+  assert.equal(await id(stored(0)),'pulseSparks');
+  await tap(modal.locator('[data-reset]'));
+  assert.equal(await id(stored(0)),null);
+  await close('[data-cancel]');
+  assert.deepEqual((await state()).slots,saved,'Cancel also discards resetting the stockpile');
+
+  await page.evaluate(()=>drawerTest.tech());
+  await tap(page.locator('#btnConfigureProfiles'));
+  await tap(page.locator('[data-profile-choice="1"]'));
+  assert.deepEqual((await state()).slots,DEFAULT_EVOLUTION_LAYOUT);
+  await tap(page.locator('[data-profile-choice="0"]'));
+  assert.deepEqual((await state()).slots,saved,'stockpile is saved per profile');
+  await tap(page.locator('#btnTechnicianCloseTop'));
+  await open();await tap(modal.locator('[data-reset]'));await close('[type=submit]');
+  assert.deepEqual((await state()).slots,DEFAULT_EVOLUTION_LAYOUT);
+  assert.deepEqual(errors,[]);
+  console.log('Evolution map stockpile passed',config.lang,config.width<600?'touch':'mouse');
+  await context.close();
+  continue;
+ }
  if (process.env.FIBONACCI_WAVES_ONLY === '1') {
   const tap=async locator=>config.width<600 ? locator.tap() : locator.click();
   const checkpoint=()=>page.evaluate(()=>drawerTest.fibonacciCheckpoint());
@@ -677,6 +753,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.deepEqual((await state()).slots,custom);unchanged(initial,await state());
  await reload();assert.deepEqual((await state()).slots,custom,'arrangement survives reopening');assert.equal(await container.getAttribute('data-evolution-page'),'0');
  await page.evaluate(()=>drawerTest.tech());assert.equal(await page.locator('[data-drawer-view]').count(),0);
+ await tap(page.locator('#btnConfigureProfiles'));
  const profileCycles = [['Harmony','Ripples','Alexis'], ['Electric','Harmony','Alexis']];
  for(const [index, sources] of profileCycles.entries()){
   await tap(page.locator('[data-profile-choice="'+(index+1)+'"]'));

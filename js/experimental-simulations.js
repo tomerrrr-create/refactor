@@ -9,7 +9,7 @@ export const EXPERIMENTAL_SIMULATIONS = Object.freeze([
     {id:'fibonacci',button:'btnFibonacci',key:'help_fibonacci',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.fibonacci},
     {id:'tree',button:'btnTree',category:'tree',key:'tree_enabled',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.tree},
     {id:'treeVariants',category:'tree',requires:'tree',key:'tree_comparison_modes',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeVariants},
-    {id:'treeGrowthDebug',category:'tree',requires:'tree',key:'tree_growth_debug',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug},
+    {id:'treeGrowthDebug',category:'tree',requires:'tree',key:'tree_growth_log',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug},
     {id:'patterns',key:'drawer_patterns',defaultVisible:true,sessionOnly:true}
 ].map(Object.freeze));
 export const EXPERIMENTAL_SIMULATIONS_KEY='colorGridExperimentalSimulationsV1';
