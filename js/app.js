@@ -4746,7 +4746,7 @@ function setPulseVisibility(visible) {
 
 function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread}) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
-    const cycle = validatePulseCycle({slots,index,sources});
+    const cycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources});
     if (JSON.stringify(cycle) !== JSON.stringify(pulseCycle)) {
         pulseCycle = cycle;
         selectPulsePreset(PULSE_PRESET_CYCLE[index]);
