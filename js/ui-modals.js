@@ -1883,6 +1883,21 @@ export function initializeModals(appContext) {
         });
     }
 
+    const pulseEmissionInterval = document.getElementById('pulseEmissionInterval');
+    function refreshPulseEmissionInterval() {
+        pulseEmissionInterval.value = app.getPulseEmissionInterval();
+    }
+    pulseEmissionInterval.addEventListener('change', () => {
+        app.setPulseEmissionInterval(pulseEmissionInterval.valueAsNumber);
+        refreshPulseEmissionInterval();
+    });
+    pulseEmissionInterval.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            pulseEmissionInterval.blur();
+        }
+    });
+
     function openTechnicianMenu(trigger = app.dom.btnOpenDebug) {
         technicianReturnFocus = trigger;
         if (!technicianUpdate.disabled) technicianUpdateStatus.textContent = '';
@@ -1898,6 +1913,7 @@ export function initializeModals(appContext) {
         macroActivityToggle.checked = app.getMacroActivity();
         refreshSmoothControl();
         refreshBloomControls();
+        refreshPulseEmissionInterval();
         fillInitForm(app.getSimulationInit());
         fillStartupForm(app.getStartupSettings());
         showTechnicianSection();
@@ -2592,6 +2608,7 @@ return {
         closeModalSlowly,
         showSaveStatus, clearSaveStatus,
         openTechnicianMenu,
+        refreshPulseEmissionInterval,
         openSortCycleModal,
         openSeparatorCycleModal,
         openResizeModal,
