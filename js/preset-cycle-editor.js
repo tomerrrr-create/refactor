@@ -52,7 +52,7 @@ export function createCycleEditorDraft(state, defaults = state.slots, defaultSou
     };
 }
 
-export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, defaults, defaultSources, readRules, writeRules, save, getText }) {
+export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, defaults, defaultSources, readRules, writeRules, save, getText, renderSlotIcon }) {
     const draft = createCycleEditorDraft(state, defaults, defaultSources);
     toolbar.replaceChildren();
     const buttons = [];
@@ -88,6 +88,7 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
             star.style.display = '';
             star.style.opacity = i < index ? '1' : '0';
         });
+        renderSlotIcon?.(svg,index);
         button.append(svg);
         button.onclick = () => {
             draft.selectSlot(index);
