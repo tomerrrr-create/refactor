@@ -3544,6 +3544,5 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     outline:2px solid #FFF8DC;
     outline-offset:2px;
 }
-.pulse-settings-dialog [data-steps-hint] { margin:0 0 12px; font-size:12px; color:#aaa69b; }
 
 .pulse-settings-dialog .pulse-step-row:has(input:disabled) { opacity:.4; }

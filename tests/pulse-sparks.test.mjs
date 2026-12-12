@@ -120,7 +120,7 @@ test('source memberships and fixed priority implement all collision pairs',()=>{
   assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.interactions),a===3||b===3||a!==b?3:a===1?1:2);
  }
  assert.deepEqual(validatePulseRules(),DEFAULT_PULSE_RULES);
- for(const rules of [{primePrime:-265},{mixed:265},{offsetMode:'reset'},{other:1}])assert.throws(()=>validatePulseRules(rules));
+ for(const rules of [{mixed:265},{offsetMode:'reset'},{other:1}])assert.throws(()=>validatePulseRules(rules));
 });
 
 test('typed waves apply the configured jump once, including wrap and mixed sources',()=>{
@@ -177,7 +177,7 @@ test('historical rules preserve the previous pulse engine artwork exactly, inclu
 
 
 test('signed collision steps wrap backward immediately for every collision class',()=>{
- for(const [a,b,key,step,rank] of [[1,1,'primePrime',-1,0],[2,2,'fibonacciFibonacci',-2,1],[1,2,'primeFibonacci',-3,0],[3,1,'primeFibonacci',-4,2],[3,3,'primeFibonacci',-264,3],[1,1,'primePrime',0,3]]) {
+ for(const [a,b,key,step,rank] of [[1,1,'primePrime',-1,0],[2,2,'fibonacciFibonacci',-2,1],[1,2,'primeFibonacci',-3,0],[3,1,'primeFibonacci',-4,2],[3,3,'primeFibonacci',-132,3],[1,1,'primePrime',0,3]]) {
   const {n,board,state}=collisionFixture(false,rank);state.front[0].push(a);state.front[1].push(b);
   runPulseSparksGeneration(n,board,palette,state,{...PULSE_PRESETS.interactions,[key]:step});
   assert.equal(board[12].k,((rank+step)%12+12)%12);assert.equal(board[12].v,board[12].k);
@@ -185,7 +185,10 @@ test('signed collision steps wrap backward immediately for every collision class
  const {n,board,state}=collisionFixture(false,10);board[7]=tile(10);state.cooldown[7]=4;state.front=[[11,51,5,1],[13,72,5,1],[7,93,5,2]];
  runPulseSparksGeneration(n,board,palette,state,{...PULSE_PRESETS.interactions,primePrime:-7,primeFibonacci:-3});
  assert.equal(board[12].k,7,'higher-priority cross-family rule wins, including negative values');
- assert.equal(validatePulseRules({...DEFAULT_PULSE_RULES,primePrime:-264}).primePrime,-264);
+ for (const key of ['primePrime','fibonacciFibonacci','primeFibonacci']) {
+  for (const step of [-132,132]) assert.equal(validatePulseRules({[key]:step})[key],step);
+  for (const step of [-133,133]) assert.throws(()=>validatePulseRules({[key]:step}));
+ }
  assert.throws(()=>validatePulseRules({...DEFAULT_PULSE_RULES,mixed:-265}));
 });
 
@@ -224,7 +227,7 @@ test('negative steps and single-family choices persist in settings, profiles and
 
 
 test('priority is symmetric and independent of configured step magnitude and sign',()=>{
- for(const [primePrime,fibonacciFibonacci,primeFibonacci] of [[264,263,-264],[-264,264,0],[0,-1,-2]]){
+ for(const [primePrime,fibonacciFibonacci,primeFibonacci] of [[132,131,-132],[-132,132,0],[0,-1,-2]]){
   const rules={...DEFAULT_PULSE_RULES,primePrime,fibonacciFibonacci,primeFibonacci};
   for(const [a,b,key] of [[1,1,'primePrime'],[2,2,'fibonacciFibonacci'],[1,2,'primeFibonacci'],[3,1,'primeFibonacci'],[3,2,'primeFibonacci'],[3,3,'primeFibonacci']]){
    assert.equal(pulseCollisionAdvance(a,b,rules),rules[key]);assert.equal(pulseCollisionAdvance(b,a,rules),rules[key]);

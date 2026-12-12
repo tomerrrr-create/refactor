@@ -82,9 +82,9 @@ try {
   await setRange('[data-pulse-step="primeFibonacci"]',0);
   await tap(primeFibonacciRow+' [data-decrease]');
   assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'−1');
-  await setRange('[data-pulse-step="primeFibonacci"]',264);
+  await setRange('[data-pulse-step="primeFibonacci"]',132);
   assert(await page.locator(primeFibonacciRow+' [data-increase]').isDisabled());
-  await setRange('[data-pulse-step="primeFibonacci"]',-264);
+  await setRange('[data-pulse-step="primeFibonacci"]',-132);
   assert(await page.locator(primeFibonacciRow+' [data-decrease]').isDisabled());
   await tap('#pulseSettingsDialog [data-cancel]');
   await swipe();
@@ -102,7 +102,11 @@ try {
   assert.deepEqual(await page.locator('#pulseSettingsDialog form').evaluate(form=>[...form.children].filter(el=>el.matches('[data-cycle-toolbar],[data-sources],[data-collisions],[data-preset-section]')).map(el=>el.getAttributeNames().find(name=>name.startsWith('data-')))),['data-cycle-toolbar','data-sources','data-collisions','data-preset-section']);
   assert.deepEqual(presetOrder.slice(0,3),['rendezvous','fibonacciEcho','classic']);
   assert.deepEqual(await page.locator('[data-pulse-source]').evaluateAll(buttons=>buttons.map(button=>button.children.length)),[2,2],'source buttons show only the symbol and name');
-  if(config.lang==='en')assert.equal(await page.locator('[data-steps-hint]').textContent(),'First matching rule wins');
+  assert.deepEqual(
+   await page.locator('[data-pulse-step]').evaluateAll(inputs=>inputs.map(input=>[input.min,input.max])),
+   [['-132','132'],['-132','132'],['-132','132']]
+  );
+  assert.equal(await page.locator('[data-collisions] [data-steps-hint]').count(),0);
   const stepperStyles=await page.locator('[data-steps] button').evaluateAll(buttons=>buttons.every(button=>{
    const style=getComputedStyle(button);
    return style.borderStyle==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)'&&button.getBoundingClientRect().width>=40;
