@@ -1011,6 +1011,9 @@ body {
   fill: var(--sim-color);
 }
 
+#btnPulseSparks > svg { color: var(--sim-color); }
+#btnPulseSparks.simulation-active > svg { color: var(--gold); }
+
 /* --- Play/Pause Button Icon Colors --- */
 
 /* צובע את אייקון ה-Play (כשהוא זמין) ואת אייקון ה-Pause בצבע זהב */

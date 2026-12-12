@@ -267,7 +267,7 @@ test('every preset persists and evolves with its declared memberships and priori
 });
 
 
-test('Rendezvous defaults to cross-family color changes with accumulated offset',()=>{
+test('United defaults to cross-family color changes with accumulated offset',()=>{
  assert.deepEqual(validatePulseRules(PULSE_PRESETS.rendezvous),DEFAULT_PULSE_RULES);
  assert.equal(DEFAULT_PULSE_RULES.sourceMode,'both');assert.equal(DEFAULT_PULSE_RULES.primeFibonacci,5);assert.equal(DEFAULT_PULSE_RULES.fibonacciFibonacci,0);assert.equal(DEFAULT_PULSE_RULES.primePrime,0);assert.equal(DEFAULT_PULSE_RULES.offsetMode,'accumulate');assert.equal(DEFAULT_PULSE_RULES.emissionInterval,8);
  for(const [a,b,step] of [[1,1,0],[2,2,0],[1,2,5],[3,3,5]]){

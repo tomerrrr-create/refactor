@@ -4645,9 +4645,10 @@ function updatePulseButtonUI() {
     const first = PULSE_PRESET_CYCLE[0];
     const mode = active ? currentPulsePreset()
         : cycleMemory.entry('pulseSparks') ?? (pulseCycleEnded ? first : currentPulsePreset());
-    for (const glyph of button.querySelectorAll('[data-pulse-glyph]')) {
-        glyph.style.display = glyph.dataset.pulseGlyph === mode ? '' : 'none';
-    }
+    const starCount = PULSE_PRESET_CYCLE.indexOf(mode);
+    button.querySelectorAll('[data-pulse-star]').forEach((star, index) => {
+        star.style.display = index < starCount ? '' : 'none';
+    });
     const recordedPreset = replayPulseRules ? pulsePresetForRules(replayPulseRules) : undefined;
     const label = replayPulseRules ? (recordedPreset ? 'pulse_preset_' + recordedPreset : 'cycle_manual') : pulsePresetLabel(mode);
     button.classList.toggle('simulation-active',active);

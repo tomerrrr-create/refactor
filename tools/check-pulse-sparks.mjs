@@ -75,7 +75,7 @@ try {
   await tap('#pulseSettingsDialog [data-cancel]');
   await swipe();
   assert.equal(await isVisibilityOn(),false,'Cancel discards pulse display change');
-  assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Rendezvous is selected on first open');
+  assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','United is selected on first open');
   assert.equal(await page.locator('#pulseSettingsDialog input').count(),3,'only collision sliders remain');
   const primeFibonacciRow='.pulse-step-row:has([data-pulse-step="primeFibonacci"])';
   assert.equal(await page.locator(primeFibonacciRow+' .pulse-range-track span').textContent(),'0');
@@ -116,8 +116,15 @@ try {
   }));
   assert(stepperStyles,'bare symbols keep a 40px hit target');
   await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [data-reset]');
-  assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Reset restores Rendezvous');
+  assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true','Reset restores United');
   const slot=index=>'#pulseSettingsDialog [data-cycle-slot="'+index+'"]';
+  assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').textContent(),'United');
+  for(const index of [0,1,2]) {
+   const visibleStars=await page.locator(slot(index)+' [data-pulse-star]').evaluateAll(stars=>
+    stars.filter(star=>Number(getComputedStyle(star).opacity)>0).length
+   );
+   assert.equal(visibleStars,index);
+  }
   const draftStep=()=>page.locator('[data-pulse-step="primeFibonacci"]').inputValue();
   await tap(slot(1));await tap('[data-pulse-preset="jasmineEcho"]');
   await tap(slot(0));assert.equal(await draftStep(),'5','unmodified first slot');
@@ -198,7 +205,7 @@ try {
   await swipe();await tap('[data-pulse-preset="interactions"]');await enableVisibility();await tap('#pulseSettingsDialog [type="submit"]');await setInterval(32);
   assert.equal((await rules()).primeFibonacci,3,'preset committed before profile save');
   await page.evaluate(()=>document.getElementById('btnProfileSave').click());
-  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),DEFAULT_PULSE_RULES,'other profile starts with Rendezvous');
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),DEFAULT_PULSE_RULES,'other profile starts with United');
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).primeFibonacci,3,'profile retains custom rules');assert.equal((await rules()).offsetMode,'accumulate');
   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primeFibonacci,3,'reopen retains saved profile rules');assert.equal((await rules()).emissionInterval,32);assert.equal((await rules()).showPulses,true);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());

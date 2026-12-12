@@ -611,7 +611,7 @@ export const translations = {
   pulse_preset_counterpoint: {"en":"Counterpoint","he":"תנועה נגדית","ru":"Контрапункт","nl":"Tegenbeweging"},
   pulse_preset_primeOrbit: {"en":"Prime orbit","he":"מסלול ראשוני","ru":"Орбита простых","nl":"Priembaan"},
   pulse_preset_fibonacciEcho: {"en":"Fibonacci echo","he":"הד פיבונאצ׳י","ru":"Эхо Фибоначчи","nl":"Fibonacci-echo"},
-  pulse_preset_rendezvous: {"en":"Rendezvous","he":"נקודת מפגש","ru":"Рандеву","nl":"Ontmoeting"},
+  pulse_preset_rendezvous: {"en":"United","he":"United","ru":"United","nl":"United"},
   pulse_preset_jasmineEcho: {"en":"Jasmine Echo","he":"הד יסמין","ru":"Эхо жасмина","nl":"Jasmijnecho"},
   pulse_preset_crosscurrent: {"en":"Crosscurrent","he":"זרם נגדי","ru":"Поперечное течение","nl":"Dwarsstroom"},
   pulse_emission_interval: {"en":"Pulse Sparks emission interval (generations)","he":"מרווח שידור של Pulse Sparks (בדורות)","ru":"Интервал излучения Pulse Sparks (поколения)","nl":"Uitzendinterval van Pulse Sparks (generaties)"},

@@ -150,11 +150,6 @@ export function createPulseSettingsDialog({getRules,getCycle,saveCycle,iconButto
     state:{...cycle,yoursRules:draft},
     defaults:DEFAULT_PULSE_CYCLE_SLOTS,
     defaultSources:PULSE_PRESET_CYCLE,
-    renderSlotIcon(svg,index){
-     for(const glyph of svg.querySelectorAll('[data-pulse-glyph]')){
-      glyph.style.display=glyph.dataset.pulseGlyph===PULSE_PRESET_CYCLE[index]?'':'none';
-     }
-    },
     readRules:()=>draft,
     writeRules(rules){
      draft=rules;

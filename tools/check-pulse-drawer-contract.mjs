@@ -48,23 +48,28 @@ try {
   assert(await page.locator('#btnPulseSparks').isVisible());let appearance=await style();assert.equal(appearance.stroke,appearance.rest,'paused inactive uses drawer gold');assert.equal(appearance.halo,0);
   await tap('btnPulseSparks');await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold,'selected bright gold');assert.equal(appearance.width,'2.5px');assert.equal(appearance.transform,'matrix(1, 0, 0, 1, 0, 0)','standard control size');assert.equal(appearance.halo,0,'selection is not playback');
   const pulse=page.locator('#btnPulseSparks');
-  const glyph=()=>pulse.locator('[data-pulse-glyph]:visible').getAttribute('data-pulse-glyph');
+  const stars=()=>pulse.locator('[data-pulse-star]:visible').count();
+  const artwork=()=>pulse.locator('svg > path:not([data-pulse-star])').getAttribute('d');
+  const openPulse=await artwork();
+  assert.match(await pulse.getAttribute('aria-label'),/United$/);
   const crossStep=()=>page.evaluate(()=>spiralTest.pulseRules().primeFibonacci);
-  assert.equal(await crossStep(),5);assert.equal(await glyph(),'rendezvous');
-  await tap('btnPulseSparks');assert.equal(await glyph(),'fibonacciEcho');
+  assert.equal(await crossStep(),5);assert.equal(await stars(),0);
+  await tap('btnPulseSparks');assert.equal(await stars(),1);
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'fibonacci');
-  await tap('btnPulseSparks');assert.equal(await crossStep(),0);assert.equal(await glyph(),'classic');
+  await tap('btnPulseSparks');assert.equal(await crossStep(),0);assert.equal(await stars(),2);
+  assert.equal(await artwork(),openPulse,'all positions use the same icon');
+  assert.equal(await pulse.locator('[data-pulse-star]:visible').first().evaluate(star=>getComputedStyle(star).fill),appearance.gold);
   await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Classic');
-  await tap('btnPulseSparks');assert.equal(await crossStep(),5);assert.equal(await glyph(),'rendezvous');
-  await tap('btnPulseSparks');assert.equal(await glyph(),'fibonacciEcho');
+  await tap('btnPulseSparks');assert.equal(await crossStep(),5);assert.equal(await stars(),0);
+  await tap('btnPulseSparks');assert.equal(await stars(),1);
   await press('btnPulseSparks',700);
-  assert.equal(await crossStep(),5,'hold resets to Rendezvous');
+  assert.equal(await crossStep(),5,'hold resets to United');
   const before=await state();
   await press('btnPulseSparks',1350);assert(await page.locator('.evolution-explanation').isVisible());assert.deepEqual((await state()).logs,before.logs);await page.keyboard.press('Escape');await page.locator('.evolution-explanation').waitFor({state:'hidden'});
   await tap('btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=3);await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold);assert(appearance.halo>.99,'running halo appears');
   const live=await state();
-  for(const [step,mode] of [[1,'fibonacciEcho'],[0,'classic'],[5,'rendezvous']]) {
-   await tap('btnPulseSparks');assert.equal(await crossStep(),step);assert.equal(await glyph(),mode);
+  for(const [step,starCount] of [[1,1],[0,2],[5,0]]) {
+   await tap('btnPulseSparks');assert.equal(await crossStep(),step);assert.equal(await stars(),starCount);
    assert((await state()).playing);assert((await state()).gen>=live.gen,'preset cycling keeps the current run');
   }
   assert.equal((await state()).logs.slice(live.logs.length).filter(line=>line.includes('SIMULATION_RULES')).length,3);
@@ -76,7 +81,12 @@ try {
   await tap('btnPlayPauseLife');
   await tap('btnTuring');assert.equal((await state()).armed,'turing');assert((await state()).playing,'live handoff continues playback');await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.muted,'inactive running uses muted gold');assert.equal(appearance.halo,0,'halo leaves old simulation');
   const other=await state();await press('btnPulseSparks',750);
-  assert(await page.locator('#evolutionPrepareStrip').isVisible());assert.equal((await state()).armed,'turing');
+  const strip=page.locator('#evolutionPrepareStrip');
+  assert(await strip.isVisible());assert.equal((await state()).armed,'turing');
+  assert.equal(await strip.locator('[data-mode="rendezvous"]').getAttribute('aria-label'),'United');
+  for(const [mode,count] of [['rendezvous',0],['fibonacciEcho',1],['classic',2]]) {
+   assert.equal(await strip.locator('[data-mode="'+mode+'"] [data-pulse-star]:visible').count(),count);
+  }
   assert((await state()).playing);assert((await state()).gen>=other.gen);assert.deepEqual((await state()).logs,other.logs,'preparation does not log');
   await page.keyboard.press('Escape');await page.locator('#evolutionPrepareStrip').waitFor({state:'hidden'});
   await tap('btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');assert((await state()).playing);await tap('btnPlayPauseLife');const paused=(await page.evaluate(()=>spiralTest.project())).pulseSnapshot.state;
