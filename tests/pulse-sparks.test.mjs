@@ -59,6 +59,9 @@ test('color recovery moves one rank once after a wave and ignores gold cells',()
   assert.equal(board[12].k,mode==='enabled'?24:25);
   assert.equal(board[24].k,50);
  }
+ assert.equal(INITIAL_PULSE_RULES.colorRecovery,true);
+ assert.equal(validatePulsePreferences({}).colorRecovery,true);
+ assert.equal(validatePulsePreferences({colorRecovery:false}).colorRecovery,false);
  assert.equal(validatePulseRules({}).colorRecovery,false);
  assert.throws(()=>validatePulseRules({colorRecovery:1}));
  assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'colorRecovery'));
@@ -88,8 +91,8 @@ test('collision spread moves only immediate neighbors by one sorted rank',()=>{
  for(const [i,k] of [[23,7],[24,8],[25,48],[16,8],[17,1],[18,11],[15,6],[30,50]]) {
   assert.deepEqual(board[i],tile(k, i===30));
  }
- assert.equal(INITIAL_PULSE_RULES.collisionSpread,false);
- assert.equal(validatePulsePreferences({}).collisionSpread,false);
+ assert.equal(INITIAL_PULSE_RULES.collisionSpread,true);
+ assert.equal(validatePulsePreferences({}).collisionSpread,true);
  assert.equal(validatePulsePreferences({collisionSpread:false}).collisionSpread,false);
  assert.throws(()=>validatePulseRules({collisionSpread:1}));
  const settings=defaultWorkspaceSettings();
@@ -260,7 +263,7 @@ test('profiles default to fixed timing and round-trip explicit timing preference
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
  assert.equal(INITIAL_PULSE_RULES.emissionJitter,false);
- assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'farthest'}));
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'farthest',collisionSpread:true,colorRecovery:true}));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
  assert.equal(oldSnapshot.rules.emissionCooldown,4,'older recordings keep the original cooldown');
@@ -644,6 +647,7 @@ test('Fibonacci factory rules migrate to +1 and keep custom and recorded +3',()=
  for(const [rules,expected] of [[INITIAL_PULSE_RULES,2],[oldFibonacci,4]]){
   const {n,board,state}=collisionFixture(false,1);
   state.front.forEach(wave=>wave.push(2));
+  if (rules === INITIAL_PULSE_RULES) state.emissionSeed=14327;
   const recorded=validatePulseSnapshot({pulseVersion:1,rules,state});
   runPulseSparksGeneration(n,board,palette,recorded.state,recorded.rules);
   assert.equal(board[12].k,expected);

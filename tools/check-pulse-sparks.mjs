@@ -78,40 +78,39 @@ try {
     assert.equal(await page.locator('label[for="pulse-emission-cooldown"]').textContent(),'Cooldown');
     assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
    }
-   assert.equal(await recovery.getAttribute('aria-checked'),'false');
+   assert.equal(await recovery.getAttribute('aria-checked'),'true');
    assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.nextElementSibling.getBoundingClientRect().left));
    const recoveryIcon = recovery.locator('svg');
-   const offColor = await recoveryIcon.evaluate(icon=>getComputedStyle(icon).stroke);
-   await tap(recoverySelector);
-   assert.equal(await recovery.getAttribute('aria-checked'),'true');
    const recoveryStyles = await recoveryIcon.evaluate(icon=>{
     const style=getComputedStyle(icon), button=getComputedStyle(icon.closest('button'));
     return {stroke:style.stroke,color:button.color,iconBackground:style.backgroundColor,buttonBackground:button.backgroundColor,buttonBorder:button.borderTopWidth};
    });
-   assert.notEqual(recoveryStyles.stroke,offColor);
    assert.equal(recoveryStyles.stroke,recoveryStyles.color,'the clock stroke uses the active switch color');
    assert.equal(recoveryStyles.iconBackground,'rgba(0, 0, 0, 0)');
    assert.equal(recoveryStyles.buttonBackground,'rgba(0, 0, 0, 0)');
    assert.equal(recoveryStyles.buttonBorder,'0px');
-   assert.equal((await rules()).colorRecovery,false,'recovery is a draft until Save');
+   await tap(recoverySelector);
+   assert.equal(await recovery.getAttribute('aria-checked'),'false');
+   assert.notEqual(await recoveryIcon.evaluate(icon=>getComputedStyle(icon).stroke),recoveryStyles.stroke);
+   assert.equal((await rules()).colorRecovery,true,'recovery is a draft until Save');
    await setRange(cooldownSelector,32);
    assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'32');
    assert.equal((await rules()).emissionCooldown,60,'cooldown is a draft until Save');
    assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
-   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert.equal(await spread.getAttribute('aria-checked'),'true');
    assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-emission-jitter')&&!!button.querySelector('svg path')));
    await tap(spreadSelector);
-   assert.equal(await spread.getAttribute('aria-checked'),'true');
-   assert.equal((await rules()).collisionSpread,false,'spread is a draft until Save');
+   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert.equal((await rules()).collisionSpread,true,'spread is a draft until Save');
    assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
    await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'true');
    assert.equal((await rules()).emissionJitter,false,'the switch is a draft until Save');
    await tap(cancel);
    await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert.equal(await cooldown.inputValue(),'60','Cancel discards the cooldown draft');
-   assert.equal(await recovery.getAttribute('aria-checked'),'false','Cancel discards the recovery draft');
-   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert.equal(await recovery.getAttribute('aria-checked'),'true','Cancel discards the recovery draft');
+   assert.equal(await spread.getAttribute('aria-checked'),'true');
    await tap(cancel);
 
    await openPulseFeatures();
@@ -128,7 +127,7 @@ try {
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(spreadSelector);await tap(recoverySelector);await setRange(cooldownSelector,47);
+   await swipe();await setRange(cooldownSelector,47);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
