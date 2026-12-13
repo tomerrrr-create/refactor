@@ -8,7 +8,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.drawerLayoutTest={
  setup(){pauseLife();resetArmedState();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=false;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');armSimulation('gravitationalSort');evolutionDrawer.applyLayout();updateLayout();},
- tech:()=>modals.openTechnicianMenu(),creation:()=>toggleSimMode({immediate:true}),
+ tech:()=>modals.openTechnicianMenu(),map:()=>evolutionDrawer.open(),creation:()=>toggleSimMode({immediate:true}),
  state:()=>({tiles:boardState.map(t=>t.k),logs:[...artRecipeLog],history:history.length,active:armedSimulation})
 };initializeApp().then(()=>drawerLayoutTest.ready=true);`);
 for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
@@ -24,6 +24,79 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.drawerLayoutTest?.ready);await page.evaluate(()=>drawerLayoutTest.setup());
  const menu=async()=>{await page.evaluate(()=>drawerLayoutTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianEvolutionDrawerEntry > summary');};
  const close=()=>tap('#btnTechnicianCloseTop');
+ if(process.env.DRAWER_PATTERN_SLOTS_ONLY==='1'){
+  const combined=page.locator('#patternsCombinedExperimentToggle');
+  const openMap=()=>page.evaluate(()=>drawerLayoutTest.map());
+  const map=page.locator('#evolutionDrawerDialog');
+  const octagonal=map.locator('[data-drawer-slot="21"]');
+  const pinwheel=map.locator('[data-drawer-slot="24"]');
+  async function features(){
+   await page.evaluate(()=>drawerLayoutTest.tech());
+   await tap('#btnConfigureAbTest');await tap('#btnConfigureFeatures');
+  }
+  await features();assert(!await combined.isChecked());await combined.check();await close();
+  await openMap();
+  assert(await octagonal.isEnabled());assert(await pinwheel.isEnabled());
+  assert.equal(await octagonal.getAttribute('data-drawer-evolution'),null);
+  assert.equal(await pinwheel.getAttribute('data-drawer-evolution'),null);
+  await tap('[data-drawer-slot="22"]');await tap('[data-drawer-slot="21"]');
+  await tap('[data-drawer-slot="23"]');await tap('[data-drawer-slot="24"]');
+  await tap('[data-drawer-slot="24"]');await tap('[data-drawer-slot="23"]');
+  await tap('#evolutionDrawerDialog [type="submit"]');await map.waitFor({state:'hidden'});
+  await page.reload();await page.waitForFunction(()=>window.drawerLayoutTest?.ready);
+  await page.evaluate(()=>drawerLayoutTest.setup());
+  await features();assert(await combined.isChecked());await combined.uncheck();await close();
+  await openMap();
+  assert.equal(await octagonal.getAttribute('data-drawer-evolution'),'apollonian');
+  assert.equal(await pinwheel.getAttribute('data-drawer-evolution'),'pinwheel-map');
+  assert(await map.locator('[data-stockpile-slot][data-drawer-evolution="octagonal"]').isVisible());
+  await tap('#evolutionDrawerDialog [data-cancel]');
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({config,combinedPatternSlots:true}));
+  await context.close();continue;
+ }
+ if(process.env.DRAWER_MAP_NAMES_ONLY==='1'){
+  await menu();await tap('#technicianDrawerNames button[value="Nature"]');await close();
+  const openMap=()=>page.evaluate(()=>drawerLayoutTest.map());
+  const map=page.locator('#evolutionDrawerDialog');
+  const nameButton='[data-rename-drawer="0"]';
+  const editor=map.locator('.map-drawer-name-editor');
+  const input=editor.getByRole('textbox');
+  const first=map.locator('[data-drawer-slot="0"]');
+  const second=map.locator('[data-drawer-slot="1"]');
+  await openMap();
+  assert.equal(await map.locator('#drawerInstructions').count(),0);
+  assert.equal(await map.locator(nameButton).textContent(),'Nature','the map reads the technician name');
+  const firstId=await first.getAttribute('data-drawer-evolution'),secondId=await second.getAttribute('data-drawer-evolution');
+  await tap('[data-drawer-slot="0"]');await tap('[data-drawer-slot="1"]');
+  assert.equal(await first.getAttribute('data-drawer-evolution'),secondId);
+  await tap(nameButton);assert.equal(await input.inputValue(),'Nature');
+  await input.fill('Discard this');await input.press('Escape');
+  assert(await map.isVisible());
+  assert.equal(await map.locator(nameButton).textContent(),'Nature');
+  const renamed=touch?'שם מהמפה':'Named in the map';
+  await tap(nameButton);await input.fill(renamed);
+  if(touch) await tap('.map-drawer-name-editor button');
+  else await input.press('Enter');
+  assert.equal(await map.locator(nameButton).textContent(),renamed);
+  assert.equal(await first.getAttribute('data-drawer-evolution'),secondId,'renaming retains the arrangement draft');
+  await tap('#evolutionDrawerDialog [data-cancel]');
+  await openMap();
+  assert.equal(await first.getAttribute('data-drawer-evolution'),firstId,'Cancel discards the arrangement draft');
+  assert.equal(await map.locator(nameButton).textContent(),renamed);
+  await tap('#evolutionDrawerDialog [data-cancel]');
+  await menu();
+  assert.equal(await page.locator('button[aria-controls="drawerNameEditor1"]').getAttribute('title'),renamed);
+  await close();
+  await page.reload();await page.waitForFunction(()=>window.drawerLayoutTest?.ready);
+  await page.evaluate(()=>drawerLayoutTest.setup());await openMap();
+  assert.equal(await map.locator(nameButton).textContent(),renamed,'name survives reopening');
+  await tap(nameButton);await input.fill('');await input.press('Enter');
+  assert.equal(await map.locator(nameButton).textContent(),config.lang==='he'?'מגירה 1':'Drawer 1');
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({config,mapNames:true}));
+  await context.close();continue;
+ }
  const choose=async value=>{await menu();await tap('#evolutionDrawerLayout button[value="'+value+'"]');await close();};
  await menu();await tap('#technicianDrawerNames button[value="Nature"]');await tap('#technicianDrawerNames button[value="Orb"]');await tap('#technicianDrawerNames button[value="Geometry"]');await close();
  const frame=page.locator('#simModeBackground'),pager=page.locator('.drawer-pagination'),name=page.locator('.drawer-footer-name'),inside=page.locator('.drawer-compact-symbol');

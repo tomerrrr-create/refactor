@@ -32,7 +32,7 @@ import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
-import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution} from './evolution-drawer-settings.js';
+import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution,restoreTessellationModes} from './evolution-drawer-settings.js';
 import {createEvolutionDrawer} from './evolution-drawer.js';
 import { CONTOUR_LINE_COLORS, CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, validateCracksBrush, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { createCracksState, createCracksSession, restoreCracksState, runCracksGeneration, queueCracksGrowth, prepareCracksResume } from './simulations/cracks.js';
@@ -490,7 +490,7 @@ const previewCycleModes = {
       
       let evolutionDrawer, refreshExperimentalSimulationControls;
       const experimentalSimulations=createExperimentalSimulationFlags();
-      let evolutionSlots = [...DEFAULT_EVOLUTION_LAYOUT];
+      let evolutionSlots = [...DEFAULT_EVOLUTION_LAYOUT], evolutionTessellationHomes = {};
       let modals;
       let settingsProfiles, luminanceAnchorPreference;
 
@@ -2073,6 +2073,13 @@ function activeVorticesMode() {
     if (armedSimulation === 'spiral') return vorticesModeFor(armedSimulation, spiralMode);
     return vorticesModeFor(armedSimulation);
 }
+function restoreSeparatePatternSlots() {
+    if (!Object.keys(evolutionTessellationHomes).length) return false;
+    evolutionSlots=restoreTessellationModes(evolutionSlots,evolutionTessellationHomes);
+    evolutionTessellationHomes={};
+    return true;
+}
+
 function activeEvolutionControl() {
     if (armedSimulation === 'fibonacci' && isPatternEvolution(fibonacciState?.mode)) {
         return experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(fibonacciState.mode)
@@ -2724,6 +2731,7 @@ if (simulationName === 'magnet') {
             ...(Object.entries(INITIAL_CYMATICS_FREQUENCIES).every(([name,value])=>cymaticsFrequencies[name]===value)?{}:{cymaticsFrequencies:{...cymaticsFrequencies}}),
             ...(Object.entries(createCymaticsStrengths()).every(([name,value])=>cymaticsStrengths[name]===value)?{}:{cymaticsStrengths:{...cymaticsStrengths}}),
             ...(evolutionSlots.join() === DEFAULT_EVOLUTION_LAYOUT.join() ? {} : {evolutionSlots:[...evolutionSlots]}),
+            ...(Object.keys(evolutionTessellationHomes).length ? {evolutionTessellationHomes:{...evolutionTessellationHomes}} : {}),
             ...(contourActionRules.sensitivity === contourRules.sensitivity && contourActionRules.lineColor === 'darkest' ? {} : { contourAction: { ...contourActionRules } }),
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
@@ -2817,6 +2825,8 @@ if (simulationName === 'magnet') {
         document.getElementById('simulationStripAutoplayToggle').checked = simulationStripAutoplay;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         evolutionSlots = validateEvolutionSlots(settings.evolutionSlots);
+        evolutionTessellationHomes = settings.evolutionTessellationHomes ?? {};
+        if (settings.evolutionTessellationHomes && !experimentalSimulations.visible('patternsCombined')) restoreSeparatePatternSlots();
         evolutionDrawer?.applyLayout();
         if (settings.gameOfLifeGenetics === 'palette-order') gameOfLifeRules.genetics = 'palette-order';
         else delete gameOfLifeRules.genetics;
@@ -7601,6 +7611,7 @@ updateBrightnessEvoButtonUI();
             canChange:()=>!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             onChange:(id,enabled)=>{
                 if(!enabled)disarmHiddenExperiment(id);
+                const restoredPatterns = id==='patternsCombined' && !enabled && restoreSeparatePatternSlots();
                 updateInkButtonUI();
                 evolutionDrawer?.applyLayout();
                 if(id==='tree'){
@@ -7622,7 +7633,7 @@ updateBrightnessEvoButtonUI();
                     refreshCycleIcons();
                 }
                 if(id==='treeGrowthDebug')updateTreeGrowthDebug();
-                if (id === 'fibonacci'||id==='tree'||id==='treeVariants'||id==='treeGrowthDebug') {
+                if (restoredPatterns || id === 'fibonacci'||id==='tree'||id==='treeVariants'||id==='treeGrowthDebug') {
                     persistWorkspaceSettings(getWorkspaceSettings());
                     settingsProfiles?.scheduleCapture();
                 }
@@ -7632,14 +7643,17 @@ updateBrightnessEvoButtonUI();
             isVisible:experimentalSimulations.visible,
             showPatterns:()=>experimentalSimulations.visible('patterns'),
             getLabelKey:({id,key})=>id==='crystal'&&experimentalSimulations.visible('patternsCombined')?'drawer_tessellations':key,
+            combinePatterns:()=>experimentalSimulations.visible('patternsCombined'),
+            getTessellationHomes:()=>evolutionTessellationHomes,
             controls:dom.controlsContainer,getSlots:()=>evolutionSlots,getActive:activeEvolutionControl,isRunning:()=>isLifePlaying,onResetCycles:resetAllEvolutionCycles,
             canNavigate:()=>isSimModeActive&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             canFollowMacro: () => isSimModeActive && isMacroPlaying && !isMacroFullscreen,
             canEdit:()=>isSimModeActive&&!isLifePlaying&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             getText,getLang:getCurrentLang,onLanguageChange,
             onPresentationChange: () => { if (isSimModeActive) updateLayout(); },
-            onSave:slots=>{if(!isSimModeActive||isLifePlaying||isBreathing||isMacroLoaded||isMacroPlaying)return false;
-                evolutionSlots=validateEvolutionSlots(slots);evolutionDrawer.applyLayout();persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;}
+            onSave:(slots,homes)=>{if(!isSimModeActive||isLifePlaying||isBreathing||isMacroLoaded||isMacroPlaying)return false;
+                evolutionSlots=validateEvolutionSlots(slots);evolutionTessellationHomes=homes;
+                evolutionDrawer.applyLayout();persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;}
         });
         logCurrentStateAsInit();
 

@@ -2853,7 +2853,12 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .drawer-color-options button:focus-visible { outline:1px solid #f2da9e; outline-offset:-2px; border-radius:7px; }
 #evolutionDrawerDialog .drawer-pages h3 { overflow-wrap: anywhere; }
 #evolutionDrawerDialog[dir="rtl"] .drawer-pages h3 { text-align:right; }
-#drawerInstructions { color:#c3b99e; font-size:12px; line-height:1.6; margin:18px 0 0; }
+#evolutionDrawerDialog [data-rename-drawer] {
+  max-width:100%; padding:0; border:0; background:none; color:inherit; font:inherit;
+  text-align:inherit; overflow-wrap:anywhere; cursor:pointer;
+}
+#evolutionDrawerDialog [data-rename-drawer]:is(:hover,:focus-visible) { text-decoration:underline; }
+#evolutionDrawerDialog .map-drawer-name-editor { margin:0; }
 #evolutionDrawerDialog .drawer-selection { min-height:20px; color:#e3c677; text-align:center; font-size:12px; margin:18px 0 0; }
 #evolutionDrawerDialog .drawer-slots .drawer-empty { background:transparent; color:#827f71; border:1px dashed #b28b3645; font-size:22px; font-weight:200; }
 @media(max-width:600px) { #evolutionDrawerDialog .drawer-pages { grid-template-columns:1fr; gap:4px; } }

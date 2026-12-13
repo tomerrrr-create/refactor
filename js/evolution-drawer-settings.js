@@ -4,6 +4,7 @@ export const PATTERN_EVOLUTIONS = Object.freeze([
     ['octagonal', 'btnOctagonalCrystal'], ['apollonian', 'btnTangentCircles'], ['voronoi', 'btnVoronoiCells']
 ].map(([id, button]) => Object.freeze({ id, button, key: `fibonacci_${id}` })));
 export const TESSELLATION_MODES = Object.freeze(['crystal', 'octagonal', 'pinwheel-map']);
+export const COMBINED_PATTERN_MEMBERS = Object.freeze(TESSELLATION_MODES.slice(1));
 export const isPatternEvolution = id => PATTERN_EVOLUTIONS.some(pattern => pattern.id === id);
 
 export const EVOLUTION_CATALOG = Object.freeze([
@@ -172,6 +173,38 @@ export function evolutionSlotOrder(slots, showPatterns) {
     }
     return order;
 }
+export function validateTessellationHomes(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value) ||
+        Object.entries(value).some(([id, index])=>!COMBINED_PATTERN_MEMBERS.includes(id) ||
+            !Number.isInteger(index) || index<0 || index>=EVOLUTION_DRAWER_SLOT_COUNT || INTERNAL_NAV_SLOTS.includes(index)) ||
+        new Set(Object.values(value)).size!==Object.keys(value).length) {
+        throw Error('Invalid Tessellations return slots');
+    }
+    return {...value};
+}
+
+// The edit draft parks the merged members without discarding their former places.
+export function parkTessellationModes(value, previousHomes = {}) {
+    const slots=[...value], homes={...previousHomes};
+    for (const id of COMBINED_PATTERN_MEMBERS) {
+        const index=slots.indexOf(id);
+        if (index<0 || index>=EVOLUTION_DRAWER_SLOT_COUNT) continue;
+        homes[id]=index;
+        slots[index]=null;
+        slots.push(id);
+    }
+    return {slots,homes};
+}
+
+export function restoreTessellationModes(value, homes) {
+    const slots=[...value];
+    for (const [id, index] of Object.entries(homes)) {
+        const from=slots.indexOf(id);
+        if (from>=EVOLUTION_DRAWER_SLOT_COUNT && slots[index]===null) swapEvolutionSlots(slots,from,index);
+    }
+    return slots;
+}
+
 export function assignEvolutionSlot(value,slot,id) {
     const slots=validateEvolutionSlots(value);
     id=evolutionControlId(id);

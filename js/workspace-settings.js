@@ -6,7 +6,7 @@ import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules} from './simulations/ne
 import {INITIAL_OIL_RULES,validateOilRules} from './simulations/oil.js';
 import {DEFAULT_INK_PREFERENCES,validateInkRules} from './simulations/ink.js';
 import {INITIAL_CYMATICS_RULES,migrateCymaticsPreferences,validateCymaticsFrequencies,validateCymaticsStrengths} from './cymatics-settings.js';
-import {validateEvolutionSlots} from './evolution-drawer-settings.js';
+import {validateEvolutionSlots,validateTessellationHomes} from './evolution-drawer-settings.js';
 import {validateContourActionRules} from './contour-action-settings.js';
 import { CONTOUR_LINE_COLORS, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { BRUSH_SIZES, BRUSH_SHAPES, normalizeBrushSize } from './brush-footprint.js';
@@ -182,6 +182,7 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === '' && key === 'cymaticsStrengths') { result[key]=validateCymaticsStrengths(value); continue; }
         if (path === '' && key === 'cymaticsFrequencies') { result[key]=validateCymaticsFrequencies(value); continue; }
         if (path === '' && key === 'evolutionSlots') { result[key] = validateEvolutionSlots(value); continue; }
+        if (path === '' && key === 'evolutionTessellationHomes') { result[key] = validateTessellationHomes(value); continue; }
         if (path === 'cycles' && key === 'pulseSparks') { result[key]=validatePulseCycle(value); continue; }
         if (path === 'rules' && key === 'pulseSparks') { result[key]=validatePulsePreferences(value); continue; }
         if (path === 'rules' && key === 'network') { result[key]=validateNetworkRules(value); continue; }

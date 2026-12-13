@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,INTERNAL_NAV_SLOTS,loadDrawerNames,persistDrawerNames,validateEvolutionSlots,assignEvolutionSlot,moveEvolutionSlot,evolutionSlotOrder} from '../js/evolution-drawer-settings.js';
+import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,INTERNAL_NAV_SLOTS,loadDrawerNames,persistDrawerNames,validateEvolutionSlots,assignEvolutionSlot,moveEvolutionSlot,evolutionSlotOrder,parkTessellationModes,restoreTessellationModes} from '../js/evolution-drawer-settings.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings,validateWorkspaceSettings} from '../js/workspace-settings.js';
 import {translations} from '../js/i18n.js';
 const ids=slots=>slots.filter(id=>id!==null).sort();
@@ -127,4 +127,23 @@ test('previous twenty-place layouts free navigation places without dropping thei
  const occupied=[...old];[occupied[0],occupied[17]]=[occupied[17],occupied[0]];
  const result=validateEvolutionSlots(occupied);complete(result);assert(result.includes('dla'));assert.equal(result[17],null);assert.deepEqual(validateEvolutionSlots(result),result);
  const settings={...defaultWorkspaceSettings(),evolutionSlots:occupied};assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).evolutionSlots,result);
+});
+
+
+test('Tessellations releases slots and restores only the places still free after a saved edit',()=>{
+ const {slots,homes}=parkTessellationModes(DEFAULT_EVOLUTION_LAYOUT);
+ assert.deepEqual(homes,{octagonal:21,'pinwheel-map':24});
+ assert.deepEqual([slots[21],slots[24]],[null,null]);
+ assert.deepEqual(restoreTessellationModes(slots,homes),DEFAULT_EVOLUTION_LAYOUT);
+ const moved=moveEvolutionSlot(slots,22,21);
+ const settings=defaultWorkspaceSettings();
+ settings.evolutionSlots=moved;
+ settings.evolutionTessellationHomes=homes;
+ const saved=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ const restored=restoreTessellationModes(saved.evolutionSlots,saved.evolutionTessellationHomes);
+ assert.equal(restored[21],'apollonian');
+ assert.equal(restored[24],'pinwheel-map');
+ assert.equal(restored.at(-1),'octagonal');
+ complete(restored);
+ assert.throws(()=>validateWorkspaceSettings({...settings,evolutionTessellationHomes:{octagonal:27}}));
 });

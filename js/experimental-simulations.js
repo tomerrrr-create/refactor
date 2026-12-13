@@ -1,5 +1,5 @@
 // One registry owns the visibility preferences of these removable experiments.
-import { isPatternEvolution, TESSELLATION_MODES } from './evolution-drawer-settings.js';
+import { isPatternEvolution, COMBINED_PATTERN_MEMBERS } from './evolution-drawer-settings.js';
 
 // Browser storage preserves the legacy preference and defaults for older profiles.
 export const DEFAULT_EXPERIMENT_VISIBILITY = Object.freeze({ spiral:true, breathe:false, fibonacci:true, tree:true, treeVariants:false, treeGrowthDebug:false });
@@ -26,7 +26,7 @@ export function createExperimentalSimulationFlags({storage}={}) {
     const visible=({id,defaultVisible})=>typeof preferences[id]==='boolean'?preferences[id]:defaultVisible;
     return {
         visible(id){
-            if (preferences.patternsCombined === true && TESSELLATION_MODES.includes(id) && id !== 'crystal') return false;
+            if (preferences.patternsCombined === true && COMBINED_PATTERN_MEMBERS.includes(id)) return false;
             const entry=EXPERIMENTAL_SIMULATIONS.find(item=>item.id===(isPatternEvolution(id)?'patterns':id));
             return entry?visible(entry):true;
         },
