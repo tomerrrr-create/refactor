@@ -186,6 +186,7 @@ export const translations = {
   keep_paused_drawer_grid: {en:'Pause: Show Grid',he:'השהיה: הצגת רשת',ru:'Пауза: показать сетку',nl:'Pauze: raster tonen'},
   technician_group_macro: {en:"Macro",he:"מאקרו",ru:"Макрос",nl:"Macro"},
   technician_group_tree: {en:"Tree",he:"עץ",ru:"Дерево",nl:"Boom"},
+  turing_runtime_history: {en:"Turing: Preserve state in Undo/Redo",he:"טיורינג: שמירת מצב בביטול וביצוע מחדש",ru:"Тьюринг: сохранять состояние при отмене и повторе",nl:"Turing: status bewaren bij ongedaan maken en opnieuw uitvoeren"},
   technician_group_features: {en:"Features",he:"אפשרויות הפעלה",ru:"Возможности",nl:"Functies"},
   technician_group_startup: {en:"Initialization & startup",he:"אתחול ופתיחה",ru:"Инициализация и запуск",nl:"Initialisatie en opstarten"},
   macro_control_dimming: {en:"Dimming",he:"הכהיה",ru:"Затемнение",nl:"Dimmen"},

@@ -1,4 +1,4 @@
-import { copyTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
+import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
 import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_MODES,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
@@ -409,8 +409,12 @@ chiFlowRules = cloneChiFlowRules(chiFlowCycle[0]);
       let turingRules = { ...C.defaultTuringRules };
       let dlaState = null;
       let turingState = null;
-      let replayTuringRules = null, replayTuringVersion = 1;
+      let replayTuringRules = null, replayTuringVersion = 1, replayTuringHistory = false;
+      const turingHistoryKey = 'colorGridTuringRuntimeHistory';
+      let turingRuntimeHistoryEnabled = false;
+      try { turingRuntimeHistoryEnabled = localStorage.getItem(turingHistoryKey) === 'true'; } catch {}
       const turingHistoryRuntime = new WeakMap();
+      let turingHistoryPreview = null;
 
       let activePaletteIndex = 0;
       let n = 7;
@@ -520,7 +524,7 @@ function compressBoardState() {
     return compressed.join(',');
 }
 
-      function getCurrentState() {
+      function getCurrentState({ forHistory = false } = {}) {
           const snapshot = {
             n, 
             activePaletteIndex, 
@@ -552,10 +556,10 @@ currentSortMethod,
                 v: tile.v
             }))
           };
-          if (armedSimulation === 'turing' && turingState?.version === TURING_INTRO_VERSION) {
-              const runtime = copyTuringRuntime(turingState);
-              if (runtime.intro && runtime.intro.palette !== palette()) runtime.intro = null;
-              turingHistoryRuntime.set(snapshot, runtime);
+          if (forHistory && armedSimulation === 'turing') {
+              const preview = snapshotTuringPreview(snapshot.tiles);
+              const runtime = turingState?.version >= 2 && shouldKeepTuringRuntime() ? snapshotTuringRuntime(turingState) : null;
+              if (preview || runtime) turingHistoryRuntime.set(snapshot, { preview, runtime });
           }
           return snapshot;
       }
@@ -581,7 +585,8 @@ currentSortMethod,
 
       function areStatesEqual(stateA, stateB, { ignoreDlaPreferences = false } = {}) {
         if (!stateA || !stateB) return false;
-        if (turingHistoryRuntime.get(stateA)?.generation !== turingHistoryRuntime.get(stateB)?.generation) return false;
+        const turingA = turingHistoryRuntime.get(stateA), turingB = turingHistoryRuntime.get(stateB);
+        if (turingA?.runtime?.generation !== turingB?.runtime?.generation || turingA?.preview?.mix !== turingB?.preview?.mix) return false;
         if (stateA.tornadoVersion !== stateB.tornadoVersion || stateA.tornadoFrame !== stateB.tornadoFrame) return false;
         if (stateA.polygonFlowPhase !== stateB.polygonFlowPhase) return false;
         if (JSON.stringify(stateA.pulseFlowState) !== JSON.stringify(stateB.pulseFlowState)) return false;
@@ -734,13 +739,21 @@ k: tileState.k,
             updateFibonacciButtonUI();
         } else fibonacciState = null;
         if (preserveFibonacciPreferences && fibonacciState) applyFibonacciPreferences(fibonacciState);
-        const turingRuntime = turingHistoryRuntime.get(state);
-        if (turingRuntime) {
+        const turingSnapshot = turingHistoryRuntime.get(state);
+        const runtime = turingSnapshot?.runtime;
+        turingHistoryPreview = null;
+        if (runtime && shouldKeepTuringRuntime()) {
             if (armedSimulation !== 'turing') armSimulation('turing');
-            turingState = copyTuringRuntime(turingRuntime);
-            if (turingState.intro) turingState.intro.palette = palette();
-        } else if (turingState && turingState.version === TURING_INTRO_VERSION) {
-            turingState = null;
+            const intro = turingSnapshot.preview ? { ...turingSnapshot.preview, palette: palette() } : null;
+            turingState = { ...runtime, intro, shared: true };
+        } else {
+            if (turingState?.version >= 2) turingState = null;
+            if (turingSnapshot?.preview && armedSimulation === 'turing') {
+                turingHistoryPreview = {
+                    board: boardState, tiles: state.tiles,
+                    intro: { ...turingSnapshot.preview, palette: palette() }
+                };
+            }
         }
         applySeparator();
       }
@@ -762,9 +775,9 @@ k: tileState.k,
 
       function performAction(actionFn) {
         if (typeof macroEnding !== 'undefined' && macroEnding?.active()) stopMacro();
-        const beforeState = getCurrentState();
+        const beforeState = getCurrentState({ forHistory: true });
         actionFn();
-        const afterState = getCurrentState();
+        const afterState = getCurrentState({ forHistory: true });
         if (!areStatesEqual(beforeState, afterState)) {
             pushHistory({ before: beforeState, after: afterState });
             hasPerformedInitialAutofill = true;
@@ -892,8 +905,10 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
     const currentPalette = palette();
     const paletteAsRgb = currentPalette.map(hexToRgb);
-    const turingIntro = armedSimulation === 'turing' && turingState?.intro?.palette === currentPalette
-        ? turingState.intro : null;
+    const turingView = armedSimulation === 'turing' ? getTuringHistoryPreview(currentPalette) : null;
+    const turingIntro = turingView?.intro;
+    const matchesTuringTile = (tile, index) =>
+        tile.k === (turingView.tiles ? turingView.tiles[index].k : turingState.lastBoardK[index]);
     const getTuringIntroColor = (tile, index) => {
         const from = paletteAsRgb[norm(turingIntro.ranks[index])];
         const to = paletteAsRgb[norm(tile.k)];
@@ -941,7 +956,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
             
          else if (tileData.isGold) {
                 rgb = goldRgb;
-            } else if (turingIntro && tileData.k === turingState.lastBoardK[i]) {
+            } else if (turingIntro && matchesTuringTile(tileData, i)) {
                 rgb = getTuringIntroColor(tileData, i);
             } else if (tileData.prevK !== null && timestamp) {
                 const elapsed = timestamp - tileData.animStart;
@@ -1000,7 +1015,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         }
         else if (tileData.isGold) {
             finalColor = C.GOLD || '#FFD700';
-        } else if (turingIntro && tileData.k === turingState.lastBoardK[i]) {
+        } else if (turingIntro && matchesTuringTile(tileData, i)) {
             finalColor = `rgb(${getTuringIntroColor(tileData, i).join(',')})`;
         } else if (tileData.prevK !== null && timestamp) {
             const elapsed = timestamp - tileData.animStart;
@@ -1237,7 +1252,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         });
 
         dlaState = null;
-        turingState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
+        turingState = null; turingHistoryPreview = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
         if (pulseEmissionSeed !== undefined) pulseState = createPulseState(n, pulseEmissionSeed);
         if (typeof spiralRules !== 'undefined') delete spiralRules.pulseState;
         if (armedSimulation === 'fibonacci') {
@@ -1851,7 +1866,7 @@ function pauseLife() {
           // animationLoop will stop itself on its next frame because isLifePlaying is false
 
           if (simulationStartState) {
-              const simulationEndState = getCurrentState();
+              const simulationEndState = getCurrentState({ forHistory: true });
               if (simulationHasBrushInput || !areStatesEqual(simulationStartState, simulationEndState, {
                   ignoreDlaPreferences: !isExecutingMacroCommand && !isMacroPlaying
               })) {
@@ -1921,7 +1936,7 @@ function pauseLife() {
               randomBreatheSession = ['random-cell', 'random-color'].includes(breatheEvoMode)
                   ? Simulations.createRandomBreatheSession(boardState, breatheEvoMode, Math.random, evolutionTuning.breathe) : null;
               breatheStartTime = performance.now();
-              simulationStartState = getCurrentState();
+              simulationStartState = getCurrentState({ forHistory: true });
               simulationHasBrushInput = false;
               isLifePlaying = true;
               setSimulationRunning(true);updateTreeGrowthDebug();
@@ -1951,7 +1966,7 @@ function pauseLife() {
               syncDlaCrystalState();
           }
 
-          simulationStartState = cracksResumeBefore ?? getCurrentState();
+          simulationStartState = cracksResumeBefore ?? getCurrentState({ forHistory: true });
           simulationHasBrushInput = false;
 
           isLifePlaying = true;
@@ -1980,12 +1995,48 @@ function getTuringVersion() {
     return isMacroPlaying || isExecutingMacroCommand ? replayTuringVersion : TURING_INTRO_VERSION;
 }
 
+function shouldKeepTuringRuntime() {
+    return isMacroPlaying || isExecutingMacroCommand ? replayTuringHistory : turingRuntimeHistoryEnabled;
+}
+
+function getTuringHistoryPreview(currentPalette) {
+    if (turingState?.intro?.palette === currentPalette) {
+        return { intro: turingState.intro };
+    }
+    return turingHistoryPreview?.board === boardState && turingHistoryPreview.intro.palette === currentPalette
+        ? turingHistoryPreview : null;
+}
+
+function snapshotTuringPreview(tiles) {
+    const view = getTuringHistoryPreview(palette());
+    if (!view) return null;
+    const intro = { ...view.intro };
+    for (let index = 0; index < tiles.length; index++) {
+        const displayedRank = view.tiles ? view.tiles[index].k : turingState.lastBoardK[index];
+        if (tiles[index].k === displayedRank) continue;
+        if (intro.ranks === view.intro.ranks) intro.ranks = intro.ranks.slice();
+        intro.ranks[index] = tiles[index].k;
+    }
+    return intro;
+}
+
+function setTuringRuntimeHistory(enabled) {
+    turingRuntimeHistoryEnabled = enabled;
+    try { localStorage.setItem(turingHistoryKey, String(enabled)); } catch {}
+    recordLiveSimulationRules('turing');
+}
+
 function getTuringRecordingRules() {
     const version = getTuringVersion();
-    return { ...(replayTuringRules ?? turingRules), ...(version === TURING_INTRO_VERSION ? { turingVersion: version } : {}) };
+    return {
+        ...(replayTuringRules ?? turingRules),
+        ...(version >= 2 ? { turingVersion: version } : {}),
+        ...(version >= 3 ? { runtimeHistory: shouldKeepTuringRuntime(), ...(!turingState ? { reseed: true } : {}) } : {})
+    };
 }
 
 function runTuringEvolution() {
+    turingHistoryPreview = null;
     const result = Simulations.runTuringGeneration({
         n, currentBoardState: boardState, currentPalette: palette(), turingState,
         turingRules: replayTuringRules ?? turingRules, turingVersion: getTuringVersion()
@@ -2396,7 +2447,7 @@ function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry 
     brightnessEvoMode = 'off';
     dlaMode = 'off';
     breatheEvoMode = 'off';
-    turingState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
+    turingState = null; turingHistoryPreview = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
     gsMode = 'off'; // איפוס הגרביטציה
     spiralMode = 'off'; // איפוס הספירלה (התיקון לבאג)
 magnetMode = 'off';
@@ -3468,7 +3519,7 @@ const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, d
         armedSimulation = null;
         updateNudgeButtonUI();
         dlaState = null;
-turingState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
+turingState = null; turingHistoryPreview = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
 
 const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
 
@@ -3659,7 +3710,7 @@ function commitWindPainting(reason = 'complete') {
     }
     // During playback the live-input checkpoint already opened this segment.
     // A later simulation boundary closes it as one history entry.
-    if (!isLifePlaying || !simulationStartState) pushHistory({ before, after: getCurrentState() });
+    if (!isLifePlaying || !simulationStartState) pushHistory({ before, after: getCurrentState({ forHistory: true }) });
     hasPerformedInitialAutofill = true;
 }
 function setWindMode(enabled) {
@@ -3761,7 +3812,7 @@ function initializeWindMode() {
             paintKey: `${activePaletteIndex}:${currentSortMethod}:${selectedColorIndex}`
         }),
         onStart: () => {
-            windBefore = getCurrentState();
+            windBefore = getCurrentState({ forHistory: true });
             if (isLifePlaying && simulationStartState) {
                 recordLiveInputCheckpoint(windBefore, 'wind');
                 liveWindSegmentStart = windBefore;
@@ -3799,7 +3850,7 @@ function recordLiveInputCheckpoint(boundary, tool = 'brush', { preserveFibonacci
 // Share one snapshot across the adjacent history segments without pausing.
 function checkpointLiveSimulation(boundary) {
     if (!isLifePlaying || !simulationStartState) return;
-    boundary ??= getCurrentState();
+    boundary ??= getCurrentState({ forHistory: true });
     // Even a visually stable run owns its PLAY and elapsed generations. Keep
     // that lead-in outside the stroke so Undo never leaves an orphan GEN wait.
     pushHistory({ before: simulationStartState, after: boundary });
@@ -3811,7 +3862,7 @@ function checkpointLiveSimulation(boundary) {
 function resumeBrushCheckpoint(record) {
     if (isLifePlaying) return;
     if (armedSimulation !== record.simulation) throw Error('Brush checkpoint simulation mismatch');
-    simulationStartState = getCurrentState();
+    simulationStartState = getCurrentState({ forHistory: true });
     simulationHasBrushInput = false;
     currentGenerationCount = record.generation;
     isLifePlaying = true;
@@ -3884,7 +3935,7 @@ function onPointerDown(e) {
     if (index === -1) return;
     e.target.setPointerCapture(e.pointerId);
     Object.assign(pointerState, { id: e.pointerId, downIndex: index, downX: e.clientX, downY: e.clientY, suppressClick: false, isDragging: false, dragSourceIndex: null, lastPaintedIndex: -1, lineAnchorIndex: -1, lineRestartPending: false,
-        beforeState: isLifePlaying && simulationStartState ? null : getCurrentState(),
+        beforeState: isLifePlaying && simulationStartState ? null : getCurrentState({ forHistory: true }),
         changes: new Map(), pausedMotion: !isLifePlaying, motionStarted: false, liveCheckpoint: false });
     pointerState.longPressTimer = isLifePlaying ? null : setTimeout(() => {
         // Holding selected ink must not cancel a slow drawing gesture.
@@ -3979,7 +4030,7 @@ function onPointerUp(e) {
     // A running segment starts at the latest brush checkpoint; Pause commits it.
     // A standalone brush stroke still creates exactly one Undo entry.
     if (pointerState.beforeState) {
-        const afterState = getCurrentState();
+        const afterState = getCurrentState({ forHistory: true });
         if (pointerState.motionStarted || !areStatesEqual(pointerState.beforeState, afterState)) {
             if (pointerState.motionStarted) window.logArtEvent('BRUSH_END', '{"version":1}');
             pushHistory({ before: pointerState.beforeState, after: afterState });
@@ -4551,7 +4602,7 @@ function selectFibonacciMode(mode) {
         !isMacroPlaying && !isExecutingMacroCommand) {
         windPainter?.stop();
         // Preserve the painted ring before subsequent generations use the new mode.
-        recordLiveInputCheckpoint(getCurrentState(), 'brush', { preserveFibonacciArtwork: true });
+        recordLiveInputCheckpoint(getCurrentState({ forHistory: true }), 'brush', { preserveFibonacciArtwork: true });
     }
     if (mode === 'crystal' && state.mode !== mode) state.crystalSettings = fibonacciCrystalSettings;
     const layoutSeed = changed && mode === 'apollonian' && !isExecutingMacroCommand
@@ -6382,7 +6433,7 @@ function finishWindReplay(reason = 'complete', elapsed = null) {
     const batch = replayWindBatch; replayWindBatch = null;
     window.logArtEvent('WIND_END', JSON.stringify({ windVersion: 1, batch: batch.id,
         elapsed: elapsed ?? Math.max(0, performance.now() - batch.time), reason }), true);
-    if (!isLifePlaying || !simulationStartState) pushHistory({ before: batch.before, after: getCurrentState() });
+    if (!isLifePlaying || !simulationStartState) pushHistory({ before: batch.before, after: getCurrentState({ forHistory: true }) });
 }
 
 function executeWindMacro(action) {
@@ -6391,7 +6442,7 @@ function executeWindMacro(action) {
         if (!replayWindBatch) {
             const time = performance.now();
             replayWindClocks.set(action.windGroup, time);
-            replayWindBatch = { id: nextWindBatchId(), time, before: getCurrentState() };
+            replayWindBatch = { id: nextWindBatchId(), time, before: getCurrentState({ forHistory: true }) };
         }
         window.logArtEvent('WIND_WAVE', JSON.stringify({ ...record, batch: replayWindBatch.id }), true);
         const origin = getWindReplay().emit(record, replayWindBatch.time + record.elapsed);
@@ -6445,7 +6496,7 @@ function finishBrushReplay() {
     if (!replayBrushBefore) return;
     const before = replayBrushBefore;
     replayBrushBefore = null;
-    pushHistory({ before, after: getCurrentState() });
+    pushHistory({ before, after: getCurrentState({ forHistory: true }) });
 }
 
 function stopMacro({ preserveFullscreen = false, preserveActivity = false } = {}) {
@@ -6481,6 +6532,7 @@ function stopMacro({ preserveFullscreen = false, preserveActivity = false } = {}
     replayNudgeTiming = null;
     replayTuringRules = null;
     replayTuringVersion = 1;
+    replayTuringHistory = false;
     replayMagnetAnchorLimit = null;
     replayMagnetCombinedField = null;
     replayCymaticsRules=null; replayInkRules=null; replayOilRules=null; replayNetworkRules=null;replayPulseRules=null; replayTreeRules=null; replayTreeBrush=null;
@@ -6662,7 +6714,7 @@ if (sortMethod && currentSortMethod !== sortMethod) {
     if (sim === 'magnet' && rulesStr === 'No specific rules mapping') {magnetRules.method='magnet';magnetMode='magnet';}
     if (sim === 'magnet') delete magnetRules.anchorColor; // Old recordings never inherit the viewer's anchor preference.
     if (sim === 'gameOfLife' && rulesStr === "No specific rules mapping") { delete gameOfLifeRules.genetics; delete gameOfLifeRules.deadColor; }
-    if (sim === 'turing') replayTuringVersion = 1;
+    if (sim === 'turing') { replayTuringVersion = 1; replayTuringHistory = false; }
     if (rulesStr !== "No specific rules mapping") {
         try {
             if (sim === 'brightnessEvo') {
@@ -6728,9 +6780,11 @@ if (sortMethod && currentSortMethod !== sortMethod) {
                 }
                 else if (sim === 'sandpile') restoreChiFlowRules(parsedRules);
                 else if (sim === 'turing') {
-                    const { turingVersion, ...rules } = parsedRules;
+                    const { turingVersion, runtimeHistory, reseed, ...rules } = parsedRules;
                     replayTuringRules = { ...(replayTuringRules ?? turingRules), ...rules };
-                    replayTuringVersion = turingVersion === TURING_INTRO_VERSION ? TURING_INTRO_VERSION : 1;
+                    replayTuringVersion = turingVersion === 2 || turingVersion === TURING_INTRO_VERSION ? turingVersion : 1;
+                    replayTuringHistory = turingVersion === 2 || runtimeHistory === true;
+                    if (reseed === true) turingState = null;
                 }
             }
         } catch (e) {
@@ -6781,6 +6835,7 @@ function executeMacroAction(action) {
 
             // 2. יצירת לוח ריק בגודל הנכון ושחזור הצבעים מהמחרוזת הדחוסה
             turingState = null;
+            turingHistoryPreview = null;
             initializeBoardAndCanvas(true);
             const boardParts = initState.board.split(',');
             let tileIndex = 0;
@@ -7136,7 +7191,7 @@ else if (action.eventName === 'Invert Colors') {
             }
         }
         else if (action.eventName === 'BRUSH_START') {
-            replayBrushBefore = getCurrentState();
+            replayBrushBefore = getCurrentState({ forHistory: true });
         }
         else if (action.eventName === 'BRUSH_END') {
             finishBrushReplay();
@@ -7148,7 +7203,7 @@ else if (action.eventName === 'Invert Colors') {
                 let changed = action.eventName === 'SHUFFLE_COLORS';
                 
                 // === תיקון באג ה-Undo: שמירת מצב *לפני* שהמאקרו מצייר ===
-                const beforeState = replayBrushBefore || (isLifePlaying && simulationStartState) ? null : getCurrentState();
+                const beforeState = replayBrushBefore || (isLifePlaying && simulationStartState) ? null : getCurrentState({ forHistory: true });
 
                 diff.forEach(change => {
                     const tile = boardState[change.i];
@@ -7174,7 +7229,7 @@ else if (action.eventName === 'Invert Colors') {
                     // === תיקון באג ה-Undo: דחיפת המצבים להיסטוריה *אחרי* שהמאקרו צייר ===
                     if (action.eventName === 'DRAW_STROKE' && isLifePlaying && simulationStartState) simulationHasBrushInput = true;
                     if (armedSimulation === 'dla' && dlaState) syncDlaCrystalState();
-                    if (beforeState) pushHistory({ before: beforeState, after: getCurrentState() });
+                    if (beforeState) pushHistory({ before: beforeState, after: getCurrentState({ forHistory: true }) });
                     hasPerformedInitialAutofill = true;
                 }
             } catch(e) { 
@@ -7256,6 +7311,8 @@ else if (action.eventName === 'Invert Colors') {
             setPulseEmissionInterval,
             getPulseCollisionNeighborMode: () => pulseRules.collisionNeighborMode,
             setPulseCollisionNeighborMode,
+            getTuringRuntimeHistory: () => turingRuntimeHistoryEnabled,
+            setTuringRuntimeHistory,
             getPulseVisibility: () => pulseRules.showPulses,
             setPulseVisibility,
             refreshLuminanceAnchor: () => luminanceAnchorPreference?.refresh(),

@@ -32,7 +32,7 @@ function harness() {
         animationFrameId: null, history: [], queued: [], brushFinishes: 0,
         Simulations: {resetMagnetCaches() {}, resetGravitationalSortCaches() {}},
         brightnessEvoMode: 'off', dlaMode: 'off', breatheEvoMode: 'off', gsMode: 'off', spiralMode: 'off', magnetMode: 'off',
-        turingState: null, TURING_INTRO_VERSION, replayTuringRules:null, replayTuringVersion:1, spiralRules: {method: 'b'}, gravitationalSortRules: {direction: 'up'},
+        turingState: null, TURING_INTRO_VERSION, replayTuringRules:null, replayTuringVersion:1, replayTuringHistory:false, turingRuntimeHistoryEnabled:false, spiralRules: {method: 'b'}, gravitationalSortRules: {direction: 'up'},
         magnetAnchorLimit:300,replayMagnetAnchorLimit:null,magnetRecordingRules,recordedMagnetAnchorLimit,magnetRules: {}, erosionRules: {mode: 'legacy'}, contourRules: {}, turingRules: {},
         evolutionTuning: {islands: {activity: .05}, brightnessEvo: {}, dla: {}}, dlaRules: {},
         gameOfLifeRules: {}, gameOfLifeCycle: [{}, {}, {}], chiFlowCycle: [{}, {}, {}],

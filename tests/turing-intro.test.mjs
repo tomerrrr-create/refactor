@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { copyTuringRuntime, runTuringGeneration } from '../js/simulations/turing.js';
+import { snapshotTuringRuntime, runTuringGeneration } from '../js/simulations/turing.js';
 
 const n = 249;
 const currentPalette = Array.from({ length: 264 }, (_, rank) => String(rank));
@@ -23,10 +23,17 @@ test('Turing eases a dark drawing into a pattern while legacy playback retains i
     assert(new Set(initial.nextBoardState.map(({ k }) => k)).size > 15);
     assert.equal(initial.nextBoardState[0], drawing[0]);
 
-    const checkpoint = copyTuringRuntime(initial.nextTuringState);
+    const checkpoint = snapshotTuringRuntime(initial.nextTuringState);
+    assert.equal(checkpoint.A, initial.nextTuringState.A);
+    assert.equal(checkpoint.nextA, undefined);
+    const originalA = checkpoint.A.slice();
     const second = step(initial.nextBoardState, initial.nextTuringState);
+    assert.deepEqual(checkpoint.A, originalA);
     const resumed = step(initial.nextBoardState, checkpoint);
     assert.deepEqual(resumed.nextBoardState, second.nextBoardState);
+
+    const previousIntro = step(drawing, null, 2);
+    assert.notDeepEqual(previousIntro.nextTuringState.B, initial.nextTuringState.B);
 
     let frame = second;
     for (let i = 2; i < 12; i++) frame = step(frame.nextBoardState, frame.nextTuringState);

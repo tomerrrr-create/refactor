@@ -1883,6 +1883,9 @@ export function initializeModals(appContext) {
         });
     }
 
+    const turingRuntimeHistory = document.getElementById('turingRuntimeHistoryToggle');
+    turingRuntimeHistory.addEventListener('change', () => app.setTuringRuntimeHistory(turingRuntimeHistory.checked));
+
     const pulseEmissionInterval = document.getElementById('pulseEmissionInterval');
     const pulseCollisionNeighbors = document.getElementById('pulseCollisionNeighbors');
     const pulseShowPulses = document.getElementById('pulseShowPulsesToggle');
@@ -1922,6 +1925,7 @@ export function initializeModals(appContext) {
         macroActivityToggle.checked = app.getMacroActivity();
         refreshSmoothControl();
         refreshBloomControls();
+        turingRuntimeHistory.checked = app.getTuringRuntimeHistory();
         refreshPulsePreferences();
         fillInitForm(app.getSimulationInit());
         fillStartupForm(app.getStartupSettings());

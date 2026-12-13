@@ -1,7 +1,7 @@
-export const TURING_INTRO_VERSION = 2;
+export const TURING_INTRO_VERSION = 3;
 const INTRO_GENERATIONS = 12;
 
-function drawingSeedScale(board, paletteLength) {
+function drawingSeedScale(board, paletteLength, target) {
     const counts = new Uint32Array(paletteLength);
     let painted = 0;
     for (const { k, isGold } of board) {
@@ -16,20 +16,27 @@ function drawingSeedScale(board, paletteLength) {
     let count = 0;
     for (let rank = 1; rank < counts.length; rank++) {
         count += counts[rank];
-        if (count >= threshold) return Math.max(1, paletteLength * 0.5 / rank);
+        if (count >= threshold) return Math.max(1, paletteLength * target / rank);
     }
     return 1;
+}
+
+export function snapshotTuringRuntime(state) {
+    state.shared = true;
+    const { nextA, nextB, ...runtime } = state;
+    return runtime;
 }
 
 export function copyTuringRuntime(state) {
     return {
         ...state,
+        shared: false,
         A: state.A.slice(),
         B: state.B.slice(),
         nextA: new Float32Array(state.A.length),
         nextB: new Float32Array(state.B.length),
         lastBoardK: state.lastBoardK.slice(),
-        intro: state.intro ? { ...state.intro, ranks: state.intro.ranks.slice() } : null
+        intro: state.intro ? { ...state.intro } : null
     };
 }
 
@@ -37,7 +44,7 @@ export function runTuringGeneration({ n, currentBoardState, currentPalette, turi
     let state = turingState;
     const pLen = currentPalette.length;
     
-    const hasNewIntro = turingVersion === TURING_INTRO_VERSION;
+    const hasNewIntro = turingVersion >= 2;
 
     // 1. אתחול ראשוני (Ping-Pong Buffers - מניעת יצירת מערכים חדשים בכל פריים)
     if (!state || !state.isInitialized || state.A.length !== n * n || state.version !== turingVersion) {
@@ -54,7 +61,7 @@ export function runTuringGeneration({ n, currentBoardState, currentPalette, turi
         };
         
         let hasDrawing = false;
-        const seedScale = hasNewIntro ? drawingSeedScale(currentBoardState, pLen) : 1;
+        const seedScale = hasNewIntro ? drawingSeedScale(currentBoardState, pLen, turingVersion === 2 ? 0.5 : 0.55) : 1;
         
         for (let i = 0; i < n * n; i++) {
             const currentK = currentBoardState[i].k;
@@ -85,12 +92,20 @@ export function runTuringGeneration({ n, currentBoardState, currentPalette, turi
             }
         }
     } else {
+        if (state.shared) state = copyTuringRuntime(state);
         if (state.intro && state.intro.palette !== currentPalette) state.intro = null;
-        // סנכרון חי לציור של המשתמש
+        // Intro ranks can still be referenced by visual history snapshots.
+        let copiedRanks = false;
         for (let i = 0; i < n * n; i++) {
             const currentK = currentBoardState[i].k;
             if (currentK !== state.lastBoardK[i]) {
-                if (state.intro) state.intro.ranks[i] = currentK;
+                if (state.intro) {
+                    if (!copiedRanks) {
+                        state.intro.ranks = state.intro.ranks.slice();
+                        copiedRanks = true;
+                    }
+                    state.intro.ranks[i] = currentK;
+                }
                 if (currentK > 0 && !currentBoardState[i].isGold) {
                     const bLevel = Math.pow(currentK / pLen, 1.5);
                     state.B[i] = Math.min(1.0, bLevel);
