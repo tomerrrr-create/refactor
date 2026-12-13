@@ -43,3 +43,24 @@ test('Patterns defaults on and its opt-out only affects the current session',()=
  assert(restored.visible('patterns')); assert(ids.every(id=>restored.visible(id)));
  assert(restored.visible('breathe')); assert(restored.visible('fibonacci'));
 });
+
+test('Patterns Combined hides only the secondary Tessellations controls and keeps its choice',()=>{
+ const saved=new Map();
+ const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
+ const flags=createExperimentalSimulationFlags({storage});
+ assert(!flags.visible('patternsCombined'));
+ for(const id of ['crystal','octagonal','pinwheel-map','apollonian','voronoi']) assert(flags.visible(id));
+ flags.set('patternsCombined',true);
+ assert(flags.visible('crystal'));
+ assert(!flags.visible('octagonal'));
+ assert(!flags.visible('pinwheel-map'));
+ assert(flags.visible('apollonian'));
+ assert(flags.visible('voronoi'));
+ assert(createExperimentalSimulationFlags({storage}).visible('patternsCombined'));
+ flags.set('patterns',false);
+ assert(!flags.visible('crystal'));
+ flags.set('patterns',true);
+ flags.set('patternsCombined',false);
+ assert(flags.visible('octagonal'));
+ assert(flags.visible('pinwheel-map'));
+});

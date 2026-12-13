@@ -4,7 +4,7 @@ import { bindPickerGestures } from './picker-gestures.js';
 import { PALETTES } from './data/palettes.js';
 import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, EVOLUTION_DRAWER_SLOT_COUNT, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, evolutionSlotOrder, DRAWER_NAME_OPTIONS, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames } from './evolution-drawer-settings.js';
 
-export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
+export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,getLabelKey=entry=>entry.key,onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
     const trigger=document.createElement('button');
     trigger.id='btnEvolutionDrawerInternal';trigger.type='button';trigger.className='evolution-drawer-internal';
     trigger.setAttribute('aria-controls','evolutionDrawerDialog');
@@ -61,7 +61,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     const pageCount=()=>3;
     const displaySlots=()=>{const slots=slotsNow();return evolutionSlotOrder(slots,showPatterns()).map(i=>slots[i]);};
     const entry=id=>EVOLUTION_CATALOG.find(e=>e.id===evolutionControlId(id));
-    const label=id=>getText(entry(id).key).split('\n')[0];
+    const label=id=>getText(getLabelKey(entry(id))).split('\n')[0];
     const drawerNames=loadDrawerNames();
     const customDrawerName = index => drawerNames[index]?.custom ?? '';
     const pageLabel = index => customDrawerName(index) || drawerNames[index];

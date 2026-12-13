@@ -32,7 +32,7 @@ import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
-import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,isPatternEvolution} from './evolution-drawer-settings.js';
+import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution} from './evolution-drawer-settings.js';
 import {createEvolutionDrawer} from './evolution-drawer.js';
 import { CONTOUR_LINE_COLORS, CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, validateCracksBrush, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { createCracksState, createCracksSession, restoreCracksState, runCracksGeneration, queueCracksGrowth, prepareCracksResume } from './simulations/cracks.js';
@@ -2074,7 +2074,10 @@ function activeVorticesMode() {
     return vorticesModeFor(armedSimulation);
 }
 function activeEvolutionControl() {
-    if (armedSimulation === 'fibonacci' && isPatternEvolution(fibonacciState?.mode)) return fibonacciState.mode;
+    if (armedSimulation === 'fibonacci' && isPatternEvolution(fibonacciState?.mode)) {
+        return experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(fibonacciState.mode)
+            ? 'crystal' : fibonacciState.mode;
+    }
     if (armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel') return 'spiral';
     return activeVorticesMode() ? 'ink' : armedSimulation;
 }
@@ -2098,6 +2101,7 @@ function currentCycleMode(simulation) {
         ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,network:getNetworkRules().mode??'palette',contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
         pulseSparks:currentPulsePreset(),
         tree:getTreeRules().mode??'classic',
+        crystal: typeof fibonacciState === 'undefined' ? undefined : fibonacciState?.mode,
         fibonacci: typeof fibonacciState === 'undefined' ? undefined : fibonacciState?.mode,
         nudgeBrighter:armedSimulation,nudgeDarker:armedSimulation})[simulation];
 }
@@ -2120,6 +2124,7 @@ function evolutionPreviewCycle(simulation) {
         case 'ink': return vorticesEnabledModes;
         case 'cymatics': return resonanceCycle;
         case 'tree': return experimentalSimulations.visible('tree')?treeCycleModes(experimentalSimulations.visible('treeVariants')):[];
+        case 'crystal': return experimentalSimulations.visible('patternsCombined') ? TESSELLATION_MODES : [];
         default: return previewCycleModes[simulation] ?? [];
     }
 }
@@ -2137,7 +2142,7 @@ function evolutionPreviewModeLabel(id, mode, index) {
         erosion: { channels: 'erosion_channels', 'channels-solid': 'erosion_solid', legacy: 'erosion_legacy' }[mode],
         islands: mode === 'oil' ? 'tooltip_islands_oil' : 'tooltip_islands',
         contour: 'cracks_area_' + mode, tree:'tree_mode_'+mode, network: 'network_mode_' + mode,
-        magnet: 'magnet_method_' + mode, fibonacci: 'fibonacci_' + mode,
+        magnet: 'magnet_method_' + mode, fibonacci: 'fibonacci_' + mode, crystal: 'fibonacci_' + mode,
         nudgeBrighter: mode === 'nudgeDarker' ? 'help_nudge_backward' : 'help_nudge_forward',
         gravitationalSort: 'gs_direction_' + mode,
         spiral: mode === 'pinwheel' ? 'spiral_b' : 'spiral_' + mode,
@@ -2200,6 +2205,7 @@ function restoreCycleMode(simulation, mode) {
         case 'tree':selectTreeMode(mode);break;
         case 'pulseSparks':selectPulsePreset(mode);break;
         case 'network':saveNetworkSettings({...networkRules,mode});break;
+        case 'crystal':
         case 'fibonacci': selectFibonacciMode(mode); break;
         case 'brightnessEvo':brightnessEvoMode=mode;break;
         case 'dla':dlaMode=mode;break;
@@ -2224,7 +2230,8 @@ function resetEvolutionCycle(simulation, {refresh=true} = {}) {
     cycleMemory.clearPreview(simulation);
     const mode=simulation==='ink'?vorticesEnabledModes[0]:simulation==='spiral'?geometricFlowCycle[0]:
         simulation==='gravitationalSort'?gravityCycle[0]:
-        simulation==='cymatics'?resonanceCycle[0]:defaultEvolutionCycleMode(simulation);
+        simulation==='cymatics'?resonanceCycle[0]:
+        simulation==='crystal'?evolutionPreviewCycle(simulation)[0]:defaultEvolutionCycleMode(simulation);
     if(mode===undefined)return false;
     const selected=matchesEvolutionControl(simulation);
     cycleMemory.remember(simulation,mode);
@@ -2264,7 +2271,7 @@ function resetAllEvolutionCycles() {
 function cycleMemoryTap(simulation, onTap) {
     rememberCurrentCycle();
     const firstMode=simulation==='gravitationalSort'?gravityCycle[0]:simulation==='cymatics'?resonanceCycle[0]:
-        simulation==='spiral'?geometricFlowCycle[0]:undefined;
+        simulation==='spiral'?geometricFlowCycle[0]:simulation==='crystal'?evolutionPreviewCycle(simulation)[0]:undefined;
     const preview = cycleMemory.previewFor(simulation);
     const remembered = preview !== undefined && !evolutionPreviewCycle(simulation).includes(preview)
         ? cycleMemory.recall(simulation) : cycleMemory.entry(simulation, firstMode);
@@ -2283,7 +2290,7 @@ function cycleMemoryTap(simulation, onTap) {
                     selectGeometricFlowMode(remembered);
                 } else {
                     // The same engine may already be armed on the circular modes button.
-                    if (simulation === 'fibonacci') activateFibonacciControl(remembered);
+                    if (simulation === 'fibonacci' || simulation === 'crystal') activateFibonacciControl(remembered);
                     else {
                         if (armedSimulation !== simulation) armSimulation(simulation);
                         restoreCycleMode(simulation,remembered);
@@ -4462,11 +4469,26 @@ function updateFibonacciButtonUI() {
     dom.btnFibonacci.setAttribute('aria-pressed', String(active));
     dom.btnFibonacci.title = `${getText('help_fibonacci')} · ${getText('fibonacci_' + displayMode)}`;
     dom.btnFibonacci.setAttribute('aria-label', dom.btnFibonacci.title);
+    const combined = experimentalSimulations.visible('patternsCombined');
     for (const { id, button, key } of PATTERN_EVOLUTIONS) {
         const element = document.getElementById(button);
         element.classList.toggle('simulation-active', control === id);
         element.setAttribute('aria-pressed', String(control === id));
-        element.title = getText(key);
+        if (id === 'crystal') {
+            if (combined && !element.querySelector('[data-tessellation-mode]')) {
+                element.querySelector('svg').dataset.tessellationMode = id;
+                for (const pattern of PATTERN_EVOLUTIONS.filter(({id})=>TESSELLATION_MODES.includes(id) && id !== 'crystal')) {
+                    const icon = document.querySelector('#'+pattern.button+' > svg').cloneNode(true);
+                    icon.dataset.tessellationMode = pattern.id;
+                    element.append(icon);
+                }
+            }
+            const displayed = combined ? (control === id ? fibonacciState.mode : cycleMemory.entry(id) ?? id) : id;
+            for (const icon of element.querySelectorAll('[data-tessellation-mode]')) {
+                icon.style.display = icon.dataset.tessellationMode === displayed ? '' : 'none';
+            }
+            element.title = combined ? getText('drawer_tessellations') + ' · ' + getText('fibonacci_' + displayed) : getText(key);
+        } else element.title = getText(key);
         element.setAttribute('aria-label', element.title);
     }
 }
@@ -4540,12 +4562,12 @@ function saveFibonacciSettings(draft) {
     return true;
 }
 
-function cycleFibonacciMode() {
-    if (!matchesEvolutionControl('fibonacci')) {
-        activateFibonacciControl(FIBONACCI_MODES[0]);
+function cycleFibonacciMode(control = 'fibonacci', modes = FIBONACCI_MODES) {
+    if (!matchesEvolutionControl(control)) {
+        activateFibonacciControl(modes[0]);
     } else {
         const current = getFibonacciState().mode;
-        const next = nextEvolutionMode(current === 'continuous' ? FIBONACCI_MODES.at(-1) : current, [...FIBONACCI_MODES, 'off']);
+        const next = nextEvolutionMode(current === 'continuous' ? modes.at(-1) : current, [...modes, 'off']);
         if (next === 'off') {
             armSimulation(null);
             window.logArtEvent('Fibonacci Off', '---');
@@ -7387,7 +7409,7 @@ else if (action.eventName === 'Invert Colors') {
             getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode })[simulation],
             getTuningPaletteSize: paletteLen,
             getEvolutionTuningTrigger: simulation => simulation === 'fibonacci'
-                ? PATTERN_EVOLUTIONS.find(({ id }) => id === fibonacciState?.mode)?.button : undefined,
+                ? PATTERN_EVOLUTIONS.find(({ id }) => id === activeEvolutionControl())?.button : undefined,
             canEditEvolutionTuning: simulation => armedSimulation === simulation && !(simulation==='islands'&&islandsSession?.mode==='oil') && experimentalSimulations.visible(activeEvolutionControl()) && !isBreathing && !isMacroLoaded && !isMacroPlaying,
             saveEvolutionTuning: (simulation, draft, mode) => simulation === 'fibonacci' ? saveFibonacciSettings(draft) : saveEvolutionTuning(simulation, draft, mode),
             getDlaRules: () => dlaRules, setDlaRules: (r) => { dlaRules = r; },
@@ -7593,6 +7615,12 @@ updateBrightnessEvoButtonUI();
                     if(armedSimulation==='tree'&&!modes.includes(getTreeRules().mode??'classic')){selectTreeMode(TREE_MODES[0]);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
                     refreshCycleIcons();
                 }
+                if(id==='patternsCombined'){
+                    prepareStrip.close({immediate:true});
+                    cycleMemory.clearPreview('crystal');
+                    rememberCurrentCycle();
+                    refreshCycleIcons();
+                }
                 if(id==='treeGrowthDebug')updateTreeGrowthDebug();
                 if (id === 'fibonacci'||id==='tree'||id==='treeVariants'||id==='treeGrowthDebug') {
                     persistWorkspaceSettings(getWorkspaceSettings());
@@ -7603,6 +7631,7 @@ updateBrightnessEvoButtonUI();
         evolutionDrawer = createEvolutionDrawer({
             isVisible:experimentalSimulations.visible,
             showPatterns:()=>experimentalSimulations.visible('patterns'),
+            getLabelKey:({id,key})=>id==='crystal'&&experimentalSimulations.visible('patternsCombined')?'drawer_tessellations':key,
             controls:dom.controlsContainer,getSlots:()=>evolutionSlots,getActive:activeEvolutionControl,isRunning:()=>isLifePlaying,onResetCycles:resetAllEvolutionCycles,
             canNavigate:()=>isSimModeActive&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             canFollowMacro: () => isSimModeActive && isMacroPlaying && !isMacroFullscreen,
@@ -7894,8 +7923,11 @@ dom.btnWind.addEventListener('keydown', event => {
             [dom.btnPulseSparks,'pulseSparks',cyclePulsePreset,()=>pulseSettingsUI.open()],
             [dom.btnNetwork,'network',cycleNetworkMode,()=>networkSettingsUI.open()],
             [dom.btnTree,'tree',toggleTreeSimulation,()=>treeSettingsUI.open()],
-            [dom.btnFibonacci, 'fibonacci', cycleFibonacciMode, modals.openFibonacciSettingsModal],
-            ...PATTERN_EVOLUTIONS.map(({ id, button }) => [document.getElementById(button), id, () => togglePattern(id), modals.openFibonacciSettingsModal]),
+            [dom.btnFibonacci, 'fibonacci', () => cycleFibonacciMode(), modals.openFibonacciSettingsModal],
+            ...PATTERN_EVOLUTIONS.map(({ id, button }) => [document.getElementById(button), id, () => {
+                if(id==='crystal'&&experimentalSimulations.visible('patternsCombined')) cycleFibonacciMode(id,TESSELLATION_MODES);
+                else togglePattern(id);
+            }, modals.openFibonacciSettingsModal]),
             [dom.btnTuring, 'turing', () => armSimulation('turing'), modals.openTuringSettingsModal],
             [dom.btnNudgeBrighter, 'nudgeBrighter', cycleNudgeMode, modals.openNudgeSettingsModal],
             [dom.btnBrightnessEvo, 'brightnessEvo', cycleBrightnessEvoMode, modals.openBrightnessSettingsModal],
@@ -7987,7 +8019,8 @@ dom.btnWind.addEventListener('keydown', event => {
                     resetEvolutionCycle(simulation);
                     return false;
                 },
-                onExtendedHold: () => evolutionExplanation.show(button, isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
+                onExtendedHold: () => evolutionExplanation.show(button, simulation==='crystal'&&experimentalSimulations.visible('patternsCombined')
+                    ? 'tessellations' : isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),
                 canOpen: () => Boolean(onOpen) && (simulation!=='islands'||islandsSession?.mode!=='oil'||canEditIslandsOil()) && (!['pulseSparks', 'brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||['ink','cymatics'].includes(armedSimulation)||canEditVorticesCycle()),
                 beforeStart: hideLongPressDisplay, holdMs: C.LONG_PRESS_SHOW_MS

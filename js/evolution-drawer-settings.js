@@ -3,6 +3,7 @@ export const PATTERN_EVOLUTIONS = Object.freeze([
     ['crystal', 'btnPenroseCrystal'], ['pinwheel-map', 'btnPinwheelTiles'],
     ['octagonal', 'btnOctagonalCrystal'], ['apollonian', 'btnTangentCircles'], ['voronoi', 'btnVoronoiCells']
 ].map(([id, button]) => Object.freeze({ id, button, key: `fibonacci_${id}` })));
+export const TESSELLATION_MODES = Object.freeze(['crystal', 'octagonal', 'pinwheel-map']);
 export const isPatternEvolution = id => PATTERN_EVOLUTIONS.some(pattern => pattern.id === id);
 
 export const EVOLUTION_CATALOG = Object.freeze([
