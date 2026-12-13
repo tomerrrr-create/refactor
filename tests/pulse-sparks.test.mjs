@@ -144,6 +144,10 @@ test('collision neighbor modes use the four sides, four diagonals or one seeded 
  const rules={...DEFAULT_PULSE_RULES,collisionSpread:true,collisionNeighborMode:'random-eligible'};
  assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}),/seed/);
  assert.throws(()=>validatePulseRules({collisionNeighborMode:'invalid'}));
+ assert.equal(INITIAL_PULSE_RULES.collisionNeighborMode,'farthest');
+ assert.equal(validatePulsePreferences({}).collisionNeighborMode,'farthest');
+ assert.equal(validatePulsePreferences({collisionNeighborMode:'all'}).collisionNeighborMode,'all');
+ assert.equal(validatePulseRules({}).collisionNeighborMode,'all');
  assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'collisionNeighborMode'));
  const settings=defaultWorkspaceSettings();
  settings.rules.pulseSparks=rules;
@@ -256,10 +260,11 @@ test('profiles default to fixed timing and round-trip explicit timing preference
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
  assert.equal(INITIAL_PULSE_RULES.emissionJitter,false);
- assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60}));
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'farthest'}));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
  assert.equal(oldSnapshot.rules.emissionCooldown,4,'older recordings keep the original cooldown');
+ assert.equal(oldSnapshot.rules.collisionNeighborMode,'all','older recordings keep their original neighbor mode');
  assert.equal(oldSnapshot.state.emissionSeed,undefined);
 
  for (const emissionJitter of [true,false]) {

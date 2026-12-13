@@ -80,8 +80,15 @@ try {
    }
    assert.equal(await recovery.getAttribute('aria-checked'),'false');
    assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.nextElementSibling.getBoundingClientRect().left));
+   const recoveryIcon = recovery.locator('svg');
+   const offColor = await recoveryIcon.evaluate(icon=>getComputedStyle(icon).backgroundColor);
    await tap(recoverySelector);
    assert.equal(await recovery.getAttribute('aria-checked'),'true');
+   const recoveryColors = await recoveryIcon.evaluate(icon=>[
+    getComputedStyle(icon).backgroundColor,getComputedStyle(icon.closest('button')).color
+   ]);
+   assert.notEqual(recoveryColors[0],offColor);
+   assert.equal(recoveryColors[0],recoveryColors[1],'active recovery icon uses the app gold');
    assert.equal((await rules()).colorRecovery,false,'recovery is a draft until Save');
    await setRange(cooldownSelector,32);
    assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'32');
@@ -105,11 +112,11 @@ try {
 
    await openPulseFeatures();
    const neighbors=page.locator('#pulseCollisionNeighbors');
-   assert.equal(await neighbors.inputValue(),'all');
+   assert.equal(await neighbors.inputValue(),'farthest');
    assert.deepEqual(await neighbors.locator('option').evaluateAll(options=>options.map(option=>option.value)),
     ['all','orthogonal','diagonal','random','random-eligible','farthest']);
    assert(await neighbors.evaluate(select=>select.getBoundingClientRect().right<=innerWidth));
-   for(const mode of ['orthogonal','diagonal','farthest','random']){
+   for(const mode of ['all','orthogonal','diagonal','farthest','random']){
     await neighbors.selectOption(mode);
     assert.equal((await rules()).collisionNeighborMode,mode);
    }
