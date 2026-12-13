@@ -13,7 +13,10 @@ const norm = (value, length) => ((value % length) + length) % length;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 const PULSE_PRESET_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,sourceMode:'both'});
-const LEGACY_UNITED_PRESET = Object.freeze({primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,sourceMode:'both'});
+const LEGACY_PULSE_PRESETS = {
+    fibonacciEcho: {...PULSE_PRESET_BASELINE,sourceMode:'fibonacci',fibonacciFibonacci:3},
+    rendezvous: {primePrime:0,fibonacciFibonacci:0,primeFibonacci:5,sourceMode:'both'}
+};
 export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
 const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN});
@@ -23,7 +26,7 @@ export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     undertow:{primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0},
     counterpoint:{primePrime:2,fibonacciFibonacci:2,primeFibonacci:-10},
     primeOrbit:{sourceMode:'prime',primePrime:2},
-    fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:3},
+    fibonacciEcho:{sourceMode:'fibonacci'},
     rendezvous:{primePrime:0,fibonacciFibonacci:0},
     jasmineEcho:{primePrime:0,fibonacciFibonacci:23,primeFibonacci:1},
     crosscurrent:{primePrime:3,fibonacciFibonacci:-11,primeFibonacci:-2}
@@ -33,7 +36,7 @@ const PREVIOUS_PULSE_PRESET_CYCLE = ['primeOrbit', 'fibonacciEcho', 'undertow', 
 export const PULSE_PRESET_CYCLE = Object.freeze(['fibonacciEcho', 'primeOrbit', 'rendezvous', 'crosscurrent']);
 export const PULSE_CYCLE_VERSION = 3;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
-export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]]});
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN});
 export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
@@ -57,7 +60,9 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
 }
 
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
-    return validatePulseRules(value);
+    const rules = validatePulseRules(value);
+    if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
+    return rules;
 }
 export const DEFAULT_PULSE_CYCLE_SLOTS = Object.freeze(PULSE_PRESET_CYCLE.map(id => PULSE_PRESETS[id]));
 
@@ -72,8 +77,8 @@ function matchesPulsePreset(rules, preset) {
 
 export function pulsePresetForRules(rules) {
     if (rules.collisionPolicy === 'legacy') return undefined;
-    if (matchesPulsePreset(rules, LEGACY_UNITED_PRESET)) return 'rendezvous';
-    return Object.keys(PULSE_PRESETS).find(id => matchesPulsePreset(rules, PULSE_PRESETS[id]));
+    return Object.keys(PULSE_PRESETS).find(id => matchesPulsePreset(rules, PULSE_PRESETS[id])) ??
+        Object.keys(LEGACY_PULSE_PRESETS).find(id => matchesPulsePreset(rules, LEGACY_PULSE_PRESETS[id]));
 }
 
 export function validatePulseCycle(value) {
@@ -104,8 +109,8 @@ export function validatePulseCycle(value) {
         });
     }
     sources.forEach((id, index) => {
-        if (id === 'rendezvous' && matchesPulsePreset(slots[index], LEGACY_UNITED_PRESET)) {
-            slots[index] = {...PULSE_PRESETS.rendezvous};
+        if (Object.hasOwn(LEGACY_PULSE_PRESETS,id) && matchesPulsePreset(slots[index],LEGACY_PULSE_PRESETS[id])) {
+            slots[index] = {...PULSE_PRESETS[id]};
         }
     });
     return {version:PULSE_CYCLE_VERSION,slots,sources,index:value.index};
@@ -377,7 +382,7 @@ export function validatePulseSnapshot(value) {
         throw Error('Invalid Pulse Sparks cycle position');
     }
     const rules = validatePulseRules(value.rules === undefined
-        ? {...DEFAULT_PULSE_RULES, ...LEGACY_UNITED_PRESET}
+        ? {...DEFAULT_PULSE_RULES, ...LEGACY_PULSE_PRESETS.rendezvous}
         : value.rules);
     const state = restorePulseState(value.state);
     if (pulseUsesSeed(rules) && state.emissionSeed === undefined) throw Error('Missing Pulse Sparks seed');

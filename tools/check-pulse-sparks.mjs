@@ -70,10 +70,15 @@ try {
    const save='#pulseSettingsDialog [type=submit]';
    const cancel='#pulseSettingsDialog [data-cancel]';
    await swipe();
-   assert.deepEqual(await cooldown.evaluate(input=>[input.min,input.max,input.value]),['4','60','4']);
-   await setRange(cooldownSelector,60);
-   assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'60');
-   assert.equal((await rules()).emissionCooldown,4,'cooldown is a draft until Save');
+   assert.deepEqual(await cooldown.evaluate(input=>[input.min,input.max,input.value]),['4','60','60']);
+   assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'1');
+   if(config.lang==='en'){
+    assert.equal(await page.locator('label[for="pulse-emission-cooldown"]').textContent(),'Cooldown');
+    assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
+   }
+   await setRange(cooldownSelector,32);
+   assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'32');
+   assert.equal((await rules()).emissionCooldown,60,'cooldown is a draft until Save');
    assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
    assert.equal(await spread.getAttribute('aria-checked'),'false');
@@ -86,7 +91,7 @@ try {
    assert.equal((await rules()).emissionJitter,false,'the switch is a draft until Save');
    await tap(cancel);
    await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'false');
-   assert.equal(await cooldown.inputValue(),'4','Cancel discards the cooldown draft');
+   assert.equal(await cooldown.inputValue(),'60','Cancel discards the cooldown draft');
    assert.equal(await spread.getAttribute('aria-checked'),'false');
    await tap(cancel);
 
@@ -104,16 +109,16 @@ try {
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(spreadSelector);await setRange(cooldownSelector,60);
+   await swipe();await tap(spreadSelector);await setRange(cooldownSelector,47);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
    assert.equal(await spread.getAttribute('aria-checked'),'true','preset and cycle resets keep shared spread');
-   assert.equal(await cooldown.inputValue(),'60','preset and cycle resets keep the shared cooldown');
+   assert.equal(await cooldown.inputValue(),'47','preset and cycle resets keep the shared cooldown');
    await tap(save);
    assert.equal((await rules()).emissionJitter,false);
    assert.equal((await rules()).collisionSpread,true);
-   assert.equal((await rules()).emissionCooldown,60);
+   assert.equal((await rules()).emissionCooldown,47);
    assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
    assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
@@ -121,7 +126,7 @@ try {
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,true);
    assert.equal((await rules()).collisionSpread,true,'cycling keeps spread enabled');
-   assert.equal((await rules()).emissionCooldown,60,'cycling keeps the emission cooldown');
+   assert.equal((await rules()).emissionCooldown,47,'cycling keeps the emission cooldown');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
    assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
    await openPulseFeatures();
@@ -181,6 +186,10 @@ try {
   await tap('#btnTechnicianCloseTop');
   assert.equal((await rules()).showPulses,true,'Technicians applies the display setting immediately');
   await swipe();
+  assert.equal(await page.locator('#pulse-emission-cooldown').inputValue(),'60');
+  await setRange('#pulse-emission-cooldown',4);
+  await tap('#pulseSettingsDialog [type="submit"]');
+  await swipe();
   const cycleReset=page.locator('#pulseSettingsDialog .cycle-reset-dot');
   const resetColor=()=>cycleReset.evaluate(element=>getComputedStyle(element,'::before').backgroundColor);
   assert(await cycleReset.isDisabled(),'factory assignments disable the cycle reset');
@@ -188,7 +197,7 @@ try {
   await setRange('[data-pulse-step="fibonacciFibonacci"]',4);
   assert(await cycleReset.isEnabled(),'manual changes enable the cycle reset');
   assert.notEqual(await resetColor(),disabledResetColor);
-  await setRange('[data-pulse-step="fibonacciFibonacci"]',3);
+  await setRange('[data-pulse-step="fibonacciFibonacci"]',1);
   assert(await cycleReset.isDisabled(),'restoring factory values disables the cycle reset');
   assert.equal(await page.locator('#pulseSettingsDialog [data-show-pulses], #pulseSettingsDialog #pulseShowPulsesToggle').count(),0);
   assert.equal(await page.locator('[data-pulse-preset="fibonacciEcho"]').getAttribute('aria-pressed'),'true','Fibonacci is selected on first open');
@@ -244,7 +253,8 @@ try {
   }
   if(config.lang==='en') {
    assert.equal(await page.locator('#pulseSettingsDialog [data-sources] legend').textContent(),'Sources');
-   assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Pulse Collision Result');
+   assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
+   assert.equal(await page.locator('label[for="pulse-emission-cooldown"]').textContent(),'Cooldown');
   }
   assert.equal(await page.locator('#pulseSettingsDialog [data-cycle-slot]').count(),4);
   for(const [index,mode] of PULSE_PRESET_CYCLE.entries()) {

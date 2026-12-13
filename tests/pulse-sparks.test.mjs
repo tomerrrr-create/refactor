@@ -222,9 +222,10 @@ test('profiles default to fixed timing and round-trip explicit timing preference
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
  assert.equal(INITIAL_PULSE_RULES.emissionJitter,false);
- assert.deepEqual(inherited,validatePulseRules(settings.rules.pulseSparks));
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60}));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
+ assert.equal(oldSnapshot.rules.emissionCooldown,4,'older recordings keep the original cooldown');
  assert.equal(oldSnapshot.state.emissionSeed,undefined);
 
  for (const emissionJitter of [true,false]) {
@@ -583,6 +584,31 @@ test('previous four-slot profiles refresh the factory order and retain custom po
  cycle.slots[0]={...PULSE_PRESETS.primeOrbit};
  cycle.sources[0]='primeOrbit';
  assert.deepEqual(validatePulseCycle(cycle),cycle,'current manual Prime-first assignment is not migrated');
+});
+
+test('Fibonacci factory rules migrate to +1 and keep custom and recorded +3',()=>{
+ const oldFibonacci={...PULSE_PRESETS.fibonacciEcho,fibonacciFibonacci:3};
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks={...oldFibonacci,emissionCooldown:4};
+ const preferences=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
+ assert.equal(preferences.fibonacciFibonacci,1);
+ assert.equal(preferences.emissionCooldown,4);
+ const cycle=createPulseCycle();
+ cycle.slots[0]=oldFibonacci;
+ cycle.slots[1]={...oldFibonacci};
+ cycle.sources[1]='custom-1';
+ settings.cycles.pulseSparks=cycle;
+ const migrated=validateProfileSnapshot({settings}).settings;
+ assert.equal(migrated.rules.pulseSparks.fibonacciFibonacci,1);
+ assert.deepEqual(migrated.cycles.pulseSparks.slots[0],PULSE_PRESETS.fibonacciEcho);
+ assert.deepEqual(migrated.cycles.pulseSparks.slots[1],oldFibonacci);
+ for(const [rules,expected] of [[INITIAL_PULSE_RULES,2],[oldFibonacci,4]]){
+  const {n,board,state}=collisionFixture(false,1);
+  state.front.forEach(wave=>wave.push(2));
+  const recorded=validatePulseSnapshot({pulseVersion:1,rules,state});
+  runPulseSparksGeneration(n,board,palette,recorded.state,recorded.rules);
+  assert.equal(board[12].k,expected);
+ }
 });
 
 test('old United assignments update to +1 and keep custom slots, Off and recorded +5',()=>{
