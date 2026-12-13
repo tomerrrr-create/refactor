@@ -3566,13 +3566,15 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 
 .pulse-settings-dialog .pulse-cooldown {
     display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(60px,.9fr) 2.4ch;
+    direction:ltr;
+    grid-template-columns:auto minmax(0,1fr) minmax(60px,.9fr) 2.4ch;
     align-items:center;
     gap:8px;
     margin-top:8px;
     color:#d6d1c5;
     font-size:13px;
 }
+.pulse-cooldown [data-pulse-color-recovery] svg { fill:none; stroke-linecap:round; }
 .pulse-cooldown output { color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
 
 /* Read-only symbol for older Spiral pulse recordings. */

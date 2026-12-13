@@ -617,6 +617,7 @@ export const translations = {
   pulse_neighbors_random_eligible: {en:"Random eligible neighbor",he:"שכן אקראי שיכול לזוז",ru:"Случайный сосед с доступным шагом",nl:"Willekeurige buur die kan veranderen"},
   pulse_neighbors_farthest: {en:"Farthest color",he:"השכן הכי רחוק בצבע",ru:"Самый далёкий цвет",nl:"Verste kleur"},
   pulse_collision_spread: {en:"Blend neighbors on collision",he:"קירוב צבעי שכנים בהתנגשות",ru:"Сближать цвета соседних клеток при столкновении",nl:"Buurkleuren bij botsingen laten naderen"},
+  pulse_color_recovery: {en:"Recover colors after waves",he:"התאוששות צבעים אחרי גל",ru:"Восстановление цветов после волн",nl:"Kleuren herstellen na golven"},
   pulse_emission_jitter: {en:"Vary emission timing",he:"שינוי אקראי בתזמון הפליטות",ru:"Разброс времени излучения",nl:"Uitzendtijden variëren"},
   pulse_step_decrease: {en:"Decrease by one", he:"הפחתה באחד", ru:"Уменьшить на один", nl:"Met één verlagen"},
   pulse_step_increase: {en:"Increase by one", he:"הגדלה באחד", ru:"Увеличить на один", nl:"Met één verhogen"},

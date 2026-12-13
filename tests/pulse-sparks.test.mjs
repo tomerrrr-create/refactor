@@ -35,6 +35,40 @@ test('distinct waves immediately advance the collision rank once, without a flas
  }
 });
 
+test('color recovery moves one rank once after a wave and ignores gold cells',()=>{
+ const n=5, colors=Array.from({length:264},(_,rank)=>String(rank));
+ const createFixture=()=>{
+  const board=Array.from({length:n*n},()=>tile(50,true)), state=createPulseState(n);
+  for(const [index,rank] of [[12,25],[7,6],[11,8],[13,10],[17,49]])board[index]=tile(rank);
+  board[12].prevK=20;
+  state.cooldown[12]=2;
+  return {board,state};
+ };
+ const rules={...DEFAULT_PULSE_RULES,sourceMode:'fibonacci',offsetMode:'off',colorRecovery:true};
+ for(const mode of ['enabled','disabled','gold neighbor','distant neighbor']){
+  const {board,state}=createFixture();
+  if(mode==='gold neighbor')board[11].isGold=true;
+  if(mode==='distant neighbor')board[13]=tile(11);
+  const options={...rules,colorRecovery:mode!=='disabled'};
+  const before=runPulseSparksGeneration(n,board,colors,state,options).state;
+  assert.equal(board[12].k,25);
+  const after=runPulseSparksGeneration(n,board,colors,restorePulseState(before),options).state;
+  assert.equal(board[12].k,mode==='enabled'?24:25);
+  assert.equal(board[12].v,board[12].k);
+  runPulseSparksGeneration(n,board,colors,after,options);
+  assert.equal(board[12].k,mode==='enabled'?24:25);
+  assert.equal(board[24].k,50);
+ }
+ assert.equal(validatePulseRules({}).colorRecovery,false);
+ assert.throws(()=>validatePulseRules({colorRecovery:1}));
+ assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'colorRecovery'));
+ const snapshot=validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)});
+ assert.equal(snapshot.rules.colorRecovery,true);
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=rules;
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks.colorRecovery,true);
+});
+
 test('collision spread moves only immediate neighbors by one sorted rank',()=>{
  const n=7, colors=Array.from({length:64},(_,i)=>'#'+i.toString(16).padStart(6,'0'));
  const board=Array.from({length:n*n},()=>tile(50,true));

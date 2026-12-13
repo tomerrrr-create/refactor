@@ -64,6 +64,8 @@ try {
    const toggle=page.locator(selector);
    const spreadSelector='[data-pulse-collision-spread]';
    const spread=page.locator(spreadSelector);
+   const recoverySelector='[data-pulse-color-recovery]';
+   const recovery=page.locator(recoverySelector);
    const cooldownSelector='#pulse-emission-cooldown';
    const cooldown=page.locator(cooldownSelector);
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
@@ -76,6 +78,11 @@ try {
     assert.equal(await page.locator('label[for="pulse-emission-cooldown"]').textContent(),'Cooldown');
     assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
    }
+   assert.equal(await recovery.getAttribute('aria-checked'),'false');
+   assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.nextElementSibling.getBoundingClientRect().left));
+   await tap(recoverySelector);
+   assert.equal(await recovery.getAttribute('aria-checked'),'true');
+   assert.equal((await rules()).colorRecovery,false,'recovery is a draft until Save');
    await setRange(cooldownSelector,32);
    assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'32');
    assert.equal((await rules()).emissionCooldown,60,'cooldown is a draft until Save');
@@ -92,6 +99,7 @@ try {
    await tap(cancel);
    await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert.equal(await cooldown.inputValue(),'60','Cancel discards the cooldown draft');
+   assert.equal(await recovery.getAttribute('aria-checked'),'false','Cancel discards the recovery draft');
    assert.equal(await spread.getAttribute('aria-checked'),'false');
    await tap(cancel);
 
@@ -109,7 +117,7 @@ try {
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(spreadSelector);await setRange(cooldownSelector,47);
+   await swipe();await tap(spreadSelector);await tap(recoverySelector);await setRange(cooldownSelector,47);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
@@ -126,6 +134,7 @@ try {
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,true);
    assert.equal((await rules()).collisionSpread,true,'cycling keeps spread enabled');
+   assert.equal((await rules()).colorRecovery,true,'cycling keeps recovery enabled');
    assert.equal((await rules()).emissionCooldown,47,'cycling keeps the emission cooldown');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
    assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
@@ -153,8 +162,8 @@ try {
    assert.deepEqual(await runtime(),finalRuntime);
 
    const recordedRules=await rules();
-   await swipe();await tap(selector);await tap(spreadSelector);await tap(save);
-   assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false,collisionSpread:false});
+   await swipe();await tap(selector);await tap(spreadSelector);await tap(recoverySelector);await tap(save);
+   assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false,collisionSpread:false,colorRecovery:false});
    assert.equal((await rules()).collisionNeighborMode,'random-eligible');
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
