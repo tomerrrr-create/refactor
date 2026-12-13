@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { TURING_INTRO_VERSION } from '../js/simulations/turing.js';
 import { createCracksState } from '../js/simulations/cracks.js';
 import { validateEvolutionTuning } from '../js/evolution-tuning.js';
 import { currentPolygonFlowMode, restorePolygonFlowPhase } from '../js/simulations/polygon-circulation.js';
@@ -31,7 +32,7 @@ function harness() {
         animationFrameId: null, history: [], queued: [], brushFinishes: 0,
         Simulations: {resetMagnetCaches() {}, resetGravitationalSortCaches() {}},
         brightnessEvoMode: 'off', dlaMode: 'off', breatheEvoMode: 'off', gsMode: 'off', spiralMode: 'off', magnetMode: 'off',
-        turingState: null, spiralRules: {method: 'b'}, gravitationalSortRules: {direction: 'up'},
+        turingState: null, TURING_INTRO_VERSION, replayTuringRules:null, replayTuringVersion:1, spiralRules: {method: 'b'}, gravitationalSortRules: {direction: 'up'},
         magnetAnchorLimit:300,replayMagnetAnchorLimit:null,magnetRecordingRules,recordedMagnetAnchorLimit,magnetRules: {}, erosionRules: {mode: 'legacy'}, contourRules: {}, turingRules: {},
         evolutionTuning: {islands: {activity: .05}, brightnessEvo: {}, dla: {}}, dlaRules: {},
         gameOfLifeRules: {}, gameOfLifeCycle: [{}, {}, {}], chiFlowCycle: [{}, {}, {}],

@@ -1,3 +1,4 @@
+import { copyTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
 import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_MODES,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
@@ -408,6 +409,8 @@ chiFlowRules = cloneChiFlowRules(chiFlowCycle[0]);
       let turingRules = { ...C.defaultTuringRules };
       let dlaState = null;
       let turingState = null;
+      let replayTuringRules = null, replayTuringVersion = 1;
+      const turingHistoryRuntime = new WeakMap();
 
       let activePaletteIndex = 0;
       let n = 7;
@@ -518,7 +521,7 @@ function compressBoardState() {
 }
 
       function getCurrentState() {
-          return { 
+          const snapshot = {
             n, 
             activePaletteIndex, 
             paletteName: C.PALETTES[activePaletteIndex].originalName, 
@@ -549,6 +552,12 @@ currentSortMethod,
                 v: tile.v
             }))
           };
+          if (armedSimulation === 'turing' && turingState?.version === TURING_INTRO_VERSION) {
+              const runtime = copyTuringRuntime(turingState);
+              if (runtime.intro && runtime.intro.palette !== palette()) runtime.intro = null;
+              turingHistoryRuntime.set(snapshot, runtime);
+          }
+          return snapshot;
       }
 
       function logCurrentStateAsInit() {
@@ -572,6 +581,7 @@ currentSortMethod,
 
       function areStatesEqual(stateA, stateB, { ignoreDlaPreferences = false } = {}) {
         if (!stateA || !stateB) return false;
+        if (turingHistoryRuntime.get(stateA)?.generation !== turingHistoryRuntime.get(stateB)?.generation) return false;
         if (stateA.tornadoVersion !== stateB.tornadoVersion || stateA.tornadoFrame !== stateB.tornadoFrame) return false;
         if (stateA.polygonFlowPhase !== stateB.polygonFlowPhase) return false;
         if (JSON.stringify(stateA.pulseFlowState) !== JSON.stringify(stateB.pulseFlowState)) return false;
@@ -724,6 +734,14 @@ k: tileState.k,
             updateFibonacciButtonUI();
         } else fibonacciState = null;
         if (preserveFibonacciPreferences && fibonacciState) applyFibonacciPreferences(fibonacciState);
+        const turingRuntime = turingHistoryRuntime.get(state);
+        if (turingRuntime) {
+            if (armedSimulation !== 'turing') armSimulation('turing');
+            turingState = copyTuringRuntime(turingRuntime);
+            if (turingState.intro) turingState.intro.palette = palette();
+        } else if (turingState && turingState.version === TURING_INTRO_VERSION) {
+            turingState = null;
+        }
         applySeparator();
       }
 
@@ -874,6 +892,13 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
     const currentPalette = palette();
     const paletteAsRgb = currentPalette.map(hexToRgb);
+    const turingIntro = armedSimulation === 'turing' && turingState?.intro?.palette === currentPalette
+        ? turingState.intro : null;
+    const getTuringIntroColor = (tile, index) => {
+        const from = paletteAsRgb[norm(turingIntro.ranks[index])];
+        const to = paletteAsRgb[norm(tile.k)];
+        return from.map((channel, i) => Math.round(lerp(channel, to[i], turingIntro.mix)));
+    };
 
     // ---------------------------------------------------------
     // נתיב אולטרה-מהיר: מצב סימולציה (בלי מרווחים - separatorPx === 0)
@@ -916,6 +941,8 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
             
          else if (tileData.isGold) {
                 rgb = goldRgb;
+            } else if (turingIntro && tileData.k === turingState.lastBoardK[i]) {
+                rgb = getTuringIntroColor(tileData, i);
             } else if (tileData.prevK !== null && timestamp) {
                 const elapsed = timestamp - tileData.animStart;
                 const progress = Math.min(elapsed / ANIMATION_DURATION, 1.0);
@@ -972,7 +999,9 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
             finalColor = adjustBrightness(originalColor, brightnessFactor);
         }
         else if (tileData.isGold) {
-            finalColor = C.GOLD || '#FFD700'; 
+            finalColor = C.GOLD || '#FFD700';
+        } else if (turingIntro && tileData.k === turingState.lastBoardK[i]) {
+            finalColor = `rgb(${getTuringIntroColor(tileData, i).join(',')})`;
         } else if (tileData.prevK !== null && timestamp) {
             const elapsed = timestamp - tileData.animStart;
             const progress = Math.min(elapsed / ANIMATION_DURATION, 1.0);
@@ -1634,11 +1663,8 @@ case 'sandpile':
     boardState = nextState; 
     break;
 
-case 'turing': 
-                const turingContext = { n, currentBoardState: boardState, currentPalette: palette(), turingState, turingRules };
-                const turingRes = Simulations.runTuringGeneration(turingContext);
-                boardState = turingRes.nextBoardState;
-                turingState = turingRes.nextTuringState;
+case 'turing':
+                runTuringEvolution();
                 break;
 
 case 'nudgeBrighter':
@@ -1725,7 +1751,7 @@ break;
         else if (armedSimulation === 'spiral') simDetails = JSON.stringify(getActiveSpiralRules());
         else if (armedSimulation === 'magnet') simDetails = JSON.stringify(getMagnetRecordingRules());
         else if (armedSimulation === 'sandpile') simDetails = JSON.stringify(getChiFlowRecordingRules());
-        else if (armedSimulation === 'turing') simDetails = JSON.stringify(turingRules);
+        else if (armedSimulation === 'turing') simDetails = JSON.stringify(getTuringRecordingRules());
         else if (armedSimulation === 'nudgeBrighter' || armedSimulation === 'nudgeDarker') simDetails = JSON.stringify(getNudgeTiming());
         else if (armedSimulation === 'brightnessEvo') simDetails = JSON.stringify({ mode: brightnessEvoMode, tuning: evolutionTuning.brightnessEvo });
         
@@ -1788,11 +1814,8 @@ case 'magnet':
     boardState = Simulations.generateSandpile(boardState, palette(), chiFlowRules).nextBoardState; 
     break;
 
-case 'turing': 
-                    const turingStepCtx = { n, currentBoardState: boardState, currentPalette: palette(), turingState, turingRules };
-                    const turingStepRes = Simulations.runTuringGeneration(turingStepCtx);
-                    boardState = turingStepRes.nextBoardState;
-                    turingState = turingStepRes.nextTuringState;
+case 'turing':
+                    runTuringEvolution();
                     break;
 
 case 'nudgeBrighter':
@@ -1953,6 +1976,24 @@ function pauseLife() {
       }
 
       
+function getTuringVersion() {
+    return isMacroPlaying || isExecutingMacroCommand ? replayTuringVersion : TURING_INTRO_VERSION;
+}
+
+function getTuringRecordingRules() {
+    const version = getTuringVersion();
+    return { ...(replayTuringRules ?? turingRules), ...(version === TURING_INTRO_VERSION ? { turingVersion: version } : {}) };
+}
+
+function runTuringEvolution() {
+    const result = Simulations.runTuringGeneration({
+        n, currentBoardState: boardState, currentPalette: palette(), turingState,
+        turingRules: replayTuringRules ?? turingRules, turingVersion: getTuringVersion()
+    });
+    boardState = result.nextBoardState;
+    turingState = result.nextTuringState;
+}
+
 function getSimulationRecordingDetails() {
         let simDetails = "No specific rules mapping";
         if (armedSimulation === 'gameOfLife') simDetails = JSON.stringify(getGameOfLifeRecordingRules());
@@ -1971,7 +2012,7 @@ function getSimulationRecordingDetails() {
         else if (armedSimulation === 'spiral') simDetails = JSON.stringify(getActiveSpiralRules());
         else if (armedSimulation === 'magnet') simDetails = JSON.stringify(getMagnetRecordingRules());
         else if (armedSimulation === 'sandpile') simDetails = JSON.stringify(getChiFlowRecordingRules());
-        else if (armedSimulation === 'turing') simDetails = JSON.stringify(turingRules);
+        else if (armedSimulation === 'turing') simDetails = JSON.stringify(getTuringRecordingRules());
         else if (armedSimulation === 'nudgeBrighter' || armedSimulation === 'nudgeDarker') simDetails = JSON.stringify(getNudgeTiming());
         else if (armedSimulation === 'brightnessEvo') simDetails = JSON.stringify({ mode: brightnessEvoMode, tuning: evolutionTuning.brightnessEvo });
         else if (armedSimulation === 'breathe') simDetails = JSON.stringify({ mode: breatheEvoMode, tuning: evolutionTuning.breathe });
@@ -6438,6 +6479,8 @@ function stopMacro({ preserveFullscreen = false, preserveActivity = false } = {}
         console.error('Failed to finish macro profile capture:', error);
     }
     replayNudgeTiming = null;
+    replayTuringRules = null;
+    replayTuringVersion = 1;
     replayMagnetAnchorLimit = null;
     replayMagnetCombinedField = null;
     replayCymaticsRules=null; replayInkRules=null; replayOilRules=null; replayNetworkRules=null;replayPulseRules=null; replayTreeRules=null; replayTreeBrush=null;
@@ -6619,6 +6662,7 @@ if (sortMethod && currentSortMethod !== sortMethod) {
     if (sim === 'magnet' && rulesStr === 'No specific rules mapping') {magnetRules.method='magnet';magnetMode='magnet';}
     if (sim === 'magnet') delete magnetRules.anchorColor; // Old recordings never inherit the viewer's anchor preference.
     if (sim === 'gameOfLife' && rulesStr === "No specific rules mapping") { delete gameOfLifeRules.genetics; delete gameOfLifeRules.deadColor; }
+    if (sim === 'turing') replayTuringVersion = 1;
     if (rulesStr !== "No specific rules mapping") {
         try {
             if (sim === 'brightnessEvo') {
@@ -6683,7 +6727,11 @@ if (sortMethod && currentSortMethod !== sortMethod) {
                     if (typeof updateMagnetButtonUI === 'function') updateMagnetButtonUI();
                 }
                 else if (sim === 'sandpile') restoreChiFlowRules(parsedRules);
-                else if (sim === 'turing') Object.assign(turingRules, parsedRules);
+                else if (sim === 'turing') {
+                    const { turingVersion, ...rules } = parsedRules;
+                    replayTuringRules = { ...(replayTuringRules ?? turingRules), ...rules };
+                    replayTuringVersion = turingVersion === TURING_INTRO_VERSION ? TURING_INTRO_VERSION : 1;
+                }
             }
         } catch (e) {
             console.error("Failed to parse macro rules:", e);
@@ -6732,7 +6780,8 @@ function executeMacroAction(action) {
             syncSelectedColorWithPalette();
 
             // 2. יצירת לוח ריק בגודל הנכון ושחזור הצבעים מהמחרוזת הדחוסה
-            initializeBoardAndCanvas(true); 
+            turingState = null;
+            initializeBoardAndCanvas(true);
             const boardParts = initState.board.split(',');
             let tileIndex = 0;
             
