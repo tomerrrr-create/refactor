@@ -20,7 +20,7 @@ const LEGACY_PULSE_PRESETS = {
 };
 export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -51,6 +51,7 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
     if (typeof rules.colorRecovery !== 'boolean') throw Error('Invalid Pulse Sparks color recovery');
+    if (typeof rules.advanceOnEmission !== 'boolean') throw Error('Invalid Pulse Sparks advance on emission');
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
         throw Error('Invalid Pulse Sparks emission cooldown');
@@ -382,8 +383,13 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         }
         const phase = emissionPhase(index, interval);
         const due = useJitter ? jitteredEmissionDue(index, state.frame, framePhase, phase, interval, state.emissionSeed) : framePhase === phase;
-        if(!due || board[index].isGold || cooldown[index] || !ordinals[norm(norm(board[index].k,length)-offset,length)+1])continue;
-        front.push([index,state.frame*count+index,PULSE_LIFETIME,ordinals[norm(norm(board[index].k,length)-offset,length)+1]]); cooldown[index]=REFRACTORY;
+        if (!due || board[index].isGold || cooldown[index]) continue;
+        const rank = norm(board[index].k,length);
+        const type = ordinals[norm(rank-offset,length)+1];
+        if (!type) continue;
+        front.push([index,state.frame*count+index,PULSE_LIFETIME,type]);
+        cooldown[index] = REFRACTORY;
+        if (rules.advanceOnEmission) setColor(index,(rank+1)%length);
         if (rules.emissionCooldown > REFRACTORY) {
             emissionCooldowns ??= Array(count).fill(0);
             emissionCooldowns[index] = rules.emissionCooldown;

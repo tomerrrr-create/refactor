@@ -16,10 +16,11 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  document.body.append(dialog);
  let draft,editor,sharedRules;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
- const [jitter,spread,recovery]=[
+ const [jitter,spread,recovery,advance]=[
   ['emissionJitter','pulseEmissionJitter','pulse_emission_jitter','<rect x="2" y="2" width="8" height="8" rx="1"/>'],
   ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>'],
-  ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5.5a4.1 4.1 0 1 1 .65 3M2 2.7v2.8h2.8M6 3.7v2.5l1.6 1" />']
+  ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5.5a4.1 4.1 0 1 1 .65 3M2 2.7v2.8h2.8M6 3.7v2.5l1.6 1" />'],
+  ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -44,7 +45,10 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   <div class="pulse-range-track" dir="ltr"><input id="pulse-emission-cooldown" type="range"
    min="${PULSE_MIN_EMISSION_COOLDOWN}" max="${PULSE_MAX_EMISSION_COOLDOWN}" step="1"></div>
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
- cooldown.prepend(recovery.button);
+ const cooldownSwitches=document.createElement('div');
+ cooldownSwitches.className='pulse-cooldown-switches';
+ cooldownSwitches.append(advance.button,recovery.button);
+ cooldown.prepend(cooldownSwitches);
  toolbar.after(cooldown);
  const cooldownLabel=cooldown.querySelector('label');
  const cooldownRange=cooldown.querySelector('input');
@@ -126,7 +130,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addCollisionRange(steps,key));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
-  [jitter,spread,recovery].forEach(({refresh})=>refresh());
+  [jitter,spread,recovery,advance].forEach(({refresh})=>refresh());
   cooldownLabel.textContent=getText('pulse_emission_cooldown');
   cooldownRange.value=sharedRules.emissionCooldown;
   cooldownValue.value=cooldownRange.value;

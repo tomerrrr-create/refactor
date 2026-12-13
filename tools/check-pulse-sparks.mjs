@@ -66,6 +66,8 @@ try {
    const spread=page.locator(spreadSelector);
    const recoverySelector='[data-pulse-color-recovery]';
    const recovery=page.locator(recoverySelector);
+   const advanceSelector='[data-pulse-advance-on-emission]';
+   const advance=page.locator(advanceSelector);
    const cooldownSelector='#pulse-emission-cooldown';
    const cooldown=page.locator(cooldownSelector);
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
@@ -79,7 +81,12 @@ try {
     assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
    }
    assert.equal(await recovery.getAttribute('aria-checked'),'true');
-   assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.nextElementSibling.getBoundingClientRect().left));
+   assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.parentElement.nextElementSibling.getBoundingClientRect().left));
+   assert(await advance.evaluate(button=>button.nextElementSibling.hasAttribute('data-pulse-color-recovery')));
+   assert.equal(await advance.getAttribute('aria-checked'),'false');
+   await tap(advanceSelector);
+   assert.equal(await advance.getAttribute('aria-checked'),'true');
+   assert.equal((await rules()).advanceOnEmission,false,'emission advance is a draft until Save');
    const recoveryIcon = recovery.locator('svg');
    const recoveryStyles = await recoveryIcon.evaluate(icon=>{
     const style=getComputedStyle(icon), button=getComputedStyle(icon.closest('button'));
@@ -110,6 +117,7 @@ try {
    await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert.equal(await cooldown.inputValue(),'60','Cancel discards the cooldown draft');
    assert.equal(await recovery.getAttribute('aria-checked'),'true','Cancel discards the recovery draft');
+   assert.equal(await advance.getAttribute('aria-checked'),'false');
    assert.equal(await spread.getAttribute('aria-checked'),'false');
    await tap(cancel);
 
@@ -127,7 +135,7 @@ try {
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(spreadSelector);await setRange(cooldownSelector,47);
+   await swipe();await tap(spreadSelector);await tap(advanceSelector);await setRange(cooldownSelector,47);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
@@ -145,6 +153,7 @@ try {
    assert.equal((await rules()).emissionJitter,true);
    assert.equal((await rules()).collisionSpread,true,'cycling keeps spread enabled');
    assert.equal((await rules()).colorRecovery,true,'cycling keeps recovery enabled');
+   assert.equal((await rules()).advanceOnEmission,true,'cycling keeps emission advance enabled');
    assert.equal((await rules()).emissionCooldown,47,'cycling keeps the emission cooldown');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
    assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
@@ -165,6 +174,7 @@ try {
    await tap('#btnUndo');
    assert.equal((await rules()).emissionJitter,true,'Undo retains the active timing preference');
    assert.equal((await rules()).collisionSpread,true,'Undo retains the active spread preference');
+   assert.equal((await rules()).advanceOnEmission,true,'Undo retains emission advance');
    await tap('#btnRedo');
    assert.deepEqual((await state()).tiles,final.tiles);
    assert.deepEqual(await runtime(),finalRuntime,'Redo restores the recorded seed with the artwork');

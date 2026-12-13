@@ -24,6 +24,37 @@ test('sources are one-based Fibonacci or prime palette ordinals',()=>{
  assert.equal(state.frame,1);
 });
 
+test('emitting cells optionally advance once, retaining the wave type and cooldown',()=>{
+ const colors=[...palette,'#222222'];
+ const base={...DEFAULT_PULSE_RULES,offsetMode:'off',emissionInterval:1,emissionCooldown:60};
+ for (const [rank,isGold,enabled,expected,type] of [
+  [2,false,true,3,3],
+  [12,false,true,0,3],
+  [2,false,false,2,3],
+  [3,false,true,3,0],
+  [2,true,true,2,0]
+ ]){
+  const board=[tile(rank,isGold)];
+  const rules={...base,advanceOnEmission:enabled};
+  const first=runPulseSparksGeneration(1,board,colors,null,rules).state;
+  assert.equal(board[0].k,expected);
+  assert.equal(board[0].v,expected);
+  assert.equal(first.front[0]?.[3]??0,type);
+  assert.equal(first.emissionCooldowns?.[0]??0,type?60:0);
+  runPulseSparksGeneration(1,board,colors,first,rules);
+  assert.equal(board[0].k,expected);
+ }
+ const rules={...base,advanceOnEmission:true};
+ assert.equal(INITIAL_PULSE_RULES.advanceOnEmission,false);
+ assert.equal(validatePulseRules({}).advanceOnEmission,false);
+ assert.throws(()=>validatePulseRules({advanceOnEmission:1}));
+ assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'advanceOnEmission'));
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=rules;
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks.advanceOnEmission,true);
+ assert.equal(validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(1)}).rules.advanceOnEmission,true);
+});
+
 test('distinct waves immediately advance the collision rank once, without a flash or pending transition',()=>{
  for(const rank of [3,11]) {
   const {n,board,state}=collisionFixture(false,rank);
