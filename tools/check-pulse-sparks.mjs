@@ -81,14 +81,18 @@ try {
    assert.equal(await recovery.getAttribute('aria-checked'),'false');
    assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.nextElementSibling.getBoundingClientRect().left));
    const recoveryIcon = recovery.locator('svg');
-   const offColor = await recoveryIcon.evaluate(icon=>getComputedStyle(icon).backgroundColor);
+   const offColor = await recoveryIcon.evaluate(icon=>getComputedStyle(icon).stroke);
    await tap(recoverySelector);
    assert.equal(await recovery.getAttribute('aria-checked'),'true');
-   const recoveryColors = await recoveryIcon.evaluate(icon=>[
-    getComputedStyle(icon).backgroundColor,getComputedStyle(icon.closest('button')).color
-   ]);
-   assert.notEqual(recoveryColors[0],offColor);
-   assert.equal(recoveryColors[0],recoveryColors[1],'active recovery icon uses the app gold');
+   const recoveryStyles = await recoveryIcon.evaluate(icon=>{
+    const style=getComputedStyle(icon), button=getComputedStyle(icon.closest('button'));
+    return {stroke:style.stroke,color:button.color,iconBackground:style.backgroundColor,buttonBackground:button.backgroundColor,buttonBorder:button.borderTopWidth};
+   });
+   assert.notEqual(recoveryStyles.stroke,offColor);
+   assert.equal(recoveryStyles.stroke,recoveryStyles.color,'the clock stroke uses the active switch color');
+   assert.equal(recoveryStyles.iconBackground,'rgba(0, 0, 0, 0)');
+   assert.equal(recoveryStyles.buttonBackground,'rgba(0, 0, 0, 0)');
+   assert.equal(recoveryStyles.buttonBorder,'0px');
    assert.equal((await rules()).colorRecovery,false,'recovery is a draft until Save');
    await setRange(cooldownSelector,32);
    assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'32');

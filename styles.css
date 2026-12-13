@@ -3574,18 +3574,17 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     color:#d6d1c5;
     font-size:13px;
 }
+.pulse-cooldown [data-pulse-color-recovery][aria-checked="false"] { color:#887c66; }
+.pulse-cooldown [data-pulse-color-recovery] {
+    padding:0;
+    border:0;
+    background:transparent;
+}
 .pulse-cooldown [data-pulse-color-recovery] svg {
-    width:18px;
-    height:18px;
-    padding:3px;
-    box-sizing:content-box;
-    border-radius:50%;
+    width:17px;
+    height:17px;
     fill:none;
     stroke-linecap:round;
-}
-.pulse-cooldown [data-pulse-color-recovery][aria-checked="true"] svg {
-    background:var(--gold);
-    stroke:#242019;
 }
 .pulse-cooldown output { color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
 

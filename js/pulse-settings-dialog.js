@@ -19,7 +19,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  const [jitter,spread,recovery]=[
   ['emissionJitter','pulseEmissionJitter','pulse_emission_jitter','<rect x="2" y="2" width="8" height="8" rx="1"/>'],
   ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>'],
-  ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5a4 4 0 1 1 .75 3.75M2 2v3h3M6 4v2l1.5 1" />']
+  ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5.5a4.1 4.1 0 1 1 .65 3M2 2.7v2.8h2.8M6 3.7v2.5l1.6 1" />']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
