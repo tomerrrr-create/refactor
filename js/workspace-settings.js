@@ -1,4 +1,5 @@
 import {DEFAULT_PULSE_CYCLE_SLOTS,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
+import {validatePulseControlPresets} from './pulse-control-presets.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
@@ -183,6 +184,7 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === '' && key === 'cymaticsFrequencies') { result[key]=validateCymaticsFrequencies(value); continue; }
         if (path === '' && key === 'evolutionSlots') { result[key] = validateEvolutionSlots(value); continue; }
         if (path === '' && key === 'evolutionTessellationHomes') { result[key] = validateTessellationHomes(value); continue; }
+        if (path === '' && key === 'pulseControlPresets') { result[key]=validatePulseControlPresets(value); continue; }
         if (path === 'cycles' && key === 'pulseSparks') { result[key]=validatePulseCycle(value); continue; }
         if (path === 'rules' && key === 'pulseSparks') { result[key]=validatePulsePreferences(value); continue; }
         if (path === 'rules' && key === 'network') { result[key]=validateNetworkRules(value); continue; }

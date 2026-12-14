@@ -86,6 +86,7 @@ try {
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
    const save='#pulseSettingsDialog [type=submit]';
    const cancel='#pulseSettingsDialog [data-cancel]';
+   const controlPreset=index=>`[data-pulse-control-preset="${index}"]`;
    await swipe();
    assert.deepEqual(await cooldown.evaluate(input=>[input.min,input.max,input.value]),['4','60','60']);
    assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'3');
@@ -276,6 +277,38 @@ try {
    }
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'the committed reset persists without saving the profile');
+   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
+   await showPulse();await tap('#btnPulseSparks');await swipe();
+   assert.equal(await page.locator('[data-pulse-control-preset]').count(),3);
+   await tap('[data-pulse-preset="primeOrbit"]');
+   await setRange('[data-pulse-step="primePrime"]',7);
+   await openLimit();await limitInput.fill('321');await applyLimit();
+   await tap(controlPreset(1));
+   assert.equal(await cooldown.inputValue(),'40');
+   await tap(pointSelector);await setRange(cooldownSelector,27);
+   await tap(controlPreset(2));
+   assert.equal(await limit.getAttribute('aria-checked'),'true');
+   assert.equal(await cooldown.inputValue(),'60');
+   await tap(controlPreset(1));
+   assert.equal(await point.getAttribute('aria-checked'),'false');
+   assert.equal(await cooldown.inputValue(),'27');
+   assert.match(await limit.getAttribute('title'),/321/,'the numeric funnel target is shared across control presets');
+   assert.equal(await page.locator('[data-pulse-source="prime"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('[data-pulse-step="primePrime"]').inputValue(),'7');
+   await tap(save);
+   assert.equal((await rules()).emissionCooldown,27);
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   const savedControlPresets=await page.evaluate(()=>spiralTest.settings().pulseControlPresets);
+   assert.equal(savedControlPresets.index,1);
+   assert.equal(savedControlPresets.slots[1].emissionCooldown,27);
+   assert.equal(savedControlPresets.slots[2].limitEmissions,true);
+   assert.equal((await rules()).emissionCooldown,27,'the selected slot restores even its cooldown');
+   assert.equal((await rules()).emissionLimit,321);
+   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
+   await showPulse();await tap('#btnPulseSparks');await swipe();
+   await tap('#pulseSettingsDialog [data-reset]');await tap(save);
+   assert.equal((await rules()).singlePointCollisions,false);
+
    if (config.lang==='en') {
     await page.evaluate(()=>{
      document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());

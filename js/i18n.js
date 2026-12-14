@@ -625,6 +625,7 @@ export const translations = {
   pulse_advance_on_emission: {en:"Advance color on emission",he:"קידום צבע אחרי פליטה",ru:"Сдвигать цвет после испускания",nl:"Kleur opschuiven na uitzending"},
   pulse_color_recovery: {en:"Recover colors after waves",he:"התאוששות צבעים אחרי גל",ru:"Восстановление цветов после волн",nl:"Kleuren herstellen na golven"},
   pulse_emission_jitter_detail: {en:"Shifts some emissions one generation earlier or later.",he:"מזיז חלק מהפליטות דור אחד קדימה או אחורה.",ru:"Сдвигает часть испусканий на поколение раньше или позже.",nl:"Verschuift sommige uitzendingen één generatie naar voren of achteren."},
+  pulse_control_presets: {en:"Switch and cooldown presets",he:"פריסטים למתגים ולקולדאון",ru:"Предустановки переключателей и отката",nl:"Voorinstellingen voor schakelaars en afkoeltijd"},
   pulse_single_point_collisions: {en:"Single-point collisions",he:"התנגשות בנקודה אחת",ru:"Столкновение в одной точке",nl:"Botsing op één punt"},
   pulse_single_point_collisions_detail: {en:"Each pair of pulses changes one cell at its first contact.",he:"כל זוג פולסים משפיע על תא אחד במפגש הראשון.",ru:"Каждая пара импульсов меняет одну клетку при первой встрече.",nl:"Elk paar pulsen verandert bij het eerste contact één cel."},
   pulse_collision_spread_detail: {en:"Moves nearby colors one step toward the collision color.",he:"מקרב צבעי שכנים צעד אחד לצבע ההתנגשות.",ru:"Сдвигает цвета соседей на один шаг к цвету столкновения.",nl:"Brengt buurkleuren één stap dichter bij de botsingskleur."},

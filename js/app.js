@@ -72,6 +72,7 @@ import { resolveChiReach } from './chi-reach.js';
 // js/app.js
 
 import { loadEvolutionCycle, persistEvolutionCycle, normalizeEvolutionCycle, normalizeCycleSources, loadCycleIdentity } from './evolution-cycle-settings.js';
+import {createPulseControlPresets,validatePulseControlPresets} from './pulse-control-presets.js';
 import { bindPickerGestures } from './picker-gestures.js';
 import { createEvolutionExplanation } from './evolution-explanation.js';
 import { capturePaletteGroupBoard, showPaletteGroupTransition } from './palette-group-transition.js';
@@ -114,6 +115,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,treeGrowthDebug,lastTreeBrushKey='';
       let pulseState=null,pulseRules={...INITIAL_PULSE_RULES},replayPulseRules=null,pulseSettingsUI=null;
       let pulseCycle=createPulseCycle(),replayPulseCycleIndex=0,pulseCycleEnded=false;
+      let pulseControlPresets=createPulseControlPresets();
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
@@ -2836,6 +2838,7 @@ if (simulationName === 'magnet') {
             smoothing: { display: isSmoothRendering, export: dom.saveSmoothImage.checked,
                 bloom: isSoftBloom, bloomIntensity: softBloomIntensity },
             brush: { size: brushSize, ...(brushShape === 'circle' ? {} : { shape: brushShape }), mode: isContinuousBrushOn ? 'continuous' : isBrushModeOn ? 'paint' : 'copy', symmetry: symmetryMode },
+            ...(JSON.stringify(pulseControlPresets)===JSON.stringify(createPulseControlPresets())?{}:{pulseControlPresets}),
             cycles: { gameOfLife: gameOfLifeCycle.map(cloneGameOfLifeRules), chiFlow: chiFlowCycle.map(cloneChiFlowRules),
                 ...(JSON.stringify(pulseCycle)===JSON.stringify(createPulseCycle())?{}:{pulseSparks:validatePulseCycle(pulseCycle)}) },
             rules: { gravity: gravityPreferences, spiral: spiralPreferences, magnet: { ...magnetRules },
@@ -2948,7 +2951,9 @@ if (simulationName === 'magnet') {
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
         pulseCycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
         const slotRules = legacyDefault || !settings.rules.pulseSparks ? pulseCycle.slots[pulseCycle.index] : {};
-        pulseRules = {...importedPulseRules,...slotRules,offsetMode:'accumulate'};
+        pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets();
+        const activeControls = pulseControlPresets.slots[pulseControlPresets.index];
+        pulseRules = {...importedPulseRules,...slotRules,...activeControls,offsetMode:'accumulate'};
         modals?.refreshPulsePreferences();
         pulseCycleEnded=false;
         const previousTreeMode=getTreeRules().mode??'classic';
@@ -4868,7 +4873,7 @@ function setPulseVisibility(visible) {
     settingsProfiles?.scheduleCapture();
 }
 
-function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions}) {
+function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions},controlPresets) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     const cycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources});
     if (JSON.stringify(cycle) !== JSON.stringify(pulseCycle)) {
@@ -4883,6 +4888,7 @@ function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,e
     pulseRules.limitEmissions = limitEmissions;
     pulseRules.emissionLimit = emissionLimit;
     pulseRules.singlePointCollisions = singlePointCollisions;
+    pulseControlPresets = validatePulseControlPresets(controlPresets);
     rememberCurrentCycle();
     updatePulseButtonUI();
     recordLiveSimulationRules('pulseSparks');
@@ -7700,7 +7706,7 @@ updateBrightnessEvoButtonUI();
         });
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
-        pulseSettingsUI=createPulseSettingsDialog({getCycle:()=>pulseCycle,
+        pulseSettingsUI=createPulseSettingsDialog({getCycle:()=>pulseCycle,getControlPresets:()=>pulseControlPresets,
             getSharedRules:()=>({emissionJitter:pulseRules.emissionJitter,collisionSpread:pulseRules.collisionSpread,emissionCooldown:pulseRules.emissionCooldown,colorRecovery:pulseRules.colorRecovery,advanceOnEmission:pulseRules.advanceOnEmission,limitEmissions:pulseRules.limitEmissions,emissionLimit:pulseRules.emissionLimit,singlePointCollisions:pulseRules.singlePointCollisions}),
             saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});

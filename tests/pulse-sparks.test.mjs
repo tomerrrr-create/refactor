@@ -5,6 +5,7 @@ import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
 import {validateProfileSnapshot} from '../js/profile-state.js';
+import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from '../js/pulse-control-presets.js';
 const palette=['#000000','#ffffff','#e31324','#238e35','#1832c8','#f7dd29','#a81fc1','#13bccb','#5b2931','#80d25b','#ed9253','#7e7e7e'];
 const originalRules=validatePulseRules({mixed:1});
 const tile=(k=3,isGold=false)=>({k,v:k,isGold,prevK:null});
@@ -100,6 +101,23 @@ test('emission limiting is opt-in, deterministic and only charges cells that emi
   runPulseSparksGeneration(n,structuredClone(limited.board),palette,snapshot.state,snapshot.rules),
   runPulseSparksGeneration(n,structuredClone(limited.board),palette,limited.state,rules)
  );
+});
+
+test('three personal control presets round-trip independently of Sources, Impact and the funnel target',()=>{
+ const settings=defaultWorkspaceSettings(), presets=createPulseControlPresets();
+ assert.equal(presets.slots.length,3);
+ assert.equal(presets.index,null);
+ assert.equal(presets.slots[1].emissionCooldown,40);
+ assert.equal(presets.slots[2].limitEmissions,true);
+ presets.index=1;
+ presets.slots[1]=pulsePresetControls({...INITIAL_PULSE_RULES,emissionCooldown:27,limitEmissions:true,
+  sourceMode:'prime',primePrime:9,emissionLimit:123});
+ assert.equal(Object.keys(presets.slots[1]).length,7);
+ assert.throws(()=>validatePulseControlPresets({...presets,index:3}));
+ assert.throws(()=>validatePulseControlPresets({...presets,slots:[presets.slots[0]]}));
+ assert.throws(()=>validatePulseControlPresets({...presets,slots:presets.slots.map(slot=>({...slot,emissionLimit:123}))}));
+ settings.pulseControlPresets=presets;
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).pulseControlPresets,presets);
 });
 
 test('distinct waves immediately advance the collision rank once, without a flash or pending transition',()=>{

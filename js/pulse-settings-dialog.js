@@ -1,6 +1,7 @@
 import {INITIAL_PULSE_RULES,DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
+import {pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
 import {bindPickerGestures} from './picker-gestures.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
@@ -11,11 +12,11 @@ export function setPulseCycleGlyph(svg, mode) {
  }
 }
 
-export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
+export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPresets,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div></fieldset><fieldset data-collisions><legend></legend><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
  document.body.append(dialog);
- let draft,editor,sharedRules;
+ let draft,editor,sharedRules,controlPresets;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
  const switches=[
   ['emissionJitter','pulseEmissionJitter','pulse_emission_jitter','<rect x="2" y="2" width="8" height="8" rx="1"/>'],
@@ -38,6 +39,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   }
   const toggle=()=>{
    sharedRules[key]=!sharedRules[key];
+   rememberPresetControls();
    refresh();
   };
   if (key !== 'limitEmissions') button.onclick=toggle;
@@ -89,14 +91,46 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   <div class="pulse-range-track" dir="ltr"><input id="pulse-emission-cooldown" type="range"
    min="${PULSE_MIN_EMISSION_COOLDOWN}" max="${PULSE_MAX_EMISSION_COOLDOWN}" step="1"></div>
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
- toolbar.after(switchRow,cooldown);
+ const controlPresetRow=document.createElement('div');
+ controlPresetRow.className='pulse-presets pulse-control-presets';
+ controlPresetRow.setAttribute('role','group');
+ const controlPresetButtons=['I','II','III'].map((label,index)=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=label;
+  button.dataset.pulseControlPreset=String(index);
+  button.onclick=()=>{
+   controlPresets.index=index;
+   Object.assign(sharedRules,controlPresets.slots[index]);
+   refreshControls();
+  };
+  controlPresetRow.append(button);
+  return button;
+ });
+ toolbar.after(switchRow,cooldown,controlPresetRow);
  const cooldownLabel=cooldown.querySelector('label');
  const cooldownRange=cooldown.querySelector('input');
  const cooldownValue=cooldown.querySelector('output');
  cooldownRange.oninput=()=>{
   sharedRules.emissionCooldown=cooldownRange.valueAsNumber;
   cooldownValue.value=cooldownRange.value;
+  rememberPresetControls();
  };
+ function rememberPresetControls(){
+  if(controlPresets.index!==null)controlPresets.slots[controlPresets.index]=pulsePresetControls(sharedRules);
+ }
+ function refreshControls(){
+  switches.forEach(({refresh})=>refresh());
+  cooldownLabel.textContent=getText('pulse_emission_cooldown');
+  cooldownRange.value=sharedRules.emissionCooldown;
+  cooldownValue.value=cooldownRange.value;
+  const groupLabel=getText('pulse_control_presets');
+  controlPresetRow.setAttribute('aria-label',groupLabel);
+  controlPresetButtons.forEach((button,index)=>{
+   button.setAttribute('aria-label',groupLabel+' '+button.textContent);
+   button.setAttribute('aria-pressed',String(index===controlPresets.index));
+  });
+ }
  const presets=dialog.querySelector('[data-presets]');
  const presetButtons=[];
  for(const id of [...PULSE_PRESET_CYCLE,...SETTINGS_ONLY_PRESETS]){
@@ -170,10 +204,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addCollisionRange(steps,key));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
-  switches.forEach(({refresh})=>refresh());
-  cooldownLabel.textContent=getText('pulse_emission_cooldown');
-  cooldownRange.value=sharedRules.emissionCooldown;
-  cooldownValue.value=cooldownRange.value;
+  refreshControls();
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
   refreshCollisions.forEach(refresh=>refresh());
@@ -210,6 +241,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  dialog.querySelector('[data-reset]').onclick=()=>{
   for (const {key} of switches) sharedRules[key]=INITIAL_PULSE_RULES[key];
   sharedRules.emissionLimit=INITIAL_PULSE_RULES.emissionLimit;
+  controlPresets.index=null;
   editor.reset();
  };
  dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
@@ -223,6 +255,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
    const cycle=getCycle();
    draft={...cycle.slots[cycle.index]};
    sharedRules=getSharedRules();
+   controlPresets=validatePulseControlPresets(getControlPresets());
    render();
    editor=bindPresetCycleEditor({
     toolbar,presets:presetButtons,iconButton,getText,
@@ -236,7 +269,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
      draft=rules;
      render();
     },
-    save:(slots,index,sources)=>saveCycle(slots,index,sources,sharedRules)
+    save:(slots,index,sources)=>saveCycle(slots,index,sources,sharedRules,controlPresets)
    });
    dialog.showModal();
    dialog.querySelector('h2').tabIndex=-1;
