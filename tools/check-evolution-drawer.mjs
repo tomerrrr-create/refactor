@@ -6,7 +6,9 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {CHI_FLOW_PRESETS} from '../js/constants.js';
 import {translations} from '../js/i18n.js';
+import {factoryProfileSnapshot} from '../js/profile-state.js';
 import {DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,moveEvolutionSlot} from '../js/evolution-drawer-settings.js';
+const profileOneLayout=factoryProfileSnapshot(0).settings.evolutionSlots;
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../',import.meta.url)),artifacts='/tmp/evolution-drawer-check';await mkdir(artifacts,{recursive:true});
 const server=createServer(async(req,res)=>{try{const f=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(await readFile(path.join(root,'dist',f)));}catch{res.writeHead(404);res.end();}});
@@ -34,7 +36,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  };initializeApp().then(()=>drawerTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.drawerTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
- assert.deepEqual((await page.evaluate(()=>drawerTest.state())).slots,DEFAULT_EVOLUTION_LAYOUT,'first launch uses the requested layout before any test setup');
+ assert.deepEqual((await page.evaluate(()=>drawerTest.state())).slots,profileOneLayout,'first launch uses the requested layout before any test setup');
  if(process.env.EVOLUTION_STOCKPILE_ONLY==='1'){
   const tap=locator=>config.width<600?locator.tap():locator.click();
   const modal=page.locator('#evolutionDrawerDialog');
@@ -56,44 +58,47 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   });
   await setup();
   const initial=await state();
+  const magnetIndex=initial.slots.indexOf('magnet'), pulseIndex=initial.slots.indexOf('pulseSparks');
+  const initialStockpile=initial.slots.slice(DEFAULT_EVOLUTION_LAYOUT.length);
+  const destination=initialStockpile.length;
   await open();
   assert.equal(await modal.locator('.drawer-stockpile .drawer-empty').count(),1);
-  await tap(slot(1));await tap(stored(0));
-  assert.equal(await id(stored(0)),'magnet');
-  assert.equal(await id(slot(1)),null);
+  await tap(slot(magnetIndex));await tap(stored(destination));
+  assert.equal(await id(stored(destination)),'magnet');
+  assert.equal(await id(slot(magnetIndex)),null);
   assert.deepEqual((await state()).slots,initial.slots,'draft does not change the toolbar');
   await close('[data-cancel]');
   await open();
-  assert.equal(await id(stored(0)),null,'Cancel discards the stockpile move');
+  assert.equal(await id(stored(destination)),null,'Cancel discards the stockpile move');
   await page.evaluate(async()=>{
    document.getElementById('evolutionDrawerDialog').close();
    drawerTest.open();
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   });
-  await tap(slot(1));await tap(stored(0));await close('[type=submit]');
+  await tap(slot(magnetIndex));await tap(stored(destination));await close('[type=submit]');
   assert.equal(await page.locator('#btnMagnetModes').getAttribute('data-evolution-slot'),null);
   assert(await page.locator('#btnMagnetModes').isHidden());
   assert.deepEqual((await state()).board,initial.board);
   assert.deepEqual((await state()).logs,initial.logs);
 
   await open();
-  await tap(stored(0));await tap(slot(12));
-  assert.equal(await id(slot(12)),'magnet');
-  assert.equal(await id(stored(0)),'pulseSparks','occupied targets swap in both directions');
-  await tap(stored(0));await tap(slot(1));
-  assert.equal(await id(slot(1)),'pulseSparks','empty drawers receive the stored simulation');
-  assert.equal(await id(stored(0)),null);
-  await tap(slot(1));await tap(stored(0));await close('[type=submit]');
+  await tap(stored(destination));await tap(slot(pulseIndex));
+  assert.equal(await id(slot(pulseIndex)),'magnet');
+  assert.equal(await id(stored(destination)),'pulseSparks','occupied targets swap in both directions');
+  await tap(stored(destination));await tap(slot(magnetIndex));
+  assert.equal(await id(slot(magnetIndex)),'pulseSparks','empty drawers receive the stored simulation');
+  assert.equal(await id(stored(destination)),null);
+  await tap(slot(magnetIndex));await tap(stored(destination));await close('[type=submit]');
   const saved=(await state()).slots;
-  assert.deepEqual(saved.slice(DEFAULT_EVOLUTION_LAYOUT.length),['pulseSparks']);
+  assert.deepEqual(saved.slice(DEFAULT_EVOLUTION_LAYOUT.length),[...initialStockpile,'pulseSparks']);
 
   await page.reload();await page.waitForFunction(()=>window.drawerTest?.ready);await setup();
   assert.deepEqual((await state()).slots,saved);
   assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),null);
   await open();
-  assert.equal(await id(stored(0)),'pulseSparks');
+  assert.equal(await id(stored(destination)),'pulseSparks');
   await tap(modal.locator('[data-reset]'));
-  assert.equal(await id(stored(0)),null);
+  assert.equal(await id(stored(destination)),null);
   await close('[data-cancel]');
   assert.deepEqual((await state()).slots,saved,'Cancel also discards resetting the stockpile');
 
@@ -105,7 +110,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.deepEqual((await state()).slots,saved,'stockpile is saved per profile');
   await tap(page.locator('#btnTechnicianCloseTop'));
   await open();await tap(modal.locator('[data-reset]'));await close('[type=submit]');
-  assert.deepEqual((await state()).slots,DEFAULT_EVOLUTION_LAYOUT);
+  assert.deepEqual((await state()).slots,profileOneLayout);
   assert.deepEqual(errors,[]);
   console.log('Evolution map stockpile passed',config.lang,config.width<600?'touch':'mouse');
   await context.close();
@@ -516,7 +521,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const creationRows=await page.locator('#controlsContainer').evaluate(e=>getComputedStyle(e).gridTemplateRows);
  if(config.width<600)await page.locator('#btnToggleSimMode').tap();else await page.locator('#btnToggleSimMode').click();
  await page.waitForFunction(()=>document.getElementById('controlsContainer').classList.contains('sim-mode-active'));await page.waitForTimeout(600);
- assert.deepEqual(await page.locator('#controlsContainer [data-evolution-slot]:visible').evaluateAll(es=>es.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(e=>e.dataset.evolutionId)),['sandpile','magnet','gameOfLife','brightnessEvo','islands','nudgeBrighter','gravitationalSort','erosion','contour'],'fresh entry uses physical left-to-right order');
+ assert.deepEqual(await page.locator('#controlsContainer [data-evolution-slot]:visible').evaluateAll(es=>es.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(e=>e.dataset.evolutionId)),profileOneLayout.slice(0,10).filter(Boolean),'fresh entry uses physical left-to-right order');
  const freshCycle=await page.evaluate(()=>drawerTest.state().settings.cycles.chiFlow);
  assert.deepEqual(freshCycle,['Topography','Harmony','Ripples'].map(name=>CHI_FLOW_PRESETS[name]));
  const freshSwitch=page.locator('#btnEvolutionDrawerInternal');
@@ -532,7 +537,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  for(const start of [10,20]){
   if(config.width<600)await freshSwitch.tap();else await freshSwitch.click();
   const shown=await page.locator('#controlsContainer [data-evolution-slot]:visible').evaluateAll(buttons=>buttons.sort((a,b)=>a.dataset.evolutionSlot-b.dataset.evolutionSlot).map(e=>[Number(e.dataset.evolutionSlot),e.dataset.evolutionId]));
-  assert.deepEqual(shown,DEFAULT_EVOLUTION_LAYOUT.slice(start,start+10).flatMap((id,index)=>id&&id!=='breathe'?[[start+index,id]]:[]));
+  assert.deepEqual(shown,profileOneLayout.slice(start,start+10).flatMap((id,index)=>id&&id!=='breathe'?[[start+index,id]]:[]));
   await checkBlankDefault(start/10);
  }
  if(config.width<600)await freshSwitch.tap();else await freshSwitch.click();
@@ -588,11 +593,11 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.waitForFunction(()=>document.getElementById('evolutionDrawerDialog').dataset.testClosed==='true');
  }
  async function reload(){await page.waitForTimeout(300);await page.reload();await page.waitForFunction(()=>window.drawerTest?.ready);await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());drawerTest.setup();drawerTest.hidePatterns();});}
- let initial=await state();assert.deepEqual(initial.slots,DEFAULT_EVOLUTION_LAYOUT);
+ let initial=await state();assert.deepEqual(initial.slots,profileOneLayout);
  const physicalRows=()=>page.locator('#controlsContainer [data-evolution-slot],#btnEvolutionDrawerInternal').evaluateAll(es=>[2,3].map(row=>es.filter(e=>e.getBoundingClientRect().width&&getComputedStyle(e).gridRowStart===String(row)).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(e=>e.dataset.evolutionId||'navigation')));
- assert.deepEqual(await physicalRows(),[['sandpile','magnet','gameOfLife','brightnessEvo','islands'],['nudgeBrighter','gravitationalSort','navigation','erosion','contour']],'physical left-to-right order on the first drawer');
+ assert.deepEqual(await physicalRows(),[['sandpile','gameOfLife','brightnessEvo','islands'],['nudgeBrighter','gravitationalSort','navigation','erosion','magnet']],'physical left-to-right order on the first drawer');
  assert.equal(await page.locator('.drawer-view-option,[data-drawer-view],.evolution-drawer-trigger,#btnEvolutionDrawerRight,.drawer-recess').count(),0,'removed presentations leave no controls or technician choice');
- assert.deepEqual(await visible(),DEFAULT_EVOLUTION_LAYOUT.slice(0,10).filter(Boolean));
+ assert.deepEqual(await visible(),profileOneLayout.slice(0,10).filter(Boolean));
  const layout=await container.evaluate(e=>({rows:getComputedStyle(e).gridTemplateRows.split(' ').length,bottom:['btnSave','btnInvert','btnToggleSimMode','btnRandom','btnCycleSort','btnUndo','btnRedo'].map(id=>getComputedStyle(document.getElementById(id)).gridRowStart)}));
  assert.equal(layout.rows,4);assert(layout.bottom.every(r=>r==='4'));
  const originalZoom=await page.locator('#appContainer').evaluate(e=>({attribute:e.getAttribute('data-ui-zoom'),value:e.style.getPropertyValue('--ui-zoom')}));
@@ -640,7 +645,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert((await dot.boundingBox()).x>firstDot.x,'the same dot moves to the other page');
  assert.equal(await dotColor(),'rgb(187, 192, 198)');
  await checkBackdrop(1);
- assert.deepEqual(await physicalRows(),[['ink','dla','network','turing'],['cymatics','navigation']],'physical left-to-right order on the second drawer');assert.deepEqual(await visible(),DEFAULT_EVOLUTION_LAYOUT.slice(10,20).filter(id=>id&&!['spiral','breathe','fibonacci'].includes(id)));assert.deepEqual(await trigger.boundingBox(),position);assert.deepEqual(await page.locator('#simModeBackground').boundingBox(),frame);unchanged(initial,await state());
+ assert.deepEqual(await physicalRows(),[['network','dla','ink'],['tree','navigation','contour']],'physical left-to-right order on the second drawer');assert.deepEqual(await visible(),profileOneLayout.slice(10,20).filter(id=>id&&!['spiral','breathe','fibonacci'].includes(id)));assert.deepEqual(await trigger.boundingBox(),position);assert.deepEqual(await page.locator('#simModeBackground').boundingBox(),frame);unchanged(initial,await state());
  await page.evaluate(()=>drawerTest.tech());
  await tap(page.locator('#btnConfigureFeatures'));
  await page.locator('#spiralExperimentToggle').check();
@@ -748,8 +753,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await open();assert.equal(await dialog.locator('[data-drawer-slot]').count(),20);assert.equal(await dialog.locator('.drawer-reserved-slot:disabled .drawer-internal-symbol').count(),2);
  assert.equal(await dialog.evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
  await move(0,13);await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).slots,initial.slots);await page.waitForFunction(()=>document.activeElement===document.getElementById('btnEvolutionDrawerInternal'));
- await open();await move(0,13);await move(2,18);await page.screenshot({path:path.join(artifacts,config.lang+'-permanent-editor.png'),animations:'disabled'});await save();
- let custom=moveEvolutionSlot(moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,0,13),2,18);
+ await open();await move(0,13);await move(1,18);await page.screenshot({path:path.join(artifacts,config.lang+'-permanent-editor.png'),animations:'disabled'});await save();
+ let custom=moveEvolutionSlot(moveEvolutionSlot(profileOneLayout,0,13),1,18);
  assert.deepEqual((await state()).slots,custom);unchanged(initial,await state());
  await reload();assert.deepEqual((await state()).slots,custom,'arrangement survives reopening');assert.equal(await container.getAttribute('data-evolution-page'),'0');
  await page.evaluate(()=>drawerTest.tech());assert.equal(await page.locator('[data-drawer-view]').count(),0);
@@ -774,7 +779,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.deepEqual((await state()).slots,beforeCycleReset.slots);
  assert.deepEqual((await state()).board,beforeCycleReset.board);
  await tap(dialog.locator('[data-reset]'));await page.keyboard.press('Escape');assert.deepEqual((await state()).slots,custom);
- await open();await tap(dialog.locator('[data-reset]'));await save();assert.deepEqual((await state()).slots,DEFAULT_EVOLUTION_LAYOUT);
+ await open();await tap(dialog.locator('[data-reset]'));await save();assert.deepEqual((await state()).slots,profileOneLayout);
  if(config.lang==='en'){
   await trigger.focus();await page.keyboard.press('Alt+ArrowUp');await dialog.waitFor({state:'visible'});await page.keyboard.press('Escape');
   await trigger.press('Space');assert.equal(await container.getAttribute('data-evolution-page'),'1');await trigger.press('Enter');
@@ -787,7 +792,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await page.waitForFunction(slots=>JSON.stringify(drawerTest.state().slots)===JSON.stringify(slots),expected);
   await reload();assert.deepEqual((await state()).slots,expected);await reload();assert.deepEqual((await state()).slots,expected,'migration does not repeat');
  }
- await open();await tap(dialog.locator('[data-reset]'));await save();await open();await move(2,18);await save();custom=moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,2,18);
+ await open();await tap(dialog.locator('[data-reset]'));await save();await open();await move(1,18);await save();custom=moveEvolutionSlot(profileOneLayout,1,18);
  await tap(trigger);await tap(page.locator('#btnGameOfLife'));await tap(page.locator('#btnGameOfLife'));
  const selected=await state();assert.equal(selected.armed,'gameOfLife');const lifeClass=await page.locator('#btnGameOfLife').getAttribute('class');
  await tap(trigger);assert.equal(await trigger.getAttribute('data-parked-active'),'true');unchanged(selected,await state());
@@ -862,7 +867,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  }
  unchanged(beforeSwipes,await state());
 
- assert.deepEqual(await visible(),DEFAULT_EVOLUTION_LAYOUT.slice(20).filter(Boolean));
+ assert.deepEqual(await visible(),profileOneLayout.slice(20,30).filter(Boolean));
  for(const drawer of ['2','0','1']){
   assert.equal(await pageIndex(),drawer);
   const label=['I','II','III'][Number(drawer)];

@@ -133,6 +133,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.sortStripAllMethods = false;
     expected.simulationStripAutoplay = false;
     expected.evolutionOrientedLayout = true;
+    expected.evolutionSlots = factoryProfileSnapshot(0).settings.evolutionSlots;
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
     Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation', skipOpeningChoice:true });
@@ -359,6 +360,7 @@ test('profile 3 update preserves other profiles and explicit personal initializa
     assert.equal(state.draft(2).settings.simulationInit.brushColor, 'first');
     assert.equal(state.draft(2).settings.simulationInit.symmetry, 'off');
     profiles[0].draft.settings.evolutionOrientedLayout=true;
+    profiles[0].draft.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
     assert.deepEqual(state.draft(0), profiles[0].draft); assert.deepEqual(state.draft(1), profiles[1].draft);
     state.persist(); const stored = JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
     assert.equal(stored.profiles[2].saved.settings.startup.boardSize, 15);
@@ -497,9 +499,10 @@ test('version 11 updates former profile-one defaults without losing custom draft
     disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:10,selected:0,profiles}));
     const state=createProfileState(initial(),disk);state.persist();
     const saved=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
-    assert.equal(saved.defaultsVersion,18);
+    assert.equal(saved.defaultsVersion,19);
     assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0,{legacyOrder:true}).settings.startup);
     profiles[0].draft.settings.evolutionOrientedLayout=true;
+    profiles[0].draft.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
     assert.deepEqual(state.draft(),profiles[0].draft);
     assert.deepEqual(state.draft(1),profiles[1].draft);assert.deepEqual(state.draft(2),profiles[2].draft);
     assert.deepEqual(saved.profiles[0].saved.settings.cycles.gameOfLife,factoryProfileSnapshot(0, {legacyOrder:true}).settings.cycles.gameOfLife);
@@ -634,6 +637,7 @@ test('older profiles adopt browser simulation preferences once and keep later pr
 
 test('factory profiles retain legacy board settings with current layout and chooser defaults',()=>{
  const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
+ formerTwo.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
  assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
  for(const [index,formerIndex] of [[1,0],[2,2]]){
   const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;

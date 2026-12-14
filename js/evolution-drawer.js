@@ -4,7 +4,7 @@ import { bindPickerGestures } from './picker-gestures.js';
 import { PALETTES } from './data/palettes.js';
 import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, EVOLUTION_DRAWER_SLOT_COUNT, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, evolutionSlotOrder, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames, COMBINED_PATTERN_MEMBERS, parkTessellationModes } from './evolution-drawer-settings.js';
 
-export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,getLabelKey=entry=>entry.key,combinePatterns=()=>false,getTessellationHomes=()=>({}),onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
+export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEFAULT_EVOLUTION_LAYOUT,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,getLabelKey=entry=>entry.key,combinePatterns=()=>false,getTessellationHomes=()=>({}),onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
     const trigger=document.createElement('button');
     trigger.id='btnEvolutionDrawerInternal';trigger.type='button';trigger.className='evolution-drawer-internal';
     trigger.setAttribute('aria-controls','evolutionDrawerDialog');
@@ -682,7 +682,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     for(const selector of ['[data-close]','[data-cancel]'])dialog.querySelector(selector).addEventListener('click',()=>dialog.close());
     dialog.querySelector('[data-reset]').addEventListener('click',()=>{
         if (!canEdit()) return;
-        setDraft([...DEFAULT_EVOLUTION_LAYOUT]);
+        setDraft([...getDefaultSlots()]);
         selected = null;
         resetDrawerColors();
         controls.dataset.drawerColor = getDrawerColor(page);

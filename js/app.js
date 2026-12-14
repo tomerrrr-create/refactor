@@ -7753,6 +7753,7 @@ updateBrightnessEvoButtonUI();
             getLabelKey:({id,key})=>id==='crystal'&&experimentalSimulations.visible('patternsCombined')?'drawer_tessellations':key,
             combinePatterns:()=>experimentalSimulations.visible('patternsCombined'),
             getTessellationHomes:()=>evolutionTessellationHomes,
+            getDefaultSlots:()=>settingsProfiles?.defaults().settings.evolutionSlots ?? DEFAULT_EVOLUTION_LAYOUT,
             controls:dom.controlsContainer,getSlots:()=>evolutionSlots,getActive:activeEvolutionControl,isRunning:()=>isLifePlaying,onResetCycles:resetAllEvolutionCycles,
             canNavigate:()=>isSimModeActive&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             canFollowMacro: () => isSimModeActive && isMacroPlaying && !isMacroFullscreen,

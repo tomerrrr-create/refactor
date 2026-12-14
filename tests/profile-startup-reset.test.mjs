@@ -16,6 +16,7 @@ function previous(storage,selected=2){
 const initial=()=>factoryProfileSnapshot(0);
 test('factory profiles retain their board defaults and all use direct startup',()=>{
  const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
+ formerTwo.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
  assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
  for(const [index,formerIndex] of [[1,0],[2,2]]){
   const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;

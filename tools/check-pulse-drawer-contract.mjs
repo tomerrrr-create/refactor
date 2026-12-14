@@ -41,10 +41,10 @@ try {
   await page.goto(base);await page.waitForFunction(()=>window.spiralTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
   await page.evaluate(()=>spiralTest.panel(false));assert(!(await page.locator('#btnPulseSparks').isVisible()),'simulation is hidden in Creation');
   await page.evaluate(()=>spiralTest.panel(true));
-  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),'12','Pulse Sparks defaults above second-drawer navigation');
-  assert.equal(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-slot'),'25','Breathe reserves the former Pulse Sparks place');
+  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),'22','Pulse Sparks defaults above third-drawer navigation in profile 1');
+  assert.equal(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-slot'),null,'Breathe is in the profile 1 Stockpile');
   assert(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-feature-hidden')!==null,'Breathe remains hidden by default');
-  await tap('btnEvolutionDrawerInternal');
+  for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++)await tap('btnEvolutionDrawerInternal');
   assert(await page.locator('#btnPulseSparks').isVisible());let appearance=await style();assert.equal(appearance.stroke,appearance.rest,'paused inactive uses drawer gold');assert.equal(appearance.halo,0);
   await tap('btnPulseSparks');await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold,'selected bright gold');assert.equal(appearance.width,'2.5px');assert.equal(appearance.transform,'matrix(1, 0, 0, 1, 0, 0)','standard control size');assert.equal(appearance.halo,0,'selection is not playback');
   const pulse=page.locator('#btnPulseSparks');

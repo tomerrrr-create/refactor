@@ -131,10 +131,41 @@ test('drawer defaults compare by effective layout and custom drawers autosave in
  const oldDefault=initial();oldDefault.settings.evolutionSlots=[...DEFAULT_EVOLUTION_SLOTS];
  state.replace(oldDefault);assert.equal(state.modified(0),true,'the preserved legacy layout differs from the new centered factory layout');
  const centered=initial();centered.settings.evolutionSlots=[...DEFAULT_EVOLUTION_LAYOUT];
- state.replace(centered);assert.equal(state.modified(0),false,'the explicit centered layout matches factory defaults');
+ state.replace(centered);assert.equal(state.modified(0),true,'the shared layout differs from profile 1 factory defaults');
+ state.replace(initial());assert.equal(state.modified(0),false,'profile 1 factory layout clears the default star');
  const edited=initial();edited.settings.evolutionSlots=moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,0,19);
  state.observe(initial());state.capture(edited);state.persist();
  const reopened=createProfileState(initial(),disk);
  assert.deepEqual(reopened.draft(0).settings.evolutionSlots,edited.settings.evolutionSlots);
  assert.equal(reopened.draft(1).settings.evolutionSlots,undefined,'other profile keeps its own default layout');
+});
+
+
+test('profile 1 upgrades only inherited drawer slots and keeps personal arrangements', async()=>{
+ const {DEFAULT_EVOLUTION_LAYOUT,moveEvolutionSlot,parkTessellationModes}=await import('../js/evolution-drawer-settings.js');
+ const disk=storage();
+ const edited=moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,0,19);
+ const profiles=[0,1,2].map(index=>{
+  const saved=factoryProfileSnapshot(index), draft=factoryProfileSnapshot(index);
+  if(index===0) {
+   const formerCombined=parkTessellationModes(DEFAULT_EVOLUTION_LAYOUT);
+   saved.settings.evolutionSlots=formerCombined.slots;
+   saved.settings.evolutionTessellationHomes=formerCombined.homes;
+   draft.settings.evolutionSlots=edited;
+  }
+  return {saved,draft};
+ });
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
+  version:1,defaultsVersion:18,profileOneStartupVersion:1,profileOneEvolutionLayoutVersion:1,selected:1,profiles
+ }));
+ const state=createProfileState(initial(),disk);
+ assert.equal(state.selected,1);
+ assert.deepEqual(state.draft(0).settings.evolutionSlots,edited);
+ assert.deepEqual(state.draft(1),profiles[1].draft);
+ assert.deepEqual(state.draft(2),profiles[2].draft);
+ assert(state.persist());
+ const persisted=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
+ assert.deepEqual(persisted.profiles[0].saved.settings.evolutionSlots,initial().settings.evolutionSlots);
+ assert.equal(persisted.profiles[0].saved.settings.evolutionTessellationHomes,undefined);
+ assert.deepEqual(createProfileState(initial(),disk).draft(0).settings.evolutionSlots,edited);
 });
