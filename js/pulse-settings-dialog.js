@@ -1,6 +1,7 @@
 import {INITIAL_PULSE_RULES,DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
+import {bindPickerGestures} from './picker-gestures.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
 
@@ -30,17 +31,54 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   button.setAttribute('role','switch');
   button.innerHTML=`<svg viewBox="0 0 12 12" aria-hidden="true">${glyph}</svg>`;
   function refresh(){
-   button.title=getText(label+'_detail');
+   button.title=getText(label+'_detail').replace('{limit}',sharedRules.emissionLimit);
    button.setAttribute('aria-label',getText(label));
    button.setAttribute('aria-checked',String(sharedRules[key]));
   }
-  button.onclick=()=>{
+  const toggle=()=>{
    sharedRules[key]=!sharedRules[key];
    refresh();
   };
-  return {key,button,refresh};
+  if (key !== 'limitEmissions') button.onclick=toggle;
+  return {key,button,refresh,toggle};
  });
  const [jitter,spread,recovery,advance,limit]=switches;
+ const limitDialog=document.createElement('dialog');
+ limitDialog.id='pulseEmissionLimitDialog';
+ limitDialog.className='erosion-settings-dialog ink-settings-dialog pulse-emission-limit-dialog';
+ limitDialog.setAttribute('aria-labelledby','pulseEmissionLimitTitle');
+ limitDialog.innerHTML=`<form><h2 id="pulseEmissionLimitTitle"></h2>
+  <label for="pulse-emission-limit"></label>
+  <input id="pulse-emission-limit" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" required dir="ltr" autofocus>
+  <footer><button type="button" data-cancel></button><button type="submit"></button></footer></form>`;
+ document.body.append(limitDialog);
+ const limitInput=limitDialog.querySelector('input');
+ const limitCancel=limitDialog.querySelector('[data-cancel]');
+ function openLimit(){
+  if (!dialog.open || limitDialog.open) return;
+  limitDialog.dir=getLang()==='he'?'rtl':'ltr';
+  limitDialog.querySelector('h2').textContent=getText('pulse_emission_limit_title');
+  limitDialog.querySelector('label').textContent=getText('pulse_emission_limit_label');
+  limitCancel.textContent=getText('gs_modal_cancel');
+  limitDialog.querySelector('[type=submit]').textContent=getText('pulse_emission_limit_apply');
+  limitInput.value=sharedRules.emissionLimit;
+  limitDialog.showModal();
+  limitInput.select();
+ }
+ limit.button.setAttribute('aria-haspopup','dialog');
+ limit.button.setAttribute('aria-keyshortcuts','Alt+ArrowUp');
+ bindPickerGestures(limit.button,{onTap:limit.toggle,onOpen:openLimit,canInteract:()=>dialog.open&&!limitDialog.open});
+ limit.button.addEventListener('keydown',event=>{
+  if(event.altKey&&event.key==='ArrowUp'){event.preventDefault();openLimit();}
+ });
+ limitCancel.onclick=()=>limitDialog.close();
+ limitDialog.addEventListener('click',event=>{if(event.target===limitDialog)limitDialog.close();});
+ limitDialog.querySelector('form').onsubmit=event=>{
+  event.preventDefault();
+  sharedRules.emissionLimit=limitInput.valueAsNumber;
+  limit.refresh();
+  limitDialog.close();
+ };
  const switchRow=document.createElement('div');
  switchRow.className='pulse-switch-row';
  switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button);
@@ -170,6 +208,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  dialog.querySelector('[data-cancel]').onclick=close;
  dialog.querySelector('[data-reset]').onclick=()=>{
   for (const {key} of switches) sharedRules[key]=INITIAL_PULSE_RULES[key];
+  sharedRules.emissionLimit=INITIAL_PULSE_RULES.emissionLimit;
   editor.reset();
  };
  dialog.addEventListener('click',event=>{if(event.target===dialog)close();});

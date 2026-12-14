@@ -4805,8 +4805,8 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode, emissionCooldown, colorRecovery, advanceOnEmission, limitEmissions } = pulseRules;
-    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions};
+    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode, emissionCooldown, colorRecovery, advanceOnEmission, limitEmissions, emissionLimit } = pulseRules;
+    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit};
     pulseCycleEnded = false;
 }
 function updatePulseButtonUI() {
@@ -4868,7 +4868,7 @@ function setPulseVisibility(visible) {
     settingsProfiles?.scheduleCapture();
 }
 
-function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions}) {
+function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit}) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     const cycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources});
     if (JSON.stringify(cycle) !== JSON.stringify(pulseCycle)) {
@@ -4881,6 +4881,7 @@ function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,e
     pulseRules.colorRecovery = colorRecovery;
     pulseRules.advanceOnEmission = advanceOnEmission;
     pulseRules.limitEmissions = limitEmissions;
+    pulseRules.emissionLimit = emissionLimit;
     rememberCurrentCycle();
     updatePulseButtonUI();
     recordLiveSimulationRules('pulseSparks');
@@ -7699,7 +7700,7 @@ updateBrightnessEvoButtonUI();
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
         pulseSettingsUI=createPulseSettingsDialog({getCycle:()=>pulseCycle,
-            getSharedRules:()=>({emissionJitter:pulseRules.emissionJitter,collisionSpread:pulseRules.collisionSpread,emissionCooldown:pulseRules.emissionCooldown,colorRecovery:pulseRules.colorRecovery,advanceOnEmission:pulseRules.advanceOnEmission,limitEmissions:pulseRules.limitEmissions}),
+            getSharedRules:()=>({emissionJitter:pulseRules.emissionJitter,collisionSpread:pulseRules.collisionSpread,emissionCooldown:pulseRules.emissionCooldown,colorRecovery:pulseRules.colorRecovery,advanceOnEmission:pulseRules.advanceOnEmission,limitEmissions:pulseRules.limitEmissions,emissionLimit:pulseRules.emissionLimit}),
             saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,

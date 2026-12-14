@@ -5,7 +5,7 @@ export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 const REFRACTORY = 4;
 const RECOVERY_RANK_SPAN = 4;
-const EMISSIONS_PER_GENERATION_TARGET = 500;
+const DEFAULT_EMISSION_LIMIT = 500;
 export const PULSE_MIN_EMISSION_COOLDOWN = REFRACTORY;
 export const PULSE_MAX_EMISSION_COOLDOWN = 60;
 const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
@@ -21,7 +21,7 @@ const LEGACY_PULSE_PRESETS = {
 };
 export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:DEFAULT_EMISSION_LIMIT});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -53,7 +53,9 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
     if (typeof rules.colorRecovery !== 'boolean') throw Error('Invalid Pulse Sparks color recovery');
     if (typeof rules.advanceOnEmission !== 'boolean') throw Error('Invalid Pulse Sparks advance on emission');
-    if (typeof rules.limitEmissions !== 'boolean') throw Error('Invalid Pulse Sparks emission limit');
+    if (typeof rules.limitEmissions !== 'boolean' || !integer(rules.emissionLimit, 1, Number.MAX_SAFE_INTEGER)) {
+        throw Error('Invalid Pulse Sparks emission limit');
+    }
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
         throw Error('Invalid Pulse Sparks emission cooldown');
@@ -404,7 +406,7 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         else emit(index, type, rank);
     }
     if (candidates?.length) {
-        const chance = EMISSIONS_PER_GENERATION_TARGET / (candidates.length / 3);
+        const chance = rules.emissionLimit / (candidates.length / 3);
         // Use a separate random stream so timing and neighbor choices stay independent.
         const seed = state.emissionSeed ^ 0x42b35e7a;
         const threshold = chance * 0x100000000;

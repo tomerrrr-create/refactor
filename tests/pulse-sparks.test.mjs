@@ -61,6 +61,10 @@ test('emission limiting is opt-in, deterministic and only charges cells that emi
  const rules={...base,limitEmissions:true};
  assert.equal(INITIAL_PULSE_RULES.limitEmissions,false);
  assert.equal(validatePulseRules({}).limitEmissions,false);
+ assert.equal(validatePulseRules({limitEmissions:true}).emissionLimit,500);
+ for (const value of [0,-1,1.5,'250',Number.MAX_SAFE_INTEGER+1]){
+  assert.throws(()=>validatePulseRules({emissionLimit:value}));
+ }
  assert.throws(()=>validatePulseRules({limitEmissions:1}));
  assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}),/seed/);
  assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'limitEmissions'));
@@ -78,6 +82,12 @@ test('emission limiting is opt-in, deterministic and only charges cells that emi
  const limited=run(rules);
  assert(limited.state.front.length>=440&&limited.state.front.length<=560);
  assert.deepEqual(limited,run(rules));
+ assert.equal(run({...base,emissionLimit:100}).state.front.length,count);
+ assert.deepEqual(run({...rules,emissionLimit:500}),limited);
+ const custom=run({...rules,emissionLimit:200});
+ assert(custom.state.front.length>=160&&custom.state.front.length<=240);
+ assert(custom.state.front.every(([index])=>limited.state.front.some(([original])=>original===index)));
+ assert.equal(validatePulseSnapshot({pulseVersion:1,rules:{...rules,emissionLimit:200},state:custom.state}).rules.emissionLimit,200);
  assert.notDeepEqual(limited.state.front,run(rules,count,createPulseState(n,12032)).state.front);
  const emitted=new Set(limited.state.front.map(([index])=>index));
  for(let i=0;i<count;i++){

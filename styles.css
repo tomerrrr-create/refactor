@@ -3510,6 +3510,15 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
 .pulse-switch-row { display:flex; justify-content:center; direction:ltr; }
+.pulse-switch-row [data-pulse-limit-emissions] { touch-action:none !important; }
+.pulse-switch-row [data-pulse-limit-emissions].picker-swipe-glow { outline:1px solid #a58b54; outline-offset:-3px; }
+.pulse-emission-limit-dialog { width:min(300px, calc(100vw - 32px)); }
+.pulse-emission-limit-dialog h2 { margin-block-end:16px; }
+.pulse-emission-limit-dialog input {
+    display:block; width:100%; box-sizing:border-box; margin-top:8px; padding:8px 10px;
+    border:1px solid #ffffff24; border-radius:8px; background:#282925; color:#eaeaea;
+    font:inherit; text-align:center;
+}
 .pulse-switch-row .pulse-shared-switch {
     display:inline-grid; place-items:center; width:32px; height:44px; padding:0;
     border:0; border-radius:8px; background:transparent; color:#887c66; cursor:pointer;
@@ -3517,7 +3526,7 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-shared-switch svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; }
 .pulse-shared-switch:is([data-pulse-emission-jitter],[data-pulse-collision-spread]) svg { width:12px; height:12px; }
 .pulse-shared-switch[aria-checked="true"] { color:var(--gold); }
-.pulse-shared-switch[aria-checked="true"]:is([data-pulse-emission-jitter],[data-pulse-collision-spread]) svg { fill:currentColor; }
+.pulse-shared-switch[aria-checked="true"]:is([data-pulse-emission-jitter],[data-pulse-collision-spread],[data-pulse-limit-emissions]) svg { fill:currentColor; }
 .pulse-shared-switch:focus-visible { outline:1px solid var(--gold); outline-offset:2px; }
 @media (hover:hover) { .pulse-shared-switch:hover { background:#d5aa4814; } }
 @media (max-width:360px) {

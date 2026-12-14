@@ -52,11 +52,13 @@ try {
   await tap('#btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');
   await page.evaluate(()=>spiralTest.patterns(false));assert(await page.locator('#btnPulseSparks').isVisible(),'Geometry remains accessible with Patterns off');await page.evaluate(()=>spiralTest.patterns(true));
   assert.deepEqual(await rules(),INITIAL_PULSE_RULES);
-  const swipe=async()=>{
-   const box=await page.locator('#btnPulseSparks').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const swipe=async (target='#btnPulseSparks', dialog='#pulseSettingsDialog')=>{
+   const control=page.locator(target);
+   await control.scrollIntoViewIfNeeded();
+   const box=await control.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
    if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*14}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
    else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-84,{steps:6});await page.mouse.up();}
-   await page.locator('#pulseSettingsDialog').waitFor({state:'visible'});
+   await page.locator(dialog).waitFor({state:'visible'});
   };
   const openPulseFeatures=async()=>{
    await page.evaluate(()=>spiralTest.tech());
@@ -73,6 +75,10 @@ try {
    const advance=page.locator(advanceSelector);
    const limitSelector='[data-pulse-limit-emissions]';
    const limit=page.locator(limitSelector);
+   const limitDialog='#pulseEmissionLimitDialog';
+   const limitInput=page.locator('#pulse-emission-limit');
+   const openLimit=()=>swipe(limitSelector,limitDialog);
+   const applyLimit=()=>tap(limitDialog+' [type=submit]');
    const cooldownSelector='#pulse-emission-cooldown';
    const cooldown=page.locator(cooldownSelector);
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
@@ -86,8 +92,24 @@ try {
     assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
    }
    assert.equal(await limit.getAttribute('aria-checked'),'false');
+   assert.equal(await limit.locator('svg').evaluate(icon=>getComputedStyle(icon).fill),'none');
+   await openLimit();
+   assert.equal(await limitInput.inputValue(),'500');
+   await limitInput.fill('0');
+   await applyLimit();
+   assert(await page.locator(limitDialog).isVisible(),'zero cannot be applied');
+   await limitInput.fill('125');
+   await tap(limitDialog+' [data-cancel]');
+   await openLimit();
+   assert.equal(await limitInput.inputValue(),'500','Cancel discards the limit edit');
+   await limitInput.fill('240');
+   await applyLimit();
+   assert.equal(await limit.getAttribute('aria-checked'),'false','the gesture does not toggle the funnel');
+   assert.match(await limit.getAttribute('title'),/240/);
+   assert.equal((await rules()).emissionLimit,500,'Apply changes only the parent draft');
    await tap(limitSelector);
    assert.equal(await limit.getAttribute('aria-checked'),'true');
+   assert.notEqual(await limit.locator('svg').evaluate(icon=>getComputedStyle(icon).fill),'none');
    assert.equal((await rules()).limitEmissions,false,'the emission limit is a draft until Save');
    assert.equal(await recovery.getAttribute('aria-checked'),'true');
    const toolbar=page.locator('#pulseSettingsDialog [data-cycle-toolbar]');
@@ -145,6 +167,7 @@ try {
    await tap('#pulseSettingsDialog [data-reset]');
    for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await limit.getAttribute('aria-checked'),'false','reset turns the limit off');
+   assert.match(await limit.getAttribute('title'),/500/);
    assert.equal(await cooldown.inputValue(),'32','default reset leaves cooldown alone');
    assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true');
    assert(await page.locator('#pulseSettingsDialog .cycle-reset-dot').isDisabled(),'default reset clears all slot edits');
@@ -171,6 +194,7 @@ try {
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
    await swipe();await tap(selector);await tap(limitSelector);await setRange(cooldownSelector,47);
+   await openLimit();await limitInput.fill('240');await applyLimit();
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
@@ -181,6 +205,7 @@ try {
    assert.equal((await rules()).collisionSpread,true);
    assert.equal((await rules()).emissionCooldown,47);
    assert.equal((await rules()).limitEmissions,true);
+   assert.equal((await rules()).emissionLimit,240);
    assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
    assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
@@ -226,7 +251,7 @@ try {
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,limitEmissions:true},
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,limitEmissions:true,emissionLimit:240},
     'Save and Close persists switches, while the other unsaved rules revert');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
@@ -250,14 +275,28 @@ try {
     });
     await showPulse();
     await tap('#btnPulseSparks');
-    await swipe();await tap(limitSelector);await tap(save);
+    await swipe();await openLimit();await limitInput.fill('240');await applyLimit();await tap(limitSelector);await tap(save);
     await tap('#btnStepForward');
     const limited=await state(), limitedRuntime=await runtime();
     assert.equal(limitedRuntime.n,249);
-    assert(limitedRuntime.front.length>=400&&limitedRuntime.front.length<=600,
+    assert(limitedRuntime.front.length>=170&&limitedRuntime.front.length<=320,
      'the emission limit engages when a large uniform board offers thousands of candidates');
     assert.deepEqual(await replay(page,limited.logs.join('\n')),limited.tiles);
     assert.deepEqual(await runtime(),limitedRuntime,'the macro reproduces the selected sources above the threshold');
+    for (const enabled of [false,true]){
+     await swipe();
+     await tap(limitSelector);
+     assert.equal(await limit.getAttribute('aria-checked'),String(enabled));
+     assert.equal(await limit.locator('svg').evaluate(icon=>getComputedStyle(icon).fill==='none'),!enabled);
+     await tap(save);
+     assert.equal((await rules()).limitEmissions,enabled);
+     await tap('#btnDark');
+     await page.waitForFunction(()=>!spiralTest.state().animating&&spiralTest.state().tiles.every(([rank])=>rank===0));
+     await tap('#btnStepForward');
+     const {front}=await runtime();
+     assert(enabled ? front.length>=170&&front.length<=320 : front.length>7000,
+      'the visible switch state matches the actual engine after toggling repeatedly');
+    }
    }
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true,collisionSpread:true}));
