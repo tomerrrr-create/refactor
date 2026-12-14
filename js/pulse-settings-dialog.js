@@ -20,7 +20,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   ['emissionJitter','pulseEmissionJitter','pulse_emission_jitter','<rect x="2" y="2" width="8" height="8" rx="1"/>'],
   ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>'],
   ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5.5a4.1 4.1 0 1 1 .65 3M2 2.7v2.8h2.8M6 3.7v2.5l1.6 1" />'],
-  ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>']
+  ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>'],
+  ['limitEmissions','pulseLimitEmissions','pulse_limit_emissions','<path d="M1.5 2.5h9L7 6.5v2.2l-2 1V6.5z"/>']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -39,7 +40,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   };
   return {key,button,refresh};
  });
- const [jitter,spread,recovery,advance]=switches;
+ const [jitter,spread,recovery,advance,limit]=switches;
  const cooldown=document.createElement('div');
  cooldown.className='pulse-cooldown';
  cooldown.innerHTML=`<label dir="auto" for="pulse-emission-cooldown"></label>
@@ -48,7 +49,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
  const cooldownSwitches=document.createElement('div');
  cooldownSwitches.className='pulse-cooldown-switches';
- cooldownSwitches.append(advance.button,recovery.button);
+ cooldownSwitches.append(limit.button,advance.button,recovery.button);
  cooldown.prepend(cooldownSwitches);
  toolbar.after(cooldown);
  const cooldownLabel=cooldown.querySelector('label');

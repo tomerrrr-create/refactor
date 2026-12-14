@@ -5,6 +5,7 @@ export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 const REFRACTORY = 4;
 const RECOVERY_RANK_SPAN = 4;
+const EMISSIONS_PER_GENERATION_TARGET = 500;
 export const PULSE_MIN_EMISSION_COOLDOWN = REFRACTORY;
 export const PULSE_MAX_EMISSION_COOLDOWN = 60;
 const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
@@ -20,7 +21,7 @@ const LEGACY_PULSE_PRESETS = {
 };
 export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -52,6 +53,7 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
     if (typeof rules.colorRecovery !== 'boolean') throw Error('Invalid Pulse Sparks color recovery');
     if (typeof rules.advanceOnEmission !== 'boolean') throw Error('Invalid Pulse Sparks advance on emission');
+    if (typeof rules.limitEmissions !== 'boolean') throw Error('Invalid Pulse Sparks emission limit');
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
         throw Error('Invalid Pulse Sparks emission cooldown');
@@ -161,7 +163,7 @@ function emissionPhase(index,interval) {
 }
 
 export function pulseUsesSeed(rules) {
-    return rules.emissionJitter || (rules.collisionSpread && SINGLE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode));
+    return rules.limitEmissions || rules.emissionJitter || (rules.collisionSpread && SINGLE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode));
 }
 
 function pulseRoll(seed, index, cycle) {
@@ -376,6 +378,17 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     // rules still govern incoming waves and collisions.
     let emissionCooldowns = state.emissionCooldowns?.map(value=>Math.max(0,value-1));
     let hasEmissionCooldowns = false;
+    const candidates = rules.limitEmissions ? [] : null;
+    function emit(index, type, rank) {
+        front.push([index,state.frame*count+index,PULSE_LIFETIME,type]);
+        cooldown[index] = REFRACTORY;
+        if (rules.advanceOnEmission) setColor(index,(rank+1)%length);
+        if (rules.emissionCooldown > REFRACTORY) {
+            emissionCooldowns ??= Array(count).fill(0);
+            emissionCooldowns[index] = rules.emissionCooldown;
+            hasEmissionCooldowns = true;
+        }
+    }
     for(let index=0;index<count;index++) {
         if (emissionCooldowns?.[index]) {
             hasEmissionCooldowns = true;
@@ -387,13 +400,19 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         const rank = norm(board[index].k,length);
         const type = ordinals[norm(rank-offset,length)+1];
         if (!type) continue;
-        front.push([index,state.frame*count+index,PULSE_LIFETIME,type]);
-        cooldown[index] = REFRACTORY;
-        if (rules.advanceOnEmission) setColor(index,(rank+1)%length);
-        if (rules.emissionCooldown > REFRACTORY) {
-            emissionCooldowns ??= Array(count).fill(0);
-            emissionCooldowns[index] = rules.emissionCooldown;
-            hasEmissionCooldowns = true;
+        if (candidates) candidates.push(index, type, rank);
+        else emit(index, type, rank);
+    }
+    if (candidates?.length) {
+        const chance = EMISSIONS_PER_GENERATION_TARGET / (candidates.length / 3);
+        // Use a separate random stream so timing and neighbor choices stay independent.
+        const seed = state.emissionSeed ^ 0x42b35e7a;
+        const threshold = chance * 0x100000000;
+        for (let i = 0; i < candidates.length; i += 3) {
+            const index = candidates[i];
+            if (chance >= 1 || pulseRoll(seed, index, state.frame) < threshold) {
+                emit(index, candidates[i + 1], candidates[i + 2]);
+            }
         }
     }
     if (rules.colorRecovery) recoverColors(n, board, length, state.cooldown, cooldown, setColor);

@@ -55,6 +55,43 @@ test('emitting cells optionally advance once, retaining the wave type and cooldo
  assert.equal(validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(1)}).rules.advanceOnEmission,true);
 });
 
+test('emission limiting is opt-in, deterministic and only charges cells that emit',()=>{
+ const n=32, count=n*n;
+ const base={...DEFAULT_PULSE_RULES,sourceMode:'fibonacci',offsetMode:'off',emissionInterval:1,emissionCooldown:60,advanceOnEmission:true};
+ const rules={...base,limitEmissions:true};
+ assert.equal(INITIAL_PULSE_RULES.limitEmissions,false);
+ assert.equal(validatePulseRules({}).limitEmissions,false);
+ assert.throws(()=>validatePulseRules({limitEmissions:1}));
+ assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}),/seed/);
+ assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'limitEmissions'));
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=rules;
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks.limitEmissions,true);
+ const seeded=createPulseState(n,12031);
+ function run(options, eligible=count, state=seeded) {
+  return runPulseSparksGeneration(n,Array.from({length:count},(_,i)=>tile(i<eligible?0:3)),palette,state,options);
+ }
+ for(const eligible of [499,500]){
+  assert.deepEqual(run(rules,eligible),run(base,eligible));
+ }
+ assert.equal(run(base).state.front.length,count);
+ const limited=run(rules);
+ assert(limited.state.front.length>=440&&limited.state.front.length<=560);
+ assert.deepEqual(limited,run(rules));
+ assert.notDeepEqual(limited.state.front,run(rules,count,createPulseState(n,12032)).state.front);
+ const emitted=new Set(limited.state.front.map(([index])=>index));
+ for(let i=0;i<count;i++){
+  assert.equal(limited.board[i].k,emitted.has(i)?1:0);
+  assert.equal(limited.state.emissionCooldowns[i],emitted.has(i)?60:0);
+ }
+ const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state:limited.state})));
+ assert.equal(snapshot.rules.limitEmissions,true);
+ assert.deepEqual(
+  runPulseSparksGeneration(n,structuredClone(limited.board),palette,snapshot.state,snapshot.rules),
+  runPulseSparksGeneration(n,structuredClone(limited.board),palette,limited.state,rules)
+ );
+});
+
 test('distinct waves immediately advance the collision rank once, without a flash or pending transition',()=>{
  for(const rank of [3,11]) {
   const {n,board,state}=collisionFixture(false,rank);

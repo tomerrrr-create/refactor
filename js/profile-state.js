@@ -257,10 +257,10 @@ function defaultComparable(value, factory) {
     return { settings, identity };
 }
 
-const AUTOSAVED_PULSE_SWITCHES = ['emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission'];
+const AUTOSAVED_PULSE_SWITCHES = ['emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission', 'limitEmissions'];
 
 // Simulation edits and brush shape belong to this session until explicitly
-// saved, except for the four Pulse Sparks switches.
+// saved, except for the shared Pulse Sparks switches.
 function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = true } = {}) {
     const result = clone(draft);
     for (const key of ['rules', 'cycles', 'nudgeIntervalMs', 'nudgeAuto', 'evolutionTuning', 'gameOfLifeGenetics', 'gameOfLifeDeadColor', 'contourAction']) {

@@ -10,7 +10,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 const artifacts='/tmp/pulse-sparks-check';await mkdir(artifacts,{recursive:true});
 const instrument=async dir=>{let source=await readFile(path.join(dir,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.spiralTest={
- setup:()=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,'luminance'));n=31;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*7+3)%paletteLen();t.isGold=i===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
+ setup:({size=31,uniform=false}={})=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,'luminance'));n=size;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=uniform?0:(i*7+3)%paletteLen();t.isGold=i===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
  patterns:visible=>{experimentalSimulations.set("patterns",visible);refreshExperimentalSimulationControls();evolutionDrawer.applyLayout();},openPulse:()=>pulseSettingsUI.open(),pulseRules:getPulseRules, dark:goDark, parse:parseMacroText, sort:selectSortMethod, memory:value=>cycleMemory.setEnabled(value),reset:()=>resetEvolutionCycle('spiral'),open:()=>modals.openSpiralSettingsModal(),openGravity:()=>modals.openGravitationalSortSettingsModal(),tech:()=>modals.openTechnicianMenu(),restore:applyState,project:getCurrentState,settings:getWorkspaceSettings,
  state:()=>({armed:armedSimulation,gravity:gsMode,method:spiralRules.method,mode:spiralMode,playing:isLifePlaying,gen:currentGenerationCount,loaded:isMacroLoaded,animating:isAnimating,tiles:boardState.map(t=>[t.k,t.v,t.isGold]),logs:[...artRecipeLog]})};initializeApp().then(()=>spiralTest.ready=true);`);for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');return source;};
 const source=await instrument(root);
@@ -71,6 +71,8 @@ try {
    const recovery=page.locator(recoverySelector);
    const advanceSelector='[data-pulse-advance-on-emission]';
    const advance=page.locator(advanceSelector);
+   const limitSelector='[data-pulse-limit-emissions]';
+   const limit=page.locator(limitSelector);
    const cooldownSelector='#pulse-emission-cooldown';
    const cooldown=page.locator(cooldownSelector);
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
@@ -83,6 +85,10 @@ try {
     assert.equal(await page.locator('label[for="pulse-emission-cooldown"]').textContent(),'Cooldown');
     assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
    }
+   assert.equal(await limit.getAttribute('aria-checked'),'false');
+   await tap(limitSelector);
+   assert.equal(await limit.getAttribute('aria-checked'),'true');
+   assert.equal((await rules()).limitEmissions,false,'the emission limit is a draft until Save');
    assert.equal(await recovery.getAttribute('aria-checked'),'true');
    assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.parentElement.nextElementSibling.getBoundingClientRect().left));
    assert(await advance.evaluate(button=>button.nextElementSibling.hasAttribute('data-pulse-color-recovery')));
@@ -120,6 +126,7 @@ try {
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog [data-reset]');
    for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'true');
+   assert.equal(await limit.getAttribute('aria-checked'),'false','reset turns the limit off');
    assert.equal(await cooldown.inputValue(),'32','default reset leaves cooldown alone');
    assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true');
    assert(await page.locator('#pulseSettingsDialog .cycle-reset-dot').isDisabled(),'default reset clears all slot edits');
@@ -145,7 +152,7 @@ try {
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(selector);await setRange(cooldownSelector,47);
+   await swipe();await tap(selector);await tap(limitSelector);await setRange(cooldownSelector,47);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
@@ -155,6 +162,7 @@ try {
    assert.equal((await rules()).emissionJitter,false);
    assert.equal((await rules()).collisionSpread,true);
    assert.equal((await rules()).emissionCooldown,47);
+   assert.equal((await rules()).limitEmissions,true);
    assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
    assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
@@ -165,6 +173,7 @@ try {
    assert.equal((await rules()).colorRecovery,true,'cycling keeps recovery enabled');
    assert.equal((await rules()).advanceOnEmission,true,'cycling keeps emission advance enabled');
    assert.equal((await rules()).emissionCooldown,47,'cycling keeps the emission cooldown');
+   assert.equal((await rules()).limitEmissions,true,'cycling keeps the emission limit');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
    assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
    await openPulseFeatures();
@@ -199,7 +208,7 @@ try {
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false},
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,limitEmissions:true},
     'Save and Close persists switches, while the other unsaved rules revert');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
@@ -207,6 +216,8 @@ try {
    await tap('#btnPulseSparks');
    await swipe();await tap('#pulseSettingsDialog [data-reset]');
    for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'true');
+   assert.equal(await limit.getAttribute('aria-checked'),'false');
+   assert.equal((await rules()).limitEmissions,true,'the reset is a draft until Save');
    assert.equal((await rules()).advanceOnEmission,false,'reset is a draft until Save');
    await tap(save);
    for(const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']){
@@ -214,6 +225,22 @@ try {
    }
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'the committed reset persists without saving the profile');
+   if (config.lang==='en') {
+    await page.evaluate(()=>{
+     document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+     spiralTest.setup({size:249,uniform:true});
+    });
+    await showPulse();
+    await tap('#btnPulseSparks');
+    await swipe();await tap(limitSelector);await tap(save);
+    await tap('#btnStepForward');
+    const limited=await state(), limitedRuntime=await runtime();
+    assert.equal(limitedRuntime.n,249);
+    assert(limitedRuntime.front.length>=400&&limitedRuntime.front.length<=600,
+     'the emission limit engages when a large uniform board offers thousands of candidates');
+    assert.deepEqual(await replay(page,limited.logs.join('\n')),limited.tiles);
+    assert.deepEqual(await runtime(),limitedRuntime,'the macro reproduces the selected sources above the threshold');
+   }
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true,collisionSpread:true}));
    await context.close();continue;
