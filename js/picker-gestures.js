@@ -3,7 +3,7 @@
 export function bindPickerGestures(button, {
     onTap, onOpen, onSwipeDown, onSwipeSide, onHold, onExtendedHold, canInteract, canOpen = () => true, canSwipeSide = () => true, canSwipeDown = () => true,
     onSwipeSideFallback, onHorizontalDrag, shouldCommitHorizontalDrag, canStart = () => true, upwardSwipeDistance,
-    swipeOnly = () => false, beforeStart = () => {}, onEnd = () => {}, holdMs = 600, extendedHoldMs = holdMs * 2
+    swipeOnly = () => false, nativeTouchTap = () => false, beforeStart = () => {}, onEnd = () => {}, holdMs = 600, extendedHoldMs = holdMs * 2
 }) {
     const TAP_SLOP = 8, SWIPE_DISTANCE = 24, VERTICAL_RATIO = 1.25;
     let active = null, holdTimer = null, extendedHoldTimer = null, suppressClick = false;
@@ -121,13 +121,14 @@ export function bindPickerGestures(button, {
             ? drawerDrag && shouldCommitHorizontalDrag(distance, velocity)
             : horizontal && Boolean(onSwipeSideFallback));
         onEnd(allowed && useFallback);
-        suppressClick = state.touch || !tap;
+        const handleTouchHere = state.touch && !nativeTouchTap();
+        suppressClick = handleTouchHere || !tap;
         if (!allowed) return;
         if (open) onOpen();
         else if (down) onSwipeDown();
         else if (side) onSwipeSide(direction);
         else if (useFallback) onSwipeSideFallback(direction, velocity);
-        else if (shortcuts && state.touch && tap) onTap?.();
+        else if (shortcuts && handleTouchHere && tap) onTap?.();
     });
     button.addEventListener('click', event => {
         // Ignore the compatibility click following a handled pointer gesture.

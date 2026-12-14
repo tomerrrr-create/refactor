@@ -8312,6 +8312,8 @@ dom.btnWind.addEventListener('keydown', event => {
             });
             bindPickerGestures(button, {
                 onTap: () => handleEvolutionTap(simulation, onTap),
+                // A tap can open the family picker. Use the native click so it cannot land inside the new dialog.
+                nativeTouchTap: () => Boolean(assignedModes(simulation)),
                 onOpen: () => assignedModes(simulation) ? openAssignedFamily() : onOpen?.(),
                 onSwipeSide: ['gameOfLife','sandpile'].includes(simulation) ? direction => modals.browseEvolutionPreset(simulation,direction) : undefined,
                 canSwipeSide: () => contextForModals.canBrowseEvolutionPreset(simulation) && !evolutionExplanation.isOpen(),
