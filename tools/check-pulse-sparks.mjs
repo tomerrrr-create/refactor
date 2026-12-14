@@ -43,9 +43,12 @@ try {
   await page.goto(base);await page.waitForFunction(()=>window.spiralTest?.ready);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));
   await page.evaluate(()=>spiralTest.setup());
-  for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
-  assert(await page.locator('#btnPulseSparks').isVisible(),'separate Geometry control');
-  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-page'),'1');
+  const showPulse=async()=>{
+   for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
+   assert(await page.locator('#btnPulseSparks').isVisible(),'separate Geometry control');
+  };
+  await showPulse();
+  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-page'),'2');
   await tap('#btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');
   await page.evaluate(()=>spiralTest.patterns(false));assert(await page.locator('#btnPulseSparks').isVisible(),'Geometry remains accessible with Patterns off');await page.evaluate(()=>spiralTest.patterns(true));
   assert.deepEqual(await rules(),INITIAL_PULSE_RULES);
@@ -64,39 +67,77 @@ try {
    const toggle=page.locator(selector);
    const spreadSelector='[data-pulse-collision-spread]';
    const spread=page.locator(spreadSelector);
+   const recoverySelector='[data-pulse-color-recovery]';
+   const recovery=page.locator(recoverySelector);
+   const advanceSelector='[data-pulse-advance-on-emission]';
+   const advance=page.locator(advanceSelector);
    const cooldownSelector='#pulse-emission-cooldown';
    const cooldown=page.locator(cooldownSelector);
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
    const save='#pulseSettingsDialog [type=submit]';
    const cancel='#pulseSettingsDialog [data-cancel]';
    await swipe();
-   assert.deepEqual(await cooldown.evaluate(input=>[input.min,input.max,input.value]),['4','60','4']);
-   await setRange(cooldownSelector,60);
-   assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'60');
-   assert.equal((await rules()).emissionCooldown,4,'cooldown is a draft until Save');
-   assert.equal(await toggle.getAttribute('aria-checked'),'false');
+   assert.deepEqual(await cooldown.evaluate(input=>[input.min,input.max,input.value]),['4','60','60']);
+   assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'3');
+   if(config.lang==='en'){
+    assert.equal(await page.locator('label[for="pulse-emission-cooldown"]').textContent(),'Cooldown');
+    assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
+   }
+   assert.equal(await recovery.getAttribute('aria-checked'),'true');
+   assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.parentElement.nextElementSibling.getBoundingClientRect().left));
+   assert(await advance.evaluate(button=>button.nextElementSibling.hasAttribute('data-pulse-color-recovery')));
+   assert.equal(await advance.getAttribute('aria-checked'),'true');
+   await tap(advanceSelector);
+   assert.equal(await advance.getAttribute('aria-checked'),'false');
+   assert.equal((await rules()).advanceOnEmission,true,'emission advance is a draft until Save');
+   const recoveryIcon = recovery.locator('svg');
+   const recoveryStyles = await recoveryIcon.evaluate(icon=>{
+    const style=getComputedStyle(icon), button=getComputedStyle(icon.closest('button'));
+    return {stroke:style.stroke,color:button.color,iconBackground:style.backgroundColor,buttonBackground:button.backgroundColor,buttonBorder:button.borderTopWidth};
+   });
+   assert.equal(recoveryStyles.stroke,recoveryStyles.color,'the clock stroke uses the active switch color');
+   assert.equal(recoveryStyles.iconBackground,'rgba(0, 0, 0, 0)');
+   assert.equal(recoveryStyles.buttonBackground,'rgba(0, 0, 0, 0)');
+   assert.equal(recoveryStyles.buttonBorder,'0px');
+   await tap(recoverySelector);
+   assert.equal(await recovery.getAttribute('aria-checked'),'false');
+   assert.notEqual(await recoveryIcon.evaluate(icon=>getComputedStyle(icon).stroke),recoveryStyles.stroke);
+   assert.equal((await rules()).colorRecovery,true,'recovery is a draft until Save');
+   await setRange(cooldownSelector,32);
+   assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'32');
+   assert.equal((await rules()).emissionCooldown,60,'cooldown is a draft until Save');
+   assert.equal(await toggle.getAttribute('aria-checked'),'true');
    assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
-   assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert.equal(await spread.getAttribute('aria-checked'),'true');
    assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-emission-jitter')&&!!button.querySelector('svg path')));
    await tap(spreadSelector);
-   assert.equal(await spread.getAttribute('aria-checked'),'true');
-   assert.equal((await rules()).collisionSpread,false,'spread is a draft until Save');
-   assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
-   await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'true');
-   assert.equal((await rules()).emissionJitter,false,'the switch is a draft until Save');
-   await tap(cancel);
-   await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'false');
-   assert.equal(await cooldown.inputValue(),'4','Cancel discards the cooldown draft');
    assert.equal(await spread.getAttribute('aria-checked'),'false');
+   assert.equal((await rules()).collisionSpread,true,'spread is a draft until Save');
+   assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
+   await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'false');
+   assert.equal((await rules()).emissionJitter,true,'the switch is a draft until Save');
+   await tap('[data-cycle-slot="2"]');
+   await tap('[data-pulse-preset="interactions"]');
+   await tap('#pulseSettingsDialog [data-reset]');
+   for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'true');
+   assert.equal(await cooldown.inputValue(),'32','default reset leaves cooldown alone');
+   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true');
+   assert(await page.locator('#pulseSettingsDialog .cycle-reset-dot').isDisabled(),'default reset clears all slot edits');
+   await tap(cancel);
+   await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'true');
+   assert.equal(await cooldown.inputValue(),'60','Cancel discards the cooldown draft');
+   assert.equal(await recovery.getAttribute('aria-checked'),'true','Cancel discards the recovery draft');
+   assert.equal(await advance.getAttribute('aria-checked'),'true');
+   assert.equal(await spread.getAttribute('aria-checked'),'true');
    await tap(cancel);
 
    await openPulseFeatures();
    const neighbors=page.locator('#pulseCollisionNeighbors');
-   assert.equal(await neighbors.inputValue(),'all');
+   assert.equal(await neighbors.inputValue(),'farthest');
    assert.deepEqual(await neighbors.locator('option').evaluateAll(options=>options.map(option=>option.value)),
     ['all','orthogonal','diagonal','random','random-eligible','farthest']);
    assert(await neighbors.evaluate(select=>select.getBoundingClientRect().right<=innerWidth));
-   for(const mode of ['orthogonal','diagonal','farthest','random']){
+   for(const mode of ['all','orthogonal','diagonal','farthest','random']){
     await neighbors.selectOption(mode);
     assert.equal((await rules()).collisionNeighborMode,mode);
    }
@@ -104,16 +145,16 @@ try {
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(spreadSelector);await setRange(cooldownSelector,60);
+   await swipe();await tap(selector);await setRange(cooldownSelector,47);
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
    assert.equal(await spread.getAttribute('aria-checked'),'true','preset and cycle resets keep shared spread');
-   assert.equal(await cooldown.inputValue(),'60','preset and cycle resets keep the shared cooldown');
+   assert.equal(await cooldown.inputValue(),'47','preset and cycle resets keep the shared cooldown');
    await tap(save);
    assert.equal((await rules()).emissionJitter,false);
    assert.equal((await rules()).collisionSpread,true);
-   assert.equal((await rules()).emissionCooldown,60);
+   assert.equal((await rules()).emissionCooldown,47);
    assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
    assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
@@ -121,7 +162,9 @@ try {
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,true);
    assert.equal((await rules()).collisionSpread,true,'cycling keeps spread enabled');
-   assert.equal((await rules()).emissionCooldown,60,'cycling keeps the emission cooldown');
+   assert.equal((await rules()).colorRecovery,true,'cycling keeps recovery enabled');
+   assert.equal((await rules()).advanceOnEmission,true,'cycling keeps emission advance enabled');
+   assert.equal((await rules()).emissionCooldown,47,'cycling keeps the emission cooldown');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
    assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
    await openPulseFeatures();
@@ -141,6 +184,7 @@ try {
    await tap('#btnUndo');
    assert.equal((await rules()).emissionJitter,true,'Undo retains the active timing preference');
    assert.equal((await rules()).collisionSpread,true,'Undo retains the active spread preference');
+   assert.equal((await rules()).advanceOnEmission,true,'Undo retains emission advance');
    await tap('#btnRedo');
    assert.deepEqual((await state()).tiles,final.tiles);
    assert.deepEqual(await runtime(),finalRuntime,'Redo restores the recorded seed with the artwork');
@@ -148,20 +192,28 @@ try {
    assert.deepEqual(await runtime(),finalRuntime);
 
    const recordedRules=await rules();
-   await swipe();await tap(selector);await tap(spreadSelector);await tap(save);
-   assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false,collisionSpread:false});
+   await swipe();await tap(selector);await tap(spreadSelector);await tap(recoverySelector);await tap(advanceSelector);await tap(save);
+   assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false});
    assert.equal((await rules()).collisionNeighborMode,'random-eligible');
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
-   const savedRules=await rules();
-   await page.evaluate(()=>spiralTest.tech());
-   await tap('#btnConfigureProfiles');
-   await tap('[data-profile-dot="0"]');
-   await tap('#btnProfileSave');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.deepEqual(await rules(),savedRules,'profile save persists the off preference and preset rules');
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false},
+    'Save and Close persists switches, while the other unsaved rules revert');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
+   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
+   await showPulse();
+   await tap('#btnPulseSparks');
+   await swipe();await tap('#pulseSettingsDialog [data-reset]');
+   for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'true');
+   assert.equal((await rules()).advanceOnEmission,false,'reset is a draft until Save');
+   await tap(save);
+   for(const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']){
+    assert.equal((await rules())[key],true);
+   }
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'the committed reset persists without saving the profile');
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true,collisionSpread:true}));
    await context.close();continue;
@@ -181,6 +233,10 @@ try {
   await tap('#btnTechnicianCloseTop');
   assert.equal((await rules()).showPulses,true,'Technicians applies the display setting immediately');
   await swipe();
+  assert.equal(await page.locator('#pulse-emission-cooldown').inputValue(),'60');
+  await setRange('#pulse-emission-cooldown',4);
+  await tap('#pulseSettingsDialog [type="submit"]');
+  await swipe();
   const cycleReset=page.locator('#pulseSettingsDialog .cycle-reset-dot');
   const resetColor=()=>cycleReset.evaluate(element=>getComputedStyle(element,'::before').backgroundColor);
   assert(await cycleReset.isDisabled(),'factory assignments disable the cycle reset');
@@ -199,9 +255,9 @@ try {
   const primeFibonacciRow='.pulse-step-row:has([data-pulse-step="primeFibonacci"])';
   assert.equal(await page.locator(primeFibonacciRow+' .pulse-range-track span').textContent(),'0');
   await tap(primeFibonacciRow+' [data-decrease]');
-  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'0');
+  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+2');
   await tap(primeFibonacciRow+' [data-increase]');
-  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+1');
+  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+3');
   await setRange('[data-pulse-step="primeFibonacci"]',0);
   await tap(primeFibonacciRow+' [data-decrease]');
   assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'−1');
@@ -244,7 +300,8 @@ try {
   }
   if(config.lang==='en') {
    assert.equal(await page.locator('#pulseSettingsDialog [data-sources] legend').textContent(),'Sources');
-   assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Pulse Collision Result');
+   assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
+   assert.equal(await page.locator('label[for="pulse-emission-cooldown"]').textContent(),'Cooldown');
   }
   assert.equal(await page.locator('#pulseSettingsDialog [data-cycle-slot]').count(),4);
   for(const [index,mode] of PULSE_PRESET_CYCLE.entries()) {
@@ -256,15 +313,15 @@ try {
   await tap(slot(0));assert.equal(await draftStep(),'1','unmodified first slot');
   await tap(slot(1));assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'23','preset stays in its draft slot');
   await setRange('[data-pulse-step="primeFibonacci"]',17);
-  await tap(slot(2));assert.equal(await draftStep(),'1','United occupies the third slot');
+  await tap(slot(2));assert.equal(await draftStep(),'3','United occupies the third slot');
   await tap(slot(1));assert.equal(await draftStep(),'17','manual edit stays in its draft slot');
   await tap('#pulseSettingsDialog [data-cancel]');await swipe();
   assert.equal(await page.locator(slot(0)).getAttribute('aria-pressed'),'true','Cancel discards selected slot');
   await tap(slot(1));assert.equal(await page.locator('[data-pulse-step="primePrime"]').inputValue(),'2','Cancel discards assignment');
   await tap('[data-pulse-preset="jasmineEcho"]');await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).fibonacciFibonacci,23);
-  await tap('#btnPulseSparks');assert.equal((await rules()).primeFibonacci,1,'next tap uses United');
-  await tap('#btnPulseSparks');assert.equal((await rules()).primeFibonacci,-2,'next tap uses Core');
+  await tap('#btnPulseSparks');assert.equal((await rules()).primeFibonacci,3,'next tap uses United');
+  await tap('#btnPulseSparks');assert.equal((await rules()).primeFibonacci,0,'next tap uses Even');
   await tap('#btnPulseSparks');assert.equal((await state()).armed,null);
   await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'fibonacci','restart uses Fibonacci');
   await tap('#btnPulseSparks');assert.equal((await rules()).fibonacciFibonacci,23,'toolbar runs the reassigned preset in the second slot');

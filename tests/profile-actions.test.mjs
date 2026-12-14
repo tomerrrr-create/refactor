@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createProfileState, factoryProfileSnapshot, PROFILE_STORAGE_KEY } from '../js/profile-state.js';
+import { createPulseCycle, INITIAL_PULSE_RULES, PULSE_PRESETS } from '../js/simulations/pulse-sparks.js';
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING } from '../js/evolution-tuning.js';
 const storage = () => { const values=new Map(); return { getItem:key=>values.get(key)??null, setItem:(key,value)=>values.set(key,value) }; };
 const initial = () => factoryProfileSnapshot(0);
@@ -131,10 +132,63 @@ test('drawer defaults compare by effective layout and custom drawers autosave in
  const oldDefault=initial();oldDefault.settings.evolutionSlots=[...DEFAULT_EVOLUTION_SLOTS];
  state.replace(oldDefault);assert.equal(state.modified(0),true,'the preserved legacy layout differs from the new centered factory layout');
  const centered=initial();centered.settings.evolutionSlots=[...DEFAULT_EVOLUTION_LAYOUT];
- state.replace(centered);assert.equal(state.modified(0),false,'the explicit centered layout matches factory defaults');
+ state.replace(centered);assert.equal(state.modified(0),true,'the shared layout differs from profile 1 factory defaults');
+ state.replace(initial());assert.equal(state.modified(0),false,'profile 1 factory layout clears the default star');
  const edited=initial();edited.settings.evolutionSlots=moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,0,19);
  state.observe(initial());state.capture(edited);state.persist();
  const reopened=createProfileState(initial(),disk);
  assert.deepEqual(reopened.draft(0).settings.evolutionSlots,edited.settings.evolutionSlots);
  assert.equal(reopened.draft(1).settings.evolutionSlots,undefined,'other profile keeps its own default layout');
+});
+
+
+test('profile 1 upgrades only inherited drawer slots and keeps personal arrangements', async()=>{
+ const {DEFAULT_EVOLUTION_LAYOUT,moveEvolutionSlot,parkTessellationModes}=await import('../js/evolution-drawer-settings.js');
+ const disk=storage();
+ const edited=moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,0,19);
+ const profiles=[0,1,2].map(index=>{
+  const saved=factoryProfileSnapshot(index), draft=factoryProfileSnapshot(index);
+  if(index===0) {
+   const formerCombined=parkTessellationModes(DEFAULT_EVOLUTION_LAYOUT);
+   saved.settings.evolutionSlots=formerCombined.slots;
+   saved.settings.evolutionTessellationHomes=formerCombined.homes;
+   draft.settings.evolutionSlots=edited;
+  }
+  return {saved,draft};
+ });
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
+  version:1,defaultsVersion:18,profileOneStartupVersion:1,profileOneEvolutionLayoutVersion:1,selected:1,profiles
+ }));
+ const state=createProfileState(initial(),disk);
+ assert.equal(state.selected,1);
+ assert.deepEqual(state.draft(0).settings.evolutionSlots,edited);
+ assert.deepEqual(state.draft(1),profiles[1].draft);
+ assert.deepEqual(state.draft(2),profiles[2].draft);
+ assert(state.persist());
+ const persisted=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
+ assert.deepEqual(persisted.profiles[0].saved.settings.evolutionSlots,initial().settings.evolutionSlots);
+ assert.equal(persisted.profiles[0].saved.settings.evolutionTessellationHomes,undefined);
+ assert.deepEqual(createProfileState(initial(),disk).draft(0).settings.evolutionSlots,edited);
+});
+
+test('Pulse Sparks switches autosave per profile while preset and cooldown edits remain session-only',()=>{
+ const disk=storage();
+ const state=createProfileState(initial(),disk);
+ const switches={emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false};
+ const changed=state.draft();
+ changed.settings.rules.pulseSparks={...INITIAL_PULSE_RULES,...PULSE_PRESETS.jasmineEcho,...switches,emissionCooldown:24};
+ changed.settings.cycles.pulseSparks=createPulseCycle(changed.settings.rules.pulseSparks);
+ assert(state.capture(changed));
+ let reopened=createProfileState(initial(),disk);
+ assert.deepEqual(reopened.draft(0).settings.rules.pulseSparks,{...INITIAL_PULSE_RULES,...switches});
+ assert.equal(reopened.draft(0).settings.cycles.pulseSparks,undefined);
+ assert.equal(reopened.draft(1).settings.rules.pulseSparks,undefined);
+ assert.equal(reopened.draft(2).settings.rules.pulseSparks,undefined);
+
+ reopened.save();
+ reopened.observe(reopened.draft());
+ assert(reopened.capture(initial()),'the factory reset also saves the four default switches');
+ reopened=createProfileState(initial(),disk);
+ assert.deepEqual(reopened.draft(0).settings.rules.pulseSparks,INITIAL_PULSE_RULES);
+ assert.equal(reopened.modified(0),false,'base switch values clear the modified indicator');
 });

@@ -1,13 +1,57 @@
-export function runTuringGeneration({ n, currentBoardState, currentPalette, turingState, turingRules }) {
+export const TURING_INTRO_VERSION = 3;
+const INTRO_GENERATIONS = 12;
+
+function drawingSeedScale(board, paletteLength, target) {
+    const counts = new Uint32Array(paletteLength);
+    let painted = 0;
+    for (const { k, isGold } of board) {
+        if (isGold || k <= 0) continue;
+        counts[Math.min(k, paletteLength - 1)]++;
+        painted++;
+    }
+    if (!painted) return 1;
+
+    // A few bright pixels shouldn't prevent a mostly dark drawing from seeding.
+    const threshold = Math.ceil(painted * 0.9);
+    let count = 0;
+    for (let rank = 1; rank < counts.length; rank++) {
+        count += counts[rank];
+        if (count >= threshold) return Math.max(1, paletteLength * target / rank);
+    }
+    return 1;
+}
+
+export function snapshotTuringRuntime(state) {
+    state.shared = true;
+    const { nextA, nextB, ...runtime } = state;
+    return runtime;
+}
+
+export function copyTuringRuntime(state) {
+    return {
+        ...state,
+        shared: false,
+        A: state.A.slice(),
+        B: state.B.slice(),
+        nextA: new Float32Array(state.A.length),
+        nextB: new Float32Array(state.B.length),
+        lastBoardK: state.lastBoardK.slice(),
+        intro: state.intro ? { ...state.intro } : null
+    };
+}
+
+export function runTuringGeneration({ n, currentBoardState, currentPalette, turingState, turingRules, turingVersion = TURING_INTRO_VERSION }) {
     let state = turingState;
     const pLen = currentPalette.length;
     
-    // מכפיל להמרה ויזואלית
-    const STRETCH_FACTOR = 1.6; 
-    
+    const hasNewIntro = turingVersion >= 2;
+
     // 1. אתחול ראשוני (Ping-Pong Buffers - מניעת יצירת מערכים חדשים בכל פריים)
-    if (!state || !state.isInitialized || state.A.length !== n * n) {
-        state = { 
+    if (!state || !state.isInitialized || state.A.length !== n * n || state.version !== turingVersion) {
+        state = {
+            version: turingVersion,
+            generation: 0,
+            intro: null,
             A: new Float32Array(n * n).fill(1.0), 
             B: new Float32Array(n * n).fill(0.0),
             nextA: new Float32Array(n * n), // באפר חלופי לחישובים
@@ -17,6 +61,7 @@ export function runTuringGeneration({ n, currentBoardState, currentPalette, turi
         };
         
         let hasDrawing = false;
+        const seedScale = hasNewIntro ? drawingSeedScale(currentBoardState, pLen, turingVersion === 2 ? 0.5 : 0.55) : 1;
         
         for (let i = 0; i < n * n; i++) {
             const currentK = currentBoardState[i].k;
@@ -25,12 +70,15 @@ export function runTuringGeneration({ n, currentBoardState, currentPalette, turi
             if (currentK > 0 && !currentBoardState[i].isGold) {
                 hasDrawing = true;
                 // מיפוי לא-ליניארי (חזקה) כדי שצבעים בהירים לא יישרפו מהר מדי
-                const bLevel = Math.pow(currentK / pLen, 1.5); 
+                const bLevel = Math.pow(currentK / pLen * seedScale, 1.5);
                 state.B[i] = Math.min(1.0, bLevel); 
                 state.A[i] = Math.max(0.0, 1.0 - state.B[i]);
             }
         }
         
+        if (hasDrawing && hasNewIntro) {
+            state.intro = { palette: currentPalette, ranks: state.lastBoardK.slice() };
+        }
         if (!hasDrawing) {
             const center = Math.floor(n / 2);
             for (let dy = -2; dy <= 2; dy++) {
@@ -44,10 +92,20 @@ export function runTuringGeneration({ n, currentBoardState, currentPalette, turi
             }
         }
     } else {
-        // סנכרון חי לציור של המשתמש
+        if (state.shared) state = copyTuringRuntime(state);
+        if (state.intro && state.intro.palette !== currentPalette) state.intro = null;
+        // Intro ranks can still be referenced by visual history snapshots.
+        let copiedRanks = false;
         for (let i = 0; i < n * n; i++) {
             const currentK = currentBoardState[i].k;
             if (currentK !== state.lastBoardK[i]) {
+                if (state.intro) {
+                    if (!copiedRanks) {
+                        state.intro.ranks = state.intro.ranks.slice();
+                        copiedRanks = true;
+                    }
+                    state.intro.ranks[i] = currentK;
+                }
                 if (currentK > 0 && !currentBoardState[i].isGold) {
                     const bLevel = Math.pow(currentK / pLen, 1.5);
                     state.B[i] = Math.min(1.0, bLevel);
@@ -122,6 +180,12 @@ export function runTuringGeneration({ n, currentBoardState, currentPalette, turi
     state.B = currB;
     state.nextA = nextA;
     state.nextB = nextB;
+    state.generation++;
+    if (state.generation >= INTRO_GENERATIONS) state.intro = null;
+    if (state.intro) {
+        const progress = state.generation / INTRO_GENERATIONS;
+        state.intro.mix = progress * progress * (3 - 2 * progress);
+    }
 
 // 3. תרגום הריכוזים הכימיים לצבעים
     const nextBoardState = currentBoardState.map((tile, i) => {

@@ -10,7 +10,8 @@ source = source.replace('      initializeApp();', `window.stripTest={
  setup(engine='gravitationalSort'){pauseLife();resetArmedState();cycleMemory.clear();cycleMemory.setEnabled(false);n=15;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=i===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');armSimulation(engine);history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();togglePlayPauseLife();},
  state:()=>({active:activeEvolutionControl(),mode:currentCycleMode(activeEvolutionControl()),playing:isLifePlaying,gen:currentGenerationCount,logs:[...artRecipeLog],history:history.length,future:future.length,tiles:compressBoardState(),project:getCurrentState(),loaded:isMacroLoaded}),
  modes:evolutionPreviewCycle,preview:id=>cycleMemory.previewFor(id),pause:pauseLife,
- recipe:async()=>await createArtRecipeFile().text(),tech:()=>modals.openTechnicianMenu()
+ recipe:async()=>await createArtRecipeFile().text(),tech:()=>modals.openTechnicianMenu(),
+ map:()=>evolutionDrawer.open(),slots:()=>[...evolutionSlots]
  };initializeApp().then(()=>stripTest.ready=true);`);
 for (const ms of [5000,1500,2000]) source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(file==='js/app.js'?source:await readFile(root+file));}catch{res.writeHead(404);res.end();}});
@@ -30,6 +31,94 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
  async function hold(id,ms=1350){const box=await page.locator('#'+id).boundingBox();if(mouse){await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await new Promise(resolve=>setTimeout(resolve,ms));await page.mouse.up();return;}const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});await new Promise(resolve=>setTimeout(resolve,ms));await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  const tap = locator => mouse ? locator.click() : locator.tap();
  async function switches(){await page.evaluate(()=>stripTest.pause());await page.evaluate(()=>stripTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#technicianModesEntry > summary').click();}
+ if(process.env.TESSELLATIONS_ONLY==='1'){
+  const button=page.locator('#btnPenroseCrystal');
+  const flag=page.locator('#patternsCombinedExperimentToggle');
+  const icon=()=>button.locator('[data-tessellation-mode]:visible').getAttribute('data-tessellation-mode');
+  const mode=()=>state().then(current=>current.project.fibonacciState?.mode ?? current.mode);
+  const slots=()=>page.evaluate(()=>stripTest.slots());
+  async function features(){
+   await page.evaluate(()=>stripTest.tech());
+   await tap(page.locator('#btnConfigureAbTest'));
+   await tap(page.locator('#btnConfigureFeatures'));
+  }
+  const closeTech=()=>tap(page.locator('#btnTechnicianCloseTop'));
+  await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));
+  await setup('gravitationalSort');await page.evaluate(()=>stripTest.pause());
+  await show('btnPenroseCrystal');
+  const original=await slots();
+  assert(await page.locator('#btnOctagonalCrystal').isVisible());
+  assert(await page.locator('#btnPinwheelTiles').isVisible());
+  await features();assert(!await flag.isChecked());await flag.check();await closeTech();
+  assert(await page.locator('#btnOctagonalCrystal').isHidden());
+  assert(await page.locator('#btnPinwheelTiles').isHidden());
+  assert(await page.locator('#btnTangentCircles').isVisible());
+  assert(await page.locator('#btnVoronoiCells').isVisible());
+  assert.deepEqual(await slots(),original);
+  assert.equal(await icon(),'crystal');
+  await page.evaluate(()=>stripTest.map());
+  assert.match(await page.locator('[data-drawer-evolution=crystal]').getAttribute('aria-label'),/Tessellations/);
+  await page.keyboard.press('Escape');
+  for(const expected of ['crystal','octagonal','pinwheel-map']){
+   await tap(button);assert.equal(await icon(),expected);assert.equal(await mode(),expected);
+  }
+  await tap(button);assert.equal((await state()).active,null);assert.equal(await icon(),'crystal');
+  await tap(button);await tap(button);await hold('btnPenroseCrystal',700);
+  assert.equal(await mode(),'crystal','hold resets to the first mode');
+  await setup('gravitationalSort');await show('btnPenroseCrystal');
+  const before=await state();
+  if(mouse){
+   await button.click({button:'right'});assert.equal(await icon(),'octagonal');
+   assert.deepEqual((await state()).logs,before.logs);
+  }
+  await hold('btnPenroseCrystal',700);
+  assert.deepEqual(await strip.locator('button').evaluateAll(buttons=>buttons.map(button=>button.dataset.mode)),
+   mouse?['octagonal','crystal','pinwheel-map']:['crystal','octagonal','pinwheel-map']);
+  await tap(strip.locator('[data-mode="pinwheel-map"]'));await strip.waitFor({state:'hidden'});
+  assert.deepEqual((await state()).logs,before.logs);
+  await tap(button);assert.equal(await mode(),'pinwheel-map');
+  assert((await state()).playing);
+  await tap(button);assert.equal(await mode(),'crystal');
+  await tap(button);assert.equal(await mode(),'octagonal');
+  await features();await flag.uncheck();await closeTech();
+  assert((await state()).playing);
+  assert.equal((await state()).active,'octagonal');
+  assert(await page.locator('#btnOctagonalCrystal').isVisible());
+  assert.deepEqual(await slots(),original);
+  await features();await flag.check();await closeTech();
+  assert((await state()).playing);
+  assert.equal(await mode(),'octagonal');assert.equal(await icon(),'octagonal');
+  await switches();await page.locator('#simulationStripAutoplayToggle').check();await closeTech();
+  await setup('gravitationalSort');await show('btnPenroseCrystal');
+  await hold('btnPenroseCrystal',700);
+  await tap(strip.locator('[data-mode="octagonal"]'));await strip.waitFor({state:'hidden'});
+  assert.equal(await mode(),'octagonal');assert((await state()).playing);
+  await page.waitForFunction(()=>stripTest.state().gen>=4);
+  await page.evaluate(()=>stripTest.pause());
+  const box=await button.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  if(mouse){
+   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-84,{steps:6});await page.mouse.up();
+  }else{
+   const cdp=await context.newCDPSession(page);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+   for(let step=1;step<=6;step++) await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-step*14}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await cdp.detach();
+  }
+  await page.locator('#fibonacciTuningDialog').waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  const recorded=await state();
+  const recipe=await page.evaluate(()=>stripTest.recipe());
+  await features();await flag.uncheck();await closeTech();
+  await page.locator('#projectFileInput').setInputFiles({name:'tessellations.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});
+  await page.waitForFunction(()=>stripTest.state().loaded);
+  await page.locator('#btnMacroPlay').click();
+  await page.waitForFunction(()=>!stripTest.state().loaded);
+  assert.deepEqual((await state()).tiles,recorded.tiles,'a combined recipe replays with the controls separate');
+  assert.deepEqual(errors,[]);
+  console.log(mouse?'mouse':'touch','Tessellations visibility, cycle, preparation, handoff and live switch passed');
+  await context.close();continue;
+ }
  await switches();assert.equal(await page.locator('#prepareStripTouchToggle,#prepareStripMouseToggle').count(),0,'retired switches are absent');
  assert.equal(await page.locator('#simulationStripAutoplayToggle').isChecked(),false,'factory autoplay Off');
  await page.locator('#btnTechnicianCloseTop').click();

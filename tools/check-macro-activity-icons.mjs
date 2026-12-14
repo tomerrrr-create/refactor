@@ -37,6 +37,28 @@ try{
  const panel=page.locator('#macroActivity'),current=panel.locator('.macro-activity-row:not([aria-hidden])');
  const settled=async()=>{await panel.waitFor({state:'visible'});await page.waitForTimeout(400);await page.waitForFunction(()=>document.querySelectorAll('#macroActivity .macro-activity-row').length===1);assert.equal(await panel.locator('.macro-activity-row').count(),1);};
  const mode=async(sim,value,record=true)=>page.evaluate(([s,m,r])=>iconTest.mode(s,m,r),[sim,value,record]);
+ async function checkStarModes(sim,attribute,values){
+  for(let i=0;i<values.length;i++){
+   await mode(sim,values[i]);await settled();
+   const stars=current.locator('['+attribute+']');
+   assert.equal(await stars.count(),i);
+   if(sim==='sandpile'){
+    const handTop=await current.locator('[data-chi-hand]').evaluate(path=>path.getBBox().y);
+    for(const star of await stars.all()){
+     const starBottom=await star.evaluate(path=>{
+      const bounds=path.getBBox();
+      return bounds.y+bounds.height;
+     });
+     assert(starBottom<handTop,'the spark stays above the palm');
+    }
+   }
+  }
+ }
+ if(process.env.CHI_ICON_ONLY==='1'){
+  await checkStarModes('sandpile','data-chi-star',['personal','ripples','nova']);
+  assert.deepEqual(errors,[]);
+  console.log('Chi Flow hand and all three spark counts passed.');
+ } else {
  // Every alternate root SVG must be the actual visible symbol, not the first SVG.
  const modes={erosion:{channels:'iconErosionChannels','channels-solid':'iconErosionSolid',legacy:'iconErosionLegacy'},
  gravitationalSort:{up:'iconGsUp',right:'iconGsRight',center_x:'iconGsCenterX',pinwheel:'iconGsPinwheel',turbine2:'iconGsTurbine2',black_hole:'iconGsCircle'},
@@ -73,9 +95,8 @@ try{
    assert((await current.locator('svg').getAttribute('style')).includes('#'+gradient),'gradient points to its private definition');
   }
  }
- for(const [sim,attribute,values] of [['gameOfLife','data-gol-star',['personal','shuffle','coral']],['sandpile','data-chi-star',['personal','ripples','nova']]]){
-  for(let i=0;i<values.length;i++){await mode(sim,values[i]);await settled();assert.equal(await current.locator('['+attribute+']').count(),i);}
- }
+ await checkStarModes('gameOfLife','data-gol-star',['personal','shuffle','coral']);
+ await checkStarModes('sandpile','data-chi-star',['personal','ripples','nova']);
  for(const value of ['classic','proximity']){await mode('islands',value);await settled();assert.equal(await current.locator('.islands-proximity-mark').count(),0); // CSS classes are frozen away.
   assert.equal(await current.locator('circle').count(),value==='proximity'?1:0);}
  for(const value of ['all','dead']){await mode('contour',value);await settled();const opacity=await current.locator('svg [opacity]').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).opacity));assert(opacity.includes(value==='dead'?'1':'0'));}
@@ -101,4 +122,5 @@ try{
  await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>fadeTest.fade.show(fadeTest.row('reduced')));assert.equal(await page.evaluate(()=>fadeTest.container.getAnimations({subtree:true}).length),0);
  await page.emulateMedia({reducedMotion:'no-preference'});await page.evaluate(()=>{fadeTest.fade.show(fadeTest.row('cancelled'));fadeTest.fade.clear();});await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>fadeTest.container.children.length),0);
  assert.deepEqual(errors,[]);console.log('PASS all simulation modes, frozen snapshots, gradients, 250ms crossfade, rapid bursts, reduced motion and cleanup');
+ }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -2853,7 +2853,12 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .drawer-color-options button:focus-visible { outline:1px solid #f2da9e; outline-offset:-2px; border-radius:7px; }
 #evolutionDrawerDialog .drawer-pages h3 { overflow-wrap: anywhere; }
 #evolutionDrawerDialog[dir="rtl"] .drawer-pages h3 { text-align:right; }
-#drawerInstructions { color:#c3b99e; font-size:12px; line-height:1.6; margin:18px 0 0; }
+#evolutionDrawerDialog [data-rename-drawer] {
+  max-width:100%; padding:0; border:0; background:none; color:inherit; font:inherit;
+  text-align:inherit; overflow-wrap:anywhere; cursor:pointer;
+}
+#evolutionDrawerDialog [data-rename-drawer]:is(:hover,:focus-visible) { text-decoration:underline; }
+#evolutionDrawerDialog .map-drawer-name-editor { margin:0; }
 #evolutionDrawerDialog .drawer-selection { min-height:20px; color:#e3c677; text-align:center; font-size:12px; margin:18px 0 0; }
 #evolutionDrawerDialog .drawer-slots .drawer-empty { background:transparent; color:#827f71; border:1px dashed #b28b3645; font-size:22px; font-weight:200; }
 @media(max-width:600px) { #evolutionDrawerDialog .drawer-pages { grid-template-columns:1fr; gap:4px; } }
@@ -3561,12 +3566,26 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 
 .pulse-settings-dialog .pulse-cooldown {
     display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(60px,.9fr) 2.4ch;
+    direction:ltr;
+    grid-template-columns:auto minmax(0,1fr) minmax(60px,.9fr) 2.4ch;
     align-items:center;
     gap:8px;
     margin-top:8px;
     color:#d6d1c5;
     font-size:13px;
+}
+.pulse-cooldown-switches { display:flex; }
+.pulse-cooldown-switches .pulse-shared-switch[aria-checked="false"] { color:#887c66; }
+.pulse-cooldown-switches .pulse-shared-switch {
+    padding:0;
+    border:0;
+    background:transparent;
+}
+.pulse-cooldown-switches .pulse-shared-switch svg {
+    width:17px;
+    height:17px;
+    fill:none;
+    stroke-linecap:round;
 }
 .pulse-cooldown output { color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
 

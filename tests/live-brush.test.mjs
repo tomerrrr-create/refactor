@@ -74,7 +74,7 @@ test('DLA resynchronizes its crystal after a live brush sample; live holds sched
  const h=harness();h.c.armedSimulation='dla';h.c.dlaState={};h.down(15,15);assert.equal(h.timers.size,0);h.move(35,15);assert.equal(h.syncs,1);h.up(35,15);assert.equal(h.syncs,1);
 });
 test('state equality checks corresponding tiles, so an unchanged breathing session is not an undo action',()=>{
- const c=vm.createContext({updateTreeGrowthDebug() {},});vm.runInContext(source.slice(source.indexOf('      function areStatesEqual('),source.indexOf('      function applyState(')),c);
+ const c=vm.createContext({turingHistoryRuntime:new WeakMap(),updateTreeGrowthDebug() {},});vm.runInContext(source.slice(source.indexOf('      function areStatesEqual('),source.indexOf('      function applyState(')),c);
  const a={n:1,tiles:[{k:0,isGold:false}]};assert(c.areStatesEqual(a,copy(a)));assert(!c.areStatesEqual(a,{...a,tiles:[{k:1,isGold:false}]}));assert(!c.areStatesEqual(a,{...a,tiles:[{k:0,isGold:true}]}));
 });
 

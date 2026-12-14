@@ -6,7 +6,7 @@ import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules} from './simulations/ne
 import {INITIAL_OIL_RULES,validateOilRules} from './simulations/oil.js';
 import {DEFAULT_INK_PREFERENCES,validateInkRules} from './simulations/ink.js';
 import {INITIAL_CYMATICS_RULES,migrateCymaticsPreferences,validateCymaticsFrequencies,validateCymaticsStrengths} from './cymatics-settings.js';
-import {validateEvolutionSlots} from './evolution-drawer-settings.js';
+import {validateEvolutionSlots,validateTessellationHomes} from './evolution-drawer-settings.js';
 import {validateContourActionRules} from './contour-action-settings.js';
 import { CONTOUR_LINE_COLORS, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { BRUSH_SIZES, BRUSH_SHAPES, normalizeBrushSize } from './brush-footprint.js';
@@ -182,6 +182,7 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === '' && key === 'cymaticsStrengths') { result[key]=validateCymaticsStrengths(value); continue; }
         if (path === '' && key === 'cymaticsFrequencies') { result[key]=validateCymaticsFrequencies(value); continue; }
         if (path === '' && key === 'evolutionSlots') { result[key] = validateEvolutionSlots(value); continue; }
+        if (path === '' && key === 'evolutionTessellationHomes') { result[key] = validateTessellationHomes(value); continue; }
         if (path === 'cycles' && key === 'pulseSparks') { result[key]=validatePulseCycle(value); continue; }
         if (path === 'rules' && key === 'pulseSparks') { result[key]=validatePulsePreferences(value); continue; }
         if (path === 'rules' && key === 'network') { result[key]=validateNetworkRules(value); continue; }
@@ -265,15 +266,14 @@ export function validateWorkspaceSettings(value) {
         const { index, sources, slots } = settings.cycles.pulseSparks;
         const oldSource = importedPulseCycle.sources[index];
         const oldSlot = importedPulseCycle.slots[index];
-        const migratedUnited = oldSource === 'rendezvous' && sources[index] === oldSource &&
-            r.pulseSparks.primeFibonacci === oldSlot.primeFibonacci &&
-            slots[index].primeFibonacci !== oldSlot.primeFibonacci;
-        if ((sources[index] !== oldSource || migratedUnited) && pulsePresetForRules(r.pulseSparks) === oldSource) {
+        const migratedPreset = Object.keys(slots[index]).some(key =>
+            r.pulseSparks[key] === oldSlot[key] && slots[index][key] !== oldSlot[key]);
+        if ((sources[index] !== oldSource || migratedPreset) && pulsePresetForRules(r.pulseSparks) === oldSource) {
             r.pulseSparks = { ...r.pulseSparks, ...slots[index] };
         }
     }
-    // Saved Prime rules without a cycle were the former opening slot plus shared preferences.
-    if (!importedPulseCycle && r.pulseSparks && pulsePresetForRules(r.pulseSparks) === 'primeOrbit') {
+    // Profiles without a cycle can carry shared preferences alongside old opening rules.
+    if (!importedPulseCycle && r.pulseSparks && ['primeOrbit','fibonacciEcho'].includes(pulsePresetForRules(r.pulseSparks))) {
         r.pulseSparks = {...r.pulseSparks, ...DEFAULT_PULSE_CYCLE_SLOTS[0]};
     }
     if (Object.hasOwn(settings, 'evolutionTuning')) settings.evolutionTuning = validateEvolutionTuning(settings.evolutionTuning);

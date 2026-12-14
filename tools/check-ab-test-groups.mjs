@@ -22,7 +22,7 @@ const groups={
  technicianModesEntry:['simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
  technicianIntroEntry:['openingChoiceToggle','introShowToggle'],
  technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
- technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','patternsExperimentToggle','pulseShowPulsesToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
+ technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','patternsExperimentToggle','patternsCombinedExperimentToggle','pulseShowPulsesToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
 };
 try {
  for (const touch of [false,true]) {

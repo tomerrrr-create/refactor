@@ -1,8 +1,9 @@
 // One registry owns the visibility preferences of these removable experiments.
-import { isPatternEvolution } from './evolution-drawer-settings.js';
+import { isPatternEvolution, COMBINED_PATTERN_MEMBERS } from './evolution-drawer-settings.js';
 
 // Browser storage preserves the legacy preference and defaults for older profiles.
 export const DEFAULT_EXPERIMENT_VISIBILITY = Object.freeze({ spiral:true, breathe:false, fibonacci:true, tree:true, treeVariants:false, treeGrowthDebug:false });
+const PATTERNS_COMBINED = { id:'patternsCombined', key:'drawer_patterns_combined', defaultVisible:true, requires:'patterns' };
 export const EXPERIMENTAL_SIMULATIONS = Object.freeze([
     {id:'spiral',button:'btnSpiral',key:'tooltip_spiral',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.spiral},
     {id:'breathe',button:'btnShowBreatheMenu',key:'tooltip_breathe',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.breathe},
@@ -10,7 +11,8 @@ export const EXPERIMENTAL_SIMULATIONS = Object.freeze([
     {id:'tree',button:'btnTree',category:'tree',key:'tree_enabled',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.tree},
     {id:'treeVariants',category:'tree',requires:'tree',key:'tree_comparison_modes',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeVariants},
     {id:'treeGrowthDebug',category:'tree',requires:'tree',key:'tree_growth_log',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug},
-    {id:'patterns',key:'drawer_patterns',defaultVisible:true,sessionOnly:true}
+    {id:'patterns',key:'drawer_patterns',defaultVisible:true,sessionOnly:true},
+    PATTERNS_COMBINED
 ].map(Object.freeze));
 export const EXPERIMENTAL_SIMULATIONS_KEY='colorGridExperimentalSimulationsV1';
 export function createExperimentalSimulationFlags({storage}={}) {
@@ -25,6 +27,7 @@ export function createExperimentalSimulationFlags({storage}={}) {
     const visible=({id,defaultVisible})=>typeof preferences[id]==='boolean'?preferences[id]:defaultVisible;
     return {
         visible(id){
+            if (COMBINED_PATTERN_MEMBERS.includes(id) && visible(PATTERNS_COMBINED)) return false;
             const entry=EXPERIMENTAL_SIMULATIONS.find(item=>item.id===(isPatternEvolution(id)?'patterns':id));
             return entry?visible(entry):true;
         },

@@ -108,15 +108,16 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
     reset.className = 'cycle-reset-dot';
     reset.title = getText('cycle_reset');
     reset.setAttribute('aria-label', reset.title);
-    reset.onclick = () => {
+    function resetCycle() {
         draft.reset();
         writeRules(cloneCycleRules(draft.slots[draft.index]));
         refresh();
-    };
+    }
+    reset.onclick = resetCycle;
     toolbar.append(reset);
     refresh();
     return {
-        refresh, selectPreset,
+        refresh, selectPreset, reset: resetCycle,
         manualChange() {
             draft.manualChange(readRules());
             const index = draft.index;

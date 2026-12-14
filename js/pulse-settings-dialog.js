@@ -1,4 +1,4 @@
-import {DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
+import {INITIAL_PULSE_RULES,DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 
@@ -18,7 +18,9 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
  const switches=[
   ['emissionJitter','pulseEmissionJitter','pulse_emission_jitter','<rect x="2" y="2" width="8" height="8" rx="1"/>'],
-  ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>']
+  ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>'],
+  ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5.5a4.1 4.1 0 1 1 .65 3M2 2.7v2.8h2.8M6 3.7v2.5l1.6 1" />'],
+  ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -35,14 +37,19 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
    sharedRules[key]=!sharedRules[key];
    refresh();
   };
-  return {button,refresh};
+  return {key,button,refresh};
  });
+ const [jitter,spread,recovery,advance]=switches;
  const cooldown=document.createElement('div');
  cooldown.className='pulse-cooldown';
- cooldown.innerHTML=`<label for="pulse-emission-cooldown"></label>
+ cooldown.innerHTML=`<label dir="auto" for="pulse-emission-cooldown"></label>
   <div class="pulse-range-track" dir="ltr"><input id="pulse-emission-cooldown" type="range"
    min="${PULSE_MIN_EMISSION_COOLDOWN}" max="${PULSE_MAX_EMISSION_COOLDOWN}" step="1"></div>
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
+ const cooldownSwitches=document.createElement('div');
+ cooldownSwitches.className='pulse-cooldown-switches';
+ cooldownSwitches.append(advance.button,recovery.button);
+ cooldown.prepend(cooldownSwitches);
  toolbar.after(cooldown);
  const cooldownLabel=cooldown.querySelector('label');
  const cooldownRange=cooldown.querySelector('input');
@@ -162,8 +169,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  dialog.querySelector('[data-close]').onclick=close;
  dialog.querySelector('[data-cancel]').onclick=close;
  dialog.querySelector('[data-reset]').onclick=()=>{
-  const index=Number(toolbar.querySelector('[aria-pressed="true"]').dataset.cycleSlot);
-  editor.selectPreset(PULSE_PRESET_CYCLE[index],DEFAULT_PULSE_CYCLE_SLOTS[index]);
+  for (const {key} of switches) sharedRules[key]=INITIAL_PULSE_RULES[key];
+  editor.reset();
  };
  dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
  dialog.querySelector('form').onsubmit=event=>{
@@ -191,7 +198,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
     },
     save:(slots,index,sources)=>saveCycle(slots,index,sources,sharedRules)
    });
-   toolbar.append(...switches.map(({button})=>button));
+   toolbar.append(jitter.button,spread.button);
    dialog.showModal();
    dialog.querySelector('h2').tabIndex=-1;
    dialog.querySelector('h2').focus();

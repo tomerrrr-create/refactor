@@ -41,10 +41,10 @@ try {
   await page.goto(base);await page.waitForFunction(()=>window.spiralTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
   await page.evaluate(()=>spiralTest.panel(false));assert(!(await page.locator('#btnPulseSparks').isVisible()),'simulation is hidden in Creation');
   await page.evaluate(()=>spiralTest.panel(true));
-  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),'12','Pulse Sparks defaults above second-drawer navigation');
-  assert.equal(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-slot'),'25','Breathe reserves the former Pulse Sparks place');
+  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),'22','Pulse Sparks defaults above third-drawer navigation in profile 1');
+  assert.equal(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-slot'),null,'Breathe is in the profile 1 Stockpile');
   assert(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-feature-hidden')!==null,'Breathe remains hidden by default');
-  await tap('btnEvolutionDrawerInternal');
+  for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++)await tap('btnEvolutionDrawerInternal');
   assert(await page.locator('#btnPulseSparks').isVisible());let appearance=await style();assert.equal(appearance.stroke,appearance.rest,'paused inactive uses drawer gold');assert.equal(appearance.halo,0);
   await tap('btnPulseSparks');await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold,'selected bright gold');assert.equal(appearance.width,'2.5px');assert.equal(appearance.transform,'matrix(1, 0, 0, 1, 0, 0)','standard control size');assert.equal(appearance.halo,0,'selection is not playback');
   const pulse=page.locator('#btnPulseSparks');
@@ -53,16 +53,16 @@ try {
   assert.equal(await glyph(),'fibonacciEcho');
   assert.match(await pulse.getAttribute('aria-label'),/Fibonacci$/);
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'fibonacci');
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),3);
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().collisionSpread),true);
   await tap('btnPulseSparks');assert.equal(await glyph(),'primeOrbit');
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'prime');
-  await tap('btnPulseSparks');assert.equal(await glyph(),'rendezvous');assert.equal(await crossStep(),1);
+  await tap('btnPulseSparks');assert.equal(await glyph(),'rendezvous');assert.equal(await crossStep(),3);
   assert.match(await pulse.getAttribute('aria-label'),/United$/);
-  await tap('btnPulseSparks');assert.equal(await glyph(),'crosscurrent');assert.equal(await crossStep(),-2);
-  assert.match(await pulse.getAttribute('aria-label'),/Core$/);
-  const figure=pulse.locator('[data-pulse-glyph="crosscurrent"]');
-  assert(await figure.locator('circle').isVisible(),'Core shows the meditation figure');
-  assert.equal(await figure.locator('path').first().evaluate(node=>getComputedStyle(node).stroke),appearance.gold);
-  await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Core');
+  await tap('btnPulseSparks');assert.equal(await glyph(),'classic');assert.equal(await crossStep(),0);
+  assert.match(await pulse.getAttribute('aria-label'),/Even$/);
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),-2);
+  await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Even');
   await tap('btnPulseSparks');assert.equal(await glyph(),'fibonacciEcho');
   await tap('btnPulseSparks');assert.equal(await glyph(),'primeOrbit');
   await press('btnPulseSparks',700);
@@ -71,7 +71,7 @@ try {
   await press('btnPulseSparks',1350);assert(await page.locator('.evolution-explanation').isVisible());assert.deepEqual((await state()).logs,before.logs);await page.keyboard.press('Escape');await page.locator('.evolution-explanation').waitFor({state:'hidden'});
   await tap('btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=3);await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold);assert(appearance.halo>.99,'running halo appears');
   const live=await state();
-  for(const [step,mode] of [[1,'primeOrbit'],[1,'rendezvous'],[-2,'crosscurrent'],[1,'fibonacciEcho']]) {
+  for(const [step,mode] of [[1,'primeOrbit'],[3,'rendezvous'],[0,'classic'],[1,'fibonacciEcho']]) {
    await tap('btnPulseSparks');assert.equal(await crossStep(),step);assert.equal(await glyph(),mode);
    assert((await state()).playing);assert((await state()).gen>=live.gen,'preset cycling keeps the current run');
   }
@@ -87,7 +87,7 @@ try {
   const strip=page.locator('#evolutionPrepareStrip');
   assert(await strip.isVisible());assert.equal((await state()).armed,'turing');
   assert.equal(await strip.locator('[data-mode="rendezvous"]').getAttribute('aria-label'),'United');
-  for(const mode of ['fibonacciEcho','primeOrbit','rendezvous','crosscurrent']) {
+  for(const mode of ['fibonacciEcho','primeOrbit','rendezvous','classic']) {
    assert.equal(await strip.locator('[data-mode="'+mode+'"] [data-pulse-glyph]:visible').getAttribute('data-pulse-glyph'),mode);
   }
   assert((await state()).playing);assert((await state()).gen>=other.gen);assert.deepEqual((await state()).logs,other.logs,'preparation does not log');
