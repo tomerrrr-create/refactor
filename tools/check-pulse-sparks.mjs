@@ -90,8 +90,27 @@ try {
    assert.equal(await limit.getAttribute('aria-checked'),'true');
    assert.equal((await rules()).limitEmissions,false,'the emission limit is a draft until Save');
    assert.equal(await recovery.getAttribute('aria-checked'),'true');
-   assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.parentElement.nextElementSibling.getBoundingClientRect().left));
-   assert(await advance.evaluate(button=>button.nextElementSibling.hasAttribute('data-pulse-color-recovery')));
+   const toolbar=page.locator('#pulseSettingsDialog [data-cycle-toolbar]');
+   const switchRow=page.locator('#pulseSettingsDialog .pulse-switch-row');
+   assert.equal(await toolbar.locator('[data-cycle-slot]').count(),4);
+   assert.equal(await toolbar.locator('button').count(),5);
+   assert(await toolbar.locator('button').last().evaluate(button=>button.classList.contains('cycle-reset-dot')));
+   const expectedSwitches=[selector,spreadSelector,limitSelector,advanceSelector,recoverySelector];
+   const switchButtons=switchRow.getByRole('switch');
+   assert.equal(await switchButtons.count(),expectedSwitches.length);
+   for (const [index,selector] of expectedSwitches.entries()){
+    const button=switchButtons.nth(index);
+    assert(await button.evaluate((element,selector)=>element.matches(selector),selector));
+    const title=await button.getAttribute('title');
+    assert(title?.length>15&&title!==await button.getAttribute('aria-label'),'each icon provides a short explanation');
+    if(!touch)await button.hover();
+   }
+   assert(await switchRow.evaluate(row=>{
+    const bounds=row.getBoundingClientRect();
+    const previous=row.previousElementSibling.getBoundingClientRect();
+    const next=row.nextElementSibling.getBoundingClientRect();
+    return previous.bottom<=bounds.top&&bounds.bottom<=next.top&&row.nextElementSibling.matches('.pulse-cooldown');
+   }),'cycle, switches and cooldown occupy three separate rows');
    assert.equal(await advance.getAttribute('aria-checked'),'true');
    await tap(advanceSelector);
    assert.equal(await advance.getAttribute('aria-checked'),'false');
@@ -113,7 +132,6 @@ try {
    assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'32');
    assert.equal((await rules()).emissionCooldown,60,'cooldown is a draft until Save');
    assert.equal(await toggle.getAttribute('aria-checked'),'true');
-   assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
    assert.equal(await spread.getAttribute('aria-checked'),'true');
    assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-emission-jitter')&&!!button.querySelector('svg path')));
    await tap(spreadSelector);

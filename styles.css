@@ -3509,13 +3509,15 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
-.pulse-shared-switch {
+.pulse-switch-row { display:flex; justify-content:center; direction:ltr; }
+.pulse-switch-row .pulse-shared-switch {
     display:inline-grid; place-items:center; width:32px; height:44px; padding:0;
-    border:0; border-radius:8px; background:transparent; color:#a58b54; cursor:pointer;
+    border:0; border-radius:8px; background:transparent; color:#887c66; cursor:pointer;
 }
-.pulse-shared-switch svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-linejoin:round; }
+.pulse-shared-switch svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; }
+.pulse-shared-switch:is([data-pulse-emission-jitter],[data-pulse-collision-spread]) svg { width:12px; height:12px; }
 .pulse-shared-switch[aria-checked="true"] { color:var(--gold); }
-.pulse-shared-switch[aria-checked="true"] svg { fill:currentColor; }
+.pulse-shared-switch[aria-checked="true"]:is([data-pulse-emission-jitter],[data-pulse-collision-spread]) svg { fill:currentColor; }
 .pulse-shared-switch:focus-visible { outline:1px solid var(--gold); outline-offset:2px; }
 @media (hover:hover) { .pulse-shared-switch:hover { background:#d5aa4814; } }
 @media (max-width:360px) {
@@ -3567,25 +3569,12 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog .pulse-cooldown {
     display:grid;
     direction:ltr;
-    grid-template-columns:auto minmax(0,1fr) minmax(60px,.9fr) 2.4ch;
+    grid-template-columns:auto minmax(60px,1fr) 2.4ch;
     align-items:center;
     gap:8px;
     margin-top:8px;
     color:#d6d1c5;
     font-size:13px;
-}
-.pulse-cooldown-switches { display:flex; }
-.pulse-cooldown-switches .pulse-shared-switch[aria-checked="false"] { color:#887c66; }
-.pulse-cooldown-switches .pulse-shared-switch {
-    padding:0;
-    border:0;
-    background:transparent;
-}
-.pulse-cooldown-switches .pulse-shared-switch svg {
-    width:17px;
-    height:17px;
-    fill:none;
-    stroke-linecap:round;
 }
 .pulse-cooldown output { color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
 

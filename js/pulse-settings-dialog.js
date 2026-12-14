@@ -30,8 +30,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   button.setAttribute('role','switch');
   button.innerHTML=`<svg viewBox="0 0 12 12" aria-hidden="true">${glyph}</svg>`;
   function refresh(){
-   button.title=getText(label);
-   button.setAttribute('aria-label',button.title);
+   button.title=getText(label+'_detail');
+   button.setAttribute('aria-label',getText(label));
    button.setAttribute('aria-checked',String(sharedRules[key]));
   }
   button.onclick=()=>{
@@ -41,17 +41,16 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   return {key,button,refresh};
  });
  const [jitter,spread,recovery,advance,limit]=switches;
+ const switchRow=document.createElement('div');
+ switchRow.className='pulse-switch-row';
+ switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button);
  const cooldown=document.createElement('div');
  cooldown.className='pulse-cooldown';
  cooldown.innerHTML=`<label dir="auto" for="pulse-emission-cooldown"></label>
   <div class="pulse-range-track" dir="ltr"><input id="pulse-emission-cooldown" type="range"
    min="${PULSE_MIN_EMISSION_COOLDOWN}" max="${PULSE_MAX_EMISSION_COOLDOWN}" step="1"></div>
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
- const cooldownSwitches=document.createElement('div');
- cooldownSwitches.className='pulse-cooldown-switches';
- cooldownSwitches.append(limit.button,advance.button,recovery.button);
- cooldown.prepend(cooldownSwitches);
- toolbar.after(cooldown);
+ toolbar.after(switchRow,cooldown);
  const cooldownLabel=cooldown.querySelector('label');
  const cooldownRange=cooldown.querySelector('input');
  const cooldownValue=cooldown.querySelector('output');
@@ -199,7 +198,6 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
     },
     save:(slots,index,sources)=>saveCycle(slots,index,sources,sharedRules)
    });
-   toolbar.append(jitter.button,spread.button);
    dialog.showModal();
    dialog.querySelector('h2').tabIndex=-1;
    dialog.querySelector('h2').focus();
