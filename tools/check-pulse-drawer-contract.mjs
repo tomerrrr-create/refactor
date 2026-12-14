@@ -57,8 +57,11 @@ try {
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().collisionSpread),true);
   await tap('btnPulseSparks');assert.equal(await glyph(),'primeOrbit');
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'prime');
-  await tap('btnPulseSparks');assert.equal(await glyph(),'rendezvous');assert.equal(await crossStep(),3);
-  assert.match(await pulse.getAttribute('aria-label'),/United$/);
+  await tap('btnPulseSparks');assert.equal(await glyph(),'interactions');assert.equal(await crossStep(),3);
+  const interactionsLabel=touch?'מפגשים':'Interactions';
+  assert((await pulse.getAttribute('aria-label')).endsWith(interactionsLabel));
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),2);
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().primePrime),1);
   await tap('btnPulseSparks');assert.equal(await glyph(),'classic');assert.equal(await crossStep(),0);
   assert.match(await pulse.getAttribute('aria-label'),/Even$/);
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),-2);
@@ -71,7 +74,7 @@ try {
   await press('btnPulseSparks',1350);assert(await page.locator('.evolution-explanation').isVisible());assert.deepEqual((await state()).logs,before.logs);await page.keyboard.press('Escape');await page.locator('.evolution-explanation').waitFor({state:'hidden'});
   await tap('btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=3);await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold);assert(appearance.halo>.99,'running halo appears');
   const live=await state();
-  for(const [step,mode] of [[1,'primeOrbit'],[3,'rendezvous'],[0,'classic'],[1,'fibonacciEcho']]) {
+  for(const [step,mode] of [[1,'primeOrbit'],[3,'interactions'],[0,'classic'],[1,'fibonacciEcho']]) {
    await tap('btnPulseSparks');assert.equal(await crossStep(),step);assert.equal(await glyph(),mode);
    assert((await state()).playing);assert((await state()).gen>=live.gen,'preset cycling keeps the current run');
   }
@@ -86,8 +89,8 @@ try {
   const other=await state();await press('btnPulseSparks',750);
   const strip=page.locator('#evolutionPrepareStrip');
   assert(await strip.isVisible());assert.equal((await state()).armed,'turing');
-  assert.equal(await strip.locator('[data-mode="rendezvous"]').getAttribute('aria-label'),'United');
-  for(const mode of ['fibonacciEcho','primeOrbit','rendezvous','classic']) {
+  assert.equal(await strip.locator('[data-mode="interactions"]').getAttribute('aria-label'),interactionsLabel);
+  for(const mode of ['fibonacciEcho','primeOrbit','interactions','classic']) {
    assert.equal(await strip.locator('[data-mode="'+mode+'"] [data-pulse-glyph]:visible').getAttribute('data-pulse-glyph'),mode);
   }
   assert((await state()).playing);assert((await state()).gen>=other.gen);assert.deepEqual((await state()).logs,other.logs,'preparation does not log');

@@ -10,7 +10,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 const artifacts='/tmp/pulse-sparks-check';await mkdir(artifacts,{recursive:true});
 const instrument=async dir=>{let source=await readFile(path.join(dir,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.spiralTest={
- setup:()=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,'luminance'));n=31;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*7+3)%paletteLen();t.isGold=i===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
+ setup:({size=31,uniform=false}={})=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,'luminance'));n=size;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=uniform?0:(i*7+3)%paletteLen();t.isGold=i===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
  patterns:visible=>{experimentalSimulations.set("patterns",visible);refreshExperimentalSimulationControls();evolutionDrawer.applyLayout();},openPulse:()=>pulseSettingsUI.open(),pulseRules:getPulseRules, dark:goDark, parse:parseMacroText, sort:selectSortMethod, memory:value=>cycleMemory.setEnabled(value),reset:()=>resetEvolutionCycle('spiral'),open:()=>modals.openSpiralSettingsModal(),openGravity:()=>modals.openGravitationalSortSettingsModal(),tech:()=>modals.openTechnicianMenu(),restore:applyState,project:getCurrentState,settings:getWorkspaceSettings,
  state:()=>({armed:armedSimulation,gravity:gsMode,method:spiralRules.method,mode:spiralMode,playing:isLifePlaying,gen:currentGenerationCount,loaded:isMacroLoaded,animating:isAnimating,tiles:boardState.map(t=>[t.k,t.v,t.isGold]),logs:[...artRecipeLog]})};initializeApp().then(()=>spiralTest.ready=true);`);for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');return source;};
 const source=await instrument(root);
@@ -52,11 +52,13 @@ try {
   await tap('#btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');
   await page.evaluate(()=>spiralTest.patterns(false));assert(await page.locator('#btnPulseSparks').isVisible(),'Geometry remains accessible with Patterns off');await page.evaluate(()=>spiralTest.patterns(true));
   assert.deepEqual(await rules(),INITIAL_PULSE_RULES);
-  const swipe=async()=>{
-   const box=await page.locator('#btnPulseSparks').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
-   if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*14}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
-   else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-84,{steps:6});await page.mouse.up();}
-   await page.locator('#pulseSettingsDialog').waitFor({state:'visible'});
+  const swipe=async (target='#btnPulseSparks', dialog='#pulseSettingsDialog', direction=-1)=>{
+   const control=page.locator(target);
+   await control.scrollIntoViewIfNeeded();
+   const box=await control.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+   if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+direction*i*14}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+   else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+direction*84,{steps:6});await page.mouse.up();}
+   await page.locator(dialog).waitFor({state:'visible'});
   };
   const openPulseFeatures=async()=>{
    await page.evaluate(()=>spiralTest.tech());
@@ -71,11 +73,23 @@ try {
    const recovery=page.locator(recoverySelector);
    const advanceSelector='[data-pulse-advance-on-emission]';
    const advance=page.locator(advanceSelector);
+   const limitSelector='[data-pulse-limit-emissions]';
+   const limit=page.locator(limitSelector);
+   const pointSelector='[data-pulse-single-point-collisions]';
+   const point=page.locator(pointSelector);
+   const limitDialog='#pulseEmissionLimitDialog';
+   const limitInput=page.locator('#pulse-emission-limit');
+   const openLimit=(direction=-1)=>swipe(limitSelector,limitDialog,direction);
+   const neighborDialog='#pulseCollisionNeighborsDialog';
+   const neighborMode=page.locator('#pulse-collision-neighbors-mode');
+   const openNeighbors=(direction=-1)=>swipe(spreadSelector,neighborDialog,direction);
+   const applyLimit=()=>tap(limitDialog+' [type=submit]');
    const cooldownSelector='#pulse-emission-cooldown';
    const cooldown=page.locator(cooldownSelector);
    const runtime=()=>page.evaluate(()=>spiralTest.project().pulseSnapshot.state);
    const save='#pulseSettingsDialog [type=submit]';
    const cancel='#pulseSettingsDialog [data-cancel]';
+   const controlPreset=index=>`[data-pulse-control-preset="${index}"]`;
    await swipe();
    assert.deepEqual(await cooldown.evaluate(input=>[input.min,input.max,input.value]),['4','60','60']);
    assert.equal(await page.locator('[data-pulse-step="fibonacciFibonacci"]').inputValue(),'3');
@@ -83,9 +97,48 @@ try {
     assert.equal(await page.locator('label[for="pulse-emission-cooldown"]').textContent(),'Cooldown');
     assert.equal(await page.locator('#pulseSettingsDialog [data-collisions] legend').textContent(),'Impact');
    }
+   assert.equal(await limit.getAttribute('aria-checked'),'false');
+   assert.equal(await limit.locator('svg').evaluate(icon=>getComputedStyle(icon).fill),'none');
+   await openLimit();
+   assert.equal(await limitInput.inputValue(),'500');
+   await limitInput.fill('0');
+   await applyLimit();
+   assert(await page.locator(limitDialog).isVisible(),'zero cannot be applied');
+   await limitInput.fill('125');
+   await tap(limitDialog+' [data-cancel]');
+   await openLimit(1);
+   assert.equal(await limitInput.inputValue(),'500','Cancel discards the limit edit');
+   await limitInput.fill('240');
+   await applyLimit();
+   assert.equal(await limit.getAttribute('aria-checked'),'false','the gesture does not toggle the funnel');
+   assert.match(await limit.getAttribute('title'),/240/);
+   assert.equal((await rules()).emissionLimit,500,'Apply changes only the parent draft');
+   await tap(limitSelector);
+   assert.equal(await limit.getAttribute('aria-checked'),'true');
+   assert.notEqual(await limit.locator('svg').evaluate(icon=>getComputedStyle(icon).fill),'none');
+   assert.equal((await rules()).limitEmissions,false,'the emission limit is a draft until Save');
    assert.equal(await recovery.getAttribute('aria-checked'),'true');
-   assert(await recovery.evaluate(button=>button.getBoundingClientRect().right<=button.parentElement.nextElementSibling.getBoundingClientRect().left));
-   assert(await advance.evaluate(button=>button.nextElementSibling.hasAttribute('data-pulse-color-recovery')));
+   const toolbar=page.locator('#pulseSettingsDialog [data-cycle-toolbar]');
+   const switchRow=page.locator('#pulseSettingsDialog .pulse-switch-row');
+   assert.equal(await toolbar.locator('[data-cycle-slot]').count(),4);
+   assert.equal(await toolbar.locator('button').count(),5);
+   assert(await toolbar.locator('button').last().evaluate(button=>button.classList.contains('cycle-reset-dot')));
+   const expectedSwitches=[selector,spreadSelector,limitSelector,advanceSelector,recoverySelector,pointSelector];
+   const switchButtons=switchRow.getByRole('switch');
+   assert.equal(await switchButtons.count(),expectedSwitches.length);
+   for (const [index,selector] of expectedSwitches.entries()){
+    const button=switchButtons.nth(index);
+    assert(await button.evaluate((element,selector)=>element.matches(selector),selector));
+    const title=await button.getAttribute('title');
+    assert(title?.length>15&&title!==await button.getAttribute('aria-label'),'each icon provides a short explanation');
+    if(!touch)await button.hover();
+   }
+   assert(await switchRow.evaluate(row=>{
+    const bounds=row.getBoundingClientRect();
+    const previous=row.previousElementSibling.getBoundingClientRect();
+    const next=row.nextElementSibling.getBoundingClientRect();
+    return previous.bottom<=bounds.top&&bounds.bottom<=next.top&&row.nextElementSibling.matches('.pulse-cooldown');
+   }),'cycle, switches and cooldown occupy three separate rows');
    assert.equal(await advance.getAttribute('aria-checked'),'true');
    await tap(advanceSelector);
    assert.equal(await advance.getAttribute('aria-checked'),'false');
@@ -107,7 +160,6 @@ try {
    assert.equal(await page.locator('output[for="pulse-emission-cooldown"]').textContent(),'32');
    assert.equal((await rules()).emissionCooldown,60,'cooldown is a draft until Save');
    assert.equal(await toggle.getAttribute('aria-checked'),'true');
-   assert(await toggle.evaluate(button=>button.previousElementSibling.classList.contains('cycle-reset-dot')));
    assert.equal(await spread.getAttribute('aria-checked'),'true');
    assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-emission-jitter')&&!!button.querySelector('svg path')));
    await tap(spreadSelector);
@@ -117,11 +169,13 @@ try {
    await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).emissionJitter,true,'the switch is a draft until Save');
    await tap('[data-cycle-slot="2"]');
-   await tap('[data-pulse-preset="interactions"]');
+   await tap('[data-pulse-preset="rendezvous"]');
    await tap('#pulseSettingsDialog [data-reset]');
    for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'true');
+   assert.equal(await limit.getAttribute('aria-checked'),'false','reset turns the limit off');
+   assert.match(await limit.getAttribute('title'),/500/);
    assert.equal(await cooldown.inputValue(),'32','default reset leaves cooldown alone');
-   assert.equal(await page.locator('[data-pulse-preset="rendezvous"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true');
    assert(await page.locator('#pulseSettingsDialog .cycle-reset-dot').isDisabled(),'default reset clears all slot edits');
    await tap(cancel);
    await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'true');
@@ -131,9 +185,24 @@ try {
    assert.equal(await spread.getAttribute('aria-checked'),'true');
    await tap(cancel);
 
+   await swipe();
+   await openNeighbors();
+   assert.equal(await neighborMode.inputValue(),'farthest');
+   const shortcutOptions=await neighborMode.locator('option').evaluateAll(opts=>opts.map(option=>[option.value,option.textContent]));
+   await neighborMode.selectOption('diagonal');
+   await tap(neighborDialog+' [data-cancel]');
+   await openNeighbors(1);
+   assert.equal(await neighborMode.inputValue(),'farthest','Cancel discards the neighbor edit');
+   await neighborMode.selectOption('diagonal');
+   await tap(neighborDialog+' [type=submit]');
+   assert.equal((await rules()).collisionNeighborMode,'farthest','Apply updates the settings draft');
+   assert.equal(await spread.getAttribute('aria-checked'),'true','the swipe does not toggle the triangle');
+   await tap(save);
+
    await openPulseFeatures();
    const neighbors=page.locator('#pulseCollisionNeighbors');
-   assert.equal(await neighbors.inputValue(),'farthest');
+   assert.equal(await neighbors.inputValue(),'diagonal');
+   assert.deepEqual(await neighbors.locator('option').evaluateAll(opts=>opts.map(option=>[option.value,option.textContent])),shortcutOptions);
    assert.deepEqual(await neighbors.locator('option').evaluateAll(options=>options.map(option=>option.value)),
     ['all','orthogonal','diagonal','random','random-eligible','farthest']);
    assert(await neighbors.evaluate(select=>select.getBoundingClientRect().right<=innerWidth));
@@ -142,10 +211,17 @@ try {
     assert.equal((await rules()).collisionNeighborMode,mode);
    }
    await tap('#btnTechnicianCloseTop');
+   await swipe();await openNeighbors();
+   assert.equal(await neighborMode.inputValue(),'random','the triangle reads the technician setting');
+   await tap(neighborDialog+' [data-cancel]');await tap(cancel);
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
-   await swipe();await tap(selector);await setRange(cooldownSelector,47);
+   await swipe();await tap(selector);await tap(limitSelector);await setRange(cooldownSelector,47);
+   assert.equal(await point.getAttribute('aria-checked'),'false');
+   await tap(pointSelector);
+   assert.equal((await rules()).singlePointCollisions,false,'the new toggle remains a draft until Save');
+   await openLimit();await limitInput.fill('240');await applyLimit();
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
    assert.equal(await toggle.getAttribute('aria-checked'),'false','preset and cycle resets keep shared timing');
@@ -155,6 +231,9 @@ try {
    assert.equal((await rules()).emissionJitter,false);
    assert.equal((await rules()).collisionSpread,true);
    assert.equal((await rules()).emissionCooldown,47);
+   assert.equal((await rules()).limitEmissions,true);
+   assert.equal((await rules()).emissionLimit,240);
+   assert.equal((await rules()).singlePointCollisions,true);
    assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
    assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
@@ -165,6 +244,8 @@ try {
    assert.equal((await rules()).colorRecovery,true,'cycling keeps recovery enabled');
    assert.equal((await rules()).advanceOnEmission,true,'cycling keeps emission advance enabled');
    assert.equal((await rules()).emissionCooldown,47,'cycling keeps the emission cooldown');
+   assert.equal((await rules()).limitEmissions,true,'cycling keeps the emission limit');
+   assert.equal((await rules()).singlePointCollisions,true,'cycling keeps single-point collisions');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
    assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
    await openPulseFeatures();
@@ -199,7 +280,7 @@ try {
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false},
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,limitEmissions:true,emissionLimit:240,singlePointCollisions:true,collisionNeighborMode:'random-eligible'},
     'Save and Close persists switches, while the other unsaved rules revert');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
@@ -207,13 +288,88 @@ try {
    await tap('#btnPulseSparks');
    await swipe();await tap('#pulseSettingsDialog [data-reset]');
    for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'true');
+   assert.equal(await limit.getAttribute('aria-checked'),'false');
+   assert.equal((await rules()).limitEmissions,true,'the reset is a draft until Save');
+   assert.equal(await point.getAttribute('aria-checked'),'false','reset restores standard collisions');
    assert.equal((await rules()).advanceOnEmission,false,'reset is a draft until Save');
    await tap(save);
    for(const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']){
     assert.equal((await rules())[key],true);
    }
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'the committed reset persists without saving the profile');
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,collisionNeighborMode:'random-eligible'},'the committed reset preserves the selected neighbor mode');
+   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
+   await showPulse();await tap('#btnPulseSparks');await swipe();
+   assert.equal(await page.locator('[data-pulse-control-preset]').count(),3);
+   await tap('[data-pulse-preset="primeOrbit"]');
+   await setRange('[data-pulse-step="primePrime"]',7);
+   await openLimit();await limitInput.fill('321');await applyLimit();
+   await tap(controlPreset(1));
+   assert.equal(await cooldown.inputValue(),'4');
+   for(const button of [toggle,spread,limit,advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'false');
+   assert.equal(await point.getAttribute('aria-checked'),'true');
+   await tap(pointSelector);await setRange(cooldownSelector,27);
+   await tap(controlPreset(2));
+   for(const button of [toggle,spread,limit,advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
+   assert.equal(await point.getAttribute('aria-checked'),'false');
+   assert.equal(await cooldown.inputValue(),'60');
+   await tap(controlPreset(0));
+   for(const button of [toggle,spread,advance,point])assert.equal(await button.getAttribute('aria-checked'),'true');
+   for(const button of [limit,recovery])assert.equal(await button.getAttribute('aria-checked'),'false');
+   assert.equal(await cooldown.inputValue(),'4');
+   await tap(controlPreset(1));
+   assert.equal(await point.getAttribute('aria-checked'),'false');
+   assert.equal(await cooldown.inputValue(),'27');
+   assert.match(await limit.getAttribute('title'),/321/,'the numeric funnel target is shared across control presets');
+   assert.equal(await page.locator('[data-pulse-source="prime"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('[data-pulse-step="primePrime"]').inputValue(),'7');
+   await tap(save);
+   assert.equal((await rules()).emissionCooldown,27);
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   const savedControlPresets=await page.evaluate(()=>spiralTest.settings().pulseControlPresets);
+   assert.equal(savedControlPresets.index,1);
+   assert.equal(savedControlPresets.slots[1].emissionCooldown,27);
+   assert.equal(savedControlPresets.slots[2].limitEmissions,true);
+   assert.equal((await rules()).emissionCooldown,27,'the selected slot restores even its cooldown');
+   assert.equal((await rules()).emissionLimit,321);
+   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
+   await showPulse();await tap('#btnPulseSparks');await swipe();
+   await tap('#pulseSettingsDialog [data-reset]');await tap(save);
+   assert.equal((await rules()).singlePointCollisions,false);
+
+   if (config.lang==='en') {
+    await page.evaluate(()=>{
+     document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+     spiralTest.setup({size:249,uniform:true});
+    });
+    await showPulse();
+    await tap('#btnPulseSparks');
+    await swipe();await openLimit();await limitInput.fill('240');await applyLimit();await tap(limitSelector);await tap(pointSelector);await tap(save);
+    await tap('#btnStepForward');
+    const limitedRuntime=await runtime();
+    assert.equal(limitedRuntime.n,249);
+    assert(limitedRuntime.front.length>=170&&limitedRuntime.front.length<=320,
+     'the emission limit engages when a large uniform board offers thousands of candidates');
+    await tap('#btnStepForward');await tap('#btnStepForward');
+    const afterImpacts=await state(), impactRuntime=await runtime();
+    assert(impactRuntime.collisionPairs?.length,'the browser run retains active collision pairs');
+    assert.deepEqual(await replay(page,afterImpacts.logs.join('\n')),afterImpacts.tiles);
+    assert.deepEqual(await runtime(),impactRuntime,'the macro reproduces both selected sources and single-point impacts');
+    for (const enabled of [false,true]){
+     await swipe();
+     await tap(limitSelector);
+     assert.equal(await limit.getAttribute('aria-checked'),String(enabled));
+     assert.equal(await limit.locator('svg').evaluate(icon=>getComputedStyle(icon).fill==='none'),!enabled);
+     await tap(save);
+     assert.equal((await rules()).limitEmissions,enabled);
+     await tap('#btnDark');
+     await page.waitForFunction(()=>!spiralTest.state().animating&&spiralTest.state().tiles.every(([rank])=>rank===0));
+     await tap('#btnStepForward');
+     const {front}=await runtime();
+     assert(enabled ? front.length>=170&&front.length<=320 : front.length>7000,
+      'the visible switch state matches the actual engine after toggling repeatedly');
+    }
+   }
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({lang:config.lang,touch,emissionJitter:true,collisionSpread:true}));
    await context.close();continue;

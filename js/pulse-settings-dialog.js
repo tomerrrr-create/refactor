@@ -1,6 +1,8 @@
 import {INITIAL_PULSE_RULES,DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
- PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN} from './simulations/pulse-sparks.js';
+ PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_MODES} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
+import {pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
+import {bindPickerGestures} from './picker-gestures.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
 
@@ -10,17 +12,19 @@ export function setPulseCycleGlyph(svg, mode) {
  }
 }
 
-export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
+export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPresets,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div></fieldset><fieldset data-collisions><legend></legend><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
  document.body.append(dialog);
- let draft,editor,sharedRules;
+ let draft,editor,sharedRules,controlPresets;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
  const switches=[
   ['emissionJitter','pulseEmissionJitter','pulse_emission_jitter','<rect x="2" y="2" width="8" height="8" rx="1"/>'],
   ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>'],
   ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5.5a4.1 4.1 0 1 1 .65 3M2 2.7v2.8h2.8M6 3.7v2.5l1.6 1" />'],
-  ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>']
+  ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>'],
+  ['limitEmissions','pulseLimitEmissions','pulse_limit_emissions','<path d="M1.5 2.5h9L7 6.5v2.2l-2 1V6.5z"/>'],
+  ['singlePointCollisions','pulseSinglePointCollisions','pulse_single_point_collisions','<circle cx="6" cy="6" r="4.6"/><path d="m4.7 4.8 1.5-1.1v4.4"/>']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -29,35 +33,124 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   button.setAttribute('role','switch');
   button.innerHTML=`<svg viewBox="0 0 12 12" aria-hidden="true">${glyph}</svg>`;
   function refresh(){
-   button.title=getText(label);
-   button.setAttribute('aria-label',button.title);
+   button.title=getText(label+'_detail').replace('{limit}',sharedRules.emissionLimit);
+   button.setAttribute('aria-label',getText(label));
    button.setAttribute('aria-checked',String(sharedRules[key]));
   }
-  button.onclick=()=>{
+  const toggle=()=>{
    sharedRules[key]=!sharedRules[key];
+   rememberPresetControls();
    refresh();
   };
-  return {key,button,refresh};
+  if (!['limitEmissions','collisionSpread'].includes(key)) button.onclick=toggle;
+  return {key,button,refresh,toggle};
  });
- const [jitter,spread,recovery,advance]=switches;
+ const [jitter,spread,recovery,advance,limit,singlePoint]=switches;
+ function bindSwitchDialog({control,id,title,fieldId,label,field,initialValue,apply}){
+  const settingsDialog=document.createElement('dialog');
+  settingsDialog.id=id;
+  settingsDialog.className='erosion-settings-dialog ink-settings-dialog pulse-switch-dialog';
+  settingsDialog.setAttribute('aria-labelledby',id+'Title');
+  settingsDialog.innerHTML=`<form><h2 id="${id}Title"></h2>
+   ${label===title?'':`<label for="${fieldId}"></label>`}${field}
+   <footer><button type="button" data-cancel></button><button type="submit"></button></footer></form>`;
+  document.body.append(settingsDialog);
+  const input=settingsDialog.querySelector('#'+fieldId);
+  const cancel=settingsDialog.querySelector('[data-cancel]');
+  function open(){
+   if (!dialog.open || settingsDialog.open) return;
+   settingsDialog.dir=getLang()==='he'?'rtl':'ltr';
+   settingsDialog.querySelector('h2').textContent=getText(title);
+   if(label!==title)settingsDialog.querySelector('label').textContent=getText(label);
+   cancel.textContent=getText('gs_modal_cancel');
+   settingsDialog.querySelector('[type=submit]').textContent=getText('pulse_emission_limit_apply');
+   input.value=initialValue(input);
+   settingsDialog.showModal();
+   input.select?.();
+  }
+  control.button.setAttribute('aria-haspopup','dialog');
+  control.button.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown');
+  bindPickerGestures(control.button,{
+   onTap:control.toggle,onOpen:open,onSwipeDown:open,canInteract:()=>dialog.open&&!settingsDialog.open
+  });
+  control.button.addEventListener('keydown',event=>{
+   if(event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();open();}
+  });
+  cancel.onclick=()=>settingsDialog.close();
+  settingsDialog.addEventListener('click',event=>{if(event.target===settingsDialog)settingsDialog.close();});
+  settingsDialog.querySelector('form').onsubmit=event=>{
+   event.preventDefault();
+   apply(input);
+   control.refresh();
+   settingsDialog.close();
+  };
+ }
+ bindSwitchDialog({
+  control:limit,id:'pulseEmissionLimitDialog',title:'pulse_emission_limit_title',
+  fieldId:'pulse-emission-limit',label:'pulse_emission_limit_label',
+  field:`<input id="pulse-emission-limit" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" required dir="ltr" autofocus>`,
+  initialValue:()=>sharedRules.emissionLimit,
+  apply:input=>{sharedRules.emissionLimit=input.valueAsNumber;}
+ });
+ bindSwitchDialog({
+  control:spread,id:'pulseCollisionNeighborsDialog',title:'pulse_collision_neighbors',
+  fieldId:'pulse-collision-neighbors-mode',label:'pulse_collision_neighbors',
+  field:'<select id="pulse-collision-neighbors-mode" aria-labelledby="pulseCollisionNeighborsDialogTitle" autofocus></select>',
+  initialValue:select=>{
+   select.replaceChildren(...PULSE_NEIGHBOR_MODES.map(mode=>new Option(getText('pulse_neighbors_'+mode.replace('-','_')),mode)));
+   return sharedRules.collisionNeighborMode;
+  },
+  apply:select=>{sharedRules.collisionNeighborMode=select.value;}
+ });
+ const switchRow=document.createElement('div');
+ switchRow.className='pulse-switch-row';
+ switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button,singlePoint.button);
  const cooldown=document.createElement('div');
  cooldown.className='pulse-cooldown';
  cooldown.innerHTML=`<label dir="auto" for="pulse-emission-cooldown"></label>
   <div class="pulse-range-track" dir="ltr"><input id="pulse-emission-cooldown" type="range"
    min="${PULSE_MIN_EMISSION_COOLDOWN}" max="${PULSE_MAX_EMISSION_COOLDOWN}" step="1"></div>
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
- const cooldownSwitches=document.createElement('div');
- cooldownSwitches.className='pulse-cooldown-switches';
- cooldownSwitches.append(advance.button,recovery.button);
- cooldown.prepend(cooldownSwitches);
- toolbar.after(cooldown);
+ const controlPresetRow=document.createElement('div');
+ controlPresetRow.className='pulse-presets pulse-control-presets';
+ controlPresetRow.setAttribute('role','group');
+ const controlPresetButtons=['I','II','III'].map((label,index)=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=label;
+  button.dataset.pulseControlPreset=String(index);
+  button.onclick=()=>{
+   controlPresets.index=index;
+   Object.assign(sharedRules,controlPresets.slots[index]);
+   refreshControls();
+  };
+  controlPresetRow.append(button);
+  return button;
+ });
+ toolbar.after(switchRow,cooldown,controlPresetRow);
  const cooldownLabel=cooldown.querySelector('label');
  const cooldownRange=cooldown.querySelector('input');
  const cooldownValue=cooldown.querySelector('output');
  cooldownRange.oninput=()=>{
   sharedRules.emissionCooldown=cooldownRange.valueAsNumber;
   cooldownValue.value=cooldownRange.value;
+  rememberPresetControls();
  };
+ function rememberPresetControls(){
+  if(controlPresets.index!==null)controlPresets.slots[controlPresets.index]=pulsePresetControls(sharedRules);
+ }
+ function refreshControls(){
+  switches.forEach(({refresh})=>refresh());
+  cooldownLabel.textContent=getText('pulse_emission_cooldown');
+  cooldownRange.value=sharedRules.emissionCooldown;
+  cooldownValue.value=cooldownRange.value;
+  const groupLabel=getText('pulse_control_presets');
+  controlPresetRow.setAttribute('aria-label',groupLabel);
+  controlPresetButtons.forEach((button,index)=>{
+   button.setAttribute('aria-label',groupLabel+' '+button.textContent);
+   button.setAttribute('aria-pressed',String(index===controlPresets.index));
+  });
+ }
  const presets=dialog.querySelector('[data-presets]');
  const presetButtons=[];
  for(const id of [...PULSE_PRESET_CYCLE,...SETTINGS_ONLY_PRESETS]){
@@ -131,10 +224,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addCollisionRange(steps,key));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
-  switches.forEach(({refresh})=>refresh());
-  cooldownLabel.textContent=getText('pulse_emission_cooldown');
-  cooldownRange.value=sharedRules.emissionCooldown;
-  cooldownValue.value=cooldownRange.value;
+  refreshControls();
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
   refreshCollisions.forEach(refresh=>refresh());
@@ -170,6 +260,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  dialog.querySelector('[data-cancel]').onclick=close;
  dialog.querySelector('[data-reset]').onclick=()=>{
   for (const {key} of switches) sharedRules[key]=INITIAL_PULSE_RULES[key];
+  sharedRules.emissionLimit=INITIAL_PULSE_RULES.emissionLimit;
+  controlPresets.index=null;
   editor.reset();
  };
  dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
@@ -183,6 +275,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
    const cycle=getCycle();
    draft={...cycle.slots[cycle.index]};
    sharedRules=getSharedRules();
+   controlPresets=validatePulseControlPresets(getControlPresets());
    render();
    editor=bindPresetCycleEditor({
     toolbar,presets:presetButtons,iconButton,getText,
@@ -196,9 +289,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
      draft=rules;
      render();
     },
-    save:(slots,index,sources)=>saveCycle(slots,index,sources,sharedRules)
+    save:(slots,index,sources)=>saveCycle(slots,index,sources,sharedRules,controlPresets)
    });
-   toolbar.append(jitter.button,spread.button);
    dialog.showModal();
    dialog.querySelector('h2').tabIndex=-1;
    dialog.querySelector('h2').focus();

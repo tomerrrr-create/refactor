@@ -257,10 +257,10 @@ function defaultComparable(value, factory) {
     return { settings, identity };
 }
 
-const AUTOSAVED_PULSE_SWITCHES = ['emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission'];
+const AUTOSAVED_PULSE_PREFERENCES = ['emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission', 'limitEmissions', 'emissionLimit', 'singlePointCollisions', 'collisionNeighborMode'];
 
 // Simulation edits and brush shape belong to this session until explicitly
-// saved, except for the four Pulse Sparks switches.
+// saved, except for the shared Pulse Sparks switches, emission limit and neighbor mode.
 function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = true } = {}) {
     const result = clone(draft);
     for (const key of ['rules', 'cycles', 'nudgeIntervalMs', 'nudgeAuto', 'evolutionTuning', 'gameOfLifeGenetics', 'gameOfLifeDeadColor', 'contourAction']) {
@@ -270,9 +270,9 @@ function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = tru
     if (autosavePulseSwitches) {
         const draftRules = draft.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
         const savedRules = result.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
-        if (AUTOSAVED_PULSE_SWITCHES.some(key => draftRules[key] !== savedRules[key])) {
+        if (AUTOSAVED_PULSE_PREFERENCES.some(key => draftRules[key] !== savedRules[key])) {
             result.settings.rules.pulseSparks = { ...savedRules };
-            for (const key of AUTOSAVED_PULSE_SWITCHES) result.settings.rules.pulseSparks[key] = draftRules[key];
+            for (const key of AUTOSAVED_PULSE_PREFERENCES) result.settings.rules.pulseSparks[key] = draftRules[key];
         }
     }
     if (result.settings.simulationPreferences && saved.settings.simulationPreferences?.magnetAnchorLimit !== undefined) {
