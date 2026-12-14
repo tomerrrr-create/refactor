@@ -1,5 +1,5 @@
 import {INITIAL_PULSE_RULES,DEFAULT_PULSE_CYCLE_SLOTS,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
- PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN} from './simulations/pulse-sparks.js';
+ PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_MODES} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 import {pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
 import {bindPickerGestures} from './picker-gestures.js';
@@ -42,46 +42,66 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
    rememberPresetControls();
    refresh();
   };
-  if (key !== 'limitEmissions') button.onclick=toggle;
+  if (!['limitEmissions','collisionSpread'].includes(key)) button.onclick=toggle;
   return {key,button,refresh,toggle};
  });
  const [jitter,spread,recovery,advance,limit,singlePoint]=switches;
- const limitDialog=document.createElement('dialog');
- limitDialog.id='pulseEmissionLimitDialog';
- limitDialog.className='erosion-settings-dialog ink-settings-dialog pulse-emission-limit-dialog';
- limitDialog.setAttribute('aria-labelledby','pulseEmissionLimitTitle');
- limitDialog.innerHTML=`<form><h2 id="pulseEmissionLimitTitle"></h2>
-  <label for="pulse-emission-limit"></label>
-  <input id="pulse-emission-limit" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" required dir="ltr" autofocus>
-  <footer><button type="button" data-cancel></button><button type="submit"></button></footer></form>`;
- document.body.append(limitDialog);
- const limitInput=limitDialog.querySelector('input');
- const limitCancel=limitDialog.querySelector('[data-cancel]');
- function openLimit(){
-  if (!dialog.open || limitDialog.open) return;
-  limitDialog.dir=getLang()==='he'?'rtl':'ltr';
-  limitDialog.querySelector('h2').textContent=getText('pulse_emission_limit_title');
-  limitDialog.querySelector('label').textContent=getText('pulse_emission_limit_label');
-  limitCancel.textContent=getText('gs_modal_cancel');
-  limitDialog.querySelector('[type=submit]').textContent=getText('pulse_emission_limit_apply');
-  limitInput.value=sharedRules.emissionLimit;
-  limitDialog.showModal();
-  limitInput.select();
+ function bindSwitchDialog({control,id,title,fieldId,label,field,initialValue,apply}){
+  const settingsDialog=document.createElement('dialog');
+  settingsDialog.id=id;
+  settingsDialog.className='erosion-settings-dialog ink-settings-dialog pulse-switch-dialog';
+  settingsDialog.setAttribute('aria-labelledby',id+'Title');
+  settingsDialog.innerHTML=`<form><h2 id="${id}Title"></h2>
+   ${label===title?'':`<label for="${fieldId}"></label>`}${field}
+   <footer><button type="button" data-cancel></button><button type="submit"></button></footer></form>`;
+  document.body.append(settingsDialog);
+  const input=settingsDialog.querySelector('#'+fieldId);
+  const cancel=settingsDialog.querySelector('[data-cancel]');
+  function open(){
+   if (!dialog.open || settingsDialog.open) return;
+   settingsDialog.dir=getLang()==='he'?'rtl':'ltr';
+   settingsDialog.querySelector('h2').textContent=getText(title);
+   if(label!==title)settingsDialog.querySelector('label').textContent=getText(label);
+   cancel.textContent=getText('gs_modal_cancel');
+   settingsDialog.querySelector('[type=submit]').textContent=getText('pulse_emission_limit_apply');
+   input.value=initialValue(input);
+   settingsDialog.showModal();
+   input.select?.();
+  }
+  control.button.setAttribute('aria-haspopup','dialog');
+  control.button.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown');
+  bindPickerGestures(control.button,{
+   onTap:control.toggle,onOpen:open,onSwipeDown:open,canInteract:()=>dialog.open&&!settingsDialog.open
+  });
+  control.button.addEventListener('keydown',event=>{
+   if(event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();open();}
+  });
+  cancel.onclick=()=>settingsDialog.close();
+  settingsDialog.addEventListener('click',event=>{if(event.target===settingsDialog)settingsDialog.close();});
+  settingsDialog.querySelector('form').onsubmit=event=>{
+   event.preventDefault();
+   apply(input);
+   control.refresh();
+   settingsDialog.close();
+  };
  }
- limit.button.setAttribute('aria-haspopup','dialog');
- limit.button.setAttribute('aria-keyshortcuts','Alt+ArrowUp');
- bindPickerGestures(limit.button,{onTap:limit.toggle,onOpen:openLimit,canInteract:()=>dialog.open&&!limitDialog.open});
- limit.button.addEventListener('keydown',event=>{
-  if(event.altKey&&event.key==='ArrowUp'){event.preventDefault();openLimit();}
+ bindSwitchDialog({
+  control:limit,id:'pulseEmissionLimitDialog',title:'pulse_emission_limit_title',
+  fieldId:'pulse-emission-limit',label:'pulse_emission_limit_label',
+  field:`<input id="pulse-emission-limit" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" required dir="ltr" autofocus>`,
+  initialValue:()=>sharedRules.emissionLimit,
+  apply:input=>{sharedRules.emissionLimit=input.valueAsNumber;}
  });
- limitCancel.onclick=()=>limitDialog.close();
- limitDialog.addEventListener('click',event=>{if(event.target===limitDialog)limitDialog.close();});
- limitDialog.querySelector('form').onsubmit=event=>{
-  event.preventDefault();
-  sharedRules.emissionLimit=limitInput.valueAsNumber;
-  limit.refresh();
-  limitDialog.close();
- };
+ bindSwitchDialog({
+  control:spread,id:'pulseCollisionNeighborsDialog',title:'pulse_collision_neighbors',
+  fieldId:'pulse-collision-neighbors-mode',label:'pulse_collision_neighbors',
+  field:'<select id="pulse-collision-neighbors-mode" aria-labelledby="pulseCollisionNeighborsDialogTitle" autofocus></select>',
+  initialValue:select=>{
+   select.replaceChildren(...PULSE_NEIGHBOR_MODES.map(mode=>new Option(getText('pulse_neighbors_'+mode.replace('-','_')),mode)));
+   return sharedRules.collisionNeighborMode;
+  },
+  apply:select=>{sharedRules.collisionNeighborMode=select.value;}
+ });
  const switchRow=document.createElement('div');
  switchRow.className='pulse-switch-row';
  switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button,singlePoint.button);

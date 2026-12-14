@@ -3510,11 +3510,11 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
 .pulse-switch-row { display:flex; justify-content:center; direction:ltr; }
-.pulse-switch-row [data-pulse-limit-emissions] { touch-action:none !important; }
-.pulse-switch-row [data-pulse-limit-emissions].picker-swipe-glow { outline:1px solid #a58b54; outline-offset:-3px; }
-.pulse-emission-limit-dialog { width:min(300px, calc(100vw - 32px)); }
-.pulse-emission-limit-dialog h2 { margin-block-end:16px; }
-.pulse-emission-limit-dialog input {
+.pulse-switch-row :is([data-pulse-limit-emissions],[data-pulse-collision-spread]) { touch-action:none !important; }
+.pulse-switch-row :is([data-pulse-limit-emissions],[data-pulse-collision-spread]).picker-swipe-glow { outline:1px solid #a58b54; outline-offset:-3px; }
+.pulse-switch-dialog { width:min(300px, calc(100vw - 32px)); }
+.pulse-switch-dialog h2 { margin-block-end:16px; }
+.pulse-switch-dialog :is(input,select) {
     display:block; width:100%; box-sizing:border-box; margin-top:8px; padding:8px 10px;
     border:1px solid #ffffff24; border-radius:8px; background:#282925; color:#eaeaea;
     font:inherit; text-align:center;

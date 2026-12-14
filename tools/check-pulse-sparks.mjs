@@ -52,12 +52,12 @@ try {
   await tap('#btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');
   await page.evaluate(()=>spiralTest.patterns(false));assert(await page.locator('#btnPulseSparks').isVisible(),'Geometry remains accessible with Patterns off');await page.evaluate(()=>spiralTest.patterns(true));
   assert.deepEqual(await rules(),INITIAL_PULSE_RULES);
-  const swipe=async (target='#btnPulseSparks', dialog='#pulseSettingsDialog')=>{
+  const swipe=async (target='#btnPulseSparks', dialog='#pulseSettingsDialog', direction=-1)=>{
    const control=page.locator(target);
    await control.scrollIntoViewIfNeeded();
    const box=await control.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
-   if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*14}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
-   else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-84,{steps:6});await page.mouse.up();}
+   if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+direction*i*14}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+   else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+direction*84,{steps:6});await page.mouse.up();}
    await page.locator(dialog).waitFor({state:'visible'});
   };
   const openPulseFeatures=async()=>{
@@ -79,7 +79,10 @@ try {
    const point=page.locator(pointSelector);
    const limitDialog='#pulseEmissionLimitDialog';
    const limitInput=page.locator('#pulse-emission-limit');
-   const openLimit=()=>swipe(limitSelector,limitDialog);
+   const openLimit=(direction=-1)=>swipe(limitSelector,limitDialog,direction);
+   const neighborDialog='#pulseCollisionNeighborsDialog';
+   const neighborMode=page.locator('#pulse-collision-neighbors-mode');
+   const openNeighbors=(direction=-1)=>swipe(spreadSelector,neighborDialog,direction);
    const applyLimit=()=>tap(limitDialog+' [type=submit]');
    const cooldownSelector='#pulse-emission-cooldown';
    const cooldown=page.locator(cooldownSelector);
@@ -103,7 +106,7 @@ try {
    assert(await page.locator(limitDialog).isVisible(),'zero cannot be applied');
    await limitInput.fill('125');
    await tap(limitDialog+' [data-cancel]');
-   await openLimit();
+   await openLimit(1);
    assert.equal(await limitInput.inputValue(),'500','Cancel discards the limit edit');
    await limitInput.fill('240');
    await applyLimit();
@@ -182,9 +185,24 @@ try {
    assert.equal(await spread.getAttribute('aria-checked'),'true');
    await tap(cancel);
 
+   await swipe();
+   await openNeighbors();
+   assert.equal(await neighborMode.inputValue(),'farthest');
+   const shortcutOptions=await neighborMode.locator('option').evaluateAll(opts=>opts.map(option=>[option.value,option.textContent]));
+   await neighborMode.selectOption('diagonal');
+   await tap(neighborDialog+' [data-cancel]');
+   await openNeighbors(1);
+   assert.equal(await neighborMode.inputValue(),'farthest','Cancel discards the neighbor edit');
+   await neighborMode.selectOption('diagonal');
+   await tap(neighborDialog+' [type=submit]');
+   assert.equal((await rules()).collisionNeighborMode,'farthest','Apply updates the settings draft');
+   assert.equal(await spread.getAttribute('aria-checked'),'true','the swipe does not toggle the triangle');
+   await tap(save);
+
    await openPulseFeatures();
    const neighbors=page.locator('#pulseCollisionNeighbors');
-   assert.equal(await neighbors.inputValue(),'farthest');
+   assert.equal(await neighbors.inputValue(),'diagonal');
+   assert.deepEqual(await neighbors.locator('option').evaluateAll(opts=>opts.map(option=>[option.value,option.textContent])),shortcutOptions);
    assert.deepEqual(await neighbors.locator('option').evaluateAll(options=>options.map(option=>option.value)),
     ['all','orthogonal','diagonal','random','random-eligible','farthest']);
    assert(await neighbors.evaluate(select=>select.getBoundingClientRect().right<=innerWidth));
@@ -193,6 +211,9 @@ try {
     assert.equal((await rules()).collisionNeighborMode,mode);
    }
    await tap('#btnTechnicianCloseTop');
+   await swipe();await openNeighbors();
+   assert.equal(await neighborMode.inputValue(),'random','the triangle reads the technician setting');
+   await tap(neighborDialog+' [data-cancel]');await tap(cancel);
 
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
@@ -259,7 +280,7 @@ try {
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,limitEmissions:true,emissionLimit:240,singlePointCollisions:true},
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,limitEmissions:true,emissionLimit:240,singlePointCollisions:true,collisionNeighborMode:'random-eligible'},
     'Save and Close persists switches, while the other unsaved rules revert');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
@@ -276,7 +297,7 @@ try {
     assert.equal((await rules())[key],true);
    }
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'the committed reset persists without saving the profile');
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,collisionNeighborMode:'random-eligible'},'the committed reset preserves the selected neighbor mode');
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
    await showPulse();await tap('#btnPulseSparks');await swipe();
    assert.equal(await page.locator('[data-pulse-control-preset]').count(),3);
