@@ -34,12 +34,36 @@ test('Patterns defaults on and its opt-out only affects the current session',()=
  const storage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
  const ids=['crystal','pinwheel-map','octagonal','apollonian','voronoi'];
  const flags=createExperimentalSimulationFlags({storage});
- assert(flags.visible('patterns')); assert(ids.every(id=>flags.visible(id)));
+ assert(flags.visible('patterns')); assert.deepEqual(ids.filter(id=>flags.visible(id)),['crystal','apollonian','voronoi']);
  flags.set('patterns',false);
  assert(!flags.visible('patterns')); assert(ids.every(id=>!flags.visible(id)));
  flags.set('fibonacci',true);
  assert(!Object.hasOwn(JSON.parse(saved.get(EXPERIMENTAL_SIMULATIONS_KEY)), 'patterns'));
  const restored=createExperimentalSimulationFlags({storage});
- assert(restored.visible('patterns')); assert(ids.every(id=>restored.visible(id)));
+ assert(restored.visible('patterns')); assert.deepEqual(ids.filter(id=>restored.visible(id)),['crystal','apollonian','voronoi']);
  assert(restored.visible('breathe')); assert(restored.visible('fibonacci'));
+});
+
+test('Patterns Combined hides only the secondary Tessellations controls and keeps its choice',()=>{
+ const saved=new Map();
+ const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
+ const flags=createExperimentalSimulationFlags({storage});
+ assert(flags.visible('patternsCombined'));
+ assert.equal(saved.size,0);
+ assert(flags.visible('crystal'));
+ assert(!flags.visible('octagonal'));
+ assert(!flags.visible('pinwheel-map'));
+ assert(flags.visible('apollonian'));
+ assert(flags.visible('voronoi'));
+ assert(createExperimentalSimulationFlags({storage}).visible('patternsCombined'));
+ flags.set('patterns',false);
+ assert(!flags.visible('crystal'));
+ flags.set('patterns',true);
+ flags.set('patternsCombined',false);
+ assert(flags.visible('octagonal'));
+ assert(flags.visible('pinwheel-map'));
+ const reopened=createExperimentalSimulationFlags({storage});
+ assert(!reopened.visible('patternsCombined'));
+ assert(reopened.visible('octagonal'));
+ assert(reopened.visible('pinwheel-map'));
 });

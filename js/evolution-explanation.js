@@ -14,6 +14,12 @@ export const evolutionExplanations = {
         ['Фибоначчи', 'Выращивайте спирали Фибоначчи или исследуйте пересекающиеся цветовые волны с золотым отношением длин волн.'],
         ['Fibonacci', 'Laat Fibonacci-spiralen groeien of ontdek kruisende kleurgolven met golflengten in de gulden snede.']
     ],
+    tessellations: [
+        ['Tessellations', 'Cycle through Penrose Crystal, Octagonal Crystal and Pinwheel Tiles. Swipe up for the selected pattern’s settings.'],
+        ['ריצופים', 'עברו בין גביש פנרוז, גביש מתומן ומשולשים מסתובבים. החליקו למעלה להגדרות התצורה שנבחרה.'],
+        ['Мозаики', 'Переключайте кристалл Пенроуза, восьмиугольный кристалл и вращающиеся треугольники. Смахните вверх для настроек.'],
+        ['Vlakvullingen', 'Wissel tussen Penrose, achthoekig kristal en draaiende driehoeken. Veeg omhoog voor de patrooninstellingen.']
+    ],
     crystal: [
         ['Penrose Crystal', 'Grow a fivefold mosaic through the colors on the board.'],
         ['גביש פנרוז', 'הצמיחו ריצוף בעל סימטריה מחומשת בתוך צבעי הלוח.'],

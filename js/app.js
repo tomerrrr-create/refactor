@@ -1,3 +1,4 @@
+import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
 import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_MODES,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
@@ -34,7 +35,7 @@ import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
-import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,isPatternEvolution} from './evolution-drawer-settings.js';
+import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution,restoreTessellationModes} from './evolution-drawer-settings.js';
 import {createEvolutionDrawer} from './evolution-drawer.js';
 import { CONTOUR_LINE_COLORS, CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, validateCracksBrush, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { createCracksState, createCracksSession, restoreCracksState, runCracksGeneration, queueCracksGrowth, prepareCracksResume } from './simulations/cracks.js';
@@ -73,6 +74,7 @@ import { resolveChiReach } from './chi-reach.js';
 // js/app.js
 
 import { loadEvolutionCycle, persistEvolutionCycle, normalizeEvolutionCycle, normalizeCycleSources, loadCycleIdentity } from './evolution-cycle-settings.js';
+import {createPulseControlPresets,validatePulseControlPresets} from './pulse-control-presets.js';
 import { bindPickerGestures } from './picker-gestures.js';
 import { createEvolutionExplanation } from './evolution-explanation.js';
 import { capturePaletteGroupBoard, showPaletteGroupTransition } from './palette-group-transition.js';
@@ -116,6 +118,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,treeGrowthDebug,lastTreeBrushKey='';
       let pulseState=null,pulseRules={...INITIAL_PULSE_RULES},replayPulseRules=null,pulseSettingsUI=null;
       let pulseCycle=createPulseCycle(),replayPulseCycleIndex=0,pulseCycleEnded=false;
+      let pulseControlPresets=createPulseControlPresets();
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
@@ -411,6 +414,12 @@ chiFlowRules = cloneChiFlowRules(chiFlowCycle[0]);
       let turingRules = { ...C.defaultTuringRules };
       let dlaState = null;
       let turingState = null;
+      let replayTuringRules = null, replayTuringVersion = 1, replayTuringHistory = false;
+      const turingHistoryKey = 'colorGridTuringRuntimeHistory';
+      let turingRuntimeHistoryEnabled = false;
+      try { turingRuntimeHistoryEnabled = localStorage.getItem(turingHistoryKey) === 'true'; } catch {}
+      const turingHistoryRuntime = new WeakMap();
+      let turingHistoryPreview = null;
 
       let activePaletteIndex = 0;
       let n = 7;
@@ -493,7 +502,7 @@ const previewCycleModes = {
       
       let evolutionDrawer, refreshExperimentalSimulationControls;
       const experimentalSimulations=createExperimentalSimulationFlags();
-      let evolutionSlots = [...DEFAULT_EVOLUTION_LAYOUT];
+      let evolutionSlots = [...DEFAULT_EVOLUTION_LAYOUT], evolutionTessellationHomes = {};
       let modals;
       let settingsProfiles, luminanceAnchorPreference;
 
@@ -520,8 +529,8 @@ function compressBoardState() {
     return compressed.join(',');
 }
 
-      function getCurrentState() {
-          return { 
+      function getCurrentState({ forHistory = false } = {}) {
+          const snapshot = {
             n, 
             activePaletteIndex, 
             paletteName: C.PALETTES[activePaletteIndex].originalName, 
@@ -552,6 +561,12 @@ currentSortMethod,
                 v: tile.v
             }))
           };
+          if (forHistory && armedSimulation === 'turing') {
+              const preview = snapshotTuringPreview(snapshot.tiles);
+              const runtime = turingState?.version >= 2 && shouldKeepTuringRuntime() ? snapshotTuringRuntime(turingState) : null;
+              if (preview || runtime) turingHistoryRuntime.set(snapshot, { preview, runtime });
+          }
+          return snapshot;
       }
 
       function logCurrentStateAsInit() {
@@ -575,6 +590,8 @@ currentSortMethod,
 
       function areStatesEqual(stateA, stateB, { ignoreDlaPreferences = false } = {}) {
         if (!stateA || !stateB) return false;
+        const turingA = turingHistoryRuntime.get(stateA), turingB = turingHistoryRuntime.get(stateB);
+        if (turingA?.runtime?.generation !== turingB?.runtime?.generation || turingA?.preview?.mix !== turingB?.preview?.mix) return false;
         if (stateA.tornadoVersion !== stateB.tornadoVersion || stateA.tornadoFrame !== stateB.tornadoFrame) return false;
         if (stateA.polygonFlowPhase !== stateB.polygonFlowPhase) return false;
         if (JSON.stringify(stateA.pulseFlowState) !== JSON.stringify(stateB.pulseFlowState)) return false;
@@ -727,6 +744,22 @@ k: tileState.k,
             updateFibonacciButtonUI();
         } else fibonacciState = null;
         if (preserveFibonacciPreferences && fibonacciState) applyFibonacciPreferences(fibonacciState);
+        const turingSnapshot = turingHistoryRuntime.get(state);
+        const runtime = turingSnapshot?.runtime;
+        turingHistoryPreview = null;
+        if (runtime && shouldKeepTuringRuntime()) {
+            if (armedSimulation !== 'turing') armSimulation('turing');
+            const intro = turingSnapshot.preview ? { ...turingSnapshot.preview, palette: palette() } : null;
+            turingState = { ...runtime, intro, shared: true };
+        } else {
+            if (turingState?.version >= 2) turingState = null;
+            if (turingSnapshot?.preview && armedSimulation === 'turing') {
+                turingHistoryPreview = {
+                    board: boardState, tiles: state.tiles,
+                    intro: { ...turingSnapshot.preview, palette: palette() }
+                };
+            }
+        }
         applySeparator();
       }
 
@@ -747,9 +780,9 @@ k: tileState.k,
 
       function performAction(actionFn) {
         if (typeof macroEnding !== 'undefined' && macroEnding?.active()) stopMacro();
-        const beforeState = getCurrentState();
+        const beforeState = getCurrentState({ forHistory: true });
         actionFn();
-        const afterState = getCurrentState();
+        const afterState = getCurrentState({ forHistory: true });
         if (!areStatesEqual(beforeState, afterState)) {
             pushHistory({ before: beforeState, after: afterState });
             hasPerformedInitialAutofill = true;
@@ -877,6 +910,15 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
     const currentPalette = palette();
     const paletteAsRgb = currentPalette.map(hexToRgb);
+    const turingView = armedSimulation === 'turing' ? getTuringHistoryPreview(currentPalette) : null;
+    const turingIntro = turingView?.intro;
+    const matchesTuringTile = (tile, index) =>
+        tile.k === (turingView.tiles ? turingView.tiles[index].k : turingState.lastBoardK[index]);
+    const getTuringIntroColor = (tile, index) => {
+        const from = paletteAsRgb[norm(turingIntro.ranks[index])];
+        const to = paletteAsRgb[norm(tile.k)];
+        return from.map((channel, i) => Math.round(lerp(channel, to[i], turingIntro.mix)));
+    };
 
     // ---------------------------------------------------------
     // נתיב אולטרה-מהיר: מצב סימולציה (בלי מרווחים - separatorPx === 0)
@@ -919,6 +961,8 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
             
          else if (tileData.isGold) {
                 rgb = goldRgb;
+            } else if (turingIntro && matchesTuringTile(tileData, i)) {
+                rgb = getTuringIntroColor(tileData, i);
             } else if (tileData.prevK !== null && timestamp) {
                 const elapsed = timestamp - tileData.animStart;
                 const progress = Math.min(elapsed / ANIMATION_DURATION, 1.0);
@@ -975,7 +1019,9 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
             finalColor = adjustBrightness(originalColor, brightnessFactor);
         }
         else if (tileData.isGold) {
-            finalColor = C.GOLD || '#FFD700'; 
+            finalColor = C.GOLD || '#FFD700';
+        } else if (turingIntro && matchesTuringTile(tileData, i)) {
+            finalColor = `rgb(${getTuringIntroColor(tileData, i).join(',')})`;
         } else if (tileData.prevK !== null && timestamp) {
             const elapsed = timestamp - tileData.animStart;
             const progress = Math.min(elapsed / ANIMATION_DURATION, 1.0);
@@ -1211,7 +1257,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         });
 
         dlaState = null;
-        turingState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
+        turingState = null; turingHistoryPreview = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
         if (pulseEmissionSeed !== undefined) pulseState = createPulseState(n, pulseEmissionSeed);
         if (typeof spiralRules !== 'undefined') delete spiralRules.pulseState;
         if (armedSimulation === 'fibonacci') {
@@ -1637,11 +1683,8 @@ case 'sandpile':
     boardState = nextState; 
     break;
 
-case 'turing': 
-                const turingContext = { n, currentBoardState: boardState, currentPalette: palette(), turingState, turingRules };
-                const turingRes = Simulations.runTuringGeneration(turingContext);
-                boardState = turingRes.nextBoardState;
-                turingState = turingRes.nextTuringState;
+case 'turing':
+                runTuringEvolution();
                 break;
 
 case 'nudgeBrighter':
@@ -1728,7 +1771,7 @@ break;
         else if (armedSimulation === 'spiral') simDetails = JSON.stringify(getActiveSpiralRules());
         else if (armedSimulation === 'magnet') simDetails = JSON.stringify(getMagnetRecordingRules());
         else if (armedSimulation === 'sandpile') simDetails = JSON.stringify(getChiFlowRecordingRules());
-        else if (armedSimulation === 'turing') simDetails = JSON.stringify(turingRules);
+        else if (armedSimulation === 'turing') simDetails = JSON.stringify(getTuringRecordingRules());
         else if (armedSimulation === 'nudgeBrighter' || armedSimulation === 'nudgeDarker') simDetails = JSON.stringify(getNudgeTiming());
         else if (armedSimulation === 'brightnessEvo') simDetails = JSON.stringify({ mode: brightnessEvoMode, tuning: evolutionTuning.brightnessEvo });
         
@@ -1791,11 +1834,8 @@ case 'magnet':
     boardState = Simulations.generateSandpile(boardState, palette(), chiFlowRules).nextBoardState; 
     break;
 
-case 'turing': 
-                    const turingStepCtx = { n, currentBoardState: boardState, currentPalette: palette(), turingState, turingRules };
-                    const turingStepRes = Simulations.runTuringGeneration(turingStepCtx);
-                    boardState = turingStepRes.nextBoardState;
-                    turingState = turingStepRes.nextTuringState;
+case 'turing':
+                    runTuringEvolution();
                     break;
 
 case 'nudgeBrighter':
@@ -1831,7 +1871,7 @@ function pauseLife() {
           // animationLoop will stop itself on its next frame because isLifePlaying is false
 
           if (simulationStartState) {
-              const simulationEndState = getCurrentState();
+              const simulationEndState = getCurrentState({ forHistory: true });
               if (simulationHasBrushInput || !areStatesEqual(simulationStartState, simulationEndState, {
                   ignoreDlaPreferences: !isExecutingMacroCommand && !isMacroPlaying
               })) {
@@ -1901,7 +1941,7 @@ function pauseLife() {
               randomBreatheSession = ['random-cell', 'random-color'].includes(breatheEvoMode)
                   ? Simulations.createRandomBreatheSession(boardState, breatheEvoMode, Math.random, evolutionTuning.breathe) : null;
               breatheStartTime = performance.now();
-              simulationStartState = getCurrentState();
+              simulationStartState = getCurrentState({ forHistory: true });
               simulationHasBrushInput = false;
               isLifePlaying = true;
               setSimulationRunning(true);updateTreeGrowthDebug();
@@ -1931,7 +1971,7 @@ function pauseLife() {
               syncDlaCrystalState();
           }
 
-          simulationStartState = cracksResumeBefore ?? getCurrentState();
+          simulationStartState = cracksResumeBefore ?? getCurrentState({ forHistory: true });
           simulationHasBrushInput = false;
 
           isLifePlaying = true;
@@ -1956,6 +1996,60 @@ function pauseLife() {
       }
 
       
+function getTuringVersion() {
+    return isMacroPlaying || isExecutingMacroCommand ? replayTuringVersion : TURING_INTRO_VERSION;
+}
+
+function shouldKeepTuringRuntime() {
+    return isMacroPlaying || isExecutingMacroCommand ? replayTuringHistory : turingRuntimeHistoryEnabled;
+}
+
+function getTuringHistoryPreview(currentPalette) {
+    if (turingState?.intro?.palette === currentPalette) {
+        return { intro: turingState.intro };
+    }
+    return turingHistoryPreview?.board === boardState && turingHistoryPreview.intro.palette === currentPalette
+        ? turingHistoryPreview : null;
+}
+
+function snapshotTuringPreview(tiles) {
+    const view = getTuringHistoryPreview(palette());
+    if (!view) return null;
+    const intro = { ...view.intro };
+    for (let index = 0; index < tiles.length; index++) {
+        const displayedRank = view.tiles ? view.tiles[index].k : turingState.lastBoardK[index];
+        if (tiles[index].k === displayedRank) continue;
+        if (intro.ranks === view.intro.ranks) intro.ranks = intro.ranks.slice();
+        intro.ranks[index] = tiles[index].k;
+    }
+    return intro;
+}
+
+function setTuringRuntimeHistory(enabled) {
+    turingRuntimeHistoryEnabled = enabled;
+    try { localStorage.setItem(turingHistoryKey, String(enabled)); } catch {}
+    recordLiveSimulationRules('turing');
+}
+
+function getTuringRecordingRules() {
+    const version = getTuringVersion();
+    return {
+        ...(replayTuringRules ?? turingRules),
+        ...(version >= 2 ? { turingVersion: version } : {}),
+        ...(version >= 3 ? { runtimeHistory: shouldKeepTuringRuntime(), ...(!turingState ? { reseed: true } : {}) } : {})
+    };
+}
+
+function runTuringEvolution() {
+    turingHistoryPreview = null;
+    const result = Simulations.runTuringGeneration({
+        n, currentBoardState: boardState, currentPalette: palette(), turingState,
+        turingRules: replayTuringRules ?? turingRules, turingVersion: getTuringVersion()
+    });
+    boardState = result.nextBoardState;
+    turingState = result.nextTuringState;
+}
+
 function getSimulationRecordingDetails() {
         let simDetails = "No specific rules mapping";
         if (armedSimulation === 'gameOfLife') simDetails = JSON.stringify(getGameOfLifeRecordingRules());
@@ -1974,7 +2068,7 @@ function getSimulationRecordingDetails() {
         else if (armedSimulation === 'spiral') simDetails = JSON.stringify(getActiveSpiralRules());
         else if (armedSimulation === 'magnet') simDetails = JSON.stringify(getMagnetRecordingRules());
         else if (armedSimulation === 'sandpile') simDetails = JSON.stringify(getChiFlowRecordingRules());
-        else if (armedSimulation === 'turing') simDetails = JSON.stringify(turingRules);
+        else if (armedSimulation === 'turing') simDetails = JSON.stringify(getTuringRecordingRules());
         else if (armedSimulation === 'nudgeBrighter' || armedSimulation === 'nudgeDarker') simDetails = JSON.stringify(getNudgeTiming());
         else if (armedSimulation === 'brightnessEvo') simDetails = JSON.stringify({ mode: brightnessEvoMode, tuning: evolutionTuning.brightnessEvo });
         else if (armedSimulation === 'breathe') simDetails = JSON.stringify({ mode: breatheEvoMode, tuning: evolutionTuning.breathe });
@@ -2165,12 +2259,22 @@ function refreshLayoutIcons() {
     }
     return true;
 }
+function restoreSeparatePatternSlots() {
+    if (!Object.keys(evolutionTessellationHomes).length) return false;
+    evolutionSlots=restoreTessellationModes(evolutionSlots,evolutionTessellationHomes);
+    evolutionTessellationHomes={};
+    return true;
+}
+
 function activeEvolutionControl() {
     if (modeLayout) {
         const owner = layoutOwner(activeLayoutMode());
         if (owner) return owner;
     }
-    if (armedSimulation === 'fibonacci' && isPatternEvolution(fibonacciState?.mode)) return fibonacciState.mode;
+    if (armedSimulation === 'fibonacci' && isPatternEvolution(fibonacciState?.mode)) {
+        return experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(fibonacciState.mode)
+            ? 'crystal' : fibonacciState.mode;
+    }
     if (armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel') return 'spiral';
     return activeVorticesMode() ? 'ink' : armedSimulation;
 }
@@ -2195,6 +2299,7 @@ function currentCycleMode(simulation) {
         ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,network:getNetworkRules().mode??'palette',contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
         pulseSparks:currentPulsePreset(),
         tree:getTreeRules().mode??'classic',
+        crystal: typeof fibonacciState === 'undefined' ? undefined : fibonacciState?.mode,
         fibonacci: typeof fibonacciState === 'undefined' ? undefined : fibonacciState?.mode,
         nudgeBrighter:armedSimulation,nudgeDarker:armedSimulation})[simulation];
 }
@@ -2219,6 +2324,7 @@ function evolutionPreviewCycle(simulation) {
         case 'ink': return vorticesEnabledModes;
         case 'cymatics': return resonanceCycle;
         case 'tree': return experimentalSimulations.visible('tree')?treeCycleModes(experimentalSimulations.visible('treeVariants')):[];
+        case 'crystal': return experimentalSimulations.visible('patternsCombined') ? TESSELLATION_MODES : [];
         default: return previewCycleModes[simulation] ?? [];
     }
 }
@@ -2237,7 +2343,7 @@ function evolutionPreviewModeLabel(id, mode, index) {
         erosion: { channels: 'erosion_channels', 'channels-solid': 'erosion_solid', legacy: 'erosion_legacy' }[mode],
         islands: mode === 'oil' ? 'tooltip_islands_oil' : 'tooltip_islands',
         contour: 'cracks_area_' + mode, tree:'tree_mode_'+mode, network: 'network_mode_' + mode,
-        magnet: 'magnet_method_' + mode, fibonacci: 'fibonacci_' + mode,
+        magnet: 'magnet_method_' + mode, fibonacci: 'fibonacci_' + mode, crystal: 'fibonacci_' + mode,
         nudgeBrighter: mode === 'nudgeDarker' ? 'help_nudge_backward' : 'help_nudge_forward',
         gravitationalSort: 'gs_direction_' + mode,
         spiral: mode === 'pinwheel' ? 'spiral_b' : 'spiral_' + mode,
@@ -2300,6 +2406,7 @@ function restoreCycleMode(simulation, mode) {
         case 'tree':selectTreeMode(mode);break;
         case 'pulseSparks':selectPulsePreset(mode);break;
         case 'network':saveNetworkSettings({...networkRules,mode});break;
+        case 'crystal':
         case 'fibonacci': selectFibonacciMode(mode); break;
         case 'brightnessEvo':brightnessEvoMode=mode;break;
         case 'dla':dlaMode=mode;break;
@@ -2333,7 +2440,8 @@ function resetEvolutionCycle(simulation, {refresh=true} = {}) {
     }
     const mode=simulation==='ink'?vorticesEnabledModes[0]:simulation==='spiral'?geometricFlowCycle[0]:
         simulation==='gravitationalSort'?gravityCycle[0]:
-        simulation==='cymatics'?resonanceCycle[0]:defaultEvolutionCycleMode(simulation);
+        simulation==='cymatics'?resonanceCycle[0]:
+        simulation==='crystal'?evolutionPreviewCycle(simulation)[0]:defaultEvolutionCycleMode(simulation);
     if(mode===undefined)return false;
     const selected=matchesEvolutionControl(simulation);
     cycleMemory.remember(simulation,mode);
@@ -2373,7 +2481,7 @@ function resetAllEvolutionCycles() {
 function cycleMemoryTap(simulation, onTap) {
     rememberCurrentCycle();
     const firstMode=simulation==='gravitationalSort'?gravityCycle[0]:simulation==='cymatics'?resonanceCycle[0]:
-        simulation==='spiral'?geometricFlowCycle[0]:undefined;
+        simulation==='spiral'?geometricFlowCycle[0]:simulation==='crystal'?evolutionPreviewCycle(simulation)[0]:undefined;
     const preview = cycleMemory.previewFor(simulation);
     const remembered = preview !== undefined && !evolutionPreviewCycle(simulation).includes(preview)
         ? cycleMemory.recall(simulation) : cycleMemory.entry(simulation, firstMode);
@@ -2392,7 +2500,7 @@ function cycleMemoryTap(simulation, onTap) {
                     selectGeometricFlowMode(remembered);
                 } else {
                     // The same engine may already be armed on the circular modes button.
-                    if (simulation === 'fibonacci') activateFibonacciControl(remembered);
+                    if (simulation === 'fibonacci' || simulation === 'crystal') activateFibonacciControl(remembered);
                     else {
                         if (armedSimulation !== simulation) armSimulation(simulation);
                         restoreCycleMode(simulation,remembered);
@@ -2454,7 +2562,7 @@ function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry 
     brightnessEvoMode = 'off';
     dlaMode = 'off';
     breatheEvoMode = 'off';
-    turingState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
+    turingState = null; turingHistoryPreview = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
     gsMode = 'off'; // איפוס הגרביטציה
     spiralMode = 'off'; // איפוס הספירלה (התיקון לבאג)
 magnetMode = 'off';
@@ -2830,6 +2938,7 @@ if (simulationName === 'magnet') {
             ...(Object.entries(INITIAL_CYMATICS_FREQUENCIES).every(([name,value])=>cymaticsFrequencies[name]===value)?{}:{cymaticsFrequencies:{...cymaticsFrequencies}}),
             ...(Object.entries(createCymaticsStrengths()).every(([name,value])=>cymaticsStrengths[name]===value)?{}:{cymaticsStrengths:{...cymaticsStrengths}}),
             ...(evolutionSlots.join() === DEFAULT_EVOLUTION_LAYOUT.join() ? {} : {evolutionSlots:[...evolutionSlots]}),
+            ...(Object.keys(evolutionTessellationHomes).length ? {evolutionTessellationHomes:{...evolutionTessellationHomes}} : {}),
             ...(contourActionRules.sensitivity === contourRules.sensitivity && contourActionRules.lineColor === 'darkest' ? {} : { contourAction: { ...contourActionRules } }),
             startup: { ...startupSettings }, simulationInit: { ...simulationInitSettings },
             simulationTheme: getSimulationTheme(),
@@ -2842,6 +2951,7 @@ if (simulationName === 'magnet') {
             smoothing: { display: isSmoothRendering, export: dom.saveSmoothImage.checked,
                 bloom: isSoftBloom, bloomIntensity: softBloomIntensity },
             brush: { size: brushSize, ...(brushShape === 'circle' ? {} : { shape: brushShape }), mode: isContinuousBrushOn ? 'continuous' : isBrushModeOn ? 'paint' : 'copy', symmetry: symmetryMode },
+            ...(JSON.stringify(pulseControlPresets)===JSON.stringify(createPulseControlPresets())?{}:{pulseControlPresets}),
             cycles: { gameOfLife: gameOfLifeCycle.map(cloneGameOfLifeRules), chiFlow: chiFlowCycle.map(cloneChiFlowRules),
                 ...(JSON.stringify(pulseCycle)===JSON.stringify(createPulseCycle())?{}:{pulseSparks:validatePulseCycle(pulseCycle)}) },
             rules: { gravity: gravityPreferences, spiral: spiralPreferences, magnet: { ...magnetRules },
@@ -2923,6 +3033,8 @@ if (simulationName === 'magnet') {
         document.getElementById('simulationStripAutoplayToggle').checked = simulationStripAutoplay;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         evolutionSlots = validateEvolutionSlots(settings.evolutionSlots);
+        evolutionTessellationHomes = settings.evolutionTessellationHomes ?? {};
+        if (settings.evolutionTessellationHomes && !experimentalSimulations.visible('patternsCombined')) restoreSeparatePatternSlots();
         evolutionDrawer?.applyLayout();
         if (settings.gameOfLifeGenetics === 'palette-order') gameOfLifeRules.genetics = 'palette-order';
         else delete gameOfLifeRules.genetics;
@@ -2952,7 +3064,9 @@ if (simulationName === 'magnet') {
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
         pulseCycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
         const slotRules = legacyDefault || !settings.rules.pulseSparks ? pulseCycle.slots[pulseCycle.index] : {};
-        pulseRules = {...importedPulseRules,...slotRules,offsetMode:'accumulate'};
+        pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets();
+        const activeControls = pulseControlPresets.slots[pulseControlPresets.index];
+        pulseRules = {...importedPulseRules,...slotRules,...activeControls,offsetMode:'accumulate'};
         modals?.refreshPulsePreferences();
         pulseCycleEnded=false;
         const previousTreeMode=getTreeRules().mode??'classic';
@@ -3523,7 +3637,7 @@ const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, d
         armedSimulation = null;
         updateNudgeButtonUI();
         dlaState = null;
-turingState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
+turingState = null; turingHistoryPreview = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
 
 const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnInk, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
 
@@ -3714,7 +3828,7 @@ function commitWindPainting(reason = 'complete') {
     }
     // During playback the live-input checkpoint already opened this segment.
     // A later simulation boundary closes it as one history entry.
-    if (!isLifePlaying || !simulationStartState) pushHistory({ before, after: getCurrentState() });
+    if (!isLifePlaying || !simulationStartState) pushHistory({ before, after: getCurrentState({ forHistory: true }) });
     hasPerformedInitialAutofill = true;
 }
 function setWindMode(enabled) {
@@ -3816,7 +3930,7 @@ function initializeWindMode() {
             paintKey: `${activePaletteIndex}:${currentSortMethod}:${selectedColorIndex}`
         }),
         onStart: () => {
-            windBefore = getCurrentState();
+            windBefore = getCurrentState({ forHistory: true });
             if (isLifePlaying && simulationStartState) {
                 recordLiveInputCheckpoint(windBefore, 'wind');
                 liveWindSegmentStart = windBefore;
@@ -3854,7 +3968,7 @@ function recordLiveInputCheckpoint(boundary, tool = 'brush', { preserveFibonacci
 // Share one snapshot across the adjacent history segments without pausing.
 function checkpointLiveSimulation(boundary) {
     if (!isLifePlaying || !simulationStartState) return;
-    boundary ??= getCurrentState();
+    boundary ??= getCurrentState({ forHistory: true });
     // Even a visually stable run owns its PLAY and elapsed generations. Keep
     // that lead-in outside the stroke so Undo never leaves an orphan GEN wait.
     pushHistory({ before: simulationStartState, after: boundary });
@@ -3866,7 +3980,7 @@ function checkpointLiveSimulation(boundary) {
 function resumeBrushCheckpoint(record) {
     if (isLifePlaying) return;
     if (armedSimulation !== record.simulation) throw Error('Brush checkpoint simulation mismatch');
-    simulationStartState = getCurrentState();
+    simulationStartState = getCurrentState({ forHistory: true });
     simulationHasBrushInput = false;
     currentGenerationCount = record.generation;
     isLifePlaying = true;
@@ -3939,7 +4053,7 @@ function onPointerDown(e) {
     if (index === -1) return;
     e.target.setPointerCapture(e.pointerId);
     Object.assign(pointerState, { id: e.pointerId, downIndex: index, downX: e.clientX, downY: e.clientY, suppressClick: false, isDragging: false, dragSourceIndex: null, lastPaintedIndex: -1, lineAnchorIndex: -1, lineRestartPending: false,
-        beforeState: isLifePlaying && simulationStartState ? null : getCurrentState(),
+        beforeState: isLifePlaying && simulationStartState ? null : getCurrentState({ forHistory: true }),
         changes: new Map(), pausedMotion: !isLifePlaying, motionStarted: false, liveCheckpoint: false });
     pointerState.longPressTimer = isLifePlaying ? null : setTimeout(() => {
         // Holding selected ink must not cancel a slow drawing gesture.
@@ -4034,7 +4148,7 @@ function onPointerUp(e) {
     // A running segment starts at the latest brush checkpoint; Pause commits it.
     // A standalone brush stroke still creates exactly one Undo entry.
     if (pointerState.beforeState) {
-        const afterState = getCurrentState();
+        const afterState = getCurrentState({ forHistory: true });
         if (pointerState.motionStarted || !areStatesEqual(pointerState.beforeState, afterState)) {
             if (pointerState.motionStarted) window.logArtEvent('BRUSH_END', '{"version":1}');
             pushHistory({ before: pointerState.beforeState, after: afterState });
@@ -4575,11 +4689,26 @@ function updateFibonacciButtonUI() {
     dom.btnFibonacci.setAttribute('aria-pressed', String(active));
     dom.btnFibonacci.title = `${getText('help_fibonacci')} · ${getText('fibonacci_' + displayMode)}`;
     dom.btnFibonacci.setAttribute('aria-label', dom.btnFibonacci.title);
+    const combined = experimentalSimulations.visible('patternsCombined');
     for (const { id, button, key } of PATTERN_EVOLUTIONS) {
         const element = document.getElementById(button);
         element.classList.toggle('simulation-active', control === id);
         element.setAttribute('aria-pressed', String(control === id));
-        element.title = getText(key);
+        if (id === 'crystal') {
+            if (combined && !element.querySelector('[data-tessellation-mode]')) {
+                element.querySelector('svg').dataset.tessellationMode = id;
+                for (const pattern of PATTERN_EVOLUTIONS.filter(({id})=>TESSELLATION_MODES.includes(id) && id !== 'crystal')) {
+                    const icon = document.querySelector('#'+pattern.button+' > svg').cloneNode(true);
+                    icon.dataset.tessellationMode = pattern.id;
+                    element.append(icon);
+                }
+            }
+            const displayed = combined ? (control === id ? fibonacciState.mode : cycleMemory.entry(id) ?? id) : id;
+            for (const icon of element.querySelectorAll('[data-tessellation-mode]')) {
+                icon.style.display = icon.dataset.tessellationMode === displayed ? '' : 'none';
+            }
+            element.title = combined ? getText('drawer_tessellations') + ' · ' + getText('fibonacci_' + displayed) : getText(key);
+        } else element.title = getText(key);
         element.setAttribute('aria-label', element.title);
     }
 }
@@ -4591,7 +4720,7 @@ function selectFibonacciMode(mode) {
         !isMacroPlaying && !isExecutingMacroCommand) {
         windPainter?.stop();
         // Preserve the painted ring before subsequent generations use the new mode.
-        recordLiveInputCheckpoint(getCurrentState(), 'brush', { preserveFibonacciArtwork: true });
+        recordLiveInputCheckpoint(getCurrentState({ forHistory: true }), 'brush', { preserveFibonacciArtwork: true });
     }
     if (mode === 'crystal' && state.mode !== mode) state.crystalSettings = fibonacciCrystalSettings;
     const layoutSeed = changed && mode === 'apollonian' && !isExecutingMacroCommand
@@ -4653,12 +4782,12 @@ function saveFibonacciSettings(draft) {
     return true;
 }
 
-function cycleFibonacciMode() {
-    if (!matchesEvolutionControl('fibonacci')) {
-        activateFibonacciControl(FIBONACCI_MODES[0]);
+function cycleFibonacciMode(control = 'fibonacci', modes = FIBONACCI_MODES) {
+    if (!matchesEvolutionControl(control)) {
+        activateFibonacciControl(modes[0]);
     } else {
         const current = getFibonacciState().mode;
-        const next = nextEvolutionMode(current === 'continuous' ? FIBONACCI_MODES.at(-1) : current, [...FIBONACCI_MODES, 'off']);
+        const next = nextEvolutionMode(current === 'continuous' ? modes.at(-1) : current, [...modes, 'off']);
         if (next === 'off') {
             armSimulation(null);
             window.logArtEvent('Fibonacci Off', '---');
@@ -4794,8 +4923,8 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode, emissionCooldown } = pulseRules;
-    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown};
+    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode, emissionCooldown, colorRecovery, advanceOnEmission, limitEmissions, emissionLimit, singlePointCollisions } = pulseRules;
+    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions};
     pulseCycleEnded = false;
 }
 function updatePulseButtonUI() {
@@ -4805,8 +4934,8 @@ function updatePulseButtonUI() {
     const first = PULSE_PRESET_CYCLE[0];
     const mode = active ? currentPulsePreset()
         : cycleMemory.entry('pulseSparks') ?? (pulseCycleEnded ? first : currentPulsePreset());
-    setPulseCycleGlyph(button.querySelector('svg'),mode);
     const recordedPreset = replayPulseRules ? pulsePresetForRules(replayPulseRules) : undefined;
+    setPulseCycleGlyph(button.querySelector('svg'), recordedPreset === 'crosscurrent' ? recordedPreset : mode);
     const label = replayPulseRules ? (recordedPreset ? 'pulse_preset_' + recordedPreset : 'cycle_manual') : pulsePresetLabel(mode);
     button.classList.toggle('simulation-active',active);
     button.setAttribute('aria-pressed',String(active));
@@ -4857,7 +4986,7 @@ function setPulseVisibility(visible) {
     settingsProfiles?.scheduleCapture();
 }
 
-function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,emissionCooldown}) {
+function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions},controlPresets) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     const cycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources});
     if (JSON.stringify(cycle) !== JSON.stringify(pulseCycle)) {
@@ -4867,6 +4996,14 @@ function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,e
     pulseRules.emissionJitter = emissionJitter;
     pulseRules.collisionSpread = collisionSpread;
     pulseRules.emissionCooldown = emissionCooldown;
+    pulseRules.colorRecovery = colorRecovery;
+    pulseRules.advanceOnEmission = advanceOnEmission;
+    pulseRules.limitEmissions = limitEmissions;
+    pulseRules.emissionLimit = emissionLimit;
+    pulseRules.singlePointCollisions = singlePointCollisions;
+    pulseRules.collisionNeighborMode = collisionNeighborMode;
+    modals?.refreshPulsePreferences();
+    pulseControlPresets = validatePulseControlPresets(controlPresets);
     rememberCurrentCycle();
     updatePulseButtonUI();
     recordLiveSimulationRules('pulseSparks');
@@ -6425,7 +6562,7 @@ function finishWindReplay(reason = 'complete', elapsed = null) {
     const batch = replayWindBatch; replayWindBatch = null;
     window.logArtEvent('WIND_END', JSON.stringify({ windVersion: 1, batch: batch.id,
         elapsed: elapsed ?? Math.max(0, performance.now() - batch.time), reason }), true);
-    if (!isLifePlaying || !simulationStartState) pushHistory({ before: batch.before, after: getCurrentState() });
+    if (!isLifePlaying || !simulationStartState) pushHistory({ before: batch.before, after: getCurrentState({ forHistory: true }) });
 }
 
 function executeWindMacro(action) {
@@ -6434,7 +6571,7 @@ function executeWindMacro(action) {
         if (!replayWindBatch) {
             const time = performance.now();
             replayWindClocks.set(action.windGroup, time);
-            replayWindBatch = { id: nextWindBatchId(), time, before: getCurrentState() };
+            replayWindBatch = { id: nextWindBatchId(), time, before: getCurrentState({ forHistory: true }) };
         }
         window.logArtEvent('WIND_WAVE', JSON.stringify({ ...record, batch: replayWindBatch.id }), true);
         const origin = getWindReplay().emit(record, replayWindBatch.time + record.elapsed);
@@ -6488,7 +6625,7 @@ function finishBrushReplay() {
     if (!replayBrushBefore) return;
     const before = replayBrushBefore;
     replayBrushBefore = null;
-    pushHistory({ before, after: getCurrentState() });
+    pushHistory({ before, after: getCurrentState({ forHistory: true }) });
 }
 
 function stopMacro({ preserveFullscreen = false, preserveActivity = false } = {}) {
@@ -6522,6 +6659,9 @@ function stopMacro({ preserveFullscreen = false, preserveActivity = false } = {}
         console.error('Failed to finish macro profile capture:', error);
     }
     replayNudgeTiming = null;
+    replayTuringRules = null;
+    replayTuringVersion = 1;
+    replayTuringHistory = false;
     replayMagnetAnchorLimit = null;
     replayMagnetCombinedField = null;
     replayCymaticsRules=null; replayInkRules=null; replayOilRules=null; replayNetworkRules=null;replayPulseRules=null; replayTreeRules=null; replayTreeBrush=null;
@@ -6703,6 +6843,7 @@ if (sortMethod && currentSortMethod !== sortMethod) {
     if (sim === 'magnet' && rulesStr === 'No specific rules mapping') {magnetRules.method='magnet';magnetMode='magnet';}
     if (sim === 'magnet') delete magnetRules.anchorColor; // Old recordings never inherit the viewer's anchor preference.
     if (sim === 'gameOfLife' && rulesStr === "No specific rules mapping") { delete gameOfLifeRules.genetics; delete gameOfLifeRules.deadColor; }
+    if (sim === 'turing') { replayTuringVersion = 1; replayTuringHistory = false; }
     if (rulesStr !== "No specific rules mapping") {
         try {
             if (sim === 'brightnessEvo') {
@@ -6767,7 +6908,13 @@ if (sortMethod && currentSortMethod !== sortMethod) {
                     if (typeof updateMagnetButtonUI === 'function') updateMagnetButtonUI();
                 }
                 else if (sim === 'sandpile') restoreChiFlowRules(parsedRules);
-                else if (sim === 'turing') Object.assign(turingRules, parsedRules);
+                else if (sim === 'turing') {
+                    const { turingVersion, runtimeHistory, reseed, ...rules } = parsedRules;
+                    replayTuringRules = { ...(replayTuringRules ?? turingRules), ...rules };
+                    replayTuringVersion = turingVersion === 2 || turingVersion === TURING_INTRO_VERSION ? turingVersion : 1;
+                    replayTuringHistory = turingVersion === 2 || runtimeHistory === true;
+                    if (reseed === true) turingState = null;
+                }
             }
         } catch (e) {
             console.error("Failed to parse macro rules:", e);
@@ -6816,7 +6963,9 @@ function executeMacroAction(action) {
             syncSelectedColorWithPalette();
 
             // 2. יצירת לוח ריק בגודל הנכון ושחזור הצבעים מהמחרוזת הדחוסה
-            initializeBoardAndCanvas(true); 
+            turingState = null;
+            turingHistoryPreview = null;
+            initializeBoardAndCanvas(true);
             const boardParts = initState.board.split(',');
             let tileIndex = 0;
             
@@ -7171,7 +7320,7 @@ else if (action.eventName === 'Invert Colors') {
             }
         }
         else if (action.eventName === 'BRUSH_START') {
-            replayBrushBefore = getCurrentState();
+            replayBrushBefore = getCurrentState({ forHistory: true });
         }
         else if (action.eventName === 'BRUSH_END') {
             finishBrushReplay();
@@ -7183,7 +7332,7 @@ else if (action.eventName === 'Invert Colors') {
                 let changed = action.eventName === 'SHUFFLE_COLORS';
                 
                 // === תיקון באג ה-Undo: שמירת מצב *לפני* שהמאקרו מצייר ===
-                const beforeState = replayBrushBefore || (isLifePlaying && simulationStartState) ? null : getCurrentState();
+                const beforeState = replayBrushBefore || (isLifePlaying && simulationStartState) ? null : getCurrentState({ forHistory: true });
 
                 diff.forEach(change => {
                     const tile = boardState[change.i];
@@ -7209,7 +7358,7 @@ else if (action.eventName === 'Invert Colors') {
                     // === תיקון באג ה-Undo: דחיפת המצבים להיסטוריה *אחרי* שהמאקרו צייר ===
                     if (action.eventName === 'DRAW_STROKE' && isLifePlaying && simulationStartState) simulationHasBrushInput = true;
                     if (armedSimulation === 'dla' && dlaState) syncDlaCrystalState();
-                    if (beforeState) pushHistory({ before: beforeState, after: getCurrentState() });
+                    if (beforeState) pushHistory({ before: beforeState, after: getCurrentState({ forHistory: true }) });
                     hasPerformedInitialAutofill = true;
                 }
             } catch(e) { 
@@ -7295,6 +7444,8 @@ else if (action.eventName === 'Invert Colors') {
             setPulseEmissionInterval,
             getPulseCollisionNeighborMode: () => pulseRules.collisionNeighborMode,
             setPulseCollisionNeighborMode,
+            getTuringRuntimeHistory: () => turingRuntimeHistoryEnabled,
+            setTuringRuntimeHistory,
             getPulseVisibility: () => pulseRules.showPulses,
             setPulseVisibility,
             refreshLuminanceAnchor: () => luminanceAnchorPreference?.refresh(),
@@ -7510,7 +7661,7 @@ else if (action.eventName === 'Invert Colors') {
             getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode })[simulation],
             getTuningPaletteSize: paletteLen,
             getEvolutionTuningTrigger: simulation => simulation === 'fibonacci'
-                ? PATTERN_EVOLUTIONS.find(({ id }) => id === fibonacciState?.mode)?.button : undefined,
+                ? PATTERN_EVOLUTIONS.find(({ id }) => id === activeEvolutionControl())?.button : undefined,
             canEditEvolutionTuning: simulation => armedSimulation === simulation && !(simulation==='islands'&&islandsSession?.mode==='oil') && experimentalSimulations.visible(activeEvolutionControl()) && !isBreathing && !isMacroLoaded && !isMacroPlaying,
             saveEvolutionTuning: (simulation, draft, mode) => simulation === 'fibonacci' ? saveFibonacciSettings(draft) : saveEvolutionTuning(simulation, draft, mode),
             getDlaRules: () => dlaRules, setDlaRules: (r) => { dlaRules = r; },
@@ -7680,8 +7831,8 @@ updateBrightnessEvoButtonUI();
         });
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
-        pulseSettingsUI=createPulseSettingsDialog({getCycle:()=>pulseCycle,
-            getSharedRules:()=>({emissionJitter:pulseRules.emissionJitter,collisionSpread:pulseRules.collisionSpread,emissionCooldown:pulseRules.emissionCooldown}),
+        pulseSettingsUI=createPulseSettingsDialog({getCycle:()=>pulseCycle,getControlPresets:()=>pulseControlPresets,
+            getSharedRules:()=>({emissionJitter:pulseRules.emissionJitter,collisionSpread:pulseRules.collisionSpread,collisionNeighborMode:pulseRules.collisionNeighborMode,emissionCooldown:pulseRules.emissionCooldown,colorRecovery:pulseRules.colorRecovery,advanceOnEmission:pulseRules.advanceOnEmission,limitEmissions:pulseRules.limitEmissions,emissionLimit:pulseRules.emissionLimit,singlePointCollisions:pulseRules.singlePointCollisions}),
             saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
@@ -7707,6 +7858,7 @@ updateBrightnessEvoButtonUI();
             canChange:()=>!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             onChange:(id,enabled)=>{
                 if(!enabled)disarmHiddenExperiment(id);
+                const restoredPatterns = id==='patternsCombined' && !enabled && restoreSeparatePatternSlots();
                 updateInkButtonUI();
                 evolutionDrawer?.applyLayout();
                 if(id==='tree'){
@@ -7721,8 +7873,14 @@ updateBrightnessEvoButtonUI();
                     if(armedSimulation==='tree'&&!modes.includes(getTreeRules().mode??'classic')){selectTreeMode(TREE_MODES[0]);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
                     refreshCycleIcons();
                 }
+                if(id==='patternsCombined'){
+                    prepareStrip.close({immediate:true});
+                    cycleMemory.clearPreview('crystal');
+                    rememberCurrentCycle();
+                    refreshCycleIcons();
+                }
                 if(id==='treeGrowthDebug')updateTreeGrowthDebug();
-                if (id === 'fibonacci'||id==='tree'||id==='treeVariants'||id==='treeGrowthDebug') {
+                if (restoredPatterns || id === 'fibonacci'||id==='tree'||id==='treeVariants'||id==='treeGrowthDebug') {
                     persistWorkspaceSettings(getWorkspaceSettings());
                     settingsProfiles?.scheduleCapture();
                 }
@@ -7731,14 +7889,19 @@ updateBrightnessEvoButtonUI();
         evolutionDrawer = createEvolutionDrawer({
             isVisible:experimentalSimulations.visible,
             showPatterns:()=>experimentalSimulations.visible('patterns'),
+            getLabelKey:({id,key})=>id==='crystal'&&experimentalSimulations.visible('patternsCombined')?'drawer_tessellations':key,
+            combinePatterns:()=>experimentalSimulations.visible('patternsCombined'),
+            getTessellationHomes:()=>evolutionTessellationHomes,
+            getDefaultSlots:()=>settingsProfiles?.defaults().settings.evolutionSlots ?? DEFAULT_EVOLUTION_LAYOUT,
             controls:dom.controlsContainer,getSlots:()=>evolutionSlots,getActive:activeEvolutionControl,isRunning:()=>isLifePlaying,onResetCycles:resetAllEvolutionCycles,
             canNavigate:()=>isSimModeActive&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             canFollowMacro: () => isSimModeActive && isMacroPlaying && !isMacroFullscreen,
             canEdit:()=>isSimModeActive&&!isLifePlaying&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             getText,getLang:getCurrentLang,onLanguageChange,
             onPresentationChange: () => { if (isSimModeActive) updateLayout(); },
-            onSave:slots=>{if(!isSimModeActive||isLifePlaying||isBreathing||isMacroLoaded||isMacroPlaying)return false;
-                evolutionSlots=validateEvolutionSlots(slots);evolutionDrawer.applyLayout();persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;}
+            onSave:(slots,homes)=>{if(!isSimModeActive||isLifePlaying||isBreathing||isMacroLoaded||isMacroPlaying)return false;
+                evolutionSlots=validateEvolutionSlots(slots);evolutionTessellationHomes=homes;
+                evolutionDrawer.applyLayout();persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;}
         });
         logCurrentStateAsInit();
 
@@ -8057,8 +8220,11 @@ dom.btnWind.addEventListener('keydown', event => {
             [dom.btnPulseSparks,'pulseSparks',cyclePulsePreset,()=>pulseSettingsUI.open()],
             [dom.btnNetwork,'network',cycleNetworkMode,()=>networkSettingsUI.open()],
             [dom.btnTree,'tree',toggleTreeSimulation,()=>treeSettingsUI.open()],
-            [dom.btnFibonacci, 'fibonacci', cycleFibonacciMode, modals.openFibonacciSettingsModal],
-            ...PATTERN_EVOLUTIONS.map(({ id, button }) => [document.getElementById(button), id, () => togglePattern(id), modals.openFibonacciSettingsModal]),
+            [dom.btnFibonacci, 'fibonacci', () => cycleFibonacciMode(), modals.openFibonacciSettingsModal],
+            ...PATTERN_EVOLUTIONS.map(({ id, button }) => [document.getElementById(button), id, () => {
+                if(id==='crystal'&&experimentalSimulations.visible('patternsCombined')) cycleFibonacciMode(id,TESSELLATION_MODES);
+                else togglePattern(id);
+            }, modals.openFibonacciSettingsModal]),
             [dom.btnTuring, 'turing', () => armSimulation('turing'), modals.openTuringSettingsModal],
             [dom.btnNudgeBrighter, 'nudgeBrighter', cycleNudgeMode, modals.openNudgeSettingsModal],
             [dom.btnBrightnessEvo, 'brightnessEvo', cycleBrightnessEvoMode, modals.openBrightnessSettingsModal],
@@ -8158,7 +8324,8 @@ dom.btnWind.addEventListener('keydown', event => {
                     resetEvolutionCycle(simulation);
                     return false;
                 },
-                onExtendedHold: () => evolutionExplanation.show(button, isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
+                onExtendedHold: () => evolutionExplanation.show(button, simulation==='crystal'&&experimentalSimulations.visible('patternsCombined')
+                    ? 'tessellations' : isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),
                 canOpen: () => assignedModes(simulation) ? canOpenAssignedFamily() : Boolean(onOpen) && (simulation!=='islands'||islandsSession?.mode!=='oil'||canEditIslandsOil()) && (!['pulseSparks', 'brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||['ink','cymatics'].includes(armedSimulation)||canEditVorticesCycle()),
                 beforeStart: hideLongPressDisplay, holdMs: C.LONG_PRESS_SHOW_MS

@@ -2,9 +2,9 @@ import { SIMULATION_DRAWER_COLORS, getDrawerColor, getThemeColorLabel, resetDraw
 import { focusSettingsHeading } from './dialog-focus.js';
 import { bindPickerGestures } from './picker-gestures.js';
 import { PALETTES } from './data/palettes.js';
-import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, EVOLUTION_DRAWER_SLOT_COUNT, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, evolutionSlotOrder, DRAWER_NAME_OPTIONS, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames } from './evolution-drawer-settings.js';
+import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, EVOLUTION_DRAWER_SLOT_COUNT, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, evolutionSlotOrder, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames, COMBINED_PATTERN_MEMBERS, parkTessellationModes } from './evolution-drawer-settings.js';
 
-export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
+export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEFAULT_EVOLUTION_LAYOUT,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,getLabelKey=entry=>entry.key,combinePatterns=()=>false,getTessellationHomes=()=>({}),onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
     const trigger=document.createElement('button');
     trigger.id='btnEvolutionDrawerInternal';trigger.type='button';trigger.className='evolution-drawer-internal';
     trigger.setAttribute('aria-controls','evolutionDrawerDialog');
@@ -50,18 +50,21 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     dialog.id='evolutionDrawerDialog';
     dialog.className='erosion-settings-dialog evolution-drawer-dialog';
     dialog.setAttribute('aria-labelledby','evolutionDrawerTitle');
-    dialog.setAttribute('aria-describedby','drawerInstructions');
-    dialog.innerHTML=`<form><header class="drawer-header"><div class="drawer-title"><span class="drawer-mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h20M4 14h20M4 20h20"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="19" cy="14" r="2" fill="currentColor"/><circle cx="12" cy="20" r="2" fill="currentColor"/></svg></span><h2 id="evolutionDrawerTitle"></h2></div><div class="drawer-header-actions"><button type="button" data-reset-cycles></button><button type="button" data-close>×</button></div></header><p data-reset-cycles-status role="status" aria-live="polite"></p><p id="drawerInstructions"></p><div class="drawer-pages"></div><p class="drawer-selection" role="status" aria-live="polite"></p><footer class="drawer-actions"><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>`;
+    dialog.innerHTML=`<form><header class="drawer-header"><div class="drawer-title"><span class="drawer-mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h20M4 14h20M4 20h20"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="19" cy="14" r="2" fill="currentColor"/><circle cx="12" cy="20" r="2" fill="currentColor"/></svg></span><h2 id="evolutionDrawerTitle"></h2></div><div class="drawer-header-actions"><button type="button" data-reset-cycles></button><button type="button" data-close>×</button></div></header><p data-reset-cycles-status role="status" aria-live="polite"></p><div class="drawer-pages"></div><p class="drawer-selection" role="status" aria-live="polite"></p><footer class="drawer-actions"><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>`;
     document.body.append(dialog);
     const tilePalette=PALETTES.find(p=>p.originalName==='Autumn into Winter 264');
     const luminance=hex=>{const channels=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];};
     const darkInk='#141914',lightInk='#FFF9ED',darkLuminance=luminance(darkInk),lightLuminance=luminance(lightInk);
-    let draft=null,selected=null,page=0;
+    let draft=null,draftHomes={},selected=null,page=0,cancelNameEdit;
     const slotsNow=()=>validateEvolutionSlots(getSlots());
+    function setDraft(slots, homes = {}) {
+        if (combinePatterns()) ({slots:draft, homes:draftHomes}=parkTessellationModes(slots,homes));
+        else { draft=slots; draftHomes={}; }
+    }
     const pageCount=()=>3;
     const displaySlots=()=>{const slots=slotsNow();return evolutionSlotOrder(slots,showPatterns()).map(i=>slots[i]);};
     const entry=id=>EVOLUTION_CATALOG.find(e=>e.id===evolutionControlId(id));
-    const label=id=>getText(entry(id).key).split('\n')[0];
+    const label=id=>getText(getLabelKey(entry(id))).split('\n')[0];
     const drawerNames=loadDrawerNames();
     const customDrawerName = index => drawerNames[index]?.custom ?? '';
     const pageLabel = index => customDrawerName(index) || drawerNames[index];
@@ -444,12 +447,76 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
         }
         return group;
     }
+    function renderDrawerHeading(heading, drawer, editable) {
+        const title=drawerTitle(drawer);
+        heading.dir='auto';
+        if (pageLabel(drawer) && !customDrawerName(drawer)) heading.lang='en';
+        if (!editable) {
+            heading.textContent=title;
+            return;
+        }
+        const nameButton=document.createElement('button');
+        nameButton.type='button';
+        nameButton.dataset.renameDrawer=String(drawer);
+        nameButton.textContent=title;
+        nameButton.title=getText('drawer_edit_name');
+        nameButton.addEventListener('click', ()=>{
+            if (!canEdit()) return;
+            cancelNameEdit?.();
+            const editor=document.createElement('span');
+            editor.className='drawer-name-editor map-drawer-name-editor';
+            editor.dir=dialog.dir;
+            const input=document.createElement('input');
+            input.type='text';
+            input.dir='auto';
+            input.maxLength=MAX_DRAWER_NAME_LENGTH;
+            input.autocomplete='off';
+            input.value=pageLabel(drawer);
+            input.placeholder=title;
+            input.setAttribute('aria-label',getText('drawer_edit_name')+' · '+title);
+            const save=document.createElement('button');
+            save.type='button';
+            save.textContent=getText('technician_drawer_name_save');
+            const closeEditor=()=>{
+                cancelNameEdit=undefined;
+                heading.replaceChildren(nameButton);
+            };
+            const commit=()=>{
+                if (!canEdit()) return;
+                const name=normalizeCustomDrawerName(input.value);
+                if (input.value.trim() && !name) return;
+                closeEditor();
+                if (name!==pageLabel(drawer)) setDrawerName(drawer,name,{custom:!DRAWER_NAME_OPTIONS[drawer].includes(name)});
+                dialog.querySelector(`[data-rename-drawer="${drawer}"]`)?.focus({preventScroll:true});
+            };
+            input.addEventListener('input',()=>{save.disabled=Boolean(input.value.trim()&&!normalizeCustomDrawerName(input.value));});
+            editor.addEventListener('keydown',event=>{
+                if (event.isComposing) return;
+                if (event.key==='Enter'){
+                    event.preventDefault();
+                    commit();
+                } else if (event.key==='Escape'){
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeEditor();
+                    nameButton.focus({preventScroll:true});
+                }
+            });
+            save.addEventListener('click',commit);
+            editor.append(input,save);
+            cancelNameEdit=closeEditor;
+            heading.replaceChildren(editor);
+            input.focus();
+            input.select();
+        });
+        heading.append(nameButton);
+    }
     function render(){
+        cancelNameEdit=undefined;
         const editable=canEdit();
         dialog.toggleAttribute('data-view-only',!editable);
         dialog.dir=['he','ar'].includes(getLang())?'rtl':'ltr';
         dialog.querySelector('h2').textContent=getText('drawer_title');
-        dialog.querySelector('#drawerInstructions').textContent=getText(editable?'drawer_instructions':'drawer_pause_to_edit');
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
         dialog.querySelector('[data-reset]').textContent=getText('evolution_reset_default');
         const reset=dialog.querySelector('[data-reset-cycles]');
@@ -470,18 +537,17 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
             const stockpile=drawer===pageCount();
             const section=document.createElement('section'),heading=document.createElement('h3'),grid=document.createElement('div');
             heading.id=stockpile?'drawerStockpileTitle':`drawerPageTitle${drawer}`;
-            if(stockpile)section.className='drawer-stockpile';
-            if (!stockpile && pageLabel(drawer)) {
-                heading.dir = 'auto';
-                if (!customDrawerName(drawer)) heading.lang = 'en';
-            }
-            heading.textContent=stockpile?getText('drawer_stockpile'):drawerTitle(drawer);
+            if(stockpile){
+                section.className='drawer-stockpile';
+                heading.textContent=getText('drawer_stockpile');
+            } else renderDrawerHeading(heading,drawer,editable);
             section.append(heading);
             grid.className='drawer-slots';grid.setAttribute('role','group');grid.setAttribute('aria-labelledby',heading.id);
             const start=stockpile?EVOLUTION_DRAWER_SLOT_COUNT:drawer*EVOLUTION_PAGE_SIZE;
             const end=stockpile?draft.length+1:start+EVOLUTION_PAGE_SIZE;
             for(let index=start;index<end;index++){
                 const id=draft[savedIndex(index)]??null;
+                if (stockpile && combinePatterns() && COMBINED_PATTERN_MEMBERS.includes(id)) continue;
                 const button=document.createElement('button');
                 button.type='button';
                 button.dataset.mapSlot=String(index);
@@ -500,7 +566,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
                 }
                 button.setAttribute('aria-pressed',String(index===selected));
                 button.disabled=!editable;
-                button.setAttribute('aria-label',`${heading.textContent}, ${getText('drawer_slot').replace('{n}',index-start+1)}: ${id?label(id):getText('drawer_empty')}`);
+                button.setAttribute('aria-label',`${stockpile?heading.textContent:drawerTitle(drawer)}, ${getText('drawer_slot').replace('{n}',index-start+1)}: ${id?label(id):getText('drawer_empty')}`);
                 button.title=button.getAttribute('aria-label');
                 if(id){
                     button.dataset.drawerEvolution=id;
@@ -519,7 +585,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
                         if(stockpile)focusIndex=Math.min(index,draft.length-1);
                         selected=null;
                     }
-                    render();dialog.querySelector(`[data-map-slot="${focusIndex}"]`).focus();
+                    render();(dialog.querySelector(`[data-map-slot="${focusIndex}"]`) ?? dialog.querySelector('.drawer-stockpile .drawer-empty'))?.focus();
                 });
                 grid.append(button);
             }
@@ -530,7 +596,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     }
     function open(){
         if(dialog.open||!canOpenMap())return;
-        draft=slotsNow();selected=null;dialog.querySelector('[data-reset-cycles-status]').textContent='';render();dialog.showModal();focusSettingsHeading(dialog);
+        setDraft(slotsNow(),getTessellationHomes());selected=null;dialog.querySelector('[data-reset-cycles-status]').textContent='';render();dialog.showModal();focusSettingsHeading(dialog);
     }
     function resetCycles(){
         if(!navigateAllowed()||typeof onResetCycles!=='function'||onResetCycles()===false)return;
@@ -616,7 +682,7 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     for(const selector of ['[data-close]','[data-cancel]'])dialog.querySelector(selector).addEventListener('click',()=>dialog.close());
     dialog.querySelector('[data-reset]').addEventListener('click',()=>{
         if (!canEdit()) return;
-        draft = [...DEFAULT_EVOLUTION_LAYOUT];
+        setDraft([...getDefaultSlots()]);
         selected = null;
         resetDrawerColors();
         controls.dataset.drawerColor = getDrawerColor(page);
@@ -625,11 +691,12 @@ export function createEvolutionDrawer({controls,getSlots,getActive,isRunning,can
     });
     dialog.querySelector('form').addEventListener('submit',event=>{
         event.preventDefault();if(!canEdit())return;
-        if(onSave(validateEvolutionSlots(draft))!==false)dialog.close();
+        if(onSave(validateEvolutionSlots(draft),draftHomes)!==false)dialog.close();
     });
     dialog.addEventListener('close',()=>{
         if(dialog.open)return;
         draft=null;
+        draftHomes={};
         selected=null;
         trigger.focus({preventScroll:true});
     });
