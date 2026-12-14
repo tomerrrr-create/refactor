@@ -21,7 +21,7 @@ const LEGACY_PULSE_PRESETS = {
 };
 export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:DEFAULT_EMISSION_LIMIT});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:DEFAULT_EMISSION_LIMIT,singlePointCollisions:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -56,6 +56,7 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if (typeof rules.limitEmissions !== 'boolean' || !integer(rules.emissionLimit, 1, Number.MAX_SAFE_INTEGER)) {
         throw Error('Invalid Pulse Sparks emission limit');
     }
+    if (typeof rules.singlePointCollisions !== 'boolean') throw Error('Invalid Pulse Sparks single-point collision setting');
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
         throw Error('Invalid Pulse Sparks emission cooldown');
@@ -213,13 +214,76 @@ export function restorePulseState(value) {
         if (!Array.isArray(wave) || ![3,4].includes(wave.length) || !integer(wave[0],0,count-1) || !integer(wave[1],0,Number.MAX_SAFE_INTEGER) || !integer(wave[2],1,PULSE_LIFETIME) || (wave.length===4&&!integer(wave[3],1,3)) || seen.has(wave[0])) throw Error('Invalid pulse wave');
         seen.add(wave[0]);
     }
+    const {collisionPairs} = value;
+    if (collisionPairs !== undefined) {
+        if (!Array.isArray(collisionPairs)) throw Error('Invalid Pulse Sparks collision pairs');
+        const activeOrigins = new Set(value.front.map(wave=>wave[1]));
+        const pairs = new Set();
+        for (const pair of collisionPairs) {
+            if (!Array.isArray(pair) || pair.length !== 2 || pair[0] >= pair[1] ||
+                !activeOrigins.has(pair[0]) || !activeOrigins.has(pair[1]) || pairs.has(pairKey(...pair))) {
+                throw Error('Invalid Pulse Sparks collision pair');
+            }
+            pairs.add(pairKey(...pair));
+        }
+    }
     seen.clear();
     for (const spark of value.sparks) {
         if (!spark || !integer(spark.index,0,count-1) || !integer(spark.rank,0,263) || typeof spark.base !== 'string' || spark.base.length > 64 || typeof spark.flash !== 'string' || spark.flash.length > 64 || seen.has(spark.index)) throw Error('Invalid pulse spark');
         seen.add(spark.index);
     }
     return {...state,frame:value.frame,offset:value.offset,front:value.front.map(w=>w.length===3?[...w,3]:w.slice()),cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s})),
-        ...(emissionCooldowns === undefined ? {} : {emissionCooldowns:emissionCooldowns.slice()})};
+        ...(emissionCooldowns === undefined ? {} : {emissionCooldowns:emissionCooldowns.slice()}),
+        ...(collisionPairs?.length ? {collisionPairs:collisionPairs.map(pair=>pair.slice())} : {})};
+}
+
+const pairKey = (first, second) => `${first}:${second}`;
+
+function firstContactImpacts(n, contactsByCell, previousPairs, rules) {
+    const seen = new Set(previousPairs.map(pair=>pairKey(...pair)));
+    const meetings = new Map();
+    for (const [index, origins] of contactsByCell) {
+        const sources = [...origins].sort(([left], [right]) => left - right);
+        const row = Math.floor(index / n), col = index % n;
+        for (let i = 0; i < sources.length; i++) {
+            const [first, firstType] = sources[i];
+            for (let j = i + 1; j < sources.length; j++) {
+                const [second, secondType] = sources[j];
+                const key = pairKey(first, second);
+                if (seen.has(key)) continue;
+                let meeting = meetings.get(key);
+                if (!meeting) {
+                    meeting = {pair:[first,second], step:pulseCollisionAdvance(firstType,secondType,rules),
+                        priority:collisionPriority(firstType,secondType), cells:[], rowSum:0, colSum:0};
+                    meetings.set(key, meeting);
+                }
+                meeting.cells.push(index);
+                meeting.rowSum += row;
+                meeting.colSum += col;
+            }
+        }
+    }
+    const impacts = new Map();
+    const pairs = [...previousPairs];
+    for (const meeting of meetings.values()) {
+        const {cells, rowSum, colSum} = meeting;
+        let nearest = cells[0], bestDistance = Infinity;
+        for (const index of cells) {
+            const dr = Math.floor(index / n) * cells.length - rowSum;
+            const dc = (index % n) * cells.length - colSum;
+            const distance = dr * dr + dc * dc;
+            if (distance < bestDistance || (distance === bestDistance && index < nearest)) {
+                nearest = index;
+                bestDistance = distance;
+            }
+        }
+        const existing = impacts.get(nearest);
+        if (!existing || (rules.collisionPolicy === 'legacy' ? meeting.step > existing.step : meeting.priority > existing.priority)) {
+            impacts.set(nearest, {step:meeting.step, priority:meeting.priority});
+        }
+        pairs.push(meeting.pair);
+    }
+    return {impacts,pairs};
 }
 
 function recoverColors(n, board, length, previousCooldown, cooldown, setColor) {
@@ -278,7 +342,9 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     }
     const incoming = new Float64Array(count).fill(-1), life = new Uint8Array(count), collision = new Uint8Array(count);
     const owners = new Float64Array(count).fill(-1), ownerTypes=new Uint8Array(count), incomingTypes=new Uint8Array(count);
-    const typeOrigins=Array.from({length:3},()=>new Float64Array(count).fill(-1)), doubles=new Uint8Array(count);
+    const contactsByCell = rules.singlePointCollisions ? new Map() : null;
+    const typeOrigins = contactsByCell ? null : Array.from({length:3},()=>new Float64Array(count).fill(-1));
+    const doubles = contactsByCell ? null : new Uint8Array(count);
     const register=(index,origin,type)=>{const bucket=typeOrigins[type-1];if(bucket[index]<0)bucket[index]=origin;else if(bucket[index]!==origin)doubles[index]|=1<<(type-1);};
     for (const [index,origin,,type=3] of state.front) if (!board[index].isGold) {owners[index]=origin;ownerTypes[index]=type;}
     for (const [index,origin,remaining,type=3] of state.front) {
@@ -289,13 +355,26 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
             if(nr<0||nr>=n||nc<0||nc>=n)continue;
             const target=nr*n+nc;
             if(board[target].isGold||(cooldown[target]&&owners[target]<0)||resolved.has(target))continue;
-            if(owners[target]>=0){register(target,owners[target],ownerTypes[target]);if(owners[target]!==origin)collision[target]=1;}
-            register(target,origin,type);
+            if (owners[target] >= 0) {
+                if (typeOrigins) register(target,owners[target],ownerTypes[target]);
+                if (owners[target] !== origin) collision[target] = 1;
+            }
+            if (typeOrigins) register(target,origin,type);
             if(incoming[target] < 0){incoming[target]=origin;incomingTypes[target]=type;}
             else if(incoming[target] !== origin)collision[target]=1;
+            if (contactsByCell && collision[target]) {
+                let contacts = contactsByCell.get(target);
+                if (!contacts) {
+                    contacts = new Map([[incoming[target],incomingTypes[target]]]);
+                    if (owners[target] >= 0) contacts.set(owners[target],ownerTypes[target]);
+                    contactsByCell.set(target,contacts);
+                }
+                contacts.set(origin,type);
+            }
             life[target]=Math.max(life[target],remaining-1);
         }
     }
+    const pointCollisions = contactsByCell && firstContactImpacts(n, contactsByCell, state.collisionPairs ?? [], rules);
     const front=[], sparks=[];
     const collisionRanks = rules.collisionSpread ? new Map() : null;
     for(let index=0;index<count;index++) {
@@ -303,8 +382,10 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         cooldown[index]=REFRACTORY;
         if(collision[index]) {
             const rank=norm(board[index].k,length);
-            let advance,priority=0;
-            for(let first=1;first<=3;first++)for(let second=first;second<=3;second++) {
+            const point = pointCollisions?.impacts.get(index);
+            if (pointCollisions && !point) continue;
+            let advance = point?.step, priority = 0;
+            for(let first=1;!point && first<=3;first++)for(let second=first;second<=3;second++) {
                 if(typeOrigins[first-1][index]<0||typeOrigins[second-1][index]<0||(first===second&&!(doubles[index]&(1<<(first-1)))))continue;
                 const step=pulseCollisionAdvance(first,second,rules);
                 if(rules.collisionPolicy==='legacy')advance=advance===undefined?step:Math.max(advance,step);
@@ -418,7 +499,13 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         }
     }
     if (rules.colorRecovery) recoverColors(n, board, length, state.cooldown, cooldown, setColor);
+    let collisionPairs;
+    if (pointCollisions?.pairs.length) {
+        const activeOrigins = new Set(front.map(wave=>wave[1]));
+        collisionPairs = pointCollisions.pairs.filter(([first,second])=>activeOrigins.has(first)&&activeOrigins.has(second));
+    }
     return {board,state:{version:2,n,frame:state.frame+1,offset,front,cooldown,sparks,
+        ...(collisionPairs?.length ? {collisionPairs} : {}),
         ...(hasEmissionCooldowns ? {emissionCooldowns} : {}),
         ...(state.emissionSeed === undefined ? {} : {emissionSeed:state.emissionSeed})}};
 }

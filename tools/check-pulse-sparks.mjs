@@ -75,6 +75,8 @@ try {
    const advance=page.locator(advanceSelector);
    const limitSelector='[data-pulse-limit-emissions]';
    const limit=page.locator(limitSelector);
+   const pointSelector='[data-pulse-single-point-collisions]';
+   const point=page.locator(pointSelector);
    const limitDialog='#pulseEmissionLimitDialog';
    const limitInput=page.locator('#pulse-emission-limit');
    const openLimit=()=>swipe(limitSelector,limitDialog);
@@ -117,7 +119,7 @@ try {
    assert.equal(await toolbar.locator('[data-cycle-slot]').count(),4);
    assert.equal(await toolbar.locator('button').count(),5);
    assert(await toolbar.locator('button').last().evaluate(button=>button.classList.contains('cycle-reset-dot')));
-   const expectedSwitches=[selector,spreadSelector,limitSelector,advanceSelector,recoverySelector];
+   const expectedSwitches=[selector,spreadSelector,limitSelector,advanceSelector,recoverySelector,pointSelector];
    const switchButtons=switchRow.getByRole('switch');
    assert.equal(await switchButtons.count(),expectedSwitches.length);
    for (const [index,selector] of expectedSwitches.entries()){
@@ -194,6 +196,9 @@ try {
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
    await swipe();await tap(selector);await tap(limitSelector);await setRange(cooldownSelector,47);
+   assert.equal(await point.getAttribute('aria-checked'),'false');
+   await tap(pointSelector);
+   assert.equal((await rules()).singlePointCollisions,false,'the new toggle remains a draft until Save');
    await openLimit();await limitInput.fill('240');await applyLimit();
    await tap('[data-pulse-preset="interactions"]');
    await tap('#pulseSettingsDialog .cycle-reset-dot');
@@ -206,6 +211,7 @@ try {
    assert.equal((await rules()).emissionCooldown,47);
    assert.equal((await rules()).limitEmissions,true);
    assert.equal((await rules()).emissionLimit,240);
+   assert.equal((await rules()).singlePointCollisions,true);
    assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
    assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
@@ -217,6 +223,7 @@ try {
    assert.equal((await rules()).advanceOnEmission,true,'cycling keeps emission advance enabled');
    assert.equal((await rules()).emissionCooldown,47,'cycling keeps the emission cooldown');
    assert.equal((await rules()).limitEmissions,true,'cycling keeps the emission limit');
+   assert.equal((await rules()).singlePointCollisions,true,'cycling keeps single-point collisions');
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
    assert.equal((await rules()).collisionNeighborMode,'random','cycling keeps the neighbor mode');
    await openPulseFeatures();
@@ -251,7 +258,7 @@ try {
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,limitEmissions:true,emissionLimit:240},
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,limitEmissions:true,emissionLimit:240,singlePointCollisions:true},
     'Save and Close persists switches, while the other unsaved rules revert');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
@@ -261,6 +268,7 @@ try {
    for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await limit.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).limitEmissions,true,'the reset is a draft until Save');
+   assert.equal(await point.getAttribute('aria-checked'),'false','reset restores standard collisions');
    assert.equal((await rules()).advanceOnEmission,false,'reset is a draft until Save');
    await tap(save);
    for(const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']){
@@ -275,14 +283,17 @@ try {
     });
     await showPulse();
     await tap('#btnPulseSparks');
-    await swipe();await openLimit();await limitInput.fill('240');await applyLimit();await tap(limitSelector);await tap(save);
+    await swipe();await openLimit();await limitInput.fill('240');await applyLimit();await tap(limitSelector);await tap(pointSelector);await tap(save);
     await tap('#btnStepForward');
-    const limited=await state(), limitedRuntime=await runtime();
+    const limitedRuntime=await runtime();
     assert.equal(limitedRuntime.n,249);
     assert(limitedRuntime.front.length>=170&&limitedRuntime.front.length<=320,
      'the emission limit engages when a large uniform board offers thousands of candidates');
-    assert.deepEqual(await replay(page,limited.logs.join('\n')),limited.tiles);
-    assert.deepEqual(await runtime(),limitedRuntime,'the macro reproduces the selected sources above the threshold');
+    await tap('#btnStepForward');await tap('#btnStepForward');
+    const afterImpacts=await state(), impactRuntime=await runtime();
+    assert(impactRuntime.collisionPairs?.length,'the browser run retains active collision pairs');
+    assert.deepEqual(await replay(page,afterImpacts.logs.join('\n')),afterImpacts.tiles);
+    assert.deepEqual(await runtime(),impactRuntime,'the macro reproduces both selected sources and single-point impacts');
     for (const enabled of [false,true]){
      await swipe();
      await tap(limitSelector);

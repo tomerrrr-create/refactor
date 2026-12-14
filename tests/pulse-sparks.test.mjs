@@ -113,6 +113,42 @@ test('distinct waves immediately advance the collision rank once, without a flas
  }
 });
 
+test('single-point collisions color the center of a first meeting once per pair',()=>{
+ const n=17, mid=8, sources=[mid*n+5,mid*n+11];
+ const rules={...DEFAULT_PULSE_RULES,fibonacciFibonacci:1};
+ assert.equal(validatePulseRules({}).singlePointCollisions,false);
+ assert.throws(()=>validatePulseRules({singlePointCollisions:1}));
+ assert(!Object.hasOwn(createPulseCycle({...rules,singlePointCollisions:true}).slots[0],'singlePointCollisions'));
+ function launch(singlePointCollisions) {
+  const board=Array.from({length:n*n},()=>tile(0));
+  let state=createPulseState(n);
+  state.front=sources.map(index=>[index,index,12,2]);
+  state.emissionCooldowns=Array(n*n).fill(60);
+  for(const index of sources) state.cooldown[index]=4;
+  for(let i=0;i<3;i++) {
+   ({state}=runPulseSparksGeneration(n,board,palette,state,{...rules,singlePointCollisions}));
+  }
+  return {board,state};
+ }
+ const legacy=launch(false), point=launch(true);
+ const colored=board=>board.flatMap(({k},index)=>k?[index]:[]);
+ assert.deepEqual(colored(legacy.board),Array.from({length:7},(_,i)=>(5+i)*n+mid));
+ assert.deepEqual(colored(point.board),[mid*n+mid]);
+ assert.deepEqual(point.state.front,legacy.state.front);
+ assert.deepEqual(point.state.cooldown,legacy.state.cooldown);
+ assert.deepEqual(point.state.collisionPairs,[sources]);
+ const pointRules={...rules,singlePointCollisions:true};
+ const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules:pointRules,state:point.state})));
+ assert.deepEqual(snapshot.state,point.state);
+ assert.throws(()=>restorePulseState({...point.state,collisionPairs:[[sources[0],sources[0]]]}));
+ let state=snapshot.state;
+ for(let i=0;i<9;i++){
+  ({state}=runPulseSparksGeneration(n,point.board,palette,state,snapshot.rules));
+ }
+ assert.deepEqual(colored(point.board),[mid*n+mid],'the same pair does not cause another impact');
+ assert.equal(state.collisionPairs,undefined,'expired waves release their pair');
+});
+
 test('color recovery moves one rank once after a wave and ignores gold cells',()=>{
  const n=5, colors=Array.from({length:264},(_,rank)=>String(rank));
  const createFixture=()=>{

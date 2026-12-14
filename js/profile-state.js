@@ -257,7 +257,7 @@ function defaultComparable(value, factory) {
     return { settings, identity };
 }
 
-const AUTOSAVED_PULSE_PREFERENCES = ['emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission', 'limitEmissions', 'emissionLimit'];
+const AUTOSAVED_PULSE_PREFERENCES = ['emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission', 'limitEmissions', 'emissionLimit', 'singlePointCollisions'];
 
 // Simulation edits and brush shape belong to this session until explicitly
 // saved, except for the shared Pulse Sparks switches and emission limit.

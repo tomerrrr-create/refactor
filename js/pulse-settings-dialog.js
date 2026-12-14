@@ -22,7 +22,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>'],
   ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5.5a4.1 4.1 0 1 1 .65 3M2 2.7v2.8h2.8M6 3.7v2.5l1.6 1" />'],
   ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>'],
-  ['limitEmissions','pulseLimitEmissions','pulse_limit_emissions','<path d="M1.5 2.5h9L7 6.5v2.2l-2 1V6.5z"/>']
+  ['limitEmissions','pulseLimitEmissions','pulse_limit_emissions','<path d="M1.5 2.5h9L7 6.5v2.2l-2 1V6.5z"/>'],
+  ['singlePointCollisions','pulseSinglePointCollisions','pulse_single_point_collisions','<circle cx="6" cy="6" r="4.6"/><path d="m4.7 4.8 1.5-1.1v4.4"/>']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -42,7 +43,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
   if (key !== 'limitEmissions') button.onclick=toggle;
   return {key,button,refresh,toggle};
  });
- const [jitter,spread,recovery,advance,limit]=switches;
+ const [jitter,spread,recovery,advance,limit,singlePoint]=switches;
  const limitDialog=document.createElement('dialog');
  limitDialog.id='pulseEmissionLimitDialog';
  limitDialog.className='erosion-settings-dialog ink-settings-dialog pulse-emission-limit-dialog';
@@ -81,7 +82,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,saveCycle,ico
  };
  const switchRow=document.createElement('div');
  switchRow.className='pulse-switch-row';
- switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button);
+ switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button,singlePoint.button);
  const cooldown=document.createElement('div');
  cooldown.className='pulse-cooldown';
  cooldown.innerHTML=`<label dir="auto" for="pulse-emission-cooldown"></label>
