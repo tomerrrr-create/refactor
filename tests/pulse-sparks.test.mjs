@@ -45,7 +45,7 @@ test('emitting cells optionally advance once, retaining the wave type and cooldo
   assert.equal(board[0].k,expected);
  }
  const rules={...base,advanceOnEmission:true};
- assert.equal(INITIAL_PULSE_RULES.advanceOnEmission,false);
+ assert.equal(INITIAL_PULSE_RULES.advanceOnEmission,true);
  assert.equal(validatePulseRules({}).advanceOnEmission,false);
  assert.throws(()=>validatePulseRules({advanceOnEmission:1}));
  assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'advanceOnEmission'));
@@ -122,8 +122,8 @@ test('collision spread moves only immediate neighbors by one sorted rank',()=>{
  for(const [i,k] of [[23,7],[24,8],[25,48],[16,8],[17,1],[18,11],[15,6],[30,50]]) {
   assert.deepEqual(board[i],tile(k, i===30));
  }
- assert.equal(INITIAL_PULSE_RULES.collisionSpread,false);
- assert.equal(validatePulsePreferences({}).collisionSpread,false);
+ assert.equal(INITIAL_PULSE_RULES.collisionSpread,true);
+ assert.equal(validatePulsePreferences({}).collisionSpread,true);
  assert.equal(validatePulsePreferences({collisionSpread:false}).collisionSpread,false);
  assert.throws(()=>validatePulseRules({collisionSpread:1}));
  const settings=defaultWorkspaceSettings();
@@ -289,12 +289,12 @@ test('standalone rules serialize through settings and profiles without runtime',
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
 });
 
-test('profiles default to fixed timing and round-trip explicit timing preferences',()=>{
+test('profiles default to all four switches on and preserve explicit preferences and legacy recipes',()=>{
  const settings=defaultWorkspaceSettings();
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
- assert.equal(INITIAL_PULSE_RULES.emissionJitter,false);
- assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'farthest',collisionSpread:false,colorRecovery:true}));
+ assert.equal(INITIAL_PULSE_RULES.emissionJitter,true);
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'farthest',emissionJitter:true,collisionSpread:true,colorRecovery:true,advanceOnEmission:true}));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
  assert.equal(oldSnapshot.rules.emissionCooldown,4,'older recordings keep the original cooldown');

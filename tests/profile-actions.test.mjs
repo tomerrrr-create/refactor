@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createProfileState, factoryProfileSnapshot, PROFILE_STORAGE_KEY } from '../js/profile-state.js';
+import { createPulseCycle, INITIAL_PULSE_RULES, PULSE_PRESETS } from '../js/simulations/pulse-sparks.js';
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING } from '../js/evolution-tuning.js';
 const storage = () => { const values=new Map(); return { getItem:key=>values.get(key)??null, setItem:(key,value)=>values.set(key,value) }; };
 const initial = () => factoryProfileSnapshot(0);
@@ -168,4 +169,26 @@ test('profile 1 upgrades only inherited drawer slots and keeps personal arrangem
  assert.deepEqual(persisted.profiles[0].saved.settings.evolutionSlots,initial().settings.evolutionSlots);
  assert.equal(persisted.profiles[0].saved.settings.evolutionTessellationHomes,undefined);
  assert.deepEqual(createProfileState(initial(),disk).draft(0).settings.evolutionSlots,edited);
+});
+
+test('Pulse Sparks switches autosave per profile while preset and cooldown edits remain session-only',()=>{
+ const disk=storage();
+ const state=createProfileState(initial(),disk);
+ const switches={emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false};
+ const changed=state.draft();
+ changed.settings.rules.pulseSparks={...INITIAL_PULSE_RULES,...PULSE_PRESETS.jasmineEcho,...switches,emissionCooldown:24};
+ changed.settings.cycles.pulseSparks=createPulseCycle(changed.settings.rules.pulseSparks);
+ assert(state.capture(changed));
+ let reopened=createProfileState(initial(),disk);
+ assert.deepEqual(reopened.draft(0).settings.rules.pulseSparks,{...INITIAL_PULSE_RULES,...switches});
+ assert.equal(reopened.draft(0).settings.cycles.pulseSparks,undefined);
+ assert.equal(reopened.draft(1).settings.rules.pulseSparks,undefined);
+ assert.equal(reopened.draft(2).settings.rules.pulseSparks,undefined);
+
+ reopened.save();
+ reopened.observe(reopened.draft());
+ assert(reopened.capture(initial()),'the factory reset also saves the four default switches');
+ reopened=createProfileState(initial(),disk);
+ assert.deepEqual(reopened.draft(0).settings.rules.pulseSparks,INITIAL_PULSE_RULES);
+ assert.equal(reopened.modified(0),false,'base switch values clear the modified indicator');
 });

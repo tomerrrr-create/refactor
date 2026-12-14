@@ -28,21 +28,26 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
   const combined=page.locator('#patternsCombinedExperimentToggle');
   const openMap=()=>page.evaluate(()=>drawerLayoutTest.map());
   const map=page.locator('#evolutionDrawerDialog');
-  const octagonal=map.locator('[data-drawer-slot="21"]');
-  const pinwheel=map.locator('[data-drawer-slot="24"]');
+  const octagonal=map.locator('[data-drawer-slot="26"]');
+  const pinwheel=map.locator('[data-drawer-slot="28"]');
   async function features(){
    await page.evaluate(()=>drawerLayoutTest.tech());
    await tap('#btnConfigureAbTest');await tap('#btnConfigureFeatures');
   }
-  await features();assert(!await combined.isChecked());await combined.check();await close();
+  const stored=id=>`[data-stockpile-slot][data-drawer-evolution="${id}"]`;
+  const saveMap=async()=>{await tap('#evolutionDrawerDialog [type="submit"]');await map.waitFor({state:'hidden'});};
+  await features();assert(await combined.isChecked(),'combining is On on first launch');await combined.uncheck();await close();
+  await openMap();
+  await tap(stored('octagonal'));await tap('[data-drawer-slot="26"]');
+  await tap(stored('pinwheel-map'));await tap('[data-drawer-slot="28"]');
+  await saveMap();
+  await features();await combined.check();await close();
   await openMap();
   assert(await octagonal.isEnabled());assert(await pinwheel.isEnabled());
   assert.equal(await octagonal.getAttribute('data-drawer-evolution'),null);
   assert.equal(await pinwheel.getAttribute('data-drawer-evolution'),null);
-  await tap('[data-drawer-slot="22"]');await tap('[data-drawer-slot="21"]');
-  await tap('[data-drawer-slot="23"]');await tap('[data-drawer-slot="24"]');
-  await tap('[data-drawer-slot="24"]');await tap('[data-drawer-slot="23"]');
-  await tap('#evolutionDrawerDialog [type="submit"]');await map.waitFor({state:'hidden'});
+  await tap('[data-drawer-slot="23"]');await tap('[data-drawer-slot="26"]');
+  await saveMap();
   await page.reload();await page.waitForFunction(()=>window.drawerLayoutTest?.ready);
   await page.evaluate(()=>drawerLayoutTest.setup());
   await features();assert(await combined.isChecked());await combined.uncheck();await close();
@@ -51,6 +56,8 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
   assert.equal(await pinwheel.getAttribute('data-drawer-evolution'),'pinwheel-map');
   assert(await map.locator('[data-stockpile-slot][data-drawer-evolution="octagonal"]').isVisible());
   await tap('#evolutionDrawerDialog [data-cancel]');
+  await page.reload();await page.waitForFunction(()=>window.drawerLayoutTest?.ready);
+  await features();assert(!await combined.isChecked(),'explicit Off survives reload');
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({config,combinedPatternSlots:true}));
   await context.close();continue;

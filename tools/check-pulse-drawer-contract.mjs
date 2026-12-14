@@ -54,7 +54,7 @@ try {
   assert.match(await pulse.getAttribute('aria-label'),/Fibonacci$/);
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'fibonacci');
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),3);
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().collisionSpread),false);
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().collisionSpread),true);
   await tap('btnPulseSparks');assert.equal(await glyph(),'primeOrbit');
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'prime');
   await tap('btnPulseSparks');assert.equal(await glyph(),'rendezvous');assert.equal(await crossStep(),3);

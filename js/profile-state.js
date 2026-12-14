@@ -1,6 +1,7 @@
 import { INITIAL_CRACKS_GROWTH } from './cracks-settings.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_NUDGE_INTERVAL } from './nudge-settings.js';
+import { INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
 import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes } from './evolution-drawer-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
@@ -236,6 +237,7 @@ function defaultComparable(value, factory) {
     const snapshot = validateProfileSnapshot(value);
     const settings = snapshot.settings;
     if (JSON.stringify(settings.evolutionSlots) === JSON.stringify(DEFAULT_EVOLUTION_LAYOUT)) delete settings.evolutionSlots;
+    if (equal(settings.rules.pulseSparks, INITIAL_PULSE_RULES)) delete settings.rules.pulseSparks;
     // The old default color field and the live brush-only Cracks color are equivalent.
     if (settings.rules.contour.lineColor === 'darkest') settings.rules.contour.lineColor = 'brush';
     settings.evolutionTuning = validateEvolutionTuning(settings.evolutionTuning);
@@ -255,13 +257,23 @@ function defaultComparable(value, factory) {
     return { settings, identity };
 }
 
+const AUTOSAVED_PULSE_SWITCHES = ['emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission'];
+
 // Simulation edits and brush shape belong to this session until explicitly
-// saved. Other preferences (Startup, display, brush size/mode, etc.) still autosave.
-function withSavedSessionPreferences(draft, saved) {
+// saved, except for the four Pulse Sparks switches.
+function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = true } = {}) {
     const result = clone(draft);
     for (const key of ['rules', 'cycles', 'nudgeIntervalMs', 'nudgeAuto', 'evolutionTuning', 'gameOfLifeGenetics', 'gameOfLifeDeadColor', 'contourAction']) {
         if (Object.hasOwn(saved.settings, key)) result.settings[key] = clone(saved.settings[key]);
         else delete result.settings[key];
+    }
+    if (autosavePulseSwitches) {
+        const draftRules = draft.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
+        const savedRules = result.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
+        if (AUTOSAVED_PULSE_SWITCHES.some(key => draftRules[key] !== savedRules[key])) {
+            result.settings.rules.pulseSparks = { ...savedRules };
+            for (const key of AUTOSAVED_PULSE_SWITCHES) result.settings.rules.pulseSparks[key] = draftRules[key];
+        }
     }
     if (result.settings.simulationPreferences && saved.settings.simulationPreferences?.magnetAnchorLimit !== undefined) {
         result.settings.simulationPreferences.magnetAnchorLimit = saved.settings.simulationPreferences.magnetAnchorLimit;
@@ -279,7 +291,7 @@ export function createProfileState(initial, storage) {
     const defaults = factories.map(value => defaultComparable(value, value));
     let state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, profileOneStartupVersion: 0, profileOneEvolutionLayoutVersion: 0, selected: 0,
         profiles: defaultProfileSnapshots(initial).map((snapshot, index) => {
-            const baseline = withSavedSessionPreferences(snapshot, factories[index]);
+            const baseline = withSavedSessionPreferences(snapshot, factories[index], { autosavePulseSwitches: false });
             return { saved: clone(baseline), draft: clone(baseline) };
         }) };
     let protectedProfiles;
