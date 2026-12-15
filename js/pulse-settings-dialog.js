@@ -276,6 +276,10 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
    draft={...cycle.slots[cycle.index]};
    sharedRules=getSharedRules();
    controlPresets=validatePulseControlPresets(getControlPresets());
+   const selectedControls=controlPresets.slots[controlPresets.index];
+   if(selectedControls&&Object.entries(selectedControls).some(([key,value])=>sharedRules[key]!==value)){
+    controlPresets.index=null;
+   }
    render();
    editor=bindPresetCycleEditor({
     toolbar,presets:presetButtons,iconButton,getText,

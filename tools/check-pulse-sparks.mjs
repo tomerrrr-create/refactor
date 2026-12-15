@@ -301,6 +301,7 @@ try {
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
    await showPulse();await tap('#btnPulseSparks');await swipe();
    assert.equal(await page.locator('[data-pulse-control-preset]').count(),3);
+   const olderArtwork=await page.evaluate(()=>spiralTest.project());
    await tap('[data-pulse-preset="primeOrbit"]');
    await setRange('[data-pulse-step="primePrime"]',7);
    await openLimit();await limitInput.fill('321');await applyLimit();
@@ -333,7 +334,18 @@ try {
    assert.equal((await rules()).emissionCooldown,27,'the selected slot restores even its cooldown');
    assert.equal((await rules()).emissionLimit,321);
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
-   await showPulse();await tap('#btnPulseSparks');await swipe();
+   await showPulse();await tap('#btnPulseSparks');
+   await page.evaluate(artwork=>spiralTest.restore(artwork),olderArtwork);
+   await swipe();
+   assert.equal(await page.locator('[data-pulse-control-preset][aria-pressed="true"]').count(),0);
+   assert.equal(await cooldown.inputValue(),'60','the modal displays the artwork rules');
+   await setRange(cooldownSelector,19);
+   await tap(save);
+   const detached=await page.evaluate(()=>spiralTest.settings().pulseControlPresets);
+   assert.equal(detached.index,null);
+   assert.deepEqual(detached.slots,savedControlPresets.slots,'editing the loaded artwork leaves saved slots intact');
+   await swipe();await tap(controlPreset(1));
+   assert.equal(await cooldown.inputValue(),'27','selecting the saved slot loads its own rules again');
    await tap('#pulseSettingsDialog [data-reset]');await tap(save);
    assert.equal((await rules()).singlePointCollisions,false);
 
