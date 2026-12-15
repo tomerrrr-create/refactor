@@ -70,8 +70,8 @@ try {
   }
   assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(4),expectedOrder,'help reads every factory drawer from above its selector, counterclockwise');
   const note=page.locator('#helpPanelEvolution .help-color-order-note');
-  assert.equal(await note.locator('.help-color-order-copy').textContent(),translations.help_tip1[lang]);
-  assert(!translations.help_tip1[lang].includes('\n'),'only the main paragraph remains');
+  assert.equal(compact(await note.innerText()),translations.color_order_open[lang],'the card has one action label');
+  assert.equal(await note.getAttribute('aria-haspopup'),'dialog');
   assert(await note.evaluate(element=>{
    const step=element.parentElement, sequence=step.parentElement;
    return sequence.children.length===5 && sequence.children[3]===step &&

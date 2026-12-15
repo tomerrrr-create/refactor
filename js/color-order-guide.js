@@ -121,14 +121,11 @@ export function createColorOrderGuide({ getText, getCurrentLang }) {
                 });
                 return row;
             };
-            const copy = document.createElement('span');
-            copy.className = 'help-color-order-copy';
-            copy.textContent = getText('help_tip1');
             const invitation = document.createElement('span');
             invitation.className = 'help-color-order-invitation';
             invitation.textContent = getText('color_order_open');
             const middle = Math.ceil(SORT_MODES.length / 2);
-            card.append(strip(SORT_MODES.slice(0, middle)), copy, strip(SORT_MODES.slice(middle)), invitation);
+            card.append(strip(SORT_MODES.slice(0, middle)), invitation, strip(SORT_MODES.slice(middle)));
             card.addEventListener('click', () => open(card));
             return card;
         },

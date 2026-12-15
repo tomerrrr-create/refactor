@@ -783,8 +783,7 @@ body {
 .help-sort-symbols > span { display: grid; place-items: center; }
 .help-sort-symbols svg { width: 22px; height: 22px; }
 .help-sort-symbols svg [fill="#fff"] { fill: currentColor; }
-.help-color-order-copy { display: block; margin: 12px 0; color: #211b10; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.55; }
-.help-color-order-invitation { display: block; margin-top: 12px; color: #3b301c; font-size: 11px; letter-spacing: .03em; }
+.help-color-order-invitation { display:block; margin:8px 0; color:#211b10; font-size:14px; font-weight:600; }
 .color-order-comparison-dialog {
     position: fixed; inset: 0; margin: auto; padding: 0;
     width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
