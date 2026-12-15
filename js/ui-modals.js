@@ -956,7 +956,9 @@ function populateHelpModal() {
     for (const [key, actionKey] of [
         ['help_evolution_choose', 'help_choose_action'],
         ['help_evolution_advance', 'help_advance_action'],
-        ['help_evolution_explore', 'help_transform_action']
+        ['help_evolution_explore', 'help_transform_action'],
+        ['help_evolution_sort', 'help_sort_action'],
+        ['help_evolution_experiment', 'help_experiment_action']
     ]) {
         const step = document.createElement('li');
         const action = document.createElement('strong');
@@ -1001,12 +1003,13 @@ function populateHelpModal() {
                 controls.appendChild(item);
             }
             step.appendChild(controls);
+        } else if (key === 'help_evolution_sort') {
+            step.appendChild(colorOrderGuide.createCard());
         }
         introSteps.appendChild(step);
     }
     evolutionIntro.append(introTitle, introSteps);
-    const colorOrderNote = colorOrderGuide.createCard();
-    bodies.evolution.append(evolutionIntro, colorOrderNote);
+    bodies.evolution.appendChild(evolutionIntro);
 
     // Help reads each factory drawer from above its selector, counterclockwise.
     // This changes the reference list only, never the actual drawer arrangement.

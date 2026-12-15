@@ -72,7 +72,11 @@ try {
   const note=page.locator('#helpPanelEvolution .help-color-order-note');
   assert.equal(await note.locator('.help-color-order-copy').textContent(),translations.help_tip1[lang]);
   assert(!translations.help_tip1[lang].includes('\n'),'only the main paragraph remains');
-  assert(await note.evaluate(element=>element.previousElementSibling.querySelector('ol')?.children.length===3 && element.nextElementSibling.classList.contains('help-category-title')),'color order note follows Transform and precedes Controls');
+  assert(await note.evaluate(element=>{
+   const step=element.parentElement, sequence=step.parentElement;
+   return sequence.children.length===5 && sequence.children[3]===step &&
+    sequence.parentElement.nextElementSibling.classList.contains('help-category-title');
+  }),'the color order card belongs to step four and Controls follows the five steps');
   assert.deepEqual(await note.locator('[data-sort-symbol]').evaluateAll(nodes=>nodes.map(node=>node.dataset.sortSymbol)),SORT_MODES.map(mode=>mode.method),'all original sorting symbols frame the card');
   for (const mode of SORT_MODES) {
    assert(await note.locator('[data-sort-symbol="'+mode.method+'"] svg').evaluate((svg,icon)=>{
@@ -80,8 +84,8 @@ try {
    },mode.icon),'card uses the real toolbar glyph '+mode.method);
   }
   assert.equal(await page.locator('#helpPanelEvolution .space-y-3').count(),0,'no duplicate Evolution tips section');
-  assert.deepEqual(await page.locator('#helpPanelEvolution ol .help-step-action').allTextContents(),['help_choose_action','help_advance_action','help_transform_action'].map(key=>translations[key][lang]));
-  assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the three steps');
+  assert.deepEqual(await page.locator('#helpPanelEvolution ol .help-step-action').allTextContents(),['help_choose_action','help_advance_action','help_transform_action','help_sort_action','help_experiment_action'].map(key=>translations[key][lang]));
+  assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the five steps');
   const steps=page.locator('#helpPanelEvolution ol > li');
   const drawer=steps.nth(0).locator('img');
   assert.equal(await drawer.getAttribute('alt'),translations.help_evolution_drawer_alt[lang]);
@@ -93,6 +97,9 @@ try {
   assert.equal(await steps.nth(2).locator('img,svg').count(),0);
   assert.equal(await steps.nth(2).locator('.help-evolution-repeat').textContent(),translations.help_evolution_repeat_action[lang]);
   assert.equal(await steps.nth(2).textContent(),translations.help_evolution_explore[lang]);
+  assert(await steps.nth(3).textContent().then(text=>text.startsWith(translations.help_evolution_sort[lang])));
+  assert.equal(await steps.nth(4).textContent(),translations.help_evolution_experiment[lang]);
+  assert.equal(await steps.nth(4).locator('img,svg').count(),0);
   const ids = await page.locator('#helpModal [id]').evaluateAll(elements=>elements.map(e=>e.id));
   assert.equal(new Set(ids).size,ids.length,'help IDs are unique');
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);

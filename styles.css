@@ -775,6 +775,7 @@ body {
     box-shadow: inset 0 1px 0 #e5d8af60; cursor: pointer; font: inherit;
     transition: border-color .2s, box-shadow .2s;
 }
+#helpPanelEvolution li .help-color-order-note { margin-block-start:8px; }
 .help-color-order-note:hover { border-color: #d5bd83; box-shadow: inset 0 1px 0 #e5d8af80, 0 0 20px #b89c5920; }
 .help-color-order-note:active { box-shadow: inset 0 2px 8px #4a391f30; }
 .help-color-order-note:focus-visible { outline: 2px solid #e3c677; outline-offset: 4px; }
