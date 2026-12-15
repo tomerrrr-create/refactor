@@ -1,7 +1,7 @@
 import { INITIAL_CRACKS_GROWTH } from './cracks-settings.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_NUDGE_INTERVAL } from './nudge-settings.js';
-import { INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
+import { createPulseCycle, INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
 import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes } from './evolution-drawer-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
@@ -612,13 +612,20 @@ export function createProfileState(initial, storage) {
             state.profiles[index] = { saved: clone(snapshot), draft: clone(snapshot) };
             return persist();
         },
-        capture(value) {
+        capture(value, {resetPulseCycle=false} = {}) {
             if (suspended) return false;
             const current = validateProfileSnapshot(value);
             const profile = state.profiles[state.selected];
             const draft = validateProfileSnapshot(mergeChanges(profile.draft, observed, current));
             observed = current;
-            if (equal(profile.draft, draft)) return false;
+            if (resetPulseCycle) {
+                const factoryCycle = createPulseCycle();
+                factoryCycle.index = current.settings.cycles.pulseSparks?.index ?? 0;
+                const {cycles,rules} = profile.saved.settings;
+                if (factoryCycle.index === 0) delete cycles.pulseSparks;
+                else cycles.pulseSparks = factoryCycle;
+                rules.pulseSparks = {...(rules.pulseSparks ?? INITIAL_PULSE_RULES),...factoryCycle.slots[factoryCycle.index]};
+            } else if (equal(profile.draft, draft)) return false;
             profile.draft = draft;
             persist();
             return true;
