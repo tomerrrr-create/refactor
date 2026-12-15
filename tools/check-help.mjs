@@ -28,6 +28,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser = await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 try {
  for (const lang of ['en','he','ru','nl']) for (const touch of [false,true]) {
+  if (process.env.HELP_LANG && lang !== process.env.HELP_LANG) continue;
   const context = await browser.newContext({viewport:touch?{width:320,height:568}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block',reducedMotion:'reduce'});
   await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),lang);
   const page = await context.newPage(), errors=[];
@@ -49,7 +50,10 @@ try {
   }
   await activate('#helpTabEvolution');
   assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
-  for (const {button} of PATTERN_EVOLUTIONS) assert.equal(await page.locator('[data-help-for="'+button+'"]').count(),1);
+  for (const {button} of PATTERN_EVOLUTIONS) {
+   const hidden=await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')!==null;
+   assert.equal(await page.locator('[data-help-for="'+button+'"]').count(),hidden?0:1);
+  }
   assert.equal(compact(await page.locator('[data-help-for="btnMagnetModes"]').innerText()),compact(translations.help_magnet[lang]));
   for (const key of ['help_tree_details','help_fibonacci_details','help_network_details']) {
    assert((await page.locator('#helpPanelEvolution').innerText()).includes(translations[key][lang]),key);
@@ -59,7 +63,7 @@ try {
   const expectedOrder=[];
   for (const button of [
    'btnGameOfLife','btnMagnetModes','btnGravitationalSort','btnErosion','btnBrightnessEvo','btnSandpile','btnNudgeBrighter','btnContour','btnIslands',
-   'btnShowBreatheMenu','btnDla','btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics','btnSpiral','btnTuring',
+   'btnPulseSparks','btnDla','btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics','btnSpiral','btnTuring','btnShowBreatheMenu',
    'btnTangentCircles','btnOctagonalCrystal','btnVoronoiCells','btnPenroseCrystal','btnPinwheelTiles'
   ]) {
    if (await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')===null) expectedOrder.push(button);
@@ -76,8 +80,19 @@ try {
    },mode.icon),'card uses the real toolbar glyph '+mode.method);
   }
   assert.equal(await page.locator('#helpPanelEvolution .space-y-3').count(),0,'no duplicate Evolution tips section');
-  assert.deepEqual(await page.locator('#helpPanelEvolution ol strong').allTextContents(),['help_choose_action','help_advance_action','help_transform_action'].map(key=>translations[key][lang]));
+  assert.deepEqual(await page.locator('#helpPanelEvolution ol .help-step-action').allTextContents(),['help_choose_action','help_advance_action','help_transform_action'].map(key=>translations[key][lang]));
   assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the three steps');
+  const steps=page.locator('#helpPanelEvolution ol > li');
+  const drawer=steps.nth(0).locator('img');
+  assert.equal(await drawer.getAttribute('alt'),translations.help_evolution_drawer_alt[lang]);
+  await drawer.evaluate(image=>image.decode());
+  assert(await drawer.evaluate(image=>image.naturalWidth>0&&image.getBoundingClientRect().width<=image.parentElement.clientWidth));
+  assert.deepEqual((await steps.nth(1).locator('.help-evolution-step-control').allTextContents()).map(compact),
+   [translations.help_evolution_step_label[lang],translations.help_evolution_play_label[lang]]);
+  assert.equal(await steps.nth(1).locator('svg').count(),2);
+  assert.equal(await steps.nth(2).locator('img,svg').count(),0);
+  assert.equal(await steps.nth(2).locator('.help-evolution-repeat').textContent(),translations.help_evolution_repeat_action[lang]);
+  assert.equal(await steps.nth(2).textContent(),translations.help_evolution_explore[lang]);
   const ids = await page.locator('#helpModal [id]').evaluateAll(elements=>elements.map(e=>e.id));
   assert.equal(new Set(ids).size,ids.length,'help IDs are unique');
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);

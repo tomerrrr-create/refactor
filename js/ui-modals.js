@@ -961,7 +961,47 @@ function populateHelpModal() {
         const step = document.createElement('li');
         const action = document.createElement('strong');
         action.textContent = app.getText(actionKey);
-        step.append(action, document.createTextNode(app.getText(key).slice(action.textContent.length)));
+        action.className = 'help-step-action';
+        const description = app.getText(key).slice(action.textContent.length);
+        step.append(action);
+        if (key === 'help_evolution_explore') {
+            const repeat = document.createElement('strong');
+            repeat.className = 'help-evolution-repeat';
+            repeat.textContent = app.getText('help_evolution_repeat_action');
+            step.append(' ', repeat, description.trimStart().slice(repeat.textContent.length));
+        } else {
+            step.append(description);
+        }
+        if (key === 'help_evolution_choose') {
+            const drawer = document.createElement('img');
+            drawer.className = 'help-evolution-drawer';
+            drawer.src = './icons/help-evolution-drawer.png';
+            drawer.width = 520;
+            drawer.height = 208;
+            drawer.alt = app.getText('help_evolution_drawer_alt');
+            step.appendChild(drawer);
+        } else if (key === 'help_evolution_advance') {
+            const controls = document.createElement('div');
+            controls.className = 'help-evolution-step-controls';
+            for (const [buttonId, label] of [
+                ['btnStepForward', 'help_evolution_step_label'],
+                ['btnPlayPauseLife', 'help_evolution_play_label']
+            ]) {
+                const item = document.createElement('span');
+                item.className = 'help-evolution-step-control';
+                const icon = document.querySelector('#' + buttonId + ' > svg').cloneNode(true);
+                if (buttonId === 'btnPlayPauseLife') {
+                    icon.querySelector('#iconPause').remove();
+                    const play = icon.querySelector('#iconPlay');
+                    play.removeAttribute('id');
+                    play.style.display = '';
+                    play.setAttribute('fill', 'currentColor');
+                }
+                item.append(icon, app.getText(label));
+                controls.appendChild(item);
+            }
+            step.appendChild(controls);
+        }
         introSteps.appendChild(step);
     }
     evolutionIntro.append(introTitle, introSteps);

@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = 'ae11adf435994d870048';
+const VERSION = '0340c18e15712ba6cad7';
 const ASSETS = [
     "./",
     "./index.html",
@@ -162,7 +162,8 @@ const ASSETS = [
     "./icons/fyi-eclipse-192.png",
     "./icons/fyi-eclipse-512.png",
     "./icons/fyi-eclipse-maskable-512.png",
-    "./icons/fyi-social-preview.png"
+    "./icons/fyi-social-preview.png",
+    "./icons/help-evolution-drawer.png"
 ];
 const SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = 'fyi-pwa-' + encodeURIComponent(SCOPE.pathname) + '-';
