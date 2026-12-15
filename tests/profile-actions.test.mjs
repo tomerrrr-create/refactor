@@ -192,3 +192,27 @@ test('Pulse Sparks switches autosave per profile while preset and cooldown edits
  assert.deepEqual(reopened.draft(0).settings.rules.pulseSparks,INITIAL_PULSE_RULES);
  assert.equal(reopened.modified(0),false,'base switch values clear the modified indicator');
 });
+
+test('a committed Pulse Sparks cycle reset persists factory assignments without saving unrelated edits',()=>{
+ const disk=storage(),state=createProfileState(initial(),disk);
+ const saved=state.draft();
+ const custom=createPulseCycle();
+ custom.index=2;
+ custom.sources[2]='custom-2';
+ custom.slots[2]={...PULSE_PRESETS.interactions,primeFibonacci:19};
+ saved.settings.cycles.pulseSparks=custom;
+ saved.settings.rules.pulseSparks={...INITIAL_PULSE_RULES,...custom.slots[2],emissionInterval:16};
+ state.replace(saved);
+ const newDraft=state.draft();
+ const reset=createPulseCycle();
+ reset.index=2;
+ newDraft.settings.cycles.pulseSparks=reset;
+ newDraft.settings.rules.pulseSparks={...newDraft.settings.rules.pulseSparks,...reset.slots[2],emissionInterval:27};
+ newDraft.settings.rules.gravity.strength=.25;
+ assert(state.capture(newDraft,{resetPulseCycle:true}));
+ const reopened=createProfileState(initial(),disk).draft();
+ assert.deepEqual(reopened.settings.cycles.pulseSparks,reset);
+ assert.equal(reopened.settings.rules.pulseSparks.primeFibonacci,3);
+ assert.equal(reopened.settings.rules.pulseSparks.emissionInterval,16);
+ assert.deepEqual(reopened.settings.rules.gravity,saved.settings.rules.gravity);
+});
