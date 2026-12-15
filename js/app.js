@@ -4986,7 +4986,7 @@ function setPulseVisibility(visible) {
     settingsProfiles?.scheduleCapture();
 }
 
-function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions},controlPresets) {
+function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions},controlPresets,resetPulseCycle) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     const cycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources});
     if (JSON.stringify(cycle) !== JSON.stringify(pulseCycle)) {
@@ -5008,7 +5008,8 @@ function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,c
     updatePulseButtonUI();
     recordLiveSimulationRules('pulseSparks');
     persistWorkspaceSettings(getWorkspaceSettings());
-    settingsProfiles?.scheduleCapture();
+    if (resetPulseCycle) settingsProfiles?.savePulseCycleReset();
+    else settingsProfiles?.scheduleCapture();
     return true;
 }
 

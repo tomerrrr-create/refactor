@@ -51,9 +51,9 @@ export function initializeProfileControls({ capture, apply, exportSettings, canU
         });
         if (state.storageError) message('profile_session_only');
     }
-    function captureNow() {
+    function captureNow(options) {
         if (busy || !canUse()) return;
-        try { if (state.capture(capture())) refresh(); }
+        try { if (state.capture(capture(), options)) refresh(); }
         catch { message('settings_save_error'); }
     }
     function scheduleCapture() {
@@ -208,6 +208,7 @@ export function initializeProfileControls({ capture, apply, exportSettings, canU
     return {
         refresh() { captureNow(); closeActions(); refresh(); },
         scheduleCapture,
+        savePulseCycleReset() { captureNow({resetPulseCycle:true}); },
         defaults() { return factoryProfileSnapshot(state.selected); },
         resetToDefaults() {
             if (busy || !canUse()) throw Error('Profiles are busy');
