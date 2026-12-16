@@ -157,7 +157,20 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.getElementById('colorOrderComparisonDialog').open);
   assert(await page.locator('#helpModal').evaluate(element=>element.classList.contains('modal-visible')),'Escape returns to Help');
+  await activate('#helpPanelEvolution .help-guide-jump');
+  assert.equal(await page.locator('#helpTabCreation').getAttribute('aria-selected'),'true');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'help-creation-draw');
+  const creationGuide=page.locator('[data-help-body="creation"] > section').first();
+  assert.equal(await creationGuide.locator('h3').textContent(),translations.help_creation_guide_title[lang]);
+  assert.deepEqual(await creationGuide.locator('[data-guide-control]').evaluateAll(items=>items.map(item=>item.dataset.guideControl)),
+   ['btnPalette','btnResizeUp','btnColorPicker','btnColorPicker','btnBrushMode','btnContoursAction']);
+  assert.equal(await creationGuide.locator('.help-creation-control-icon:not(:empty)').count(),6);
+  assert(await creationGuide.evaluate(guide=>guide.scrollWidth<=guide.clientWidth+1));
+  await activate('#helpPanelCreation .help-guide-jump');
+  assert.equal(await page.locator('#helpTabEvolution').getAttribute('aria-selected'),'true');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'help-evolution-how-title');
   await activate('#helpTabCreation');
+  await page.screenshot({path:'/tmp/help-creation-guide-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   assert.equal(compact(await page.locator('[data-help-for="btnBrushMode"]').innerText()),compact(translations.help_brushMode[lang]));
   assert.equal(compact(await page.locator('[data-help-for="btnDark"]').innerText()),compact(translations.help_dark[lang]),'Go Dark has only the approved help copy');
   const creationText = await page.locator('#helpPanelCreation').innerText();
