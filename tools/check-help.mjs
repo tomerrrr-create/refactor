@@ -87,6 +87,12 @@ try {
   assert.deepEqual(await page.locator('#helpPanelEvolution ol .help-step-action').allTextContents(),['help_choose_action','help_advance_action','help_transform_action','help_sort_action','help_experiment_action'].map(key=>translations[key][lang]));
   assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the five steps');
   const steps=page.locator('#helpPanelEvolution ol > li');
+  assert(await page.locator('#helpPanelEvolution .help-evolution-guide').evaluate(guide=>{
+   const cards=[...guide.querySelectorAll('.help-evolution-steps > li')];
+   return guide.scrollWidth<=guide.clientWidth+1 && cards.length===5 &&
+    cards.every((card,index)=>card.scrollWidth<=card.clientWidth+1 &&
+     (!index || cards[index-1].getBoundingClientRect().bottom<=card.getBoundingClientRect().top+1));
+  }),'the complete sequence fits and flows vertically');
   const drawer=steps.nth(0).locator('img');
   assert.equal(await drawer.getAttribute('alt'),translations.help_evolution_drawer_alt[lang]);
   await drawer.evaluate(image=>image.decode());
@@ -105,6 +111,7 @@ try {
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);
   await page.screenshot({path:'/tmp/help-reference-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   await note.screenshot({path:'/tmp/help-color-order-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
+  await page.screenshot({path:'/tmp/help-evolution-color-step-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   await activate('.help-color-order-note');
   const comparison=page.locator('#colorOrderComparisonDialog');
   await page.waitForFunction(()=>document.getElementById('colorOrderComparisonDialog')?.open);
