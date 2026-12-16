@@ -188,56 +188,47 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
   editor.manualChange();
   updatePresetButtons();
  }
- function addCollisionRange(host,key){
+ function addCollisionStepper(host,key){
   const min=-PULSE_MAX_COLLISION_STEP,max=PULSE_MAX_COLLISION_STEP;
   const id='pulse-'+key;
   const row=document.createElement('div');
   row.className='pulse-step-row';
-  row.innerHTML=`<div class="pulse-range-heading">
-    <label for="${id}"></label>
-    <div class="pulse-range-value" dir="ltr">
+  row.innerHTML=`<span id="${id}"></span>
+    <div class="pulse-range-value" role="group" aria-labelledby="${id}" dir="ltr">
      <button type="button" data-decrease>−</button>
-     <output for="${id}" aria-live="off"></output>
+     <output data-pulse-step="${key}"></output>
      <button type="button" data-increase>+</button>
-    </div>
-   </div>
-   <div class="pulse-range-track" dir="ltr">
-    <input id="${id}" type="range" min="${min}" max="${max}" step="1">
-    <span aria-hidden="true">0</span>
-   </div>`;
-  const label=row.querySelector('label');
-  const input=row.querySelector('input');
+    </div>`;
+  const label=row.querySelector('span');
   const output=row.querySelector('output');
   const decrease=row.querySelector('[data-decrease]');
   const increase=row.querySelector('[data-increase]');
-  input.dataset.pulseStep=key;
   host.append(row);
 
   function refreshValue(){
    const value=draft[key];
-   input.value=value;
+   const disabled=draft.sourceMode!=='both'&&key!==(draft.sourceMode==='prime'?'primePrime':'fibonacciFibonacci');
+   row.classList.toggle('is-disabled',disabled);
    output.value=value>0?'+'+value:String(value).replace('-','−');
-   decrease.disabled=input.disabled||value===min;
-   increase.disabled=input.disabled||value===max;
+   decrease.disabled=disabled||value<=min;
+   increase.disabled=disabled||value>=max;
   }
   function setValue(value){
    draft[key]=value;
    manualChange();
    refreshValue();
   }
-  input.oninput=()=>setValue(input.valueAsNumber);
   decrease.onclick=()=>setValue(draft[key]-1);
   increase.onclick=()=>setValue(draft[key]+1);
   return ()=>{
    label.textContent=getText('pulse_step_'+key);
-   input.disabled=draft.sourceMode!=='both'&&key!==(draft.sourceMode==='prime'?'primePrime':'fibonacciFibonacci');
    decrease.setAttribute('aria-label',getText('pulse_step_decrease')+' · '+label.textContent);
    increase.setAttribute('aria-label',getText('pulse_step_increase')+' · '+label.textContent);
    refreshValue();
   };
  }
  const steps=dialog.querySelector('[data-steps]');
- const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addCollisionRange(steps,key));
+ const refreshCollisions=['primeFibonacci','fibonacciFibonacci','primePrime'].map(key=>addCollisionStepper(steps,key));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
   refreshControls();
