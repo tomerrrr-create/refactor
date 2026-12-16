@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {PULSE_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE} from '../js/simulations/pulse-sparks.js';
+import {PULSE_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE,FIBONACCI_IMPACT_VERSION} from '../js/simulations/pulse-sparks.js';
 import {createPulseControlPresets} from '../js/pulse-control-presets.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
@@ -102,7 +102,7 @@ try {
    await tap(save);
    for(let i=0;i<10;i++)await step();
    const recorded=await state();
-   assert(recorded.logs.some(line=>line.includes('"fibonacciImpact":true')));
+   assert(recorded.logs.some(line=>line.includes('"fibonacciImpact":true')&&line.includes('"fibonacciImpactVersion":'+FIBONACCI_IMPACT_VERSION)));
    assert.deepEqual(await replay(page,recorded.logs.join('\n')),recorded.tiles);
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    assert.equal((await rules()).fibonacciImpact,true);

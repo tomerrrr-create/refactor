@@ -1,5 +1,5 @@
 import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
-import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_MODES,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot} from './simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,FIBONACCI_IMPACT_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_MODES,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
@@ -4767,7 +4767,9 @@ function pulseRuntimeForBoard(rules) {
 }
 function getPulseSnapshot(){
     const rules = getPulseRules();
-    return {pulseVersion:1,rules:{...rules},state:restorePulseState(pulseRuntimeForBoard(rules)),cycleVersion:PULSE_CYCLE_VERSION,cycleIndex:pulseCycleIndex()};
+    return {pulseVersion:1,rules:{...rules,
+        ...(rules.fibonacciImpact ? {fibonacciImpactVersion:rules.fibonacciImpactVersion ?? FIBONACCI_IMPACT_VERSION} : {})
+    },state:restorePulseState(pulseRuntimeForBoard(rules)),cycleVersion:PULSE_CYCLE_VERSION,cycleIndex:pulseCycleIndex()};
 }
 function pulseCycleIndex() {
     return replayPulseRules ? replayPulseCycleIndex : pulseCycle.index;
@@ -4808,8 +4810,9 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode, emissionCooldown, colorRecovery, advanceOnEmission, limitEmissions, emissionLimit, singlePointCollisions, fibonacciImpact } = pulseRules;
-    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions,fibonacciImpact};
+    const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode, emissionCooldown, colorRecovery, advanceOnEmission, limitEmissions, emissionLimit, singlePointCollisions, fibonacciImpact, fibonacciImpactVersion } = pulseRules;
+    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions,fibonacciImpact,
+        ...(fibonacciImpactVersion === undefined ? {} : {fibonacciImpactVersion})};
 }
 function updatePulseButtonUI() {
     const button = dom.btnPulseSparks;
@@ -4884,6 +4887,7 @@ function savePulseSettings(slots,index,sources,{emissionJitter,collisionSpread,c
     pulseRules.emissionLimit = emissionLimit;
     pulseRules.singlePointCollisions = singlePointCollisions;
     pulseRules.fibonacciImpact = fibonacciImpact;
+    delete pulseRules.fibonacciImpactVersion;
     pulseRules.collisionNeighborMode = collisionNeighborMode;
     modals?.refreshPulsePreferences();
     pulseControlPresets = validatePulseControlPresets(controlPresets);

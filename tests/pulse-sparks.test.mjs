@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,FIBONACCI_IMPACT_VERSION,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -149,12 +149,12 @@ test('Fibonacci Impact redirects only collision colors, with and without the sin
  assert.throws(()=>validatePulseRules({fibonacciImpact:1}));
  assert(!Object.hasOwn(createPulseCycle({...INITIAL_PULSE_RULES,fibonacciImpact:true}).slots[0],'fibonacciImpact'));
  for(const [singlePointCollisions,sourceMode,sourceType] of [[false,'prime',1],[true,'fibonacci',2]]) {
-  for(const [rank,target] of [[1,2],[3,5],[5,8],[6,7],[8,13],[13,21],[20,21],[21,21],[23,23]]) {
+  for(const [rank,target] of [[1,2],[3,5],[5,8],[6,7],[8,13],[13,21],[20,21],[21,1],[23,23]]) {
    const {n,board,state}=collisionFixture(false,rank-1);
    state.front=[[11,11,5,sourceType],[13,13,5,sourceType]];
    state.emissionCooldowns=Array(n*n).fill(60);
    const rules={...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,
-    sourceMode,primePrime:-2,fibonacciFibonacci:-2,singlePointCollisions,fibonacciImpact:true};
+    sourceMode,primePrime:-2,fibonacciFibonacci:-2,singlePointCollisions,fibonacciImpact:true,fibonacciImpactVersion:FIBONACCI_IMPACT_VERSION};
    const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
    assert.equal(snapshot.rules.fibonacciImpact,true);
    const originalBoard=structuredClone(board);
@@ -163,6 +163,25 @@ test('Fibonacci Impact redirects only collision colors, with and without the sin
    assert.equal(saved.board[12].k,target-1);
    assert.equal(fixed.board[12].k,(rank-3+23)%23);
    assert.deepEqual(saved.state,fixed.state,'propagation is unchanged when emissions are on cooldown');
+  }
+ }
+});
+
+test('the last Fibonacci rank wraps for new runs and retains the old behavior in unversioned snapshots',()=>{
+ for(const [length,last] of [[23,21],[64,55],[264,233]]){
+  const colors=Array.from({length},(_,rank)=>'#'+rank.toString(16).padStart(6,'0'));
+  for(const [rank,expected] of [[last,1],[last+1,last+1]]){
+   const {n,board,state}=collisionFixture(false,rank-1);
+   const rules={...DEFAULT_PULSE_RULES,fibonacciImpact:true};
+   const legacy=validatePulseSnapshot({pulseVersion:1,rules,state});
+   const modern=validatePulseSnapshot({pulseVersion:1,rules:{...rules,fibonacciImpactVersion:FIBONACCI_IMPACT_VERSION},state});
+   for(const [version,ruleSet,target] of [[1,legacy,rank],[FIBONACCI_IMPACT_VERSION,modern,expected]]){
+    assert.equal(ruleSet.rules.fibonacciImpactVersion,version);
+    const result=runPulseSparksGeneration(n,structuredClone(board),colors,ruleSet.state,ruleSet.rules);
+    assert.equal(result.board[12].k,target-1,length+' color palette');
+   }
+   const profileRules=validatePulsePreferences(legacy.rules);
+   assert(runPulseSparksGeneration(n,board,colors,state,profileRules).board[12].k===expected-1);
   }
  }
 });

@@ -3,6 +3,7 @@
 export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
+export const FIBONACCI_IMPACT_VERSION = 2;
 const REFRACTORY = 4;
 const RECOVERY_RANK_SPAN = 4;
 const DEFAULT_EMISSION_LIMIT = 500;
@@ -48,7 +49,8 @@ export function isPulseEmissionInterval(value) {
 }
 
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
-    if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>key!=='mixed'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
+    if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>
+        key!=='mixed'&&key!=='fibonacciImpactVersion'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...PULSE_RULE_BASELINE,...value};
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
@@ -59,6 +61,10 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     }
     if (typeof rules.singlePointCollisions !== 'boolean') throw Error('Invalid Pulse Sparks single-point collision setting');
     if (typeof rules.fibonacciImpact !== 'boolean') throw Error('Invalid Pulse Sparks Fibonacci impact setting');
+    const impactVersion = rules.fibonacciImpactVersion;
+    if (impactVersion !== undefined && impactVersion !== 1 && impactVersion !== FIBONACCI_IMPACT_VERSION) {
+        throw Error('Invalid Pulse Sparks Fibonacci Impact version');
+    }
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
         throw Error('Invalid Pulse Sparks emission cooldown');
@@ -72,6 +78,7 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
 
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
     const rules = validatePulseRules(value);
+    delete rules.fibonacciImpactVersion;
     if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
     for (const key of ['collisionNeighborMode','emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']) {
         if (!Object.hasOwn(value,key)) rules[key] = INITIAL_PULSE_RULES[key];
@@ -154,12 +161,13 @@ export function pulseTypes(length,sourceMode='both') {
 }
 export const pulseOrdinals = length => pulseTypes(length).map(value=>value?1:0);
 
-function fibonacciImpactRanks(ordinals, length) {
+function fibonacciImpactRanks(ordinals, length, wrap) {
     const impactRanks = new Uint32Array(length);
     let nextFibonacciRank = -1;
     for (let rank = length - 1; rank >= 0; rank--) {
         const isFibonacci = Boolean(ordinals[rank + 1] & 2);
-        impactRanks[rank] = nextFibonacciRank < 0 ? rank : isFibonacci ? nextFibonacciRank : rank + 1;
+        if (nextFibonacciRank < 0) impactRanks[rank] = wrap && isFibonacci ? 0 : rank;
+        else impactRanks[rank] = isFibonacci ? nextFibonacciRank : rank + 1;
         if (isFibonacci) nextFibonacciRank = rank;
     }
     return impactRanks;
@@ -346,7 +354,8 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     }
     const ordinals = pulseTypes(length,rules.sourceMode), present = new Set();
     const impactRanks = rules.fibonacciImpact
-        ? fibonacciImpactRanks(rules.sourceMode === 'prime' ? pulseTypes(length, 'fibonacci') : ordinals, length)
+        ? fibonacciImpactRanks(rules.sourceMode === 'prime' ? pulseTypes(length, 'fibonacci') : ordinals, length,
+            rules.fibonacciImpactVersion !== 1)
         : null;
     for (const tile of board) if (!tile.isGold) present.add(norm(tile.k,length));
     let offset = rules.offsetMode==='off'?0:norm(state.offset,length);
@@ -547,6 +556,7 @@ export function validatePulseSnapshot(value) {
     const rules = validatePulseRules(value.rules === undefined
         ? {...DEFAULT_PULSE_RULES, ...LEGACY_PULSE_PRESETS.rendezvous[0]}
         : value.rules);
+    if (rules.fibonacciImpact && rules.fibonacciImpactVersion === undefined) rules.fibonacciImpactVersion = 1;
     const state = restorePulseState(value.state);
     if (pulseUsesSeed(rules) && state.emissionSeed === undefined) throw Error('Missing Pulse Sparks seed');
     return {
