@@ -6,6 +6,10 @@ import {bindPickerGestures} from './picker-gestures.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
 
+function matchesControlPreset(rules, preset) {
+ return Object.entries(preset).every(([key,value])=>rules[key]===value);
+}
+
 export function setPulseCycleGlyph(svg, mode) {
  for (const glyph of svg.querySelectorAll('[data-pulse-glyph]')) {
   glyph.style.display = glyph.dataset.pulseGlyph === mode ? '' : 'none';
@@ -114,7 +118,6 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
  const controlPresetRow=document.createElement('div');
  controlPresetRow.className='pulse-presets pulse-control-presets';
- controlPresetRow.setAttribute('role','group');
  const controlPresetButtons=['I','II','III'].map((label,index)=>{
   const button=document.createElement('button');
   button.type='button';
@@ -124,11 +127,16 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
    controlPresets.index=index;
    Object.assign(sharedRules,controlPresets.slots[index]);
    refreshControls();
+   editor.refresh();
   };
   controlPresetRow.append(button);
   return button;
  });
- toolbar.after(switchRow,cooldown,controlPresetRow);
+ const controlGroup=document.createElement('div');
+ controlGroup.className='pulse-control-group';
+ controlGroup.setAttribute('role','group');
+ controlGroup.append(switchRow,cooldown,controlPresetRow);
+ toolbar.after(controlGroup);
  const cooldownLabel=cooldown.querySelector('label');
  const cooldownRange=cooldown.querySelector('input');
  const cooldownValue=cooldown.querySelector('output');
@@ -138,14 +146,13 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
   rememberPresetControls();
  };
  function rememberPresetControls(){
-  if(controlPresets.index===null)return;
-  controlPresets.slots[controlPresets.index]=pulsePresetControls(sharedRules);
+  if(controlPresets.index!==null)controlPresets.slots[controlPresets.index]=pulsePresetControls(sharedRules);
   editor.refresh();
  }
  function resetControlPresets(){
-  const index=controlPresets.index;
+  const index=controlPresets.index??0;
   controlPresets={...createPulseControlPresets(),index};
-  if(index!==null)Object.assign(sharedRules,controlPresets.slots[index]);
+  Object.assign(sharedRules,controlPresets.slots[index]);
   resetPulseCycle=true;
  }
  function refreshControls(){
@@ -154,7 +161,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
   cooldownRange.value=sharedRules.emissionCooldown;
   cooldownValue.value=cooldownRange.value;
   const groupLabel=getText('pulse_control_presets');
-  controlPresetRow.setAttribute('aria-label',groupLabel);
+  controlGroup.setAttribute('aria-label',groupLabel);
   controlPresetButtons.forEach((button,index)=>{
    button.setAttribute('aria-label',groupLabel+' '+button.textContent);
    button.setAttribute('aria-pressed',String(index===controlPresets.index));
@@ -287,7 +294,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
    sharedRules=getSharedRules();
    controlPresets=validatePulseControlPresets(getControlPresets());
    const selectedControls=controlPresets.slots[controlPresets.index];
-   if(selectedControls&&Object.entries(selectedControls).some(([key,value])=>sharedRules[key]!==value)){
+   if(selectedControls&&!matchesControlPreset(sharedRules,selectedControls)){
     controlPresets.index=null;
    }
    render();
@@ -298,8 +305,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
     defaultSources:PULSE_PRESET_CYCLE,
     disableResetAtDefaults:true,
     resetLabel:'pulse_reset_all_presets',
-    hasAdditionalResetChanges:()=>controlPresets.slots.some((slot,index)=>
-     Object.entries(defaultControlSlots[index]).some(([key,value])=>slot[key]!==value)),
+    hasAdditionalResetChanges:()=>!matchesControlPreset(sharedRules,defaultControlSlots[controlPresets.index??0]) ||
+     controlPresets.slots.some((slot,index)=>!matchesControlPreset(slot,defaultControlSlots[index])),
     onResetClick:resetControlPresets,
     renderSlotIcon:(svg,index)=>setPulseCycleGlyph(svg,PULSE_PRESET_CYCLE[index]),
     readRules:()=>draft,

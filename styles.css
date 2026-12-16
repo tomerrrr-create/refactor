@@ -3528,6 +3528,16 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
+.pulse-control-group {
+    display:grid;
+    gap:6px;
+    min-width:0;
+    margin-block-start:8px;
+    padding:2px 10px 10px;
+    border:1px solid #b28b3652;
+    border-radius:10px;
+    background:#b28b360a;
+}
 .pulse-switch-row { display:flex; justify-content:center; direction:ltr; }
 .pulse-switch-row :is([data-pulse-limit-emissions],[data-pulse-collision-spread]) { touch-action:none !important; }
 .pulse-switch-row :is([data-pulse-limit-emissions],[data-pulse-collision-spread]).picker-swipe-glow { outline:1px solid #a58b54; outline-offset:-3px; }
@@ -3566,7 +3576,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog [data-steps]::after { inset-block-end:-12px; }
 .pulse-settings-dialog footer::before { inset-block-start:-12px; }
 .pulse-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
-.pulse-control-presets { margin-top:8px; }
 .pulse-settings-dialog .pulse-presets button {
     min-width:0;
     min-height:44px;
@@ -3601,7 +3610,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     grid-template-columns:auto minmax(60px,1fr) 2.4ch;
     align-items:center;
     gap:8px;
-    margin-top:8px;
     color:#d6d1c5;
     font-size:13px;
 }
