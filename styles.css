@@ -762,6 +762,25 @@ body {
     justify-content: center;
 }
 .help-item-text { min-width: 0; line-height: 1.6; }
+.help-creation-steps { list-style:decimal; padding-inline-start:20px; color:#e5e5e5; font-size:14px; }
+.help-creation-steps > li + li { margin-block-start:12px; }
+.help-creation-steps h4 { margin:0; font-size:inherit; font-weight:600; }
+.help-creation-controls { display:grid; gap:5px; margin-block-start:6px; }
+.help-creation-controls > li { display:grid; grid-template-columns:24px minmax(0,1fr); align-items:center; gap:8px; color:#d1d5db; font-size:13px; }
+.help-creation-control-icon { display:grid; place-items:center; width:24px; height:24px; color:#e3c677; }
+.help-creation-control-icon svg { width:20px; height:20px; }
+.help-guide-jump {
+    min-height:40px; margin-block-start:8px; padding:5px 0; border:0;
+    background:transparent; color:#e3c677; font:inherit; font-size:13px;
+    text-align:start; text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+}
+.help-guide-jump:focus-visible { outline:2px solid #ffe7a0; outline-offset:2px; }
+
+.help-evolution-drawer { display:block; width:min(100%,260px); height:auto; margin:6px auto 0; border-radius:10px; }
+.help-evolution-step-controls { display:flex; flex-wrap:wrap; gap:6px 14px; margin-block-start:4px; }
+.help-evolution-step-control { display:inline-flex; align-items:center; gap:5px; color:#dfd7c4; font-size:12px; }
+.help-evolution-step-control svg { width:18px; height:18px; flex:none; color:#e3c677; }
+
 /* Read-only color-order portal: the glyphs are the actual sorting controls. */
 .help-color-order-note {
     display: block; width: 100%; padding: 14px 16px; text-align: center;
@@ -770,6 +789,7 @@ body {
     box-shadow: inset 0 1px 0 #e5d8af60; cursor: pointer; font: inherit;
     transition: border-color .2s, box-shadow .2s;
 }
+#helpPanelEvolution li .help-color-order-note { margin-block-start:8px; }
 .help-color-order-note:hover { border-color: #d5bd83; box-shadow: inset 0 1px 0 #e5d8af80, 0 0 20px #b89c5920; }
 .help-color-order-note:active { box-shadow: inset 0 2px 8px #4a391f30; }
 .help-color-order-note:focus-visible { outline: 2px solid #e3c677; outline-offset: 4px; }
@@ -777,8 +797,7 @@ body {
 .help-sort-symbols > span { display: grid; place-items: center; }
 .help-sort-symbols svg { width: 22px; height: 22px; }
 .help-sort-symbols svg [fill="#fff"] { fill: currentColor; }
-.help-color-order-copy { display: block; margin: 12px 0; color: #211b10; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.55; }
-.help-color-order-invitation { display: block; margin-top: 12px; color: #3b301c; font-size: 11px; letter-spacing: .03em; }
+.help-color-order-invitation { display:block; margin:8px 0; color:#211b10; font-size:14px; font-weight:600; }
 .color-order-comparison-dialog {
     position: fixed; inset: 0; margin: auto; padding: 0;
     width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
@@ -3598,6 +3617,16 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:18px 0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
+.pulse-control-group {
+    display:grid;
+    gap:6px;
+    min-width:0;
+    margin-block-start:8px;
+    padding:2px 10px 10px;
+    border:1px solid #b28b3652;
+    border-radius:10px;
+    background:#b28b360a;
+}
 .pulse-switch-row { display:flex; justify-content:center; direction:ltr; }
 .pulse-switch-row :is([data-pulse-limit-emissions],[data-pulse-collision-spread]) { touch-action:none !important; }
 .pulse-switch-row :is([data-pulse-limit-emissions],[data-pulse-collision-spread]).picker-swipe-glow { outline:1px solid #a58b54; outline-offset:-3px; }
@@ -3636,7 +3665,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-settings-dialog [data-steps]::after { inset-block-end:-12px; }
 .pulse-settings-dialog footer::before { inset-block-start:-12px; }
 .pulse-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
-.pulse-control-presets { margin-top:8px; }
 .pulse-settings-dialog .pulse-presets button {
     min-width:0;
     min-height:44px;
@@ -3652,17 +3680,20 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     background:#b28b361a;
     color:var(--gold);
 }
-.pulse-settings-dialog .pulse-step-row { margin:10px 0; color:#d6d1c5; }
-.pulse-range-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-.pulse-range-heading label { min-width:0; }
-.pulse-range-value { display:flex; flex-shrink:0; justify-content:center; align-items:center; gap:4px; }
-.pulse-range-value output { min-width:4ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
-.pulse-range-value button { min-width:40px; padding:0; border:0; background:transparent; color:inherit; }
+.pulse-settings-dialog .pulse-step-row {
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    color:#d6d1c5;
+}
+.pulse-step-row + .pulse-step-row { border-block-start:1px solid #b28b3626; }
+.pulse-step-row > span { font-size:14px; }
+.pulse-range-value { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
+.pulse-range-value output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
+.pulse-range-value button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
 .pulse-range-value button:enabled:hover { color:var(--gold); }
+.pulse-range-value button:focus-visible { outline:1px solid var(--gold); outline-offset:-3px; }
 .pulse-range-value button:disabled { opacity:.45; cursor:default; }
 .pulse-range-track { position:relative; }
 .pulse-range-track input { display:block; width:100%; height:28px; margin:0; accent-color:var(--gold); }
-.pulse-range-track span { display:block; color:#aaa69b; text-align:center; font-size:11px; line-height:1; }
 .pulse-range-track input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
 
 .pulse-settings-dialog .pulse-cooldown {
@@ -3671,7 +3702,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     grid-template-columns:auto minmax(60px,1fr) 2.4ch;
     align-items:center;
     gap:8px;
-    margin-top:8px;
     color:#d6d1c5;
     font-size:13px;
 }
@@ -3708,4 +3738,4 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     outline-offset:2px;
 }
 
-.pulse-settings-dialog .pulse-step-row:has(input:disabled) { opacity:.4; }
+.pulse-settings-dialog .pulse-step-row.is-disabled { opacity:.4; }

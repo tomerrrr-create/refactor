@@ -28,6 +28,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser = await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 try {
  for (const lang of ['en','he','ru','nl']) for (const touch of [false,true]) {
+  if (process.env.HELP_LANG && lang !== process.env.HELP_LANG) continue;
   const context = await browser.newContext({viewport:touch?{width:320,height:568}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block',reducedMotion:'reduce'});
   await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),lang);
   const page = await context.newPage(), errors=[];
@@ -49,7 +50,10 @@ try {
   }
   await activate('#helpTabEvolution');
   assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
-  for (const {button} of PATTERN_EVOLUTIONS) assert.equal(await page.locator('[data-help-for="'+button+'"]').count(),1);
+  for (const {button} of PATTERN_EVOLUTIONS) {
+   const hidden=await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')!==null;
+   assert.equal(await page.locator('[data-help-for="'+button+'"]').count(),hidden?0:1);
+  }
   assert.equal(compact(await page.locator('[data-help-for="btnMagnetModes"]').innerText()),compact(translations.help_magnet[lang]));
   for (const key of ['help_tree_details','help_fibonacci_details','help_network_details']) {
    assert((await page.locator('#helpPanelEvolution').innerText()).includes(translations[key][lang]),key);
@@ -59,16 +63,20 @@ try {
   const expectedOrder=[];
   for (const button of [
    'btnGameOfLife','btnMagnetModes','btnGravitationalSort','btnErosion','btnBrightnessEvo','btnSandpile','btnNudgeBrighter','btnContour','btnIslands',
-   'btnShowBreatheMenu','btnDla','btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics','btnSpiral','btnTuring',
+   'btnPulseSparks','btnDla','btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics','btnSpiral','btnTuring','btnShowBreatheMenu',
    'btnTangentCircles','btnOctagonalCrystal','btnVoronoiCells','btnPenroseCrystal','btnPinwheelTiles'
   ]) {
    if (await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')===null) expectedOrder.push(button);
   }
   assert.deepEqual((await page.locator('#helpPanelEvolution [data-help-for]').evaluateAll(items=>items.map(item=>item.dataset.helpFor))).slice(4),expectedOrder,'help reads every factory drawer from above its selector, counterclockwise');
   const note=page.locator('#helpPanelEvolution .help-color-order-note');
-  assert.equal(await note.locator('.help-color-order-copy').textContent(),translations.help_tip1[lang]);
-  assert(!translations.help_tip1[lang].includes('\n'),'only the main paragraph remains');
-  assert(await note.evaluate(element=>element.previousElementSibling.querySelector('ol')?.children.length===3 && element.nextElementSibling.classList.contains('help-category-title')),'color order note follows Transform and precedes Controls');
+  assert.equal(compact(await note.innerText()),translations.color_order_open[lang],'the card has one action label');
+  assert.equal(await note.getAttribute('aria-haspopup'),'dialog');
+  assert(await note.evaluate(element=>{
+   const step=element.parentElement, sequence=step.parentElement;
+   return sequence.children.length===5 && sequence.children[3]===step &&
+    sequence.parentElement.nextElementSibling.classList.contains('help-category-title');
+  }),'the color order card belongs to step four and Controls follows the five steps');
   assert.deepEqual(await note.locator('[data-sort-symbol]').evaluateAll(nodes=>nodes.map(node=>node.dataset.sortSymbol)),SORT_MODES.map(mode=>mode.method),'all original sorting symbols frame the card');
   for (const mode of SORT_MODES) {
    assert(await note.locator('[data-sort-symbol="'+mode.method+'"] svg').evaluate((svg,icon)=>{
@@ -76,8 +84,22 @@ try {
    },mode.icon),'card uses the real toolbar glyph '+mode.method);
   }
   assert.equal(await page.locator('#helpPanelEvolution .space-y-3').count(),0,'no duplicate Evolution tips section');
-  assert.deepEqual(await page.locator('#helpPanelEvolution ol strong').allTextContents(),['help_choose_action','help_advance_action','help_transform_action'].map(key=>translations[key][lang]));
-  assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the three steps');
+  assert.deepEqual(await page.locator('#helpPanelEvolution ol .help-step-action').allTextContents(),['help_choose_action','help_advance_action','help_transform_action','help_sort_action','help_experiment_action'].map(key=>translations[key][lang]));
+  assert.equal(await page.locator('#helpPanelEvolution ol').evaluate(element=>element.nextElementSibling?.tagName==='P'),false,'no small hints after the five steps');
+  const steps=page.locator('#helpPanelEvolution ol > li');
+  const drawer=steps.nth(0).locator('img');
+  assert.equal(await drawer.getAttribute('alt'),translations.help_evolution_drawer_alt[lang]);
+  await drawer.evaluate(image=>image.decode());
+  assert(await drawer.evaluate(image=>image.naturalWidth>0&&image.getBoundingClientRect().width<=image.parentElement.clientWidth));
+  assert.deepEqual((await steps.nth(1).locator('.help-evolution-step-control').allTextContents()).map(compact),
+   [translations.help_evolution_step_label[lang],translations.help_evolution_play_label[lang]]);
+  assert.equal(await steps.nth(1).locator('svg').count(),2);
+  assert.equal(await steps.nth(2).locator('img,svg').count(),0);
+  assert.equal(await steps.nth(2).locator('.help-evolution-repeat').textContent(),translations.help_evolution_repeat_action[lang]);
+  assert.equal(await steps.nth(2).textContent(),translations.help_evolution_explore[lang]);
+  assert(await steps.nth(3).textContent().then(text=>text.startsWith(translations.help_evolution_sort[lang])));
+  assert.equal(await steps.nth(4).textContent(),translations.help_evolution_experiment[lang]);
+  assert.equal(await steps.nth(4).locator('img,svg').count(),0);
   const ids = await page.locator('#helpModal [id]').evaluateAll(elements=>elements.map(e=>e.id));
   assert.equal(new Set(ids).size,ids.length,'help IDs are unique');
   for (const id of ids) assert.equal(await page.locator('[id="'+id+'"]').count(),1,'cloned icon does not duplicate live ID '+id);
@@ -135,7 +157,20 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.getElementById('colorOrderComparisonDialog').open);
   assert(await page.locator('#helpModal').evaluate(element=>element.classList.contains('modal-visible')),'Escape returns to Help');
+  await activate('#helpPanelEvolution .help-guide-jump');
+  assert.equal(await page.locator('#helpTabCreation').getAttribute('aria-selected'),'true');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'help-creation-draw');
+  const creationGuide=page.locator('[data-help-body="creation"] > section').first();
+  assert.equal(await creationGuide.locator('h3').textContent(),translations.help_creation_guide_title[lang]);
+  assert.deepEqual(await creationGuide.locator('[data-guide-control]').evaluateAll(items=>items.map(item=>item.dataset.guideControl)),
+   ['btnPalette','btnResizeUp','btnColorPicker','btnColorPicker','btnBrushMode','btnContoursAction']);
+  assert.equal(await creationGuide.locator('.help-creation-control-icon:not(:empty)').count(),6);
+  assert(await creationGuide.evaluate(guide=>guide.scrollWidth<=guide.clientWidth+1));
+  await activate('#helpPanelCreation .help-guide-jump');
+  assert.equal(await page.locator('#helpTabEvolution').getAttribute('aria-selected'),'true');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'help-evolution-how-title');
   await activate('#helpTabCreation');
+  await page.screenshot({path:'/tmp/help-creation-guide-'+lang+'-'+(touch?'touch':'mouse')+'.png'});
   assert.equal(compact(await page.locator('[data-help-for="btnBrushMode"]').innerText()),compact(translations.help_brushMode[lang]));
   assert.equal(compact(await page.locator('[data-help-for="btnDark"]').innerText()),compact(translations.help_dark[lang]),'Go Dark has only the approved help copy');
   const creationText = await page.locator('#helpPanelCreation').innerText();
