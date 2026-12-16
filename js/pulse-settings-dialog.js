@@ -279,6 +279,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
  dialog.querySelector('[data-reset]').onclick=()=>{
   for (const {key} of switches) sharedRules[key]=INITIAL_PULSE_RULES[key];
   sharedRules.emissionLimit=INITIAL_PULSE_RULES.emissionLimit;
+  sharedRules.emissionCooldown=INITIAL_PULSE_RULES.emissionCooldown;
   controlPresets.index=null;
   editor.reset();
  };

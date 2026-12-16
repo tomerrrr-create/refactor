@@ -18,19 +18,21 @@ const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min
 
 const PULSE_PRESET_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,sourceMode:'both'});
 const LEGACY_PULSE_PRESETS = {
-    fibonacciEcho: [{...PULSE_PRESET_BASELINE,sourceMode:'fibonacci',fibonacciFibonacci:1}],
+    fibonacciEcho: [1,3].map(fibonacciFibonacci=>({...PULSE_PRESET_BASELINE,sourceMode:'fibonacci',fibonacciFibonacci})),
+    primeOrbit: [{...PULSE_PRESET_BASELINE,sourceMode:'prime',primePrime:2}],
+    classic: [{...PULSE_PRESET_BASELINE,primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0}],
     rendezvous: [5,1].map(primeFibonacci=>({primePrime:0,fibonacciFibonacci:0,primeFibonacci,sourceMode:'both'}))
 };
 export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
 const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:DEFAULT_EMISSION_LIMIT,singlePointCollisions:false,fibonacciImpact:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
-    classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
+    classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,sourceMode:'square',squareImpact:5},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
     undertow:{primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0},
     counterpoint:{primePrime:2,fibonacciFibonacci:2,primeFibonacci:-10},
-    primeOrbit:{sourceMode:'prime',primePrime:2},
-    fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:3},
+    primeOrbit:{sourceMode:'prime',primePrime:5},
+    fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:5},
     rendezvous:{primePrime:0,fibonacciFibonacci:0,primeFibonacci:3},
     jasmineEcho:{primePrime:0,fibonacciFibonacci:23,primeFibonacci:1},
     crosscurrent:{primePrime:3,fibonacciFibonacci:-11,primeFibonacci:-2}
@@ -42,7 +44,7 @@ const VERSION_FOUR_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'rendezvous', '
 export const PULSE_PRESET_CYCLE = Object.freeze(['fibonacciEcho', 'primeOrbit', 'interactions', 'classic']);
 export const PULSE_CYCLE_VERSION = 5;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
-export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,collisionNeighborMode:'farthest',emissionJitter:true,collisionSpread:true,colorRecovery:true,advanceOnEmission:true});
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,collisionNeighborMode:'farthest',singlePointCollisions:true});
 export const PULSE_SOURCE_MASKS = Object.freeze({
     both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7
 });
@@ -87,7 +89,7 @@ export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
     const rules = validatePulseRules(value);
     delete rules.fibonacciImpactVersion;
     if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
-    for (const key of ['collisionNeighborMode','emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']) {
+    for (const key of ['collisionNeighborMode','emissionJitter','collisionSpread','colorRecovery','advanceOnEmission','singlePointCollisions']) {
         if (!Object.hasOwn(value,key)) rules[key] = INITIAL_PULSE_RULES[key];
     }
     return rules;
@@ -101,7 +103,7 @@ function pulseSlotRules(rules) {
 }
 
 function matchesPulsePreset(rules, preset) {
-    return Object.keys(PULSE_PRESET_BASELINE).every(key => preset[key] === rules[key]);
+    return Object.keys(preset).every(key => preset[key] === rules[key]);
 }
 
 export function pulsePresetForRules(rules) {

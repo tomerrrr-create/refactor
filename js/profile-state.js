@@ -2,6 +2,7 @@ import { INITIAL_CRACKS_GROWTH } from './cracks-settings.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_NUDGE_INTERVAL } from './nudge-settings.js';
 import { createPulseCycle, INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
+import { createPulseControlPresets } from './pulse-control-presets.js';
 import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes } from './evolution-drawer-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
@@ -238,6 +239,7 @@ function defaultComparable(value, factory) {
     const settings = snapshot.settings;
     if (JSON.stringify(settings.evolutionSlots) === JSON.stringify(DEFAULT_EVOLUTION_LAYOUT)) delete settings.evolutionSlots;
     if (equal(settings.rules.pulseSparks, INITIAL_PULSE_RULES)) delete settings.rules.pulseSparks;
+    if (equal(settings.pulseControlPresets, createPulseControlPresets())) delete settings.pulseControlPresets;
     // The old default color field and the live brush-only Cracks color are equivalent.
     if (settings.rules.contour.lineColor === 'darkest') settings.rules.contour.lineColor = 'brush';
     settings.evolutionTuning = validateEvolutionTuning(settings.evolutionTuning);

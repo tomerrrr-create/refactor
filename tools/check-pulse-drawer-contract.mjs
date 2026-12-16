@@ -53,8 +53,8 @@ try {
   assert.equal(await glyph(),'fibonacciEcho');
   assert.match(await pulse.getAttribute('aria-label'),/Fibonacci$/);
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'fibonacci');
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),3);
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().collisionSpread),true);
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),5);
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().collisionSpread),false);
   await tap('btnPulseSparks');assert.equal(await glyph(),'primeOrbit');
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'prime');
   await tap('btnPulseSparks');assert.equal(await glyph(),'interactions');assert.equal(await crossStep(),3);
@@ -64,7 +64,8 @@ try {
   assert.equal(await page.evaluate(()=>spiralTest.pulseRules().primePrime),1);
   await tap('btnPulseSparks');assert.equal(await glyph(),'classic');assert.equal(await crossStep(),0);
   assert.match(await pulse.getAttribute('aria-label'),/Even$/);
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),-2);
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'square');
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().squareImpact),5);
   await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Even');
   await tap('btnPulseSparks');assert.equal(await glyph(),'fibonacciEcho');
   await tap('btnPulseSparks');assert.equal(await glyph(),'primeOrbit');
@@ -122,14 +123,14 @@ try {
   await reopenDrawer();
   await tap('btnPulseSparks');
   assert.equal(await glyph(),'fibonacciEcho','first tap starts from the first configured slot');
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),4,'the configured slot keeps its rules');
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),6,'the configured slot keeps its rules');
   await tap('btnPulseSparks');await tap('btnTuring');await tap('btnPulseSparks');
   assert.equal(await glyph(),'primeOrbit','switching away recalls this session’s last mode');
   await page.evaluate(()=>{spiralTest.memory(false);document.getElementById('btnProfileSave').click();});
   await reopenDrawer();
   await tap('btnPulseSparks');await tap('btnPulseSparks');await tap('btnTuring');await tap('btnPulseSparks');
   assert.equal(await glyph(),'fibonacciEcho','with memory off, re-entry starts from the first slot');
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),4);
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),6);
   assert.deepEqual(errors,[]);console.log(touch?'Touch':'Mouse','Creation visibility, all icon states, selection stroke, halo, handoff, pause, preset cycle and preparation, Off and reduced motion passed');await context.close();
  }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

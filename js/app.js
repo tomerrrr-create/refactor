@@ -2838,7 +2838,7 @@ if (simulationName === 'magnet') {
             smoothing: { display: isSmoothRendering, export: dom.saveSmoothImage.checked,
                 bloom: isSoftBloom, bloomIntensity: softBloomIntensity },
             brush: { size: brushSize, ...(brushShape === 'circle' ? {} : { shape: brushShape }), mode: isContinuousBrushOn ? 'continuous' : isBrushModeOn ? 'paint' : 'copy', symmetry: symmetryMode },
-            ...(JSON.stringify(pulseControlPresets)===JSON.stringify(createPulseControlPresets())?{}:{pulseControlPresets}),
+            pulseControlPresets,
             cycles: { gameOfLife: gameOfLifeCycle.map(cloneGameOfLifeRules), chiFlow: chiFlowCycle.map(cloneChiFlowRules),
                 ...(JSON.stringify(pulseCycle)===JSON.stringify(createPulseCycle())?{}:{pulseSparks:validatePulseCycle(pulseCycle)}) },
             rules: { gravity: gravityPreferences, spiral: spiralPreferences, magnet: { ...magnetRules },
@@ -2951,7 +2951,7 @@ if (simulationName === 'magnet') {
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
         pulseCycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
         const slotRules = legacyDefault || !settings.rules.pulseSparks ? pulseCycle.slots[pulseCycle.index] : {};
-        pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets();
+        pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets(importedPulseRules);
         const activeControls = pulseControlPresets.slots[pulseControlPresets.index];
         pulseRules = {...importedPulseRules,...slotRules,...activeControls,offsetMode:'accumulate'};
         modals?.refreshPulsePreferences();

@@ -174,7 +174,7 @@ test('profile 1 upgrades only inherited drawer slots and keeps personal arrangem
 test('Pulse Sparks switches autosave per profile while preset and cooldown edits remain session-only',()=>{
  const disk=storage();
  const state=createProfileState(initial(),disk);
- const switches={emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false};
+ const switches={emissionJitter:true,collisionSpread:true,colorRecovery:true,advanceOnEmission:true};
  const changed=state.draft();
  changed.settings.rules.pulseSparks={...INITIAL_PULSE_RULES,...PULSE_PRESETS.jasmineEcho,...switches,emissionCooldown:24};
  changed.settings.cycles.pulseSparks=createPulseCycle(changed.settings.rules.pulseSparks);

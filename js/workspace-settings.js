@@ -275,8 +275,13 @@ export function validateWorkspaceSettings(value) {
         }
     }
     // Profiles without a cycle can carry shared preferences alongside old opening rules.
-    if (!importedPulseCycle && r.pulseSparks && ['primeOrbit','fibonacciEcho'].includes(pulsePresetForRules(r.pulseSparks))) {
-        r.pulseSparks = {...r.pulseSparks, ...DEFAULT_PULSE_CYCLE_SLOTS[0]};
+    if (!importedPulseCycle && r.pulseSparks) {
+        const preset = pulsePresetForRules(r.pulseSparks);
+        if (['primeOrbit','fibonacciEcho'].includes(preset)) {
+            r.pulseSparks = {...r.pulseSparks, ...DEFAULT_PULSE_CYCLE_SLOTS[0]};
+        } else if (preset === 'classic') {
+            r.pulseSparks = {...r.pulseSparks, ...DEFAULT_PULSE_CYCLE_SLOTS[3]};
+        }
     }
     if (Object.hasOwn(settings, 'evolutionTuning')) settings.evolutionTuning = validateEvolutionTuning(settings.evolutionTuning);
     const valid = equal(normalizeStartup(settings.startup), settings.startup) && validateSimInit(settings.simulationInit) &&

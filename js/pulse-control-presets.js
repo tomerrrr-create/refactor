@@ -1,4 +1,4 @@
-import { PULSE_MIN_EMISSION_COOLDOWN, PULSE_MAX_EMISSION_COOLDOWN } from './simulations/pulse-sparks.js';
+import { INITIAL_PULSE_RULES, PULSE_MIN_EMISSION_COOLDOWN, PULSE_MAX_EMISSION_COOLDOWN } from './simulations/pulse-sparks.js';
 
 const SWITCHES = ['emissionJitter', 'collisionSpread', 'limitEmissions', 'advanceOnEmission', 'colorRecovery', 'singlePointCollisions'];
 const KEYS = [...SWITCHES, 'emissionCooldown'];
@@ -11,8 +11,13 @@ export function pulsePresetControls(rules) {
     return {...Object.fromEntries(KEYS.map(key => [key, rules[key]])),fibonacciImpact:rules.fibonacciImpact ?? false};
 }
 
-function formerSlots() {
+function formerSlots(version) {
     const standard = FORMER_STANDARD;
+    if (version === 2) return [
+        {...standard,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
+        {...pulsePresetControls(INITIAL_PULSE_RULES),emissionCooldown:4},
+        {...standard,limitEmissions:true}
+    ];
     return [
         standard,
         {...standard,singlePointCollisions:true,emissionCooldown:40},
@@ -20,24 +25,29 @@ function formerSlots() {
     ];
 }
 
-export function createPulseControlPresets() {
-    const standard = FORMER_STANDARD;
-    return {version:2,index:null,slots:[
-        {...standard,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
-        {...standard,emissionJitter:false,collisionSpread:false,advanceOnEmission:false,colorRecovery:false,
-            singlePointCollisions:true,emissionCooldown:4},
-        {...standard,limitEmissions:true}
+function sameControls(current, expected) {
+    return Object.keys(expected).every(key=>current[key]===expected[key]);
+}
+
+export function createPulseControlPresets(rules = INITIAL_PULSE_RULES) {
+    const standard = pulsePresetControls(INITIAL_PULSE_RULES);
+    const current = pulsePresetControls(rules);
+    const index = sameControls(current,standard)||sameControls(current,FORMER_STANDARD) ? 0 : null;
+    return {version:3,index,slots:[
+        standard,
+        {...standard,collisionSpread:true},
+        {...standard,collisionSpread:true,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:false}
     ]};
 }
 
 export function validatePulseControlPresets(value) {
     const {version,index,slots} = value ?? {};
-    if (![undefined,2].includes(version) || !Array.isArray(slots) || slots.length !== 3 ||
+    if (![undefined,2,3].includes(version) || !Array.isArray(slots) || slots.length !== 3 ||
         (index !== null && (!Number.isInteger(index) || index < 0 || index >= slots.length))) {
         throw Error('Invalid Pulse Sparks control presets');
     }
-    const priorDefaults = version === undefined ? formerSlots() : null;
     const defaults = createPulseControlPresets();
+    const priorDefaults = version === defaults.version ? null : formerSlots(version);
     return {version:defaults.version,index,slots:slots.map((slot, position) => {
         if (!slot || SWITCHES.some(key => typeof slot[key] !== 'boolean') ||
             (Object.hasOwn(slot,'fibonacciImpact') && typeof slot.fibonacciImpact !== 'boolean') ||
@@ -46,7 +56,7 @@ export function validatePulseControlPresets(value) {
             throw Error('Invalid Pulse Sparks control preset');
         }
         const controls = pulsePresetControls(slot);
-        if (priorDefaults && !controls.fibonacciImpact && KEYS.every(key=>controls[key]===priorDefaults[position][key])) return defaults.slots[position];
+        if (priorDefaults && sameControls(controls,priorDefaults[position])) return defaults.slots[position];
         return controls;
     })};
 }
