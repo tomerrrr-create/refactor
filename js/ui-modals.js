@@ -939,14 +939,104 @@ function selectHelpTab(tab) {
     document.getElementById('helpModalContent').scrollTop = 0;
 }
 
+function fillHelpControlIcon(iconWrapper, btn, scope) {
+    // Copy one visible state, not all variants; scope SVG definition
+    // IDs so help icons do not duplicate the live controls' identifiers.
+    const btnId = btn.id;
+    const rootIcons = [...btn.querySelectorAll(':scope > svg')];
+    const sourceIcon = btnId === 'btnPlayPauseLife' ? rootIcons[0] :
+        rootIcons.find(icon => getComputedStyle(icon).display !== 'none') || rootIcons[0];
+    if (sourceIcon) {
+        const copy = sourceIcon.cloneNode(true);
+        if (btnId === 'btnPlayPauseLife') {
+            const play = copy.querySelector('#iconPlay');
+            const pause = copy.querySelector('#iconPause');
+            if (play) { play.style.display = 'block'; play.setAttribute('fill', 'currentColor'); }
+            if (pause) pause.style.display = 'none';
+        }
+        copy.style.display = 'block'; iconWrapper.appendChild(copy);
+    } else iconWrapper.innerHTML = btn.innerHTML;
+    const ids = new Map([...iconWrapper.querySelectorAll('[id]')].map(element => [element.id, `${scope}-${element.id}`]));
+    iconWrapper.querySelectorAll('*').forEach(element => {
+        if (element.id) element.id = ids.get(element.id);
+        [...element.attributes].forEach(attribute => {
+            let value = attribute.value;
+            ids.forEach((replacement, original) => {
+                value = value.replaceAll(`url(#${original})`, `url(#${replacement})`);
+                if (value === `#${original}`) value = `#${replacement}`;
+            });
+            if (value !== attribute.value) element.setAttribute(attribute.name, value);
+        });
+    });
+    iconWrapper.setAttribute('aria-hidden', 'true');
+}
+
+function createHelpJump(label, tab, targetId) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'help-guide-jump';
+    button.textContent = app.getText(label);
+    button.addEventListener('click', () => {
+        selectHelpTab(tab);
+        const target = document.getElementById(targetId);
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'start' });
+    });
+    return button;
+}
+
+function createCreationGuide() {
+    const guide = document.createElement('section');
+    guide.setAttribute('aria-labelledby', 'help-creation-guide-title');
+    const title = document.createElement('h3');
+    title.id = 'help-creation-guide-title';
+    title.className = 'help-category-title';
+    title.textContent = app.getText('help_creation_guide_title');
+    guide.appendChild(title);
+
+    const steps = document.createElement('ol');
+    steps.className = 'help-creation-steps';
+    for (const [key, controls] of [
+        ['prepare', [['btnPalette', 'palette'], ['btnResizeUp', 'board']]],
+        ['draw', [['btnColorPicker', 'color'], ['btnColorPicker', 'brush_size'], ['btnBrushMode', 'paint']]],
+        ['contours', [['btnContoursAction', 'outline']]]
+    ]) {
+        const step = document.createElement('li');
+        const heading = document.createElement('h4');
+        heading.id = 'help-creation-' + key;
+        heading.tabIndex = -1;
+        heading.textContent = app.getText('help_creation_' + key);
+        step.appendChild(heading);
+        const actions = document.createElement('ul');
+        actions.className = 'help-creation-controls';
+        for (const [buttonId, action] of controls) {
+            const item = document.createElement('li');
+            item.dataset.guideControl = buttonId;
+            const icon = document.createElement('span');
+            icon.className = 'help-creation-control-icon';
+            fillHelpControlIcon(icon, document.getElementById(buttonId), 'help-creation-guide-' + action);
+            const description = document.createElement('span');
+            description.textContent = app.getText('help_creation_' + action + '_detail');
+            item.append(icon, description);
+            actions.appendChild(item);
+        }
+        step.appendChild(actions);
+        steps.appendChild(step);
+    }
+    guide.append(steps, createHelpJump('help_creation_to_evolution', 'evolution', 'help-evolution-how-title'));
+    return guide;
+}
+
 function populateHelpModal() {
     const bodies = Object.fromEntries([...document.querySelectorAll('[data-help-body]')].map(body => [body.dataset.helpBody, body]));
     Object.values(bodies).forEach(body => body.replaceChildren());
+    bodies.creation.appendChild(createCreationGuide());
 
     const evolutionIntro = document.createElement('section');
     evolutionIntro.setAttribute('aria-labelledby', 'help-evolution-how-title');
     const introTitle = document.createElement('h3');
     introTitle.id = 'help-evolution-how-title';
+    introTitle.tabIndex = -1;
     introTitle.className = 'help-category-title';
     introTitle.textContent = app.getText('help_how_it_works');
     const introSteps = document.createElement('ol');
@@ -956,17 +1046,60 @@ function populateHelpModal() {
     for (const [key, actionKey] of [
         ['help_evolution_choose', 'help_choose_action'],
         ['help_evolution_advance', 'help_advance_action'],
-        ['help_evolution_explore', 'help_transform_action']
+        ['help_evolution_explore', 'help_transform_action'],
+        ['help_evolution_sort', 'help_sort_action'],
+        ['help_evolution_experiment', 'help_experiment_action']
     ]) {
         const step = document.createElement('li');
         const action = document.createElement('strong');
         action.textContent = app.getText(actionKey);
-        step.append(action, document.createTextNode(app.getText(key).slice(action.textContent.length)));
+        action.className = 'help-step-action';
+        const description = app.getText(key).slice(action.textContent.length);
+        step.append(action);
+        if (key === 'help_evolution_explore') {
+            const repeat = document.createElement('strong');
+            repeat.className = 'help-evolution-repeat';
+            repeat.textContent = app.getText('help_evolution_repeat_action');
+            step.append(' ', repeat, description.trimStart().slice(repeat.textContent.length));
+        } else {
+            step.append(description);
+        }
+        if (key === 'help_evolution_choose') {
+            const drawer = document.createElement('img');
+            drawer.className = 'help-evolution-drawer';
+            drawer.src = './icons/help-evolution-drawer.png';
+            drawer.width = 520;
+            drawer.height = 208;
+            drawer.alt = app.getText('help_evolution_drawer_alt');
+            step.appendChild(drawer);
+        } else if (key === 'help_evolution_advance') {
+            const controls = document.createElement('div');
+            controls.className = 'help-evolution-step-controls';
+            for (const [buttonId, label] of [
+                ['btnStepForward', 'help_evolution_step_label'],
+                ['btnPlayPauseLife', 'help_evolution_play_label']
+            ]) {
+                const item = document.createElement('span');
+                item.className = 'help-evolution-step-control';
+                const icon = document.querySelector('#' + buttonId + ' > svg').cloneNode(true);
+                if (buttonId === 'btnPlayPauseLife') {
+                    icon.querySelector('#iconPause').remove();
+                    const play = icon.querySelector('#iconPlay');
+                    play.removeAttribute('id');
+                    play.style.display = '';
+                    play.setAttribute('fill', 'currentColor');
+                }
+                item.append(icon, app.getText(label));
+                controls.appendChild(item);
+            }
+            step.appendChild(controls);
+        } else if (key === 'help_evolution_sort') {
+            step.appendChild(colorOrderGuide.createCard());
+        }
         introSteps.appendChild(step);
     }
-    evolutionIntro.append(introTitle, introSteps);
-    const colorOrderNote = colorOrderGuide.createCard();
-    bodies.evolution.append(evolutionIntro, colorOrderNote);
+    evolutionIntro.append(introTitle, introSteps, createHelpJump('help_evolution_to_drawing', 'creation', 'help-creation-draw'));
+    bodies.evolution.appendChild(evolutionIntro);
 
     // Help reads each factory drawer from above its selector, counterclockwise.
     // This changes the reference list only, never the actual drawer arrangement.
@@ -1032,33 +1165,7 @@ function populateHelpModal() {
             helpItem.dataset.helpFor = btnId;
             const iconWrapper = document.createElement('div');
             iconWrapper.className = 'help-item-icon-wrapper';
-            // Copy one visible state, not all variants; scope SVG definition
-            // IDs so help icons do not duplicate the live controls' identifiers.
-            const rootIcons = [...btn.querySelectorAll(':scope > svg')];
-            const sourceIcon = btnId === 'btnPlayPauseLife' ? rootIcons[0] :
-                rootIcons.find(icon => getComputedStyle(icon).display !== 'none') || rootIcons[0];
-            if (sourceIcon) {
-                const copy = sourceIcon.cloneNode(true);
-                if (btnId === 'btnPlayPauseLife') {
-                    const play = copy.querySelector('#iconPlay');
-                    const pause = copy.querySelector('#iconPause');
-                    if (play) { play.style.display = 'block'; play.setAttribute('fill', 'currentColor'); }
-                    if (pause) pause.style.display = 'none';
-                }
-                copy.style.display = 'block'; iconWrapper.appendChild(copy);
-            } else iconWrapper.innerHTML = btn.innerHTML;
-            const ids = new Map([...iconWrapper.querySelectorAll('[id]')].map(element => [element.id, `help-${category.tab}-${btnId}-${element.id}`]));
-            iconWrapper.querySelectorAll('*').forEach(element => {
-                if (element.id) element.id = ids.get(element.id);
-                [...element.attributes].forEach(attribute => {
-                    let value = attribute.value;
-                    ids.forEach((replacement, original) => {
-                        value = value.replaceAll(`url(#${original})`, `url(#${replacement})`);
-                        if (value === `#${original}`) value = `#${replacement}`;
-                    });
-                    if (value !== attribute.value) element.setAttribute(attribute.name, value);
-                });
-            });
+            fillHelpControlIcon(iconWrapper, btn, `help-${category.tab}-${btnId}`);
             const textWrapper = document.createElement('div');
             textWrapper.className = 'text-gray-300 text-sm help-item-text';
             helpData[btnId].split('\n').forEach((text, index) => {
