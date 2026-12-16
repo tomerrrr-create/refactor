@@ -29,7 +29,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
   ['colorRecovery','pulseColorRecovery','pulse_color_recovery','<path d="M2 5.5a4.1 4.1 0 1 1 .65 3M2 2.7v2.8h2.8M6 3.7v2.5l1.6 1" />'],
   ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>'],
   ['limitEmissions','pulseLimitEmissions','pulse_limit_emissions','<path d="M1.5 2.5h9L7 6.5v2.2l-2 1V6.5z"/>'],
-  ['singlePointCollisions','pulseSinglePointCollisions','pulse_single_point_collisions','<circle cx="6" cy="6" r="4.6"/><path d="m4.7 4.8 1.5-1.1v4.4"/>']
+  ['singlePointCollisions','pulseSinglePointCollisions','pulse_single_point_collisions','<circle cx="6" cy="6" r="4.6"/><path d="m4.7 4.8 1.5-1.1v4.4"/>'],
+  ['fibonacciImpact','pulseFibonacciImpact','pulse_fibonacci_impact','<path d="M6 11V7M6 7C3 7 1.4 5 1.2 2.8 3.6 3 5.1 4.6 6 7Zm0 0c3 0 4.6-2 4.8-4.2C8.4 3 6.9 4.6 6 7ZM4.3 4.3C4.7 2.9 5.3 1.8 6 1c.7.8 1.3 1.9 1.7 3.3"/>']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -46,11 +47,12 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
    sharedRules[key]=!sharedRules[key];
    rememberPresetControls();
    refresh();
+   if(key==='fibonacciImpact')refreshCollisions.forEach(refresh=>refresh());
   };
   if (!['limitEmissions','collisionSpread'].includes(key)) button.onclick=toggle;
   return {key,button,refresh,toggle};
  });
- const [jitter,spread,recovery,advance,limit,singlePoint]=switches;
+ const [jitter,spread,recovery,advance,limit,singlePoint,fibonacciImpact]=switches;
  function bindSwitchDialog({control,id,title,fieldId,label,field,initialValue,apply}){
   const settingsDialog=document.createElement('dialog');
   settingsDialog.id=id;
@@ -109,7 +111,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
  });
  const switchRow=document.createElement('div');
  switchRow.className='pulse-switch-row';
- switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button,singlePoint.button);
+ switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button,singlePoint.button,fibonacciImpact.button);
  const cooldown=document.createElement('div');
  cooldown.className='pulse-cooldown';
  cooldown.innerHTML=`<label dir="auto" for="pulse-emission-cooldown"></label>
@@ -157,6 +159,7 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
  }
  function refreshControls(){
   switches.forEach(({refresh})=>refresh());
+  refreshCollisions.forEach(refresh=>refresh());
   cooldownLabel.textContent=getText('pulse_emission_cooldown');
   cooldownRange.value=sharedRules.emissionCooldown;
   cooldownValue.value=cooldownRange.value;
@@ -207,7 +210,8 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
 
   function refreshValue(){
    const value=draft[key];
-   const disabled=draft.sourceMode!=='both'&&key!==(draft.sourceMode==='prime'?'primePrime':'fibonacciFibonacci');
+   const disabled=sharedRules.fibonacciImpact ||
+    (draft.sourceMode!=='both'&&key!==(draft.sourceMode==='prime'?'primePrime':'fibonacciFibonacci'));
    row.classList.toggle('is-disabled',disabled);
    output.value=value>0?'+'+value:String(value).replace('-','−');
    decrease.disabled=disabled||value<=min;
@@ -234,7 +238,6 @@ export function createPulseSettingsDialog({getCycle,getSharedRules,getControlPre
   refreshControls();
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
-  refreshCollisions.forEach(refresh=>refresh());
   const sources=dialog.querySelector('[data-source-options]');sources.replaceChildren();
   for(const [mode,symbol] of [
    ['prime','ℙ'],

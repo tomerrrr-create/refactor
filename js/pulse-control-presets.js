@@ -4,11 +4,11 @@ const SWITCHES = ['emissionJitter', 'collisionSpread', 'limitEmissions', 'advanc
 const KEYS = [...SWITCHES, 'emissionCooldown'];
 const FORMER_STANDARD = Object.freeze({
     emissionJitter:true, collisionSpread:true, limitEmissions:false, advanceOnEmission:true,
-    colorRecovery:true, singlePointCollisions:false, emissionCooldown:60
+    colorRecovery:true, singlePointCollisions:false, emissionCooldown:60, fibonacciImpact:false
 });
 
 export function pulsePresetControls(rules) {
-    return Object.fromEntries(KEYS.map(key => [key, rules[key]]));
+    return {...Object.fromEntries(KEYS.map(key => [key, rules[key]])),fibonacciImpact:rules.fibonacciImpact ?? false};
 }
 
 function formerSlots() {
@@ -24,7 +24,7 @@ export function createPulseControlPresets() {
     const standard = FORMER_STANDARD;
     return {version:2,index:null,slots:[
         {...standard,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
-        {emissionJitter:false,collisionSpread:false,limitEmissions:false,advanceOnEmission:false,colorRecovery:false,
+        {...standard,emissionJitter:false,collisionSpread:false,advanceOnEmission:false,colorRecovery:false,
             singlePointCollisions:true,emissionCooldown:4},
         {...standard,limitEmissions:true}
     ]};
@@ -40,12 +40,13 @@ export function validatePulseControlPresets(value) {
     const defaults = createPulseControlPresets();
     return {version:defaults.version,index,slots:slots.map((slot, position) => {
         if (!slot || SWITCHES.some(key => typeof slot[key] !== 'boolean') ||
+            (Object.hasOwn(slot,'fibonacciImpact') && typeof slot.fibonacciImpact !== 'boolean') ||
             !Number.isInteger(slot.emissionCooldown) || slot.emissionCooldown < PULSE_MIN_EMISSION_COOLDOWN ||
-            slot.emissionCooldown > PULSE_MAX_EMISSION_COOLDOWN || Object.keys(slot).some(key=>!KEYS.includes(key))) {
+            slot.emissionCooldown > PULSE_MAX_EMISSION_COOLDOWN || Object.keys(slot).some(key=>key!=='fibonacciImpact'&&!KEYS.includes(key))) {
             throw Error('Invalid Pulse Sparks control preset');
         }
         const controls = pulsePresetControls(slot);
-        if (priorDefaults && KEYS.every(key=>controls[key]===priorDefaults[position][key])) return defaults.slots[position];
+        if (priorDefaults && !controls.fibonacciImpact && KEYS.every(key=>controls[key]===priorDefaults[position][key])) return defaults.slots[position];
         return controls;
     })};
 }

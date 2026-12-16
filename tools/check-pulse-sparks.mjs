@@ -25,7 +25,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const init=lang=>{localStorage.setItem('userLanguage',lang);window.resetSpiralRandom=()=>{let seed=14327;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};Date.now=()=>1700000000000;};
 const replay=async(page,text)=>{await page.locator('#projectFileInput').setInputFiles({name:'spiral.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await page.waitForFunction(()=>spiralTest.state().loaded);await page.locator('#btnMacroPlay').click();await page.waitForFunction(()=>!spiralTest.state().loaded&&!spiralTest.state().animating,{timeout:20000});return page.evaluate(()=>spiralTest.state().tiles);};
 try {
- const mobileWidth=process.env.PULSE_JITTER_ONLY==='1'||process.env.PULSE_RESET_ONLY==='1'?320:390;
+ const mobileWidth=process.env.PULSE_JITTER_ONLY==='1'||process.env.PULSE_RESET_ONLY==='1'||process.env.PULSE_FIBONACCI_IMPACT_ONLY==='1'?320:390;
  for(const config of [{width:1440,height:1000,lang:'en'},{width:mobileWidth,height:844,lang:'he'},{width:mobileWidth,height:844,lang:'ru'},{width:1440,height:1000,lang:'nl'}]) {
   if(process.env.PULSE_LANG&&process.env.PULSE_LANG!==config.lang)continue;
   const touch=config.width<600,context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
@@ -75,6 +75,52 @@ try {
    await page.evaluate(()=>spiralTest.tech());
    await tap('#btnConfigureAbTest');await tap('#btnConfigureFeatures');await tap('#pulseFeatureSettings > summary');
   };
+  if(process.env.PULSE_FIBONACCI_IMPACT_ONLY==='1'){
+   const lotus='[data-pulse-fibonacci-impact]';
+   const button=page.locator(lotus);
+   const save='#pulseSettingsDialog [type=submit]';
+   const impact=impactIncrease('fibonacciFibonacci');
+   const cooldownPreset=index=>`[data-pulse-control-preset="${index}"]`;
+   const step=()=>tap('#btnStepForward');
+   await swipe();
+   assert.equal(await button.getAttribute('aria-checked'),'false');
+   assert(await impact.isEnabled());
+   await tap(lotus);
+   assert(await impact.isDisabled());
+   await tap('#pulseSettingsDialog [data-cancel]');
+   assert.equal((await rules()).fibonacciImpact,false);
+   await swipe();
+   await tap(cooldownPreset(1));await tap(save);
+   for(let i=0;i<4;i++)await step();
+   await swipe();await tap(lotus);
+   assert.equal(await button.getAttribute('aria-checked'),'true');
+   await tap(cooldownPreset(0));assert(await impact.isEnabled());
+   await tap(cooldownPreset(1));assert(await impact.isDisabled());
+   const group=page.locator('.pulse-control-group');
+   assert(await group.evaluate(panel=>panel.scrollWidth<=panel.clientWidth+1));
+   await group.screenshot({path:path.join(artifacts,`fibonacci-impact-${config.lang}.png`)});
+   await tap(save);
+   for(let i=0;i<10;i++)await step();
+   const recorded=await state();
+   assert(recorded.logs.some(line=>line.includes('"fibonacciImpact":true')));
+   assert.deepEqual(await replay(page,recorded.logs.join('\n')),recorded.tiles);
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   assert.equal((await rules()).fibonacciImpact,true);
+   const saved=await page.evaluate(()=>spiralTest.settings().pulseControlPresets);
+   assert.equal(saved.slots[1].fibonacciImpact,true);
+   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.setup();});
+   await showPulse();await tap('#btnPulseSparks');await swipe();
+   assert.equal(await button.getAttribute('aria-checked'),'true');
+   await tap('#pulseSettingsDialog .cycle-reset-dot');
+   assert.equal(await button.getAttribute('aria-checked'),'false');
+   assert(await impact.isEnabled());
+   await tap(save);
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   assert.equal((await rules()).fibonacciImpact,false);
+   assert.deepEqual(errors,[]);
+   console.log(JSON.stringify({lang:config.lang,touch,fibonacciImpact:true,macroRoundTrip:true}));
+   await context.close();continue;
+  }
   if(process.env.PULSE_RESET_ONLY==='1'){
    const dot=page.locator('#pulseSettingsDialog .cycle-reset-dot');
    const dotSelector='#pulseSettingsDialog .cycle-reset-dot';
@@ -102,7 +148,7 @@ try {
     const bounds=panel.getBoundingClientRect();
     return panel.previousElementSibling.hasAttribute('data-cycle-toolbar') &&
      panel.nextElementSibling.hasAttribute('data-sources') &&
-     panel.querySelectorAll('[role="switch"]').length===6 &&
+     panel.querySelectorAll('[role="switch"]').length===7 &&
      panel.querySelectorAll('[data-pulse-control-preset]').length===3 &&
      panel.querySelector('#pulse-emission-cooldown') &&
      getComputedStyle(panel).borderTopWidth==='1px' &&
@@ -245,7 +291,7 @@ try {
    assert.equal(await toolbar.locator('[data-cycle-slot]').count(),4);
    assert.equal(await toolbar.locator('button').count(),5);
    assert(await toolbar.locator('button').last().evaluate(button=>button.classList.contains('cycle-reset-dot')));
-   const expectedSwitches=[selector,spreadSelector,limitSelector,advanceSelector,recoverySelector,pointSelector];
+   const expectedSwitches=[selector,spreadSelector,limitSelector,advanceSelector,recoverySelector,pointSelector,'[data-pulse-fibonacci-impact]'];
    const switchButtons=switchRow.getByRole('switch');
    assert.equal(await switchButtons.count(),expectedSwitches.length);
    for (const [index,selector] of expectedSwitches.entries()){

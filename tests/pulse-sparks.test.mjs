@@ -108,10 +108,12 @@ test('three personal control presets round-trip independently of Sources, Impact
  assert.equal(presets.slots.length,3);
  assert.equal(presets.index,null);
  assert.deepEqual(presets.slots,[
-  {emissionJitter:true,collisionSpread:true,limitEmissions:false,advanceOnEmission:true,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
-  {emissionJitter:false,collisionSpread:false,limitEmissions:false,advanceOnEmission:false,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
-  {emissionJitter:true,collisionSpread:true,limitEmissions:true,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:false,emissionCooldown:60}
+  {emissionJitter:true,collisionSpread:true,limitEmissions:false,advanceOnEmission:true,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4,fibonacciImpact:false},
+  {emissionJitter:false,collisionSpread:false,limitEmissions:false,advanceOnEmission:false,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4,fibonacciImpact:false},
+  {emissionJitter:true,collisionSpread:true,limitEmissions:true,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:false,emissionCooldown:60,fibonacciImpact:false}
  ]);
+ const savedBeforeLotus={...presets,slots:presets.slots.map(({fibonacciImpact,...slot})=>slot)};
+ assert.deepEqual(validatePulseControlPresets(savedBeforeLotus),presets);
  const formerStandard=pulsePresetControls(INITIAL_PULSE_RULES);
  const customized={...formerStandard,emissionCooldown:17};
  const upgraded=validatePulseControlPresets({index:1,slots:[
@@ -119,9 +121,10 @@ test('three personal control presets round-trip independently of Sources, Impact
  ]});
  assert.deepEqual(upgraded,{version:2,index:1,slots:[presets.slots[0],customized,presets.slots[2]]});
  presets.index=1;
- presets.slots[1]=pulsePresetControls({...INITIAL_PULSE_RULES,emissionCooldown:27,limitEmissions:true,
+ presets.slots[1]=pulsePresetControls({...INITIAL_PULSE_RULES,emissionCooldown:27,limitEmissions:true,fibonacciImpact:true,
   sourceMode:'prime',primePrime:9,emissionLimit:123});
- assert.equal(Object.keys(presets.slots[1]).length,7);
+ assert.equal(Object.keys(presets.slots[1]).length,8);
+ assert.equal(presets.slots[1].fibonacciImpact,true);
  assert.throws(()=>validatePulseControlPresets({...presets,index:3}));
  assert.throws(()=>validatePulseControlPresets({...presets,slots:[presets.slots[0]]}));
  assert.throws(()=>validatePulseControlPresets({...presets,slots:presets.slots.map(slot=>({...slot,emissionLimit:123}))}));
@@ -137,6 +140,30 @@ test('distinct waves immediately advance the collision rank once, without a flas
   result=runPulseSparksGeneration(n,board,palette,result.state,originalRules);
   assert.equal(board[12].k,(rank+1)%12);
   assert(!result.state.sparks.some(s=>s.index===12));
+ }
+});
+
+test('Fibonacci Impact redirects only collision colors, with and without the single-point rule',()=>{
+ const colors=Array.from({length:23},(_,rank)=>'#'+rank.toString(16).padStart(6,'0'));
+ assert.equal(validatePulseRules({}).fibonacciImpact,false);
+ assert.throws(()=>validatePulseRules({fibonacciImpact:1}));
+ assert(!Object.hasOwn(createPulseCycle({...INITIAL_PULSE_RULES,fibonacciImpact:true}).slots[0],'fibonacciImpact'));
+ for(const [singlePointCollisions,sourceMode,sourceType] of [[false,'prime',1],[true,'fibonacci',2]]) {
+  for(const [rank,target] of [[1,2],[3,5],[5,8],[6,7],[8,13],[13,21],[20,21],[21,21],[23,23]]) {
+   const {n,board,state}=collisionFixture(false,rank-1);
+   state.front=[[11,11,5,sourceType],[13,13,5,sourceType]];
+   state.emissionCooldowns=Array(n*n).fill(60);
+   const rules={...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,
+    sourceMode,primePrime:-2,fibonacciFibonacci:-2,singlePointCollisions,fibonacciImpact:true};
+   const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
+   assert.equal(snapshot.rules.fibonacciImpact,true);
+   const originalBoard=structuredClone(board);
+   const saved=runPulseSparksGeneration(n,board,colors,snapshot.state,snapshot.rules);
+   const fixed=runPulseSparksGeneration(n,originalBoard,colors,state,{...rules,fibonacciImpact:false});
+   assert.equal(saved.board[12].k,target-1);
+   assert.equal(fixed.board[12].k,(rank-3+23)%23);
+   assert.deepEqual(saved.state,fixed.state,'propagation is unchanged when emissions are on cooldown');
+  }
  }
 });
 
