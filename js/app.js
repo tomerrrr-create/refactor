@@ -114,7 +114,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let fibonacciMapSettings = { ...DEFAULT_MAP_PREFERENCES };
       let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,treeGrowthDebug,lastTreeBrushKey='';
       let pulseState=null,pulseRules={...INITIAL_PULSE_RULES},replayPulseRules=null,pulseSettingsUI=null;
-      let pulseCycle=createPulseCycle(),replayPulseCycleIndex=0,pulseCycleEnded=false;
+      let pulseCycle=createPulseCycle(),replayPulseCycleIndex=0;
       let pulseControlPresets=createPulseControlPresets();
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
@@ -2955,7 +2955,6 @@ if (simulationName === 'magnet') {
         const activeControls = pulseControlPresets.slots[pulseControlPresets.index];
         pulseRules = {...importedPulseRules,...slotRules,...activeControls,offsetMode:'accumulate'};
         modals?.refreshPulsePreferences();
-        pulseCycleEnded=false;
         const previousTreeMode=getTreeRules().mode??'classic';
         treeRules=validateTreePreferences(settings.rules.tree??DEFAULT_TREE_RULES);
         // Profile/settings imports also respect the human visibility choice.
@@ -4792,7 +4791,6 @@ function restorePulseSnapshot(value,{preservePreferences=false}={}){
         if(!preservePreferences){
             pulseRules=snapshot.rules;
             pulseCycle.index=index;
-            pulseCycleEnded=false;
         }
     }
     updatePulseButtonUI();
@@ -4812,15 +4810,13 @@ function selectPulsePreset(mode) {
     pulseCycle.index = index;
     const { showPulses, emissionInterval, emissionJitter, collisionSpread, collisionNeighborMode, emissionCooldown, colorRecovery, advanceOnEmission, limitEmissions, emissionLimit, singlePointCollisions, fibonacciImpact } = pulseRules;
     pulseRules = {...INITIAL_PULSE_RULES,...pulseCycle.slots[index],showPulses,emissionInterval,emissionJitter,collisionSpread,collisionNeighborMode,emissionCooldown,colorRecovery,advanceOnEmission,limitEmissions,emissionLimit,singlePointCollisions,fibonacciImpact};
-    pulseCycleEnded = false;
 }
 function updatePulseButtonUI() {
     const button = dom.btnPulseSparks;
     if (!button) return;
     const active = armedSimulation === 'pulseSparks';
-    const first = PULSE_PRESET_CYCLE[0];
     const mode = active ? currentPulsePreset()
-        : cycleMemory.entry('pulseSparks') ?? (pulseCycleEnded ? first : currentPulsePreset());
+        : cycleMemory.entry('pulseSparks') ?? PULSE_PRESET_CYCLE[0];
     const recordedPreset = replayPulseRules ? pulsePresetForRules(replayPulseRules) : undefined;
     setPulseCycleGlyph(button.querySelector('svg'), recordedPreset === 'crosscurrent' ? recordedPreset : mode);
     const label = replayPulseRules ? (recordedPreset ? 'pulse_preset_' + recordedPreset : 'cycle_manual') : pulsePresetLabel(mode);
@@ -4832,12 +4828,11 @@ function updatePulseButtonUI() {
 function cyclePulsePreset() {
     if (armedSimulation !== 'pulseSparks') {
         armSimulation('pulseSparks');
-        if (pulseCycleEnded) selectPulsePreset(PULSE_PRESET_CYCLE[0]);
+        selectPulsePreset(PULSE_PRESET_CYCLE[0]);
     } else {
         const next = nextEvolutionMode(currentPulsePreset(),['off', ...PULSE_PRESET_CYCLE]);
         if (next === 'off') {
             const snapshot = getPulseSnapshot();
-            pulseCycleEnded = true;
             armSimulation(null);
             window.logArtEvent('Pulse Sparks Mode Changed',JSON.stringify({mode:'off', ...snapshot}));
             updatePulseButtonUI();

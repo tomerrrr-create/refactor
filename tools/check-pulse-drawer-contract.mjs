@@ -101,6 +101,35 @@ try {
   assert.equal((await state()).armed,null);await page.waitForTimeout(250);appearance=await style();assert.equal(appearance.stroke,appearance.rest,'Off returns to resting gold');
   await page.emulateMedia({reducedMotion:'reduce'});await tap('btnPulseSparks');await tap('btnPlayPauseLife');await page.waitForTimeout(100);appearance=await style();assert.equal(appearance.animation,'none');assert.equal(appearance.halo,1,'reduced motion keeps a steady halo');await tap('btnPlayPauseLife');
   await page.screenshot({path:artifacts+'/'+(touch?'touch':'mouse')+'-paused.png'});
+  await page.evaluate(()=>spiralTest.openPulse());
+  const pulseDialog=page.locator('#pulseSettingsDialog');
+  await pulseDialog.locator('.pulse-step-row:has([data-pulse-step="fibonacciFibonacci"]) [data-increase]').click();
+  await pulseDialog.locator('[type=submit]').click();
+  await tap('btnPulseSparks');await tap('btnPulseSparks');
+  assert.equal(await glyph(),'interactions');
+  await page.evaluate(()=>document.getElementById('btnProfileSave').click());
+
+  async function reopenDrawer(){
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   await page.evaluate(()=>{
+    document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+    spiralTest.panel(true);
+   });
+   assert.equal((await state()).armed,null);
+   assert.equal(await pulse.locator('[data-pulse-glyph]').evaluateAll(glyphs=>
+    glyphs.find(glyph=>glyph.style.display!=='none')?.dataset.pulseGlyph),'fibonacciEcho');
+  }
+  await reopenDrawer();
+  await tap('btnPulseSparks');
+  assert.equal(await glyph(),'fibonacciEcho','first tap starts from the first configured slot');
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),4,'the configured slot keeps its rules');
+  await tap('btnPulseSparks');await tap('btnTuring');await tap('btnPulseSparks');
+  assert.equal(await glyph(),'primeOrbit','switching away recalls this session’s last mode');
+  await page.evaluate(()=>{spiralTest.memory(false);document.getElementById('btnProfileSave').click();});
+  await reopenDrawer();
+  await tap('btnPulseSparks');await tap('btnPulseSparks');await tap('btnTuring');await tap('btnPulseSparks');
+  assert.equal(await glyph(),'fibonacciEcho','with memory off, re-entry starts from the first slot');
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),4);
   assert.deepEqual(errors,[]);console.log(touch?'Touch':'Mouse','Creation visibility, all icon states, selection stroke, halo, handoff, pause, preset cycle and preparation, Off and reduced motion passed');await context.close();
  }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
