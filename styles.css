@@ -3685,7 +3685,7 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 #btnSpiral.mode-pulse_sparks svg:not(#iconSpiralPulseSparks) { display:none!important; }
 
 
-.pulse-settings-dialog [data-source-options] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.pulse-settings-dialog [data-source-options] { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .pulse-settings-dialog [data-source-options] button {
     display:grid;
     place-items:center;
@@ -3712,3 +3712,4 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 }
 
 .pulse-settings-dialog .pulse-step-row.is-disabled { opacity:.4; }
+.pulse-settings-dialog .pulse-step-row[hidden] { display:none; }

@@ -25,6 +25,46 @@ test('sources are one-based Fibonacci or prime palette ordinals',()=>{
  assert.equal(state.frame,1);
 });
 
+test('square sources use perfect-square ranks and can combine with the other families',()=>{
+ for(const [length,count] of [[23,4],[64,8],[264,16]]) {
+  const ranks=[...pulseTypes(length,'square').entries()].filter(([,type])=>type).map(([rank])=>rank);
+  assert.deepEqual(ranks,Array.from({length:count},(_,index)=>(index+1)**2));
+ }
+ for(const [mode,types] of Object.entries({
+  both:[2,3,0,2], 'prime-square':[4,1,4,4], 'fibonacci-square':[6,2,4,6], all:[6,3,4,6]
+ })){
+  const ordinals=pulseTypes(264,mode);
+  assert.deepEqual([1,2,4,144].map(rank=>ordinals[rank]),types);
+ }
+ const colors=Array.from({length:264},(_,rank)=>'#'+rank.toString(16).padStart(6,'0'));
+ const tiles=Array.from({length:17*17},(_,index)=>tile(index%colors.length));
+ const rules={...DEFAULT_PULSE_RULES,sourceMode:'square',offsetMode:'off',emissionInterval:1,squareImpact:-2};
+ const {state}=runPulseSparksGeneration(17,tiles,colors,undefined,rules);
+ assert.deepEqual(new Set(state.front.map(wave=>tiles[wave[0]].k+1)),new Set(Array.from({length:16},(_,i)=>(i+1)**2)));
+ assert(state.front.every(wave=>wave[3]===4));
+ assert.throws(()=>validatePulseRules({...rules,squareImpact:133}));
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=rules;
+ settings.cycles.pulseSparks=createPulseCycle(rules);
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.equal(restored.rules.pulseSparks.sourceMode,'square');
+ assert.equal(restored.cycles.pulseSparks.slots[0].squareImpact,-2);
+});
+
+test('an arriving square pulse uses the square impact, including after the source is switched off',()=>{
+ for(const singlePointCollisions of [false,true]) {
+  const {n,board,state}=collisionFixture();
+  state.front=[[11,51,5,4],[13,72,5,6]];
+  const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime',squareImpact:-2,singlePointCollisions};
+  const saved=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
+  assert.deepEqual(saved.state.front,state.front);
+  assert.equal(pulseCollisionAdvance(1,4,rules),-2);
+  assert.equal(pulseCollisionAdvance(2,4,DEFAULT_PULSE_RULES),1);
+  runPulseSparksGeneration(n,board,palette,saved.state,saved.rules);
+  assert.equal(board[12].k,1);
+ }
+});
+
 test('emitting cells optionally advance once, retaining the wave type and cooldown',()=>{
  const colors=[...palette,'#222222'];
  const base={...DEFAULT_PULSE_RULES,offsetMode:'off',emissionInterval:1,emissionCooldown:60};
