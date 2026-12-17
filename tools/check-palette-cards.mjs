@@ -152,7 +152,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
   [82,'Lichen Signal',64,'extended'],
   [83,'Porcelain Signal',64,'extended'],
   [84,'Tidal Clay',264,'continuous'],
-  [85,'Winter of Japan',264,'continuous','❄️'],
+  [85,'Winter of Japan',264,'continuous'],
   [86,'Childhood in Gothenburg',264,'continuous','🚋']
  ]){
   await page.evaluate(()=>paletteTest.open());

@@ -1926,7 +1926,11 @@ colors: (function() {
   },
   {
     originalName: "Winter of Japan",
-    emoji: '❄️',
+    iconHTML: `<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" aria-hidden="true">
+      <path d="M6.6 7.1h2.3L7.8 20H5.3zm8.5 0h2.3L18.7 20h-2.5zM4.1 10.2h15.8v2H4.1zM11.1 7.5h1.8v3h-1.8z" fill="#C0564E"/>
+      <path d="M2.2 4.5Q12 7 21.8 4.5l-.7 2.7Q12 9.5 2.9 7.2Z" fill="#A73C3D"/>
+      <path d="M2.2 4.5Q12 7 21.8 4.5" fill="none" stroke="#F4F8F6" stroke-width="1.7" stroke-linecap="round"/>
+    </svg>`,
     colors: [
       // Sumi ink, ash and fresh snow
       "#101117", "#14151B", "#17191F", "#1B1D23", "#1F2128", "#23252C", "#262A30", "#2A2E35",
