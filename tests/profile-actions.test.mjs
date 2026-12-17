@@ -171,7 +171,7 @@ test('profile 1 upgrades only inherited drawer slots and keeps personal arrangem
  assert.deepEqual(createProfileState(initial(),disk).draft(0).settings.evolutionSlots,edited);
 });
 
-test('Pulse Sparks switches autosave per profile while preset and cooldown edits remain session-only',()=>{
+test('legacy standalone Pulse Sparks switches still autosave per profile',()=>{
  const disk=storage();
  const state=createProfileState(initial(),disk);
  const switches={emissionJitter:true,collisionSpread:true,colorRecovery:true,advanceOnEmission:true};
@@ -193,7 +193,7 @@ test('Pulse Sparks switches autosave per profile while preset and cooldown edits
  assert.equal(reopened.modified(0),false,'base switch values clear the modified indicator');
 });
 
-test('a committed Pulse Sparks cycle reset persists factory assignments without saving unrelated edits',()=>{
+test('committing complete Pulse Sparks presets persists edits and resets without saving unrelated settings',()=>{
  const disk=storage(),state=createProfileState(initial(),disk);
  const saved=state.draft();
  const custom=createPulseCycle();
@@ -209,10 +209,21 @@ test('a committed Pulse Sparks cycle reset persists factory assignments without 
  newDraft.settings.cycles.pulseSparks=reset;
  newDraft.settings.rules.pulseSparks={...newDraft.settings.rules.pulseSparks,...reset.slots[2],emissionInterval:27};
  newDraft.settings.rules.gravity.strength=.25;
- assert(state.capture(newDraft,{resetPulseCycle:true}));
- const reopened=createProfileState(initial(),disk).draft();
- assert.deepEqual(reopened.settings.cycles.pulseSparks,reset);
- assert.equal(reopened.settings.rules.pulseSparks.primeFibonacci,3);
+ const controls={emissionJitter:false,collisionSpread:true,colorRecovery:false,advanceOnEmission:false,
+  limitEmissions:true,singlePointCollisions:true,fibonacciImpact:false,emissionCooldown:23,
+  emissionLimit:115,collisionNeighborMode:'diagonal'};
+ reset.slots[2].controls=controls;
+ Object.assign(newDraft.settings.rules.pulseSparks,controls);
+ assert(state.capture(newDraft,{savePulseCycle:true}));
+ let reopened=createProfileState(initial(),disk).draft();
+ assert.deepEqual(reopened.settings.cycles.pulseSparks.slots[2].controls,controls);
+ assert.equal(reopened.settings.rules.pulseSparks.emissionCooldown,23);
+ delete newDraft.settings.cycles.pulseSparks;
+ newDraft.settings.rules.pulseSparks={...INITIAL_PULSE_RULES,emissionInterval:27};
+ assert(state.capture(newDraft,{savePulseCycle:true}));
+ reopened=createProfileState(initial(),disk).draft();
+ assert.equal(reopened.settings.cycles.pulseSparks,undefined);
+ assert.equal(reopened.settings.rules.pulseSparks.primeFibonacci,1);
  assert.equal(reopened.settings.rules.pulseSparks.emissionInterval,16);
  assert.deepEqual(reopened.settings.rules.gravity,saved.settings.rules.gravity);
 });

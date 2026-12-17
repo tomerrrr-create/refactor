@@ -271,7 +271,8 @@ export function validateWorkspaceSettings(value) {
         const migratedPreset = Object.keys(slots[index]).some(key =>
             r.pulseSparks[key] === oldSlot[key] && slots[index][key] !== oldSlot[key]);
         if ((sources[index] !== oldSource || migratedPreset) && pulsePresetForRules(r.pulseSparks) === oldSource) {
-            r.pulseSparks = { ...r.pulseSparks, ...slots[index] };
+            const { controls, ...preset } = slots[index];
+            r.pulseSparks = { ...r.pulseSparks, ...preset };
         }
     }
     // Profiles without a cycle can carry shared preferences alongside old opening rules.

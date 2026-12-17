@@ -1,7 +1,7 @@
 import { INITIAL_CRACKS_GROWTH } from './cracks-settings.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_NUDGE_INTERVAL } from './nudge-settings.js';
-import { createPulseCycle, INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
+import { INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
 import { createPulseControlPresets } from './pulse-control-presets.js';
 import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes } from './evolution-drawer-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
@@ -262,14 +262,14 @@ function defaultComparable(value, factory) {
 const AUTOSAVED_PULSE_PREFERENCES = ['emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission', 'limitEmissions', 'emissionLimit', 'singlePointCollisions', 'fibonacciImpact', 'collisionNeighborMode'];
 
 // Simulation edits and brush shape belong to this session until explicitly
-// saved, except for the shared Pulse Sparks switches, emission limit and neighbor mode.
+// saved. Older Pulse Sparks profiles can still have standalone switch preferences.
 function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = true } = {}) {
     const result = clone(draft);
     for (const key of ['rules', 'cycles', 'nudgeIntervalMs', 'nudgeAuto', 'evolutionTuning', 'gameOfLifeGenetics', 'gameOfLifeDeadColor', 'contourAction']) {
         if (Object.hasOwn(saved.settings, key)) result.settings[key] = clone(saved.settings[key]);
         else delete result.settings[key];
     }
-    if (autosavePulseSwitches) {
+    if (autosavePulseSwitches && !result.settings.cycles.pulseSparks?.slots.some(slot => slot.controls)) {
         const draftRules = draft.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
         const savedRules = result.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
         if (AUTOSAVED_PULSE_PREFERENCES.some(key => draftRules[key] !== savedRules[key])) {
@@ -614,19 +614,20 @@ export function createProfileState(initial, storage) {
             state.profiles[index] = { saved: clone(snapshot), draft: clone(snapshot) };
             return persist();
         },
-        capture(value, {resetPulseCycle=false} = {}) {
+        capture(value, {savePulseCycle=false} = {}) {
             if (suspended) return false;
             const current = validateProfileSnapshot(value);
             const profile = state.profiles[state.selected];
             const draft = validateProfileSnapshot(mergeChanges(profile.draft, observed, current));
             observed = current;
-            if (resetPulseCycle) {
-                const factoryCycle = createPulseCycle();
-                factoryCycle.index = current.settings.cycles.pulseSparks?.index ?? 0;
-                const {cycles,rules} = profile.saved.settings;
-                if (factoryCycle.index === 0) delete cycles.pulseSparks;
-                else cycles.pulseSparks = factoryCycle;
-                rules.pulseSparks = {...(rules.pulseSparks ?? INITIAL_PULSE_RULES),...factoryCycle.slots[factoryCycle.index]};
+            if (savePulseCycle) {
+                const saved = profile.saved.settings;
+                const cycle = current.settings.cycles.pulseSparks;
+                if (cycle) saved.cycles.pulseSparks = clone(cycle);
+                else delete saved.cycles.pulseSparks;
+                if (current.settings.pulseControlPresets) saved.pulseControlPresets = clone(current.settings.pulseControlPresets);
+                const {emissionInterval, showPulses} = saved.rules.pulseSparks ?? INITIAL_PULSE_RULES;
+                saved.rules.pulseSparks = {...(current.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES),emissionInterval,showPulses};
             } else if (equal(profile.draft, draft)) return false;
             profile.draft = draft;
             persist();

@@ -6,6 +6,7 @@ import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
 import {validateProfileSnapshot} from '../js/profile-state.js';
 import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from '../js/pulse-control-presets.js';
+import {withPulseCycleControls,rememberPulseNamedPreset,pulseCycleSlotRules} from '../js/simulations/pulse-sparks.js';
 const palette=['#000000','#ffffff','#e31324','#238e35','#1832c8','#f7dd29','#a81fc1','#13bccb','#5b2931','#80d25b','#ed9253','#7e7e7e'];
 const originalRules=validatePulseRules({mixed:1});
 const tile=(k=3,isGold=false)=>({k,v:k,isGold,prevK:null});
@@ -816,6 +817,25 @@ test('custom Pulse cycle positions round-trip in profile and TXT settings',()=>{
  assert.deepEqual(validatePulseCycle({...cycle,slots:cycle.slots.map(rules=>({...rules,offsetMode:'return',emissionInterval:16,showPulses:true}))}),cycle);
 });
 
+test('complete Pulse presets copy legacy controls and round-trip independently',()=>{
+ const legacy=createPulseCycle();
+ const rules={...INITIAL_PULSE_RULES,emissionCooldown:28,emissionLimit:97,collisionNeighborMode:'diagonal'};
+ const cycle=withPulseCycleControls(legacy,rules);
+ cycle.slots[0].controls.emissionLimit=223;
+ assert.equal(cycle.slots[1].controls.emissionLimit,97);
+ assert.equal(pulseCycleSlotRules(cycle.slots[0]).emissionCooldown,28);
+ cycle.presets={};
+ rememberPulseNamedPreset(cycle.presets,'fibonacciEcho',cycle.slots[0]);
+ cycle.slots[0].controls.emissionLimit=315;
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.pulseSparks=cycle;
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.pulseSparks;
+ assert.deepEqual(restored,cycle);
+ assert.equal(restored.slots[0].controls.emissionLimit,315);
+ assert.equal(restored.presets.fibonacciEcho.controls.emissionLimit,223);
+ assert.throws(()=>validatePulseCycle({...restored,presets:{invalid:cycle.slots[0]}}));
+ assert.throws(()=>validatePulseCycle({...restored,presets:{fibonacciEcho:PULSE_PRESETS.fibonacciEcho}}));
+});
 
 test('factory cycle and three-slot profile migration preserve custom assignments and shared preferences', () => {
  const factory=createPulseCycle();
