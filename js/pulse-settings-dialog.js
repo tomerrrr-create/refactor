@@ -1,5 +1,5 @@
 import {createPulseCycle,withPulseCycleControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,DEFAULT_SQUARE_IMPACT,
- PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,
+ PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,pulseFactorySlotControls,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_OPTIONS} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
@@ -118,7 +118,10 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
    select.replaceChildren(...PULSE_NEIGHBOR_OPTIONS.map(mode=>new Option(getText('pulse_neighbors_'+mode),mode)));
    return slotControls.collisionNeighborMode;
   },
-  apply:select=>{slotControls.collisionNeighborMode=select.value;}
+  apply:select=>{
+   slotControls.collisionNeighborMode=select.value;
+   if (controlPresets.index===0) controlPresets.slots[0].collisionNeighborMode=select.value;
+  }
  });
  const switchRow=document.createElement('div');
  switchRow.className='pulse-switch-row';
@@ -157,7 +160,8 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   rememberPresetControls();
  };
  function rememberPresetControls(){
-  if(controlPresets.index!==null)controlPresets.slots[controlPresets.index]=pulsePresetControls(slotControls);
+  const index=controlPresets.index;
+  if(index!==null)Object.assign(controlPresets.slots[index],pulsePresetControls(slotControls));
   rememberSlot();
  }
  function rememberSlot(){
@@ -194,7 +198,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   button.type='button';
   button.dataset.pulsePreset=id;
   const rules=PULSE_PRESETS[id];
-  button.onclick=()=>editor.selectPreset(id,presetCopies[id]??{...rules,controls:defaultCycle.slots[0].controls});
+  button.onclick=()=>editor.selectPreset(id,presetCopies[id]??{...rules,controls:pulseFactorySlotControls(id)});
   presetButtons.push({button,source:id,rules});
   presets.append(button);
  }

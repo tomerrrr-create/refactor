@@ -1,5 +1,5 @@
 import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
-import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,LOTUS_TRAIL_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseCycleSlotRules,withPulseCycleControls,rememberPulseNamedPreset,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,LOTUS_TRAIL_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseCycleSlotRules,withPulseCycleControls,pulseSlotControls,pulseFactorySlotControls,rememberPulseNamedPreset,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
@@ -2953,7 +2953,11 @@ if (simulationName === 'magnet') {
         pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets(importedPulseRules);
         const activeControls = pulseControlPresets.slots[pulseControlPresets.index];
         const cycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
-        pulseCycle = withPulseCycleControls(cycle, {...importedPulseRules,...activeControls});
+        const profileControls = pulseSlotControls({...importedPulseRules,...activeControls,
+            collisionNeighborMode:importedPulseRules.collisionNeighborMode});
+        const legacyControls = settings.rules.pulseSparks &&
+            JSON.stringify(profileControls) !== JSON.stringify(pulseFactorySlotControls('interactions')) ? profileControls : undefined;
+        pulseCycle = withPulseCycleControls(cycle, legacyControls);
         const {squareImpact, ...pulsePreferences} = importedPulseRules;
         pulseRules = {...pulsePreferences,...pulseCycleSlotRules(pulseCycle.slots[pulseCycle.index]),offsetMode:'accumulate'};
         pulseRulesFromArtwork = false;

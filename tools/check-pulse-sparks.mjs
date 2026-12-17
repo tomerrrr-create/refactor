@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {PULSE_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE,PULSE_SOURCE_MASKS} from '../js/simulations/pulse-sparks.js';
+import {PULSE_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE,PULSE_SOURCE_MASKS,pulseFactorySlotControls} from '../js/simulations/pulse-sparks.js';
 import {createPulseControlPresets} from '../js/pulse-control-presets.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
@@ -83,8 +83,8 @@ try {
    const cooldown='#pulse-emission-cooldown';
    const funnel='[data-pulse-limit-emissions]';
    const triangle='[data-pulse-collision-spread]';
-   const firstImpact='[data-pulse-step="squareImpact"]';
-   const secondImpact='[data-pulse-step="fibonacciFibonacci"]';
+   const firstImpact='[data-pulse-step="primeFibonacci"]';
+   const secondImpact='[data-pulse-step="squareImpact"]';
    await swipe();
    await tap(template(1));
    await setRange(cooldown,19);
@@ -117,14 +117,14 @@ try {
    await tap('#btnStepForward');
    await tap('#btnPulseSparks');
    const second=await rules();
-   assert.equal(second.sourceMode,'fibonacci');
-   assert.equal(second.fibonacciFibonacci,-4);
+   assert.equal(second.sourceMode,'square');
+   assert.equal(second.squareImpact,-4);
    assert.equal(second.emissionCooldown,32);
    assert.equal(second.emissionLimit,500);
    assert.equal(second.collisionNeighborMode,'all');
    const recorded=await state();
    assert(recorded.logs.some(line=>line.includes('"emissionCooldown":19')&&line.includes('"emissionLimit":117')));
-   assert(recorded.logs.some(line=>line.includes('"emissionCooldown":32')&&line.includes('"fibonacciFibonacci":-4')));
+   assert(recorded.logs.some(line=>line.includes('"emissionCooldown":32')&&line.includes('"squareImpact":-4')));
    assert.deepEqual(await replay(page,recorded.logs.join('\n')),recorded.tiles);
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.setup();});
@@ -135,13 +135,13 @@ try {
    assert.deepEqual(await rules(),second);
    await swipe();
    await tap(slot(2));
-   await tap('[data-pulse-preset="classic"]');
+   await tap('[data-pulse-preset="interactions"]');
    assert.equal(await page.locator(cooldown).inputValue(),'19','choosing a named preset reloads its saved controls');
    assert.equal(await impactValue(firstImpact),'7');
    await setRange(cooldown,26);
    await tap(slot(0));
    assert.equal(await page.locator(cooldown).inputValue(),'19','editing a second assignment does not change the earlier copy');
-   await tap('[data-pulse-preset="classic"]');
+   await tap('[data-pulse-preset="interactions"]');
    assert.equal(await page.locator(cooldown).inputValue(),'26','explicitly choosing the preset loads its newest copy');
    await tap(cancel);
    assert.deepEqual(errors,[]);
@@ -151,7 +151,6 @@ try {
   if(process.env.PULSE_SQUARES_ONLY==='1'){
    const square='[data-pulse-source="square"]';
    const impact='[data-pulse-step="squareImpact"]';
-   await tap('#btnPulseSparks');
    await swipe();
    assert(await page.locator(impact).isHidden());
    for(const mode of ['all','prime-square','fibonacci-square','square']){
@@ -190,7 +189,7 @@ try {
    const lotus='[data-pulse-lotus-trails]';
    const button=page.locator(lotus);
    const save='#pulseSettingsDialog [type=submit]';
-   const impact=impactIncrease('squareImpact');
+   const impact=impactIncrease('primeFibonacci');
    const cooldownPreset=index=>`[data-pulse-control-preset="${index}"]`;
    const step=()=>tap('#btnStepForward');
    await swipe();
@@ -210,9 +209,9 @@ try {
    const group=page.locator('.pulse-control-group');
    assert(await group.evaluate(panel=>panel.scrollWidth<=panel.clientWidth+1));
    await group.screenshot({path:path.join(artifacts,`lotus-trails-${config.lang}.png`)});
-   await setImpact('[data-pulse-step="squareImpact"]',8);
+   await setImpact('[data-pulse-step="primeFibonacci"]',8);
    await tap(save);
-   assert.equal((await rules()).squareImpact,8);
+   assert.equal((await rules()).primeFibonacci,8);
    for(let i=0;i<10;i++)await step();
    const recorded=await state();
    assert(recorded.logs.some(line=>line.includes('"fibonacciImpact":true')&&line.includes('"emissionSeed":')));
@@ -246,7 +245,7 @@ try {
    const profileSettings=()=>page.evaluate(()=>spiralTest.settings());
    const factorySlots=createPulseControlPresets().slots;
    const assertControls=async index=>{
-    const {emissionCooldown,...switches}=factorySlots[index];
+    const {emissionCooldown,collisionNeighborMode,...switches}=factorySlots[index];
     assert.equal(await page.locator(cooldown).inputValue(),String(emissionCooldown));
     for(const [key,value] of Object.entries(switches)){
      const attribute=key==='fibonacciImpact'?'lotus-trails':key.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
@@ -255,12 +254,12 @@ try {
     assert.equal(await page.locator(preset(index)).getAttribute('aria-pressed'),'true');
    };
    await swipe();
-   const originalImpacts=[['squareImpact','5'],['fibonacciFibonacci','5'],['primePrime','5'],['primeFibonacci','3']];
+   const originalImpacts=[['primeFibonacci','3'],['squareImpact','5'],['fibonacciFibonacci','5'],['primePrime','5']];
    for(const [index,[key,impact]] of originalImpacts.entries()){
     await tap(cycle(index));
     assert.equal(await impactValue('[data-pulse-step="'+key+'"]'),impact);
    }
-   await tap(cycle(0));
+   await tap(cycle(1));
    assert.equal(await page.locator('[data-pulse-source="square"]').getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('[data-pulse-source="prime"]').getAttribute('aria-pressed'),'false');
    assert.equal(await page.locator('[data-pulse-source="fibonacci"]').getAttribute('aria-pressed'),'false');
@@ -288,6 +287,7 @@ try {
       return rect.left>=bounds.left && rect.right<=bounds.right;
      });
    }));
+   await tap(preset(0));
    await assertControls(0);
    assert(await dot.isDisabled(),'preset I is active by default');
    await setRange(cooldown,23);
@@ -307,7 +307,7 @@ try {
    assert.equal(await page.locator(cooldown).inputValue(),'60');
    await assertControls(0);
    assert(await dot.isDisabled());
-   await tap(cycle(3));
+   await tap(cycle(0));
    await tap('[data-pulse-preset="rendezvous"]');
    assert(await dot.isEnabled(),'a lower preset edit enables the dot');
    await tap(preset(1));
@@ -323,20 +323,18 @@ try {
    await swipe();
    await tap(dotSelector);
    assert(await dot.isDisabled());
-   assert.equal(await page.locator(cycle(3)).getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator(cycle(0)).getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator(cooldown).inputValue(),'60');
    assert.match(await page.locator(funnel).getAttribute('title'),/500/);
    await tap(cancel);
-   assert.equal((await profileSettings()).cycles.pulseSparks.sources[3],'rendezvous');
+   assert.equal((await profileSettings()).cycles.pulseSparks.sources[0],'rendezvous');
    assert.equal((await profileSettings()).pulseControlPresets.slots[1].emissionCooldown,27);
    await swipe();
    await tap(dotSelector);await tap(save);
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    const settings=await profileSettings();
-   assert.equal(settings.cycles.pulseSparks.sources[3],'interactions');
-   assert.equal(settings.cycles.pulseSparks.presets,undefined,'the reset clears customized named presets too');
-   assert.equal(settings.cycles.pulseSparks.index,3);
+   assert.equal(settings.cycles.pulseSparks,undefined,'reset clears customized cycle slots and named presets');
    assert.equal(settings.pulseControlPresets.slots[1].emissionCooldown,60);
    assert.equal(settings.pulseControlPresets.index,0);
    assert.equal((await rules()).emissionLimit,500);
@@ -345,6 +343,15 @@ try {
    await showPulse();await tap('#btnPulseSparks');
    await page.evaluate(()=>spiralTest.openPulse());
    await assertControls(0);
+   const triangle='[data-pulse-collision-spread]', neighborsDialog='#pulseCollisionNeighborsDialog';
+   await tap(preset(1));
+   await swipe(triangle,neighborsDialog);
+   await page.locator('#pulse-collision-neighbors-mode').selectOption('farthest');
+   await tap(neighborsDialog+' [type=submit]');
+   await tap(preset(0));
+   await swipe(triangle,neighborsDialog,1);
+   assert.equal(await page.locator('#pulse-collision-neighbors-mode').inputValue(),'all');
+   await tap(neighborsDialog+' [data-cancel]');
    for(let index=0;index<3;index++){
     await tap(preset(index));await assertControls(index);
    }
@@ -475,10 +482,11 @@ try {
    assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
    await tap(selector);assert.equal(await toggle.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).emissionJitter,true,'the switch is a draft until Save');
-   await tap('[data-cycle-slot="3"]');
+   await tap('[data-cycle-slot="0"]');
    await tap('[data-pulse-preset="rendezvous"]');
    await tap('#pulseSettingsDialog [data-reset]');
-   for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [toggle,advance])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [spread,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await limit.getAttribute('aria-checked'),'false','reset turns the limit off');
    assert.match(await limit.getAttribute('title'),/500/);
    assert.equal(await cooldown.inputValue(),'60','default reset restores the cooldown');
@@ -525,9 +533,9 @@ try {
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
    await swipe();await tap('[data-pulse-preset="interactions"]');
-   assert.equal(await point.getAttribute('aria-checked'),'true');
+   assert.equal(await point.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).singlePointCollisions,false,'the new toggle remains a draft until Save');
-   for(const control of [spreadSelector,limitSelector,recoverySelector,advanceSelector])await tap(control);
+   for(const control of [pointSelector,limitSelector,advanceSelector])await tap(control);
    await setRange(cooldownSelector,47);
    await openLimit();await limitInput.fill('240');await applyLimit();
    await openNeighbors();await neighborMode.selectOption('farthest');
@@ -588,8 +596,7 @@ try {
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
-   const {squareImpact,...defaults}=INITIAL_PULSE_RULES;
-   assert.deepEqual(await rules(),{...defaults,...PULSE_PRESETS.fibonacciEcho,limitEmissions:true,
+   assert.deepEqual(await rules(),{...INITIAL_PULSE_RULES,...PULSE_PRESETS.classic,singlePointCollisions:true,collisionSpread:false,colorRecovery:false,limitEmissions:true,
     emissionCooldown:47,emissionLimit:240,collisionNeighborMode:'farthest'},
     'Save and Close persists the complete edited slot');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
@@ -597,14 +604,15 @@ try {
    await showPulse();
    await tap('#btnPulseSparks');
    await swipe();await tap('#pulseSettingsDialog [data-reset]');
-   for(const button of [toggle,spread,recovery,advance])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [toggle,advance])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [spread,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await limit.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).limitEmissions,true,'the reset is a draft until Save');
-   assert.equal(await point.getAttribute('aria-checked'),'true','reset restores single-point collisions');
+   assert.equal(await point.getAttribute('aria-checked'),'false','reset restores the Interactions collision mode');
    assert.equal((await rules()).advanceOnEmission,true,'reset is a draft until Save');
    await tap(save);
    for(const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']){
-    assert.equal((await rules())[key],false);
+    assert.equal((await rules())[key],INITIAL_PULSE_RULES[key]);
    }
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'the committed reset restores every factory slot control');
@@ -626,8 +634,9 @@ try {
    assert.equal(await point.getAttribute('aria-checked'),'false');
    assert.equal(await cooldown.inputValue(),'60');
    await tap(controlPreset(0));
-   assert.equal(await point.getAttribute('aria-checked'),'true');
-   for(const button of [toggle,spread,limit,advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'false');
+   assert.equal(await point.getAttribute('aria-checked'),'false');
+   for(const button of [toggle,limit,advance])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [spread,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await cooldown.inputValue(),'60');
    await tap(controlPreset(1));
    assert.equal(await point.getAttribute('aria-checked'),'false');
@@ -658,7 +667,7 @@ try {
    await swipe();await tap(controlPreset(1));
    assert.equal(await cooldown.inputValue(),'27','selecting the saved slot loads its own rules again');
    await tap('#pulseSettingsDialog [data-reset]');await tap(save);
-   assert.equal((await rules()).singlePointCollisions,true);
+   assert.equal((await rules()).singlePointCollisions,false);
 
    if (config.lang==='en') {
     await page.evaluate(()=>{
@@ -667,7 +676,7 @@ try {
     });
     await showPulse();
     await tap('#btnPulseSparks');
-    await swipe();await openLimit();await limitInput.fill('240');await applyLimit();await tap(limitSelector);await tap(save);
+    await swipe();await tap(pointSelector);await openLimit();await limitInput.fill('240');await applyLimit();await tap(limitSelector);await tap(save);
     await tap('#btnStepForward');
     const limitedRuntime=await runtime();
     assert.equal(limitedRuntime.n,249);
@@ -720,13 +729,13 @@ try {
   const resetColor=()=>cycleReset.evaluate(element=>getComputedStyle(element,'::before').backgroundColor);
   assert(await cycleReset.isDisabled(),'factory assignments disable the cycle reset');
   const disabledResetColor=await resetColor();
-  await setImpact('[data-pulse-step="squareImpact"]',6);
+  await setImpact('[data-pulse-step="primeFibonacci"]',4);
   assert(await cycleReset.isEnabled(),'manual changes enable the cycle reset');
   assert.notEqual(await resetColor(),disabledResetColor);
-  await setImpact('[data-pulse-step="squareImpact"]',5);
+  await setImpact('[data-pulse-step="primeFibonacci"]',3);
   assert(await cycleReset.isDisabled(),'restoring factory values disables the cycle reset');
   assert.equal(await page.locator('#pulseSettingsDialog [data-show-pulses], #pulseSettingsDialog #pulseShowPulsesToggle').count(),0);
-  assert.equal(await page.locator('[data-pulse-preset="classic"]').getAttribute('aria-pressed'),'true','Even is selected on first open');
+  assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true','Interactions is selected on first open');
   await tap('[data-pulse-preset="rendezvous"]');
   assert(await cycleReset.isEnabled(),'assigning another preset enables the cycle reset');
   assert.equal(await page.locator('#pulseSettingsDialog [data-pulse-step]:visible').count(),3);
@@ -748,7 +757,7 @@ try {
   await tap('#pulseSettingsDialog [data-cancel]');
   await swipe();
   assert(await cycleReset.isDisabled(),'Cancel leaves the saved factory assignments intact');
-  assert.equal(await page.locator('[data-pulse-step="squareImpact"]').textContent(),'+5','Cancel restores Even');
+  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+3','Cancel restores Interactions');
   const glyphsCentered=await page.locator('#pulseSettingsDialog [data-cycle-slot]').evaluateAll(buttons=>buttons.every(button=>{
    const bounds=button.getBoundingClientRect(),icon=button.querySelector('svg').getBoundingClientRect();
    return Math.abs((bounds.left+bounds.right)-(icon.left+icon.right))<1 &&
@@ -771,7 +780,7 @@ try {
   }));
   assert(stepperStyles,'bare symbols keep a 44px hit target');
   await tap('[data-pulse-preset="classic"]');await tap('#pulseSettingsDialog [data-reset]');
-  assert.equal(await page.locator('[data-pulse-preset="classic"]').getAttribute('aria-pressed'),'true','Reset restores Even');
+  assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true','Reset restores Interactions');
   const slot=index=>'#pulseSettingsDialog [data-cycle-slot="'+index+'"]';
   const displayNames={primeOrbit:'Prime',fibonacciEcho:'Fibonacci',undertow:'Bi',rendezvous:'United',classic:'Even',jasmineEcho:'Jasmine',crosscurrent:'Core'};
   for(const [id,name] of Object.entries(displayNames)) {
@@ -788,29 +797,29 @@ try {
   }
   const draftStep=()=>impactValue('[data-pulse-step="primeFibonacci"]');
   await tap('[data-pulse-control-preset="0"]');
-  await tap(slot(2));assert(await cycleReset.isDisabled(),'selecting a different slot leaves reset disabled');
+  await tap(slot(3));assert(await cycleReset.isDisabled(),'selecting a different slot leaves reset disabled');
   await tap('[data-pulse-preset="jasmineEcho"]');
-  await tap(slot(0));assert.equal(await impactValue('[data-pulse-step="squareImpact"]'),'5','unmodified first slot');
-  await tap(slot(2));assert.equal(await impactValue('[data-pulse-step="fibonacciFibonacci"]'),'23','preset stays in its draft slot');
+  await tap(slot(0));assert.equal(await draftStep(),'3','unmodified first slot');
+  await tap(slot(3));assert.equal(await impactValue('[data-pulse-step="fibonacciFibonacci"]'),'23','preset stays in its draft slot');
   await setImpact('[data-pulse-step="primeFibonacci"]',17);
-  await tap(slot(3));assert.equal(await draftStep(),'3','Interactions occupies the fourth slot');
-  await tap(slot(2));assert.equal(await draftStep(),'17','manual edit stays in its draft slot');
+  await tap(slot(0));assert.equal(await draftStep(),'3','Interactions occupies the first slot');
+  await tap(slot(3));assert.equal(await draftStep(),'17','manual edit stays in its draft slot');
   await tap('#pulseSettingsDialog [data-cancel]');await swipe();
   assert.equal(await page.locator(slot(0)).getAttribute('aria-pressed'),'true','Cancel discards selected slot');
-  await tap(slot(2));assert.equal(await impactValue('[data-pulse-step="primePrime"]'),'5','Cancel discards assignment');
+  await tap(slot(3));assert.equal(await impactValue('[data-pulse-step="primePrime"]'),'5','Cancel discards assignment');
   await tap('[data-pulse-preset="jasmineEcho"]');await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).fibonacciFibonacci,23);
-  await tap('#btnPulseSparks');assert.equal((await rules()).primeFibonacci,3,'next tap uses Interactions');
   await tap('#btnPulseSparks');assert.equal((await state()).armed,null);
-  await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'square','restart uses Even');
+  await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'both','restart uses Interactions');
+  await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'square');
   await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'fibonacci');
-  await tap('#btnPulseSparks');assert.equal((await rules()).fibonacciFibonacci,23,'toolbar runs the reassigned preset in the third slot');
-  await swipe();assert.equal(await page.locator(slot(2)).getAttribute('aria-pressed'),'true','Save keeps selected slot');
+  await tap('#btnPulseSparks');assert.equal((await rules()).fibonacciFibonacci,23,'toolbar runs the reassigned preset in the fourth slot');
+  await swipe();assert.equal(await page.locator(slot(3)).getAttribute('aria-pressed'),'true','Save keeps selected slot');
   assert(await cycleReset.isEnabled(),'a saved custom assignment enables cycle reset on reopen');
   await tap('#pulseSettingsDialog .cycle-reset-dot');
   assert(await cycleReset.isDisabled(),'resetting all slots disables the dot immediately');
   assert.equal(await resetColor(),disabledResetColor);
-  assert.equal(await page.locator(slot(2)).getAttribute('aria-pressed'),'true','cycle reset preserves position');
+  assert.equal(await page.locator(slot(3)).getAttribute('aria-pressed'),'true','cycle reset preserves position');
   assert.equal(await impactValue('[data-pulse-step="primePrime"]'),'5','cycle reset restores assignment');
   await tap(slot(0));await tap('#pulseSettingsDialog [type="submit"]');await swipe();
   await tap('#pulseSettingsDialog [data-cancel]');
@@ -832,7 +841,7 @@ try {
    for(const [key,mask] of [['primeFibonacci',3],['fibonacciFibonacci',2],['primePrime',1],['squareImpact',4]]){
     assert.equal(await impactIncrease(key).isDisabled(),(PULSE_SOURCE_MASKS[preset.sourceMode]&mask)!==mask,'only relevant collision rules are editable');
    }
-   await tap('#pulseSettingsDialog [type="submit"]');assert.deepEqual(await rules(),{...beforePreset,...preset},'preset changes only sources and collision values');await swipe();
+   await tap('#pulseSettingsDialog [type="submit"]');assert.deepEqual(await rules(),{...beforePreset,...preset,...pulseFactorySlotControls(id)},'preset loads its factory rules and controls');await swipe();
   }
   await tap('#pulseSettingsDialog [data-cancel]');await setInterval(8);await swipe();
   await selectSources('prime');assert(await page.locator('[data-pulse-source="prime"]').isDisabled());await (touch?page.locator('[data-pulse-source="prime"]').tap({force:true}):page.locator('[data-pulse-source="prime"]').click({force:true}));assert.equal(await page.locator('[data-pulse-source="prime"]').getAttribute('aria-pressed'),'true','cannot deselect last family');
@@ -892,7 +901,7 @@ try {
   await swipe();await tap('[data-pulse-preset="interactions"]');await tap('#pulseSettingsDialog [type="submit"]');await setInterval(32);
   assert.equal((await rules()).primeFibonacci,3,'preset committed before profile save');
   await page.evaluate(()=>document.getElementById('btnProfileSave').click());
-  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'other profile starts with Even');
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'other profile starts with Interactions');
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).primeFibonacci,3,'profile retains custom rules');assert.equal((await rules()).offsetMode,'accumulate');
   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primeFibonacci,3,'reopen retains saved profile rules');assert.equal((await rules()).emissionInterval,32);assert.equal((await rules()).showPulses,true);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
