@@ -23,7 +23,8 @@ const LEGACY_PULSE_PRESETS = {
     classic: [{...PULSE_PRESET_BASELINE,primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0}],
     rendezvous: [5,1].map(primeFibonacci=>({primePrime:0,fibonacciFibonacci:0,primeFibonacci,sourceMode:'both'}))
 };
-export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
+export const PULSE_NEIGHBOR_OPTIONS = Object.freeze(['all','farthest']);
+const PULSE_NEIGHBOR_MODES = [...PULSE_NEIGHBOR_OPTIONS,'orthogonal','diagonal','random','random-eligible'];
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
 const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:DEFAULT_EMISSION_LIMIT,singlePointCollisions:false,fibonacciImpact:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
@@ -46,7 +47,7 @@ const PULSE_SLOT_ORDER = [3, 0, 1, 2];
 export const PULSE_PRESET_CYCLE = Object.freeze(PULSE_SLOT_ORDER.map(index => VERSION_FIVE_PULSE_CYCLE[index]));
 export const PULSE_CYCLE_VERSION = 6;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
-export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,collisionNeighborMode:'farthest',singlePointCollisions:true});
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,singlePointCollisions:true});
 export const PULSE_SOURCE_MASKS = Object.freeze({
     both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7
 });
@@ -87,11 +88,16 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     return rules;
 }
 
+export function pulseNeighborPreference(mode) {
+    return PULSE_NEIGHBOR_OPTIONS.includes(mode) ? mode : INITIAL_PULSE_RULES.collisionNeighborMode;
+}
+
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
     const rules = validatePulseRules(value);
     delete rules.fibonacciImpactVersion;
+    rules.collisionNeighborMode = pulseNeighborPreference(rules.collisionNeighborMode);
     if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
-    for (const key of ['collisionNeighborMode','emissionJitter','collisionSpread','colorRecovery','advanceOnEmission','singlePointCollisions']) {
+    for (const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission','singlePointCollisions']) {
         if (!Object.hasOwn(value,key)) rules[key] = INITIAL_PULSE_RULES[key];
     }
     return rules;
@@ -104,7 +110,9 @@ const PULSE_SLOT_CONTROL_KEYS = Object.freeze([
 ]);
 
 export function pulseSlotControls(rules) {
-    return Object.fromEntries(PULSE_SLOT_CONTROL_KEYS.map(key => [key, rules[key]]));
+    const controls = Object.fromEntries(PULSE_SLOT_CONTROL_KEYS.map(key => [key, rules[key]]));
+    controls.collisionNeighborMode = pulseNeighborPreference(controls.collisionNeighborMode);
+    return controls;
 }
 
 export function withPulseCycleControls(cycle, legacyRules = INITIAL_PULSE_RULES) {

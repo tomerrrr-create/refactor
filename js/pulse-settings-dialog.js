@@ -1,6 +1,6 @@
 import {createPulseCycle,withPulseCycleControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,DEFAULT_SQUARE_IMPACT,
  PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,
- PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_MODES} from './simulations/pulse-sparks.js';
+ PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_OPTIONS} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
 import {bindPickerGestures} from './picker-gestures.js';
@@ -116,7 +116,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   fieldId:'pulse-collision-neighbors-mode',label:'pulse_collision_neighbors',
   field:'<select id="pulse-collision-neighbors-mode" aria-labelledby="pulseCollisionNeighborsDialogTitle" autofocus></select>',
   initialValue:select=>{
-   select.replaceChildren(...PULSE_NEIGHBOR_MODES.map(mode=>new Option(getText('pulse_neighbors_'+mode.replace('-','_')),mode)));
+   select.replaceChildren(...PULSE_NEIGHBOR_OPTIONS.map(mode=>new Option(getText('pulse_neighbors_'+mode),mode)));
    return slotControls.collisionNeighborMode;
   },
   apply:select=>{slotControls.collisionNeighborMode=select.value;}

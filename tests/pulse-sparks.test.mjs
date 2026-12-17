@@ -380,15 +380,17 @@ test('collision neighbor modes use the four sides, four diagonals or one seeded 
  assert.deepEqual([...randomChoices].sort(),[0,1]);
  const rules={...DEFAULT_PULSE_RULES,collisionSpread:true,collisionNeighborMode:'random-eligible'};
  assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}),/seed/);
+ const recordedState={...createPulseState(n),emissionSeed:123};
+ assert.equal(validatePulseSnapshot({pulseVersion:1,rules,state:recordedState}).rules.collisionNeighborMode,'random-eligible');
  assert.throws(()=>validatePulseRules({collisionNeighborMode:'invalid'}));
- assert.equal(INITIAL_PULSE_RULES.collisionNeighborMode,'farthest');
- assert.equal(validatePulsePreferences({}).collisionNeighborMode,'farthest');
- assert.equal(validatePulsePreferences({collisionNeighborMode:'all'}).collisionNeighborMode,'all');
+ assert.equal(INITIAL_PULSE_RULES.collisionNeighborMode,'all');
+ assert.equal(validatePulsePreferences({}).collisionNeighborMode,'all');
+ assert.equal(validatePulsePreferences({collisionNeighborMode:'farthest'}).collisionNeighborMode,'farthest');
  assert.equal(validatePulseRules({}).collisionNeighborMode,'all');
  assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'collisionNeighborMode'));
  const settings=defaultWorkspaceSettings();
  settings.rules.pulseSparks=rules;
- assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks.collisionNeighborMode,'random-eligible');
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks.collisionNeighborMode,'all');
 });
 
 test('overlapping collision pulls cancel or move once, and collision centers keep their own outcomes',()=>{
@@ -497,7 +499,7 @@ test('profiles default to single-point collisions and preserve explicit preferen
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
  assert.equal(INITIAL_PULSE_RULES.emissionJitter,false);
- assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'farthest',singlePointCollisions:true}));
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'all',singlePointCollisions:true}));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
  assert.equal(oldSnapshot.rules.emissionCooldown,4,'older recordings keep the original cooldown');
@@ -823,6 +825,7 @@ test('complete Pulse presets copy legacy controls and round-trip independently',
  const cycle=withPulseCycleControls(legacy,rules);
  cycle.slots[0].controls.emissionLimit=223;
  assert.equal(cycle.slots[1].controls.emissionLimit,97);
+ assert.equal(cycle.slots[1].controls.collisionNeighborMode,'all');
  assert.equal(pulseCycleSlotRules(cycle.slots[0]).emissionCooldown,28);
  cycle.presets={};
  rememberPulseNamedPreset(cycle.presets,'fibonacciEcho',cycle.slots[0]);
@@ -833,6 +836,12 @@ test('complete Pulse presets copy legacy controls and round-trip independently',
  assert.deepEqual(restored,cycle);
  assert.equal(restored.slots[0].controls.emissionLimit,315);
  assert.equal(restored.presets.fibonacciEcho.controls.emissionLimit,223);
+ const imported=structuredClone(cycle);
+ imported.slots[0].controls.collisionNeighborMode='diagonal';
+ imported.presets.fibonacciEcho.controls.collisionNeighborMode='random-eligible';
+ const migrated=validatePulseCycle(imported);
+ assert.equal(migrated.slots[0].controls.collisionNeighborMode,'all');
+ assert.equal(migrated.presets.fibonacciEcho.controls.collisionNeighborMode,'all');
  assert.throws(()=>validatePulseCycle({...restored,presets:{invalid:cycle.slots[0]}}));
  assert.throws(()=>validatePulseCycle({...restored,presets:{fibonacciEcho:PULSE_PRESETS.fibonacciEcho}}));
 });

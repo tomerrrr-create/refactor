@@ -1,5 +1,5 @@
 import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
-import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,FIBONACCI_IMPACT_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_MODES,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseCycleSlotRules,withPulseCycleControls,rememberPulseNamedPreset,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,FIBONACCI_IMPACT_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseCycleSlotRules,withPulseCycleControls,rememberPulseNamedPreset,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
@@ -4870,7 +4870,7 @@ function setPulseEmissionInterval(value) {
 }
 
 function setPulseCollisionNeighborMode(value) {
-    if (!PULSE_NEIGHBOR_MODES.includes(value) || value === pulseRules.collisionNeighborMode || isMacroLoaded || isMacroPlaying) return;
+    if (!PULSE_NEIGHBOR_OPTIONS.includes(value) || value === pulseRules.collisionNeighborMode || isMacroLoaded || isMacroPlaying) return;
     pulseRules.collisionNeighborMode = value;
     pulseCycle.slots[pulseCycle.index].controls.collisionNeighborMode = value;
     const presets = pulseCycle.presets ?? {};
@@ -7326,7 +7326,7 @@ else if (action.eventName === 'Invert Colors') {
             refreshProfiles: () => settingsProfiles?.refresh(),
             getPulseEmissionInterval: () => pulseRules.emissionInterval,
             setPulseEmissionInterval,
-            getPulseCollisionNeighborMode: () => pulseRules.collisionNeighborMode,
+            getPulseCollisionNeighborMode: () => pulseNeighborPreference(pulseRules.collisionNeighborMode),
             setPulseCollisionNeighborMode,
             getTuringRuntimeHistory: () => turingRuntimeHistoryEnabled,
             setTuringRuntimeHistory,

@@ -211,7 +211,7 @@ test('committing complete Pulse Sparks presets persists edits and resets without
  newDraft.settings.rules.gravity.strength=.25;
  const controls={emissionJitter:false,collisionSpread:true,colorRecovery:false,advanceOnEmission:false,
   limitEmissions:true,singlePointCollisions:true,fibonacciImpact:false,emissionCooldown:23,
-  emissionLimit:115,collisionNeighborMode:'diagonal'};
+  emissionLimit:115,collisionNeighborMode:'farthest'};
  reset.slots[2].controls=controls;
  Object.assign(newDraft.settings.rules.pulseSparks,controls);
  assert(state.capture(newDraft,{savePulseCycle:true}));

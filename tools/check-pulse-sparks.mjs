@@ -93,7 +93,7 @@ try {
    await page.locator('#pulse-emission-limit').fill('117');
    await tap('#pulseEmissionLimitDialog [type=submit]');
    await swipe(triangle,'#pulseCollisionNeighborsDialog',1);
-   await page.locator('#pulse-collision-neighbors-mode').selectOption('diagonal');
+   await page.locator('#pulse-collision-neighbors-mode').selectOption('farthest');
    await tap('#pulseCollisionNeighborsDialog [type=submit]');
    await setImpact(firstImpact,7);
    await tap(slot(1));
@@ -111,7 +111,7 @@ try {
    const first=await rules();
    assert.equal(first.emissionCooldown,19);
    assert.equal(first.emissionLimit,117);
-   assert.equal(first.collisionNeighborMode,'diagonal');
+   assert.equal(first.collisionNeighborMode,'farthest');
    assert.equal(first.limitEmissions,true);
    assert.equal(first.collisionSpread,true);
    await tap('#btnStepForward');
@@ -121,7 +121,7 @@ try {
    assert.equal(second.fibonacciFibonacci,-4);
    assert.equal(second.emissionCooldown,32);
    assert.equal(second.emissionLimit,500);
-   assert.equal(second.collisionNeighborMode,'farthest');
+   assert.equal(second.collisionNeighborMode,'all');
    const recorded=await state();
    assert(recorded.logs.some(line=>line.includes('"emissionCooldown":19')&&line.includes('"emissionLimit":117')));
    assert(recorded.logs.some(line=>line.includes('"emissionCooldown":32')&&line.includes('"fibonacciFibonacci":-4')));
@@ -310,7 +310,7 @@ try {
    await tap('#pulseEmissionLimitDialog [type=submit]');
    await tap(save);
    await openPulseFeatures();
-   await page.locator('#pulseCollisionNeighbors').selectOption('diagonal');
+   await page.locator('#pulseCollisionNeighbors').selectOption('farthest');
    await tap('#btnTechnicianCloseTop');
    await page.evaluate(()=>document.getElementById('btnProfileSave').click());
    await swipe();
@@ -333,7 +333,7 @@ try {
    assert.equal(settings.pulseControlPresets.slots[1].emissionCooldown,60);
    assert.equal(settings.pulseControlPresets.index,0);
    assert.equal((await rules()).emissionLimit,500);
-   assert.equal((await rules()).collisionNeighborMode,'farthest');
+   assert.equal((await rules()).collisionNeighborMode,'all');
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.setup();});
    await showPulse();await tap('#btnPulseSparks');
    await page.evaluate(()=>spiralTest.openPulse());
@@ -487,32 +487,32 @@ try {
 
    await swipe();
    await openNeighbors();
-   assert.equal(await neighborMode.inputValue(),'farthest');
+   assert.equal(await neighborMode.inputValue(),'all');
    const shortcutOptions=await neighborMode.locator('option').evaluateAll(opts=>opts.map(option=>[option.value,option.textContent]));
-   await neighborMode.selectOption('diagonal');
+   await neighborMode.selectOption('farthest');
    await tap(neighborDialog+' [data-cancel]');
    await openNeighbors(1);
-   assert.equal(await neighborMode.inputValue(),'farthest','Cancel discards the neighbor edit');
-   await neighborMode.selectOption('diagonal');
+   assert.equal(await neighborMode.inputValue(),'all','Cancel discards the neighbor edit');
+   await neighborMode.selectOption('farthest');
    await tap(neighborDialog+' [type=submit]');
-   assert.equal((await rules()).collisionNeighborMode,'farthest','Apply updates the settings draft');
+   assert.equal((await rules()).collisionNeighborMode,'all','Apply updates the settings draft');
    assert.equal(await spread.getAttribute('aria-checked'),'true','the swipe does not toggle the triangle');
    await tap(save);
 
    await openPulseFeatures();
    const neighbors=page.locator('#pulseCollisionNeighbors');
-   assert.equal(await neighbors.inputValue(),'diagonal');
+   assert.equal(await neighbors.inputValue(),'farthest');
    assert.deepEqual(await neighbors.locator('option').evaluateAll(opts=>opts.map(option=>[option.value,option.textContent])),shortcutOptions);
    assert.deepEqual(await neighbors.locator('option').evaluateAll(options=>options.map(option=>option.value)),
-    ['all','orthogonal','diagonal','random','random-eligible','farthest']);
+    ['all','farthest']);
    assert(await neighbors.evaluate(select=>select.getBoundingClientRect().right<=innerWidth));
-   for(const mode of ['all','orthogonal','diagonal','farthest','random']){
+   for(const mode of ['all','farthest']){
     await neighbors.selectOption(mode);
     assert.equal((await rules()).collisionNeighborMode,mode);
    }
    await tap('#btnTechnicianCloseTop');
    await swipe();await openNeighbors();
-   assert.equal(await neighborMode.inputValue(),'random','the triangle reads the technician setting');
+   assert.equal(await neighborMode.inputValue(),'farthest','the triangle reads the technician setting');
    await tap(neighborDialog+' [data-cancel]');await tap(cancel);
 
    await tap('#btnPlayPauseLife');
@@ -523,7 +523,7 @@ try {
    for(const control of [spreadSelector,limitSelector,recoverySelector,advanceSelector])await tap(control);
    await setRange(cooldownSelector,47);
    await openLimit();await limitInput.fill('240');await applyLimit();
-   await openNeighbors();await neighborMode.selectOption('random');
+   await openNeighbors();await neighborMode.selectOption('farthest');
    await tap(neighborDialog+' [type=submit]');
    await tap(save);
    assert.equal((await rules()).emissionJitter,false);
@@ -534,7 +534,7 @@ try {
    assert.equal((await rules()).singlePointCollisions,true);
    assert((await state()).playing,'spread Save keeps playback running');
    const seed=(await runtime()).emissionSeed;
-   assert(Number.isInteger(seed),'random neighbors have a seed even with timing variation off');
+   assert(Number.isInteger(seed),'the farthest-color mode has a seed even with timing variation off');
    await swipe();await tap(selector);await tap(save);
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,false);
@@ -543,16 +543,16 @@ try {
    assert.equal((await rules()).limitEmissions,false);
    assert.equal((await rules()).singlePointCollisions,true);
    assert.equal((await runtime()).emissionSeed,seed,'cycling retains the running seed');
-   assert.equal((await rules()).collisionNeighborMode,'farthest');
+   assert.equal((await rules()).collisionNeighborMode,'all');
    await swipe();
    for(const control of [selector,spreadSelector,limitSelector,recoverySelector,advanceSelector])await tap(control);
    await setRange(cooldownSelector,47);
    await openLimit();await limitInput.fill('240');await applyLimit();
    await tap(save);
    await openPulseFeatures();
-   await neighbors.selectOption('random-eligible');
+   await neighbors.selectOption('farthest');
    await tap('#btnTechnicianCloseTop');
-   assert.equal((await rules()).collisionNeighborMode,'random-eligible');
+   assert.equal((await rules()).collisionNeighborMode,'farthest');
 
    await tap('#btnDark');
    await page.waitForFunction(()=>spiralTest.state().logs.some(line=>line.includes(' GO_DARK -> pulse-seed:')));
@@ -576,14 +576,14 @@ try {
    const recordedRules=await rules();
    await swipe();await tap(selector);await tap(spreadSelector);await tap(recoverySelector);await tap(advanceSelector);await tap(save);
    assert.deepEqual(await rules(),{...recordedRules,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false});
-   assert.equal((await rules()).collisionNeighborMode,'random-eligible');
+   assert.equal((await rules()).collisionNeighborMode,'farthest');
    await tap('#btnPulseSparks');
    assert.equal((await rules()).emissionJitter,false,'cycling preserves the off preference');
    assert.equal((await rules()).collisionSpread,false,'cycling keeps spread off');
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    const {squareImpact,...defaults}=INITIAL_PULSE_RULES;
    assert.deepEqual(await rules(),{...defaults,...PULSE_PRESETS.fibonacciEcho,limitEmissions:true,
-    emissionCooldown:47,emissionLimit:240,collisionNeighborMode:'random-eligible'},
+    emissionCooldown:47,emissionLimit:240,collisionNeighborMode:'farthest'},
     'Save and Close persists the complete edited slot');
    assert(!Object.hasOwn((await page.evaluate(()=>spiralTest.settings())).rules.pulseSparks,'emissionSeed'));
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());spiralTest.setup();});
