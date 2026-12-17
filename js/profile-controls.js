@@ -208,7 +208,7 @@ export function initializeProfileControls({ capture, apply, exportSettings, canU
     return {
         refresh() { captureNow(); closeActions(); refresh(); },
         scheduleCapture,
-        savePulseCycleReset() { captureNow({resetPulseCycle:true}); },
+        savePulseCycle() { captureNow({savePulseCycle:true}); },
         defaults() { return factoryProfileSnapshot(state.selected); },
         resetToDefaults() {
             if (busy || !canUse()) throw Error('Profiles are busy');

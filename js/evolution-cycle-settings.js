@@ -2,7 +2,7 @@ import { CHI_REACH_PERCENTAGES } from './chi-reach.js';
 
 // Three rule snapshots per evolution. Playback does not persist user preferences.
 export function cloneCycleRules(rules) {
-    return Object.fromEntries(Object.entries(rules).map(([key, value]) => [key, Array.isArray(value) ? [...value] : value]));
+    return structuredClone(rules);
 }
 
 export function normalizeEvolutionCycle(value, defaults) {
