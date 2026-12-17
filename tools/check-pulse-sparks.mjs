@@ -289,9 +289,10 @@ try {
       return rect.left>=bounds.left && rect.right<=bounds.right;
      });
    }));
-   await tap(preset(0));
    await assertControls(0);
    assert(await dot.isDisabled(),'preset I is active by default');
+   await tap(preset(2));await assertControls(2);
+   await tap('#pulseSettingsDialog [data-reset]');await assertControls(0);
    await setRange(cooldown,23);
    await tap(funnel);
    await tap(dotSelector);
@@ -361,7 +362,8 @@ try {
    await tap('#pulseSettingsDialog [data-reset]');
    await tap(save);
    await swipe();
-   assert.equal(await page.locator('[data-pulse-control-preset][aria-pressed="true"]').count(),0);
+   await assertControls(0);
+   assert(await dot.isEnabled(),'footer reset preserves custom behavior templates');
    await tap(dotSelector);
    await assertControls(0);
    await tap(save);

@@ -64,9 +64,10 @@ try {
    const applied=await page.evaluate(()=>spiralTest.pulseRules());
    assert.equal(applied.sourceMode,source);
    assert.equal(applied[key],impact);
-   assert.equal(applied.collisionSpread,false);
+   assert.equal(applied.collisionSpread,true);
+   assert.equal(applied.emissionJitter,true);
    assert.equal(applied.colorRecovery,true);
-   assert.equal(applied.singlePointCollisions,true);
+   assert.equal(applied.singlePointCollisions,false);
    assert.equal(applied.advanceOnEmission,true);
    assert.equal(applied.collisionNeighborMode,'all');
   }

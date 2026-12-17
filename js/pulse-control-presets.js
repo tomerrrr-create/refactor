@@ -10,7 +10,9 @@ const FORMER_STANDARD = Object.freeze({
 const previousFirst = pulsePresetControls(FORMER_PULSE_CONTROL_DEFAULTS);
 const formerSecond = {...previousFirst,collisionSpread:true,advanceOnEmission:true};
 const currentSecond = {...previousFirst,fibonacciImpact:true};
-const currentThird = {...formerSecond,colorRecovery:true,singlePointCollisions:false};
+const formerFirst = {...previousFirst,advanceOnEmission:true,colorRecovery:true};
+const formerThird = {...formerSecond,colorRecovery:true,singlePointCollisions:false};
+const PULSE_CONTROL_PRESET_VERSION = 8;
 
 export function pulsePresetControls(rules) {
     return {...Object.fromEntries(KEYS.map(key => [key, rules[key]])),fibonacciImpact:rules.fibonacciImpact ?? false};
@@ -18,11 +20,12 @@ export function pulsePresetControls(rules) {
 
 function formerSlots(version) {
     const standard = FORMER_STANDARD;
+    if (version === 6 || version === 7) return [{...formerFirst,collisionNeighborMode:'all'},null,formerThird];
     if (version === 5) return [
-        {...pulsePresetControls(FORMER_INTERACTIONS_CONTROLS),collisionNeighborMode:'all'},formerSecond,null
+        {...pulsePresetControls(FORMER_INTERACTIONS_CONTROLS),collisionNeighborMode:'all'},formerSecond,formerThird
     ];
-    if (version === 4) return [previousFirst,formerSecond,currentThird];
-    if (version === 3) return [previousFirst,{...previousFirst,collisionSpread:true},currentThird];
+    if (version === 4) return [previousFirst,formerSecond,formerThird];
+    if (version === 3) return [previousFirst,{...previousFirst,collisionSpread:true},formerThird];
     if (version === 2) return [
         {...standard,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
         {...previousFirst,emissionCooldown:4},
@@ -42,23 +45,24 @@ function sameControls(current, expected) {
 export function createPulseControlPresets(rules = INITIAL_PULSE_RULES) {
     const standard = pulsePresetControls(INITIAL_PULSE_RULES);
     const current = pulsePresetControls(rules);
-    const index = sameControls(current,standard)||sameControls(current,FORMER_STANDARD) ? 0 : null;
-    return {version:7,index,slots:[
+    const index = sameControls(current,standard) ? 0 : null;
+    return {version:PULSE_CONTROL_PRESET_VERSION,index,slots:[
         {...standard,collisionNeighborMode:INITIAL_PULSE_RULES.collisionNeighborMode},
         {...currentSecond},
-        {...currentThird},
+        {...formerFirst},
         {...currentSecond,limitEmissions:true,emissionLimit:20,collisionSpread:true,advanceOnEmission:true}
     ]};
 }
 
 export function validatePulseControlPresets(value) {
     const {version,index,slots} = value ?? {};
-    if (![undefined,2,3,4,5,6,7].includes(version) || !Array.isArray(slots) || slots.length !== (version===7 ? 4 : 3) ||
+    if (![undefined,2,3,4,5,6,7,PULSE_CONTROL_PRESET_VERSION].includes(version) || !Array.isArray(slots) ||
+        slots.length !== ([7,PULSE_CONTROL_PRESET_VERSION].includes(version) ? 4 : 3) ||
         (index !== null && (!Number.isInteger(index) || index < 0 || index >= slots.length))) {
         throw Error('Invalid Pulse Sparks control presets');
     }
     const defaults = createPulseControlPresets();
-    const priorDefaults = [6,7].includes(version) ? null : formerSlots(version);
+    const priorDefaults = version === PULSE_CONTROL_PRESET_VERSION ? null : formerSlots(version);
     const normalized = slots.map((slot, position) => {
         if (!slot || SWITCHES.some(key => typeof slot[key] !== 'boolean') ||
             (Object.hasOwn(slot,'fibonacciImpact') && typeof slot.fibonacciImpact !== 'boolean') ||

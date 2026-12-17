@@ -301,7 +301,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
  function resetPresets(){
   presetCopies={};
   slotControls={...defaultBehavior};
-  controlPresets.index=null;
+  controlPresets.index=matchesControlPreset(slotControls,controlPresets.slots[0]) ? 0 : null;
   editor.reset();
  }
  dialog.querySelector('[data-reset]').onclick=resetPresets;

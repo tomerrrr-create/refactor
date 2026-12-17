@@ -174,7 +174,7 @@ test('profile 1 upgrades only inherited drawer slots and keeps personal arrangem
 test('legacy standalone Pulse Sparks switches still autosave per profile',()=>{
  const disk=storage();
  const state=createProfileState(initial(),disk);
- const switches={emissionJitter:true,collisionSpread:true,colorRecovery:true,advanceOnEmission:true};
+ const switches={emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false};
  const changed=state.draft();
  changed.settings.rules.pulseSparks={...INITIAL_PULSE_RULES,...PULSE_PRESETS.jasmineEcho,...switches,emissionCooldown:24};
  changed.settings.cycles.pulseSparks=createPulseCycle(changed.settings.rules.pulseSparks);
