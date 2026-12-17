@@ -2954,7 +2954,8 @@ if (simulationName === 'magnet') {
         const activeControls = pulseControlPresets.slots[pulseControlPresets.index];
         const cycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
         pulseCycle = withPulseCycleControls(cycle, {...importedPulseRules,...activeControls});
-        pulseRules = {...importedPulseRules,...pulseCycleSlotRules(pulseCycle.slots[pulseCycle.index]),offsetMode:'accumulate'};
+        const {squareImpact, ...pulsePreferences} = importedPulseRules;
+        pulseRules = {...pulsePreferences,...pulseCycleSlotRules(pulseCycle.slots[pulseCycle.index]),offsetMode:'accumulate'};
         pulseRulesFromArtwork = false;
         modals?.refreshPulsePreferences();
         const previousTreeMode=getTreeRules().mode??'classic';
@@ -4823,7 +4824,8 @@ function selectPulsePreset(mode) {
     if (index < 0) return;
     pulseCycle.index = index;
     const { showPulses, emissionInterval } = pulseRules;
-    pulseRules = {...INITIAL_PULSE_RULES,...pulseCycleSlotRules(pulseCycle.slots[index]),showPulses,emissionInterval};
+    const { squareImpact, ...defaultRules } = INITIAL_PULSE_RULES;
+    pulseRules = {...defaultRules,...pulseCycleSlotRules(pulseCycle.slots[index]),showPulses,emissionInterval};
     pulseRulesFromArtwork = false;
     modals?.refreshPulsePreferences();
 }

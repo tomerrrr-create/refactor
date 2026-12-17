@@ -223,7 +223,7 @@ test('committing complete Pulse Sparks presets persists edits and resets without
  assert(state.capture(newDraft,{savePulseCycle:true}));
  reopened=createProfileState(initial(),disk).draft();
  assert.equal(reopened.settings.cycles.pulseSparks,undefined);
- assert.equal(reopened.settings.rules.pulseSparks.primeFibonacci,1);
+ assert.equal(reopened.settings.rules.pulseSparks.primeFibonacci,INITIAL_PULSE_RULES.primeFibonacci);
  assert.equal(reopened.settings.rules.pulseSparks.emissionInterval,16);
  assert.deepEqual(reopened.settings.rules.gravity,saved.settings.rules.gravity);
 });

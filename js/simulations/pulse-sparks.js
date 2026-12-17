@@ -41,8 +41,10 @@ const LEGACY_PULSE_PRESET_CYCLE = ['rendezvous', 'fibonacciEcho', 'classic'];
 const PREVIOUS_PULSE_PRESET_CYCLE = ['primeOrbit', 'fibonacciEcho', 'undertow', 'rendezvous'];
 const VERSION_THREE_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'rendezvous', 'crosscurrent'];
 const VERSION_FOUR_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'rendezvous', 'classic'];
-export const PULSE_PRESET_CYCLE = Object.freeze(['fibonacciEcho', 'primeOrbit', 'interactions', 'classic']);
-export const PULSE_CYCLE_VERSION = 5;
+const VERSION_FIVE_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'interactions', 'classic'];
+const PULSE_SLOT_ORDER = [3, 0, 1, 2];
+export const PULSE_PRESET_CYCLE = Object.freeze(PULSE_SLOT_ORDER.map(index => VERSION_FIVE_PULSE_CYCLE[index]));
+export const PULSE_CYCLE_VERSION = 6;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
 export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,collisionNeighborMode:'farthest',singlePointCollisions:true});
 export const PULSE_SOURCE_MASKS = Object.freeze({
@@ -163,10 +165,10 @@ export function pulsePresetForRules(rules) {
 export function validatePulseCycle(value) {
     const slotCount = value?.slots?.length;
     const version = value?.version;
-    const formerCycle = version === 4 ? VERSION_FOUR_PULSE_CYCLE : version === 3 ? VERSION_THREE_PULSE_CYCLE : slotCount === LEGACY_PULSE_PRESET_CYCLE.length
+    const formerCycle = version === 5 ? VERSION_FIVE_PULSE_CYCLE : version === 4 ? VERSION_FOUR_PULSE_CYCLE : version === 3 ? VERSION_THREE_PULSE_CYCLE : slotCount === LEGACY_PULSE_PRESET_CYCLE.length
         ? LEGACY_PULSE_PRESET_CYCLE : PREVIOUS_PULSE_PRESET_CYCLE;
     const expectedCount = version === PULSE_CYCLE_VERSION ? PULSE_PRESET_CYCLE.length : formerCycle.length;
-    if (!Array.isArray(value?.slots) || ![undefined,3,4,PULSE_CYCLE_VERSION].includes(version) || slotCount !== expectedCount ||
+    if (!Array.isArray(value?.slots) || ![undefined,3,4,5,PULSE_CYCLE_VERSION].includes(version) || slotCount !== expectedCount ||
         !Array.isArray(value.sources) || value.sources.length !== slotCount || !integer(value.index, 0, slotCount - 1)) {
         throw Error('Invalid Pulse Sparks cycle');
     }
@@ -189,13 +191,13 @@ export function validatePulseCycle(value) {
         }
         return source;
     });
-    if (version !== PULSE_CYCLE_VERSION) {
+    if (version !== 5 && version !== PULSE_CYCLE_VERSION) {
         // Refresh inherited positions while keeping personal assignments and the selected slot.
-        PULSE_PRESET_CYCLE.forEach((id, index) => {
+        VERSION_FIVE_PULSE_CYCLE.forEach((id, index) => {
             const former = formerCycle[index];
             if (former && (sources[index] !== former || pulsePresetForRules(slots[index]) !== former)) return;
             sources[index] = id;
-            slots[index] = applyPulseSlotPreset(slots[index] ?? {}, DEFAULT_PULSE_CYCLE_SLOTS[index]);
+            slots[index] = applyPulseSlotPreset(slots[index] ?? {}, PULSE_PRESETS[id]);
         });
     }
     sources.forEach((id, index) => {
@@ -203,7 +205,10 @@ export function validatePulseCycle(value) {
             slots[index] = applyPulseSlotPreset(slots[index], PULSE_PRESETS[id]);
         }
     });
-    return {version:PULSE_CYCLE_VERSION,slots,sources,index:value.index,
+    const order = version === PULSE_CYCLE_VERSION ? [0, 1, 2, 3] : PULSE_SLOT_ORDER;
+    return {version:PULSE_CYCLE_VERSION,slots:order.map(index=>slots[index]),
+        sources:order.map((index, position)=>sources[index] === 'custom-' + index ? 'custom-' + position : sources[index]),
+        index:order.indexOf(value.index),
         ...(presets && Object.keys(presets).length ? {presets} : {})};
 }
 
@@ -613,20 +618,23 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
 }
 
 export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
-    if ([3,4,PULSE_CYCLE_VERSION].includes(cycleVersion) && cycleIndex !== undefined) return cycleIndex;
+    if (cycleIndex !== undefined) {
+        if (cycleVersion === PULSE_CYCLE_VERSION) return cycleIndex;
+        if ([3,4,5].includes(cycleVersion)) return PULSE_SLOT_ORDER.indexOf(cycleIndex);
+    }
     let preset = pulsePresetForRules(rules);
     if (cycleIndex !== undefined) {
         if (cycleVersion === 2) preset = PREVIOUS_PULSE_PRESET_CYCLE[cycleIndex];
-        else if (preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) return cycleIndex;
+        else if (preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) return PULSE_SLOT_ORDER.indexOf(cycleIndex);
     }
     const index = PULSE_PRESET_CYCLE.indexOf(preset === 'rendezvous' ? 'interactions' : preset);
-    return index < 0 ? cycleIndex ?? 0 : index;
+    return index < 0 ? (cycleIndex === undefined ? 0 : PULSE_SLOT_ORDER.indexOf(cycleIndex)) : index;
 }
 
 export function validatePulseSnapshot(value) {
     if(!value||value.pulseVersion!==1)throw Error('Invalid pulse snapshot');
     const cycle = value.cycleVersion === undefined ? LEGACY_PULSE_PRESET_CYCLE : PULSE_PRESET_CYCLE;
-    if ((![undefined,2,3,4,PULSE_CYCLE_VERSION].includes(value.cycleVersion)) ||
+    if ((![undefined,2,3,4,5,PULSE_CYCLE_VERSION].includes(value.cycleVersion)) ||
         (value.cycleIndex !== undefined && !integer(value.cycleIndex, 0, cycle.length - 1))) {
         throw Error('Invalid Pulse Sparks cycle position');
     }
