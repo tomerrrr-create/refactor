@@ -43,34 +43,39 @@ export function createPulseControlPresets(rules = INITIAL_PULSE_RULES) {
     const standard = pulsePresetControls(INITIAL_PULSE_RULES);
     const current = pulsePresetControls(rules);
     const index = sameControls(current,standard)||sameControls(current,FORMER_STANDARD) ? 0 : null;
-    return {version:6,index,slots:[
+    return {version:7,index,slots:[
         {...standard,collisionNeighborMode:INITIAL_PULSE_RULES.collisionNeighborMode},
         {...currentSecond},
-        {...currentThird}
+        {...currentThird},
+        {...currentSecond,limitEmissions:true,emissionLimit:20,collisionSpread:true,advanceOnEmission:true}
     ]};
 }
 
 export function validatePulseControlPresets(value) {
     const {version,index,slots} = value ?? {};
-    if (![undefined,2,3,4,5,6].includes(version) || !Array.isArray(slots) || slots.length !== 3 ||
+    if (![undefined,2,3,4,5,6,7].includes(version) || !Array.isArray(slots) || slots.length !== (version===7 ? 4 : 3) ||
         (index !== null && (!Number.isInteger(index) || index < 0 || index >= slots.length))) {
         throw Error('Invalid Pulse Sparks control presets');
     }
     const defaults = createPulseControlPresets();
-    const priorDefaults = version === defaults.version ? null : formerSlots(version);
-    return {version:defaults.version,index,slots:slots.map((slot, position) => {
+    const priorDefaults = [6,7].includes(version) ? null : formerSlots(version);
+    const normalized = slots.map((slot, position) => {
         if (!slot || SWITCHES.some(key => typeof slot[key] !== 'boolean') ||
             (Object.hasOwn(slot,'fibonacciImpact') && typeof slot.fibonacciImpact !== 'boolean') ||
             !Number.isInteger(slot.emissionCooldown) || slot.emissionCooldown < PULSE_MIN_EMISSION_COOLDOWN ||
             slot.emissionCooldown > PULSE_MAX_EMISSION_COOLDOWN || Object.keys(slot).some(key=>
                 key!=='fibonacciImpact' && !KEYS.includes(key) &&
-                !(position===0 && key==='collisionNeighborMode' && PULSE_NEIGHBOR_OPTIONS.includes(slot[key])))) {
+                !(position===0 && key==='collisionNeighborMode' && PULSE_NEIGHBOR_OPTIONS.includes(slot[key])) &&
+                !(position===3 && key==='emissionLimit' && (slot[key]===null || Number.isSafeInteger(slot[key]) && slot[key]>0)))) {
             throw Error('Invalid Pulse Sparks control preset');
         }
         const controls = pulsePresetControls(slot);
         if (position === 0) controls.collisionNeighborMode = slot.collisionNeighborMode ?? INITIAL_PULSE_RULES.collisionNeighborMode;
+        if (position === 3) controls.emissionLimit = Object.hasOwn(slot,'emissionLimit') ? slot.emissionLimit : defaults.slots[3].emissionLimit;
         const prior = priorDefaults?.[position];
         if (prior && sameControls(controls,prior)) return defaults.slots[position];
         return controls;
-    })};
+    });
+    if (normalized.length === 3) normalized.push(defaults.slots[3]);
+    return {version:defaults.version,index,slots:normalized};
 }

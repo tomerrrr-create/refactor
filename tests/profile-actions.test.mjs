@@ -212,11 +212,11 @@ test('committing complete Pulse Sparks presets persists edits and resets without
  const controls={emissionJitter:false,collisionSpread:true,colorRecovery:false,advanceOnEmission:false,
   limitEmissions:true,singlePointCollisions:true,fibonacciImpact:false,emissionCooldown:23,
   emissionLimit:115,collisionNeighborMode:'farthest'};
- reset.slots[2].controls=controls;
  Object.assign(newDraft.settings.rules.pulseSparks,controls);
  assert(state.capture(newDraft,{savePulseCycle:true}));
  let reopened=createProfileState(initial(),disk).draft();
- assert.deepEqual(reopened.settings.cycles.pulseSparks.slots[2].controls,controls);
+ assert(!Object.hasOwn(reopened.settings.cycles.pulseSparks.slots[2],'controls'));
+ for (const [key,value] of Object.entries(controls)) assert.equal(reopened.settings.rules.pulseSparks[key],value);
  assert.equal(reopened.settings.rules.pulseSparks.emissionCooldown,23);
  delete newDraft.settings.cycles.pulseSparks;
  newDraft.settings.rules.pulseSparks={...INITIAL_PULSE_RULES,emissionInterval:27};
