@@ -1,10 +1,13 @@
 // An excitable eight-neighbor medium. Signals carry emission identities so
 // branches of one wave do not collide with themselves. Runtime is explicit.
+import { hexToRgb } from '../colors.js';
+
 export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 export const DEFAULT_SQUARE_IMPACT = 1;
 const LOTUS_TRAIL_LENGTH = 11;
+export const LOTUS_TRAIL_VERSION = 2;
 const REFRACTORY = 4;
 const RECOVERY_RANK_SPAN = 4;
 const DEFAULT_EMISSION_LIMIT = 500;
@@ -59,7 +62,7 @@ export function isPulseEmissionInterval(value) {
 
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>
-        key!=='mixed'&&key!=='fibonacciImpactVersion'&&key!=='squareImpact'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
+        key!=='mixed'&&key!=='fibonacciImpactVersion'&&key!=='lotusTrailVersion'&&key!=='squareImpact'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...PULSE_RULE_BASELINE,...value};
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
@@ -75,6 +78,9 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
         throw Error('Invalid Pulse Sparks square impact setting');
     }
     delete rules.fibonacciImpactVersion;
+    if (rules.lotusTrailVersion !== undefined && ![1,LOTUS_TRAIL_VERSION].includes(rules.lotusTrailVersion)) {
+        throw Error('Invalid Pulse Sparks lotus trail version');
+    }
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
         throw Error('Invalid Pulse Sparks emission cooldown');
@@ -92,6 +98,7 @@ export function pulseNeighborPreference(mode) {
 
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
     const rules = validatePulseRules(value);
+    delete rules.lotusTrailVersion;
     rules.collisionNeighborMode = pulseNeighborPreference(rules.collisionNeighborMode);
     if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
     for (const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission','singlePointCollisions']) {
@@ -270,7 +277,22 @@ function pulseRoll(seed, index, cycle) {
     return (hash ^ (hash >>> 16)) >>> 0;
 }
 
-function walkLotusTrail(n, origin, seed, blocked, collisions) {
+function toOklab(hex) {
+    const [r,g,b] = hexToRgb(hex).map(channel => {
+        const srgb = channel / 255;
+        return srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4;
+    });
+    const l = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b);
+    const m = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b);
+    const s = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b);
+    return [
+        .2104542553*l + .7936177850*m - .0040720468*s,
+        1.9779984951*l - 2.4285922050*m + .4505937099*s,
+        .0259040371*l + .7827717662*m - .8086757660*s
+    ];
+}
+
+function walkLotusTrail(n, origin, rank, seed, blocked, collisions, board, colors) {
     const originRow = Math.floor(origin / n), originCol = origin % n;
     const path = [origin], visited = new Set(path);
     const targets = [], weights = [];
@@ -280,6 +302,7 @@ function walkLotusTrail(n, origin, seed, blocked, collisions) {
         targets.length = 0;
         weights.length = 0;
         let totalWeight = 0;
+        const nextColor = colors?.[(rank + step) % colors.length];
         for (const [dr, dc] of NEIGHBORS) {
             const nr = row + dr, nc = col + dc;
             if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
@@ -287,12 +310,21 @@ function walkLotusTrail(n, origin, seed, blocked, collisions) {
             if (visited.has(target) || blocked(target)) continue;
             const nextDistance = (nr - originRow) ** 2 + (nc - originCol) ** 2;
             // Prefer outward steps off the contact front, with room to turn.
-            totalWeight += (nextDistance > distance ? 3 : 1) * (collisions[target] ? 1 : 2);
+            let weight = (nextDistance > distance ? 3 : 1) * (collisions[target] ? 1 : 2);
+            if (nextColor) {
+                const currentColor = colors[norm(board[target].k,colors.length)];
+                const difference = (currentColor[0]-nextColor[0]) ** 2 +
+                    (currentColor[1]-nextColor[1]) ** 2 + (currentColor[2]-nextColor[2]) ** 2;
+                // A close color can raise the existing spatial weight by at most 25%.
+                weight *= 1 + .25 * Math.max(0, 1 - difference / .0625);
+            }
+            totalWeight += weight;
             targets.push(target);
             weights.push(totalWeight);
         }
         if (!totalWeight) break;
-        const roll = pulseRoll(seed, index, step) % totalWeight;
+        const random = pulseRoll(seed, index, step);
+        const roll = colors ? random / 0x100000000 * totalWeight : random % totalWeight;
         index = targets[weights.findIndex(weight => roll < weight)];
         distance = (Math.floor(index / n) - originRow) ** 2 + (index % n - originCol) ** 2;
         visited.add(index);
@@ -301,15 +333,17 @@ function walkLotusTrail(n, origin, seed, blocked, collisions) {
     return path;
 }
 
-function paintLotusTrails(n, board, length, collisionRanks, collisions, resolved, state, setColor) {
+function paintLotusTrails(n, board, palette, collisionRanks, collisions, resolved, state, setColor, version) {
+    const length = palette.length;
+    const colors = version === 1 ? null : palette.map(toOklab);
     const occupied = new Set(collisionRanks.keys());
     const blocked = index => board[index].isGold || occupied.has(index) || resolved.has(index);
     for (const [origin, rank] of collisionRanks) {
         const seed = pulseRoll(state.emissionSeed ^ 0x510e527f, origin, state.frame);
-        let path = walkLotusTrail(n, origin, seed, blocked, collisions);
+        let path = walkLotusTrail(n, origin, rank, seed, blocked, collisions, board, colors);
         // Try other bends if the first path gets boxed in by a boundary or itself.
         for (let attempt = 1; attempt <= 3 && path.length > 1 && path.length < LOTUS_TRAIL_LENGTH; attempt++) {
-            const candidate = walkLotusTrail(n, origin, pulseRoll(seed, origin, attempt), blocked, collisions);
+            const candidate = walkLotusTrail(n, origin, rank, pulseRoll(seed, origin, attempt), blocked, collisions, board, colors);
             if (candidate.length > path.length) path = candidate;
         }
         for (let step = 1; step < path.length; step++) {
@@ -647,7 +681,7 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     }
     if (rules.colorRecovery) recoverColors(n, board, length, state.cooldown, cooldown, setColor);
     if (rules.fibonacciImpact && collisionRanks.size) {
-        paintLotusTrails(n, board, length, collisionRanks, collision, resolved, state, setColor);
+        paintLotusTrails(n, board, palette, collisionRanks, collision, resolved, state, setColor, rules.lotusTrailVersion);
     }
     let collisionPairs;
     if (pointCollisions?.pairs.length) {
@@ -684,6 +718,7 @@ export function validatePulseSnapshot(value) {
     const rules = validatePulseRules(value.rules === undefined
         ? {...DEFAULT_PULSE_RULES, ...LEGACY_PULSE_PRESETS.rendezvous[0]}
         : value.rules);
+    if (rules.fibonacciImpact && rules.lotusTrailVersion === undefined) rules.lotusTrailVersion = 1;
     const state = restorePulseState(value.state);
     if (pulseUsesSeed(rules) && state.emissionSeed === undefined) throw Error('Missing Pulse Sparks seed');
     return {

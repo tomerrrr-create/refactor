@@ -1,5 +1,5 @@
 import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
-import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseCycleSlotRules,withPulseCycleControls,rememberPulseNamedPreset,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,LOTUS_TRAIL_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseCycleSlotRules,withPulseCycleControls,rememberPulseNamedPreset,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
@@ -4770,7 +4770,9 @@ function pulseRuntimeForBoard(rules) {
 }
 function getPulseSnapshot(){
     const rules = getPulseRules();
-    return {pulseVersion:1,rules:{...rules},state:restorePulseState(pulseRuntimeForBoard(rules)),
+    return {pulseVersion:1,rules:{...rules,
+        ...(rules.fibonacciImpact ? {lotusTrailVersion:rules.lotusTrailVersion ?? LOTUS_TRAIL_VERSION} : {})
+    },state:restorePulseState(pulseRuntimeForBoard(rules)),
         cycleVersion:PULSE_CYCLE_VERSION,cycleIndex:pulseCycleIndex()};
 }
 function pulseCycleIndex() {

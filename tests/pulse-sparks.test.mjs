@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,LOTUS_TRAIL_VERSION,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -205,7 +205,7 @@ test('the lotus paints one seeded, winding, 11-cell palette trail from a single 
   const state=createPulseState(n,14237);
   state.front=[[center-1,1,4,1],[center+1,2,4,1]];
   state.emissionCooldowns=Array(n*n).fill(60);
-  const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime',primePrime:3,singlePointCollisions:true,fibonacciImpact:true};
+  const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime',primePrime:3,singlePointCollisions:true,fibonacciImpact:true,lotusTrailVersion:LOTUS_TRAIL_VERSION};
   assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}),/seed/);
   const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
   const result=runPulseSparksGeneration(n,structuredClone(board),colors,snapshot.state,snapshot.rules);
@@ -250,6 +250,36 @@ test('the lotus paints from multiple collision cells and stops at blocked cells'
  const blocked=runPulseSparksGeneration(isolated.n,structuredClone(isolated.board),palette,isolated.state,{...rules,fibonacciImpact:true});
  assert(blocked.board.filter(cell=>cell.isGold).every(cell=>cell.k===0));
  assert.equal(blocked.board[12].k,5);
+});
+
+test('lotus trails modestly favor the next painted color over a neighboring palette rank',()=>{
+ const {n,board,state}=collisionFixture(false,1);
+ const colors=['#fafafa','#444444','#a00000','#151515','#ffffff','#00ff00'];
+ board[7]=tile(0); // Near the next painted white, despite its distant rank.
+ board[17]=tile(3); // Adjacent rank, but far from white.
+ state.front=[[11,1,4,1],[13,2,4,1]];
+ state.emissionCooldowns=Array(n*n).fill(60);
+ const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime',primePrime:2,
+  singlePointCollisions:true,fibonacciImpact:true};
+ const legacy=validatePulseSnapshot({pulseVersion:1,rules,state:{...state,emissionSeed:0}});
+ assert.equal(legacy.rules.lotusTrailVersion,1);
+ assert.equal(validatePulsePreferences(legacy.rules).lotusTrailVersion,undefined);
+ const count=(north,south)=>{
+  const painted=[0,0];
+  for(let seed=0;seed<512;seed++){
+   const fixture=structuredClone(board);
+   fixture[7]=tile(north);
+   fixture[17]=tile(south);
+   const result=runPulseSparksGeneration(n,fixture,colors,{...state,emissionSeed:seed},rules).board;
+   painted[0]+=Number(result[7].k===4);
+   painted[1]+=Number(result[17].k===4);
+  }
+  return painted;
+ };
+ const [northSimilar,southDissimilar]=count(0,3);
+ const [northDissimilar,southSimilar]=count(3,0);
+ assert(northSimilar>northDissimilar&&southSimilar>southDissimilar,'the color bonus works in either direction');
+ assert(northDissimilar>0&&southDissimilar>0,'less similar neighbors can still be chosen');
 });
 
 test('single-point collisions color the center of a first meeting once per pair',()=>{
