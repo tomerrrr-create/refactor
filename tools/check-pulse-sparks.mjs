@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {PULSE_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE,FIBONACCI_IMPACT_VERSION,PULSE_SOURCE_MASKS} from '../js/simulations/pulse-sparks.js';
+import {PULSE_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE,PULSE_SOURCE_MASKS} from '../js/simulations/pulse-sparks.js';
 import {createPulseControlPresets} from '../js/pulse-control-presets.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
@@ -25,7 +25,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const init=lang=>{localStorage.setItem('userLanguage',lang);window.resetSpiralRandom=()=>{let seed=14327;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};Date.now=()=>1700000000000;};
 const replay=async(page,text)=>{await page.locator('#projectFileInput').setInputFiles({name:'spiral.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await page.waitForFunction(()=>spiralTest.state().loaded);await page.locator('#btnMacroPlay').click();await page.waitForFunction(()=>!spiralTest.state().loaded&&!spiralTest.state().animating,{timeout:20000});return page.evaluate(()=>spiralTest.state().tiles);};
 try {
- const mobileWidth=process.env.PULSE_JITTER_ONLY==='1'||process.env.PULSE_RESET_ONLY==='1'||process.env.PULSE_FIBONACCI_IMPACT_ONLY==='1'||process.env.PULSE_SQUARES_ONLY==='1'?320:390;
+ const mobileWidth=process.env.PULSE_JITTER_ONLY==='1'||process.env.PULSE_RESET_ONLY==='1'||process.env.PULSE_LOTUS_ONLY==='1'||process.env.PULSE_SQUARES_ONLY==='1'?320:390;
  for(const config of [{width:1440,height:1000,lang:'en'},{width:mobileWidth,height:844,lang:'he'},{width:mobileWidth,height:844,lang:'ru'},{width:1440,height:1000,lang:'nl'}]) {
   if(process.env.PULSE_LANG&&process.env.PULSE_LANG!==config.lang)continue;
   const touch=config.width<600,context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
@@ -186,8 +186,8 @@ try {
    console.log(JSON.stringify({lang:config.lang,touch,squares:true,macroRoundTrip:true}));
    await context.close();continue;
   }
-  if(process.env.PULSE_FIBONACCI_IMPACT_ONLY==='1'){
-   const lotus='[data-pulse-fibonacci-impact]';
+  if(process.env.PULSE_LOTUS_ONLY==='1'){
+   const lotus='[data-pulse-lotus-trails]';
    const button=page.locator(lotus);
    const save='#pulseSettingsDialog [type=submit]';
    const impact=impactIncrease('squareImpact');
@@ -197,7 +197,7 @@ try {
    assert.equal(await button.getAttribute('aria-checked'),'false');
    assert(await impact.isEnabled());
    await tap(lotus);
-   assert(await impact.isDisabled());
+   assert(await impact.isEnabled());
    await tap('#pulseSettingsDialog [data-cancel]');
    assert.equal((await rules()).fibonacciImpact,false);
    await swipe();
@@ -206,14 +206,16 @@ try {
    await swipe();await tap(lotus);
    assert.equal(await button.getAttribute('aria-checked'),'true');
    await tap(cooldownPreset(0));assert(await impact.isEnabled());
-   await tap(cooldownPreset(1));assert(await impact.isDisabled());
+   await tap(cooldownPreset(1));assert(await impact.isEnabled());
    const group=page.locator('.pulse-control-group');
    assert(await group.evaluate(panel=>panel.scrollWidth<=panel.clientWidth+1));
-   await group.screenshot({path:path.join(artifacts,`fibonacci-impact-${config.lang}.png`)});
+   await group.screenshot({path:path.join(artifacts,`lotus-trails-${config.lang}.png`)});
+   await setImpact('[data-pulse-step="squareImpact"]',8);
    await tap(save);
+   assert.equal((await rules()).squareImpact,8);
    for(let i=0;i<10;i++)await step();
    const recorded=await state();
-   assert(recorded.logs.some(line=>line.includes('"fibonacciImpact":true')&&line.includes('"fibonacciImpactVersion":'+FIBONACCI_IMPACT_VERSION)));
+   assert(recorded.logs.some(line=>line.includes('"fibonacciImpact":true')&&line.includes('"emissionSeed":')));
    assert.deepEqual(await replay(page,recorded.logs.join('\n')),recorded.tiles);
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    assert.equal((await rules()).fibonacciImpact,true);
@@ -229,7 +231,7 @@ try {
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    assert.equal((await rules()).fibonacciImpact,false);
    assert.deepEqual(errors,[]);
-   console.log(JSON.stringify({lang:config.lang,touch,fibonacciImpact:true,macroRoundTrip:true}));
+   console.log(JSON.stringify({lang:config.lang,touch,lotusTrails:true,macroRoundTrip:true}));
    await context.close();continue;
   }
   if(process.env.PULSE_RESET_ONLY==='1'){
@@ -267,7 +269,7 @@ try {
    assert.deepEqual(await group.getByRole('switch').evaluateAll(buttons=>buttons.map(button=>
     button.getAttributeNames().find(name=>name.startsWith('data-pulse-')))),[
      'data-pulse-single-point-collisions','data-pulse-advance-on-emission','data-pulse-collision-spread',
-     'data-pulse-color-recovery','data-pulse-limit-emissions','data-pulse-fibonacci-impact','data-pulse-emission-jitter'
+     'data-pulse-color-recovery','data-pulse-limit-emissions','data-pulse-lotus-trails','data-pulse-emission-jitter'
    ]);
    assert(await group.evaluate(panel=>{
     const dialog=panel.closest('dialog');
@@ -428,7 +430,7 @@ try {
    assert.equal(await toolbar.locator('[data-cycle-slot]').count(),4);
    assert.equal(await toolbar.locator('button').count(),5);
    assert(await toolbar.locator('button').last().evaluate(button=>button.classList.contains('cycle-reset-dot')));
-   const expectedSwitches=[pointSelector,advanceSelector,spreadSelector,recoverySelector,limitSelector,'[data-pulse-fibonacci-impact]',selector];
+   const expectedSwitches=[pointSelector,advanceSelector,spreadSelector,recoverySelector,limitSelector,'[data-pulse-lotus-trails]',selector];
    const switchButtons=switchRow.getByRole('switch');
    assert.equal(await switchButtons.count(),expectedSwitches.length);
    for (const [index,selector] of expectedSwitches.entries()){

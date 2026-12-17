@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,FIBONACCI_IMPACT_VERSION,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,DEFAULT_PULSE_RULES,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -195,47 +195,61 @@ test('distinct waves immediately advance the collision rank once, without a flas
  }
 });
 
-test('Fibonacci Impact redirects only collision colors, with and without the single-point rule',()=>{
- const colors=Array.from({length:23},(_,rank)=>'#'+rank.toString(16).padStart(6,'0'));
+test('the lotus paints one seeded, winding, 23-cell palette trail from a single collision',()=>{
+ const n=31, center=15*n+15;
  assert.equal(validatePulseRules({}).fibonacciImpact,false);
  assert.throws(()=>validatePulseRules({fibonacciImpact:1}));
- assert(!Object.hasOwn(createPulseCycle({...INITIAL_PULSE_RULES,fibonacciImpact:true}).slots[0],'fibonacciImpact'));
- for(const [singlePointCollisions,sourceMode,sourceType] of [[false,'prime',1],[true,'fibonacci',2]]) {
-  for(const [rank,target] of [[1,2],[3,5],[5,8],[6,7],[8,13],[13,21],[20,21],[21,1],[23,23]]) {
-   const {n,board,state}=collisionFixture(false,rank-1);
-   state.front=[[11,11,5,sourceType],[13,13,5,sourceType]];
-   state.emissionCooldowns=Array(n*n).fill(60);
-   const rules={...INITIAL_PULSE_RULES,emissionJitter:false,collisionSpread:false,colorRecovery:false,advanceOnEmission:false,
-    sourceMode,primePrime:-2,fibonacciFibonacci:-2,singlePointCollisions,fibonacciImpact:true,fibonacciImpactVersion:FIBONACCI_IMPACT_VERSION};
-   const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
-   assert.equal(snapshot.rules.fibonacciImpact,true);
-   const originalBoard=structuredClone(board);
-   const saved=runPulseSparksGeneration(n,board,colors,snapshot.state,snapshot.rules);
-   const fixed=runPulseSparksGeneration(n,originalBoard,colors,state,{...rules,fibonacciImpact:false});
-   assert.equal(saved.board[12].k,target-1);
-   assert.equal(fixed.board[12].k,(rank-3+23)%23);
-   assert.deepEqual(saved.state,fixed.state,'propagation is unchanged when emissions are on cooldown');
+ for(const length of [23,64,264]){
+  const colors=Array.from({length},(_,rank)=>'#'+rank.toString(16).padStart(6,'0'));
+  const board=Array.from({length:n*n},()=>({...tile(length-5),prevK:0}));
+  const state=createPulseState(n,14237);
+  state.front=[[center-1,1,4,1],[center+1,2,4,1]];
+  state.emissionCooldowns=Array(n*n).fill(60);
+  const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime',primePrime:3,singlePointCollisions:true,fibonacciImpact:true};
+  assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}),/seed/);
+  const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
+  const result=runPulseSparksGeneration(n,structuredClone(board),colors,snapshot.state,snapshot.rules);
+  assert.deepEqual(result,runPulseSparksGeneration(n,structuredClone(board),colors,state,rules),'seed and frame reproduce the trail');
+  const fixed=runPulseSparksGeneration(n,structuredClone(board),colors,state,{...rules,fibonacciImpact:false});
+  assert.deepEqual(result.state,fixed.state,'trail painting does not change incoming fronts or wave cooldowns');
+  assert.equal(result.board[center].k,length-2,'the configured Impact supplies the first color');
+  assert.equal(fixed.board.filter(cell=>cell.prevK===null).length,1);
+  const painted=result.board.flatMap((cell,index)=>cell.prevK===null?[index]:[]);
+  assert.equal(painted.length,23);
+  const path=Array.from({length:23},(_,step)=>painted.find(index=>result.board[index].k===(length-2+step)%length));
+  assert.equal(path[0],center);
+  const directions=new Set();
+  for(let step=1;step<path.length;step++){
+   const dr=Math.floor(path[step]/n)-Math.floor(path[step-1]/n), dc=path[step]%n-path[step-1]%n;
+   assert.equal(Math.max(Math.abs(dr),Math.abs(dc)),1,'consecutive colors occupy adjacent cells');
+   directions.add(dr+':'+dc);
   }
+  assert(directions.size>1,'the trail bends');
+  const alternate=runPulseSparksGeneration(n,structuredClone(board),colors,{...state,emissionSeed:912},rules);
+  assert.notDeepEqual(alternate.board,result.board,'another seed can choose a different trail');
  }
 });
 
-test('the last Fibonacci rank wraps for new runs and retains the old behavior in unversioned snapshots',()=>{
- for(const [length,last] of [[23,21],[64,55],[264,233]]){
-  const colors=Array.from({length},(_,rank)=>'#'+rank.toString(16).padStart(6,'0'));
-  for(const [rank,expected] of [[last,1],[last+1,last+1]]){
-   const {n,board,state}=collisionFixture(false,rank-1);
-   const rules={...DEFAULT_PULSE_RULES,fibonacciImpact:true};
-   const legacy=validatePulseSnapshot({pulseVersion:1,rules,state});
-   const modern=validatePulseSnapshot({pulseVersion:1,rules:{...rules,fibonacciImpactVersion:FIBONACCI_IMPACT_VERSION},state});
-   for(const [version,ruleSet,target] of [[1,legacy,rank],[FIBONACCI_IMPACT_VERSION,modern,expected]]){
-    assert.equal(ruleSet.rules.fibonacciImpactVersion,version);
-    const result=runPulseSparksGeneration(n,structuredClone(board),colors,ruleSet.state,ruleSet.rules);
-    assert.equal(result.board[12].k,target-1,length+' color palette');
-   }
-   const profileRules=validatePulsePreferences(legacy.rules);
-   assert(runPulseSparksGeneration(n,board,colors,state,profileRules).board[12].k===expected-1);
-  }
- }
+test('the lotus paints from multiple collision cells and stops at blocked cells',()=>{
+ const n=21, center=10*n+10;
+ const board=Array.from({length:n*n},()=>({...tile(0),prevK:1}));
+ const state=createPulseState(n,123);
+ state.front=[[center-1,1,4,2],[center+1,2,4,2]];
+ state.emissionCooldowns=Array(n*n).fill(60);
+ const rules={...DEFAULT_PULSE_RULES,fibonacciFibonacci:2};
+ const fixed=runPulseSparksGeneration(n,structuredClone(board),palette,state,rules);
+ const lotus=runPulseSparksGeneration(n,structuredClone(board),palette,state,{...rules,fibonacciImpact:true});
+ const centers=fixed.board.flatMap((cell,index)=>cell.prevK===null?[index]:[]);
+ assert.equal(centers.length,3);
+ for(const index of centers)assert.equal(lotus.board[index].k,2,'trails reserve all collision colors');
+ assert(lotus.board.filter(cell=>cell.prevK===null&&cell.k===3).length>=3,'multiple origins paint additional colors');
+ const isolated=collisionFixture();
+ isolated.state.emissionSeed=123;
+ isolated.state.front=isolated.state.front.map(wave=>[...wave,2]);
+ isolated.state.emissionCooldowns=Array(isolated.n*isolated.n).fill(60);
+ const blocked=runPulseSparksGeneration(isolated.n,structuredClone(isolated.board),palette,isolated.state,{...rules,fibonacciImpact:true});
+ assert(blocked.board.filter(cell=>cell.isGold).every(cell=>cell.k===0));
+ assert.equal(blocked.board[12].k,5);
 });
 
 test('single-point collisions color the center of a first meeting once per pair',()=>{

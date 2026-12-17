@@ -41,7 +41,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>'],
   ['limitEmissions','pulseLimitEmissions','pulse_limit_emissions','<path d="M1.5 2.5h9L7 6.5v2.2l-2 1V6.5z"/>'],
   ['singlePointCollisions','pulseSinglePointCollisions','pulse_single_point_collisions','<circle cx="6" cy="6" r="4.6"/><path d="m4.7 4.8 1.5-1.1v4.4"/>'],
-  ['fibonacciImpact','pulseFibonacciImpact','pulse_fibonacci_impact','<path d="M6 11V7M6 7C3 7 1.4 5 1.2 2.8 3.6 3 5.1 4.6 6 7Zm0 0c3 0 4.6-2 4.8-4.2C8.4 3 6.9 4.6 6 7ZM4.3 4.3C4.7 2.9 5.3 1.8 6 1c.7.8 1.3 1.9 1.7 3.3"/>']
+  ['fibonacciImpact','pulseLotusTrails','pulse_lotus_trails','<path d="M6 11V7M6 7C3 7 1.4 5 1.2 2.8 3.6 3 5.1 4.6 6 7Zm0 0c3 0 4.6-2 4.8-4.2C8.4 3 6.9 4.6 6 7ZM4.3 4.3C4.7 2.9 5.3 1.8 6 1c.7.8 1.3 1.9 1.7 3.3"/>']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -58,7 +58,6 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
    slotControls[key]=!slotControls[key];
    rememberPresetControls();
    refresh();
-   if(key==='fibonacciImpact')refreshCollisions.forEach(refresh=>refresh());
   };
   if (!['limitEmissions','collisionSpread'].includes(key)) button.onclick=toggle;
   return {key,button,refresh,toggle};
@@ -227,7 +226,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
    const value=currentValue();
    const eligible=(PULSE_SOURCE_MASKS[draft.sourceMode]&requiredSources)===requiredSources;
    row.hidden=!eligible&&(key==='squareImpact'||draft.sourceMode==='square');
-   const disabled=slotControls.fibonacciImpact||!eligible;
+   const disabled=!eligible;
    row.classList.toggle('is-disabled',disabled);
    output.value=value>0?'+'+value:String(value).replace('-','−');
    decrease.disabled=disabled||value<=min;

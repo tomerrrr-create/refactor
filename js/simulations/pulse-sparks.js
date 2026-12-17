@@ -3,8 +3,8 @@
 export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
-export const FIBONACCI_IMPACT_VERSION = 2;
 export const DEFAULT_SQUARE_IMPACT = 1;
+const LOTUS_TRAIL_LENGTH = 23;
 const REFRACTORY = 4;
 const RECOVERY_RANK_SPAN = 4;
 const DEFAULT_EMISSION_LIMIT = 500;
@@ -69,14 +69,12 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
         throw Error('Invalid Pulse Sparks emission limit');
     }
     if (typeof rules.singlePointCollisions !== 'boolean') throw Error('Invalid Pulse Sparks single-point collision setting');
-    if (typeof rules.fibonacciImpact !== 'boolean') throw Error('Invalid Pulse Sparks Fibonacci impact setting');
+    // Keep the saved switch key while replacing the experimental Fibonacci rule.
+    if (typeof rules.fibonacciImpact !== 'boolean') throw Error('Invalid Pulse Sparks lotus setting');
     if (rules.squareImpact !== undefined && !integer(rules.squareImpact,-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) {
         throw Error('Invalid Pulse Sparks square impact setting');
     }
-    const impactVersion = rules.fibonacciImpactVersion;
-    if (impactVersion !== undefined && impactVersion !== 1 && impactVersion !== FIBONACCI_IMPACT_VERSION) {
-        throw Error('Invalid Pulse Sparks Fibonacci Impact version');
-    }
+    delete rules.fibonacciImpactVersion;
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
         throw Error('Invalid Pulse Sparks emission cooldown');
@@ -94,7 +92,6 @@ export function pulseNeighborPreference(mode) {
 
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
     const rules = validatePulseRules(value);
-    delete rules.fibonacciImpactVersion;
     rules.collisionNeighborMode = pulseNeighborPreference(rules.collisionNeighborMode);
     if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
     for (const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission','singlePointCollisions']) {
@@ -245,17 +242,6 @@ export function pulseTypes(length,sourceMode='both') {
 }
 export const pulseOrdinals = length => pulseTypes(length).map(value=>value?1:0);
 
-function fibonacciImpactRanks(ordinals, length, wrap) {
-    const impactRanks = new Uint32Array(length);
-    let nextFibonacciRank = -1;
-    for (let rank = length - 1; rank >= 0; rank--) {
-        const isFibonacci = Boolean(ordinals[rank + 1] & 2);
-        if (nextFibonacciRank < 0) impactRanks[rank] = wrap && isFibonacci ? 0 : rank;
-        else impactRanks[rank] = isFibonacci ? nextFibonacciRank : rank + 1;
-        if (isFibonacci) nextFibonacciRank = rank;
-    }
-    return impactRanks;
-}
 const collisionPriority=(first,second)=>((first|second)&4)?4:((first&1)&&(second&2))||((first&2)&&(second&1))?3:((first&2)&&(second&2))?2:1;
 export function pulseCollisionAdvance(first,second,rules=DEFAULT_PULSE_RULES) {
     if ((first|second)&4) return rules.squareImpact ?? DEFAULT_SQUARE_IMPACT;
@@ -272,7 +258,8 @@ function emissionPhase(index,interval) {
 }
 
 export function pulseUsesSeed(rules) {
-    return rules.limitEmissions || rules.emissionJitter || (rules.collisionSpread && SINGLE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode));
+    return rules.fibonacciImpact || rules.limitEmissions || rules.emissionJitter ||
+        (rules.collisionSpread && SINGLE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode));
 }
 
 function pulseRoll(seed, index, cycle) {
@@ -281,6 +268,55 @@ function pulseRoll(seed, index, cycle) {
     hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
     hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
     return (hash ^ (hash >>> 16)) >>> 0;
+}
+
+function walkLotusTrail(n, origin, seed, blocked, collisions) {
+    const originRow = Math.floor(origin / n), originCol = origin % n;
+    const path = [origin], visited = new Set(path);
+    const targets = [], weights = [];
+    let index = origin, distance = 0;
+    for (let step = 1; step < LOTUS_TRAIL_LENGTH; step++) {
+        const row = Math.floor(index / n), col = index % n;
+        targets.length = 0;
+        weights.length = 0;
+        let totalWeight = 0;
+        for (const [dr, dc] of NEIGHBORS) {
+            const nr = row + dr, nc = col + dc;
+            if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
+            const target = nr * n + nc;
+            if (visited.has(target) || blocked(target)) continue;
+            const nextDistance = (nr - originRow) ** 2 + (nc - originCol) ** 2;
+            // Prefer outward steps off the contact front, with room to turn.
+            totalWeight += (nextDistance > distance ? 3 : 1) * (collisions[target] ? 1 : 2);
+            targets.push(target);
+            weights.push(totalWeight);
+        }
+        if (!totalWeight) break;
+        const roll = pulseRoll(seed, index, step) % totalWeight;
+        index = targets[weights.findIndex(weight => roll < weight)];
+        distance = (Math.floor(index / n) - originRow) ** 2 + (index % n - originCol) ** 2;
+        visited.add(index);
+        path.push(index);
+    }
+    return path;
+}
+
+function paintLotusTrails(n, board, length, collisionRanks, collisions, resolved, state, setColor) {
+    const occupied = new Set(collisionRanks.keys());
+    const blocked = index => board[index].isGold || occupied.has(index) || resolved.has(index);
+    for (const [origin, rank] of collisionRanks) {
+        const seed = pulseRoll(state.emissionSeed ^ 0x510e527f, origin, state.frame);
+        let path = walkLotusTrail(n, origin, seed, blocked, collisions);
+        // Try other bends if the first path gets boxed in by a boundary or itself.
+        for (let attempt = 1; attempt <= 3 && path.length > 1 && path.length < LOTUS_TRAIL_LENGTH; attempt++) {
+            const candidate = walkLotusTrail(n, origin, pulseRoll(seed, origin, attempt), blocked, collisions);
+            if (candidate.length > path.length) path = candidate;
+        }
+        for (let step = 1; step < path.length; step++) {
+            occupied.add(path[step]);
+            setColor(path[step], (rank + step) % length);
+        }
+    }
 }
 
 function jitteredEmissionDue(index, frame, framePhase, phase, interval, seed) {
@@ -439,10 +475,6 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         resolved.add(spark.index); cooldown[spark.index] = REFRACTORY;
     }
     const ordinals = pulseTypes(length,rules.sourceMode), present = new Set();
-    const impactRanks = rules.fibonacciImpact
-        ? fibonacciImpactRanks(PULSE_SOURCE_MASKS[rules.sourceMode]&2 ? ordinals : pulseTypes(length, 'fibonacci'), length,
-            rules.fibonacciImpactVersion !== 1)
-        : null;
     for (const tile of board) if (!tile.isGold) present.add(norm(tile.k,length));
     let offset = rules.offsetMode==='off'?0:norm(state.offset,length);
     if(rules.offsetMode==='return'&&[...present].some(rank=>ordinals[rank+1]))offset=0;
@@ -491,7 +523,7 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     }
     const pointCollisions = contactsByCell && firstContactImpacts(n, contactsByCell, state.collisionPairs ?? [], rules);
     const front=[], sparks=[];
-    const collisionRanks = rules.collisionSpread ? new Map() : null;
+    const collisionRanks = rules.collisionSpread || rules.fibonacciImpact ? new Map() : null;
     for(let index=0;index<count;index++) {
         if(incoming[index]<0)continue;
         cooldown[index]=REFRACTORY;
@@ -500,18 +532,18 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
             const point = pointCollisions?.impacts.get(index);
             if (pointCollisions && !point) continue;
             let advance = point?.step, priority = 0;
-            for(let first=1;!point && !impactRanks && first<=typeOrigins.length;first++)for(let second=first;second<=typeOrigins.length;second++) {
+            for(let first=1;!point && first<=typeOrigins.length;first++)for(let second=first;second<=typeOrigins.length;second++) {
                 if((typeOrigins[first-1]?.[index]??-1)<0||(typeOrigins[second-1]?.[index]??-1)<0||(first===second&&!(doubles[index]&(1<<(first-1)))))continue;
                 const step=pulseCollisionAdvance(first,second,rules);
                 if(rules.collisionPolicy==='legacy')advance=advance===undefined?step:Math.max(advance,step);
                 else {const candidate=collisionPriority(first,second);if(candidate>priority){advance=step;priority=candidate;}}
             }
-            const nextRank = impactRanks ? impactRanks[rank] : norm(rank+(advance??0),length);
+            const nextRank = norm(rank+(advance??0),length);
             setColor(index,nextRank);
             collisionRanks?.set(index,nextRank);
         } else front.push([index,incoming[index],life[index],incomingTypes[index]]);
     }
-    if (collisionRanks?.size) {
+    if (rules.collisionSpread && collisionRanks.size) {
         const influences = new Map();
         const mode = rules.collisionNeighborMode;
         const offsets = mode === 'orthogonal' ? SIDE_NEIGHBORS : mode === 'diagonal' ? DIAGONAL_NEIGHBORS : NEIGHBORS;
@@ -614,6 +646,9 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         }
     }
     if (rules.colorRecovery) recoverColors(n, board, length, state.cooldown, cooldown, setColor);
+    if (rules.fibonacciImpact && collisionRanks.size) {
+        paintLotusTrails(n, board, length, collisionRanks, collision, resolved, state, setColor);
+    }
     let collisionPairs;
     if (pointCollisions?.pairs.length) {
         const activeOrigins = new Set(front.map(wave=>wave[1]));
@@ -649,7 +684,6 @@ export function validatePulseSnapshot(value) {
     const rules = validatePulseRules(value.rules === undefined
         ? {...DEFAULT_PULSE_RULES, ...LEGACY_PULSE_PRESETS.rendezvous[0]}
         : value.rules);
-    if (rules.fibonacciImpact && rules.fibonacciImpactVersion === undefined) rules.fibonacciImpactVersion = 1;
     const state = restorePulseState(value.state);
     if (pulseUsesSeed(rules) && state.emissionSeed === undefined) throw Error('Missing Pulse Sparks seed');
     return {
