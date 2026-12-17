@@ -150,6 +150,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
   [50,'Air',264,'archive'],
   [64,'Opaline Trance 264',264,'archive'],
   [71,'Baby First Gaze',264,'archive'],
+  [72,'Silent Enigma',264,'continuous'],
   [80,'Jasmine Nebula 264',264,'archive'],
   [81,'Jasmine Eclipse 264',264,'continuous'],
   [82,'Lichen Signal',64,'extended'],

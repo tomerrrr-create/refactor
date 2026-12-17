@@ -1360,7 +1360,6 @@ colors: (function() {
 
 {
   originalName: "Silent Enigma",
-  isArchived: true,
   iconHTML: '<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);"><circle cx="12" cy="12" r="10" fill="none" stroke="#4A657A" stroke-width="0.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#8FBBDC" stroke-width="1" opacity="0.6"/><circle cx="12" cy="12" r="2" fill="#A9DBFF"/><line x1="12" y1="0" x2="12" y2="4" stroke="#4A657A" stroke-width="0.5"/><line x1="12" y1="20" x2="12" y2="24" stroke="#4A657A" stroke-width="0.5"/><line x1="0" y1="12" x2="4" y2="12" stroke="#4A657A" stroke-width="0.5"/><line x1="20" y1="12" x2="24" y2="12" stroke="#4A657A" stroke-width="0.5"/></svg>',
   colors: (function() {
       // 23 עוגנים מסתוריים: ממעמקי החושך, דרך כחול פלדה ואור בוהק, ובחזרה אל החושך

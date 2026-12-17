@@ -41,16 +41,17 @@ test('Jasmine Nebula and Eclipse retain their 264 distinct colors and recording 
     assert.ok(original.colors.every(color => nebula.colors.includes(color)));
 });
 
-test('archived palettes retain their original recording identities and move exclusively to Basement', () => {
-    for (const [index, name] of [
-        [50, 'Air'],
-        [64, 'Opaline Trance 264'],
-        [71, 'Baby First Gaze'],
-        [80, 'Jasmine Nebula 264']
+test('palette archive changes retain recording identities and update category membership', () => {
+    for (const [index, name, group] of [
+        [50, 'Air', 'archive'],
+        [64, 'Opaline Trance 264', 'archive'],
+        [71, 'Baby First Gaze', 'archive'],
+        [72, 'Silent Enigma', 'continuous'],
+        [80, 'Jasmine Nebula 264', 'archive']
     ]) {
         assert.equal(PALETTES[index].originalName, name);
         assert.equal(PALETTES[index].colors.length, 264);
-        assert.deepEqual(PALETTE_GROUPS.filter(group => group.indexes.includes(index)).map(group => group.id), ['archive']);
+        assert.deepEqual(PALETTE_GROUPS.filter(item => item.indexes.includes(index)).map(item => item.id), [group]);
     }
 });
 
