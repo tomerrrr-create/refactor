@@ -124,6 +124,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await page.evaluate(()=>paletteTest.tech());
  // Open the same shared chooser through Startup without changing the board.
  const startupButton=page.locator('#btnStartupPalette');
+ if(!(await page.locator('#btnConfigureStartup').isVisible()))await page.locator('#btnConfigureSettings').click();
  if(!(await startupButton.isVisible()))await page.locator('#btnConfigureStartup').click();
  await startupButton.click();assert(await page.locator('#startupPaletteDialog .palette-color-mosaic').count());
  assert.equal(await page.locator('#startupPaletteDialog [data-palette-group="archive"]').count(),0);
@@ -145,25 +146,29 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await rose.click();await page.locator('#palette-apply').click();
  assert.equal((await page.locator('#btnPalette svg').innerHTML()).trim(),roseMarkup);
  const customIcons=new Set();
- for (const [index,name,count,group] of [
+ for (const [index,name,count,group,emoji] of [
   [80,'Jasmine Nebula 264',264,'continuous'],
   [81,'Jasmine Eclipse 264',264,'continuous'],
   [82,'Lichen Signal',64,'extended'],
   [83,'Porcelain Signal',64,'extended'],
-  [84,'Tidal Clay',264,'continuous']
+  [84,'Tidal Clay',264,'continuous'],
+  [85,'Winter of Japan',264,'continuous','❄️'],
+  [86,'Childhood in Gothenburg',264,'continuous','🚋']
  ]){
   await page.evaluate(()=>paletteTest.open());
   await page.locator('#paletteModal [data-palette-group="'+group+'"]').click();
   const card=page.locator('#paletteModal .palette-choice[data-palette-index="'+index+'"]');
   await card.scrollIntoViewIfNeeded();
-  const icon=card.locator('.palette-choice-icon svg');
-  assert(await icon.isVisible(),name+' shows its SVG in the picker');
+  const icon=card.locator(emoji ? '.palette-choice-icon' : '.palette-choice-icon svg');
+  assert(await icon.isVisible(),name+' shows its icon in the picker');
   const markup=(await icon.innerHTML()).trim();
-  assert(!customIcons.has(markup),name+' has a unique SVG');
+  if(emoji) assert.equal(await icon.textContent(),emoji);
+  assert(!customIcons.has(markup),name+' has a unique icon');
   customIcons.add(markup);
   await card.click();
   await page.locator('#palette-apply').click();
-  assert.equal((await page.locator('#btnPalette svg').innerHTML()).trim(),markup,name+' uses the same icon in the toolbar');
+  const toolbarIcon=page.locator(emoji ? '#btnPalette' : '#btnPalette svg');
+  assert.equal((await toolbarIcon.innerHTML()).trim(),markup,name+' uses the same icon in the toolbar');
   const applied=await state();
   assert.equal(applied.index,index);
   assert.equal(applied.colors[index][0],name);

@@ -52,6 +52,8 @@ const displayNames = {
     "Jasmine Eclipse 264": {"en": "Jasmine Eclipse", "he": "ליקוי יסמין", "ru": "Затмение жасмина", "nl": "Jasmijnverduistering"},
     "Lichen Signal": {"en": "Lichen Signal", "he": "אות החזזית", "ru": "Сигнал лишайника", "nl": "Korstmoslicht"},
     "Porcelain Signal": {"en": "Porcelain Signal", "he": "אות הפורצלן", "ru": "Фарфоровый сигнал", "nl": "Porseleinsignaal"},
+    "Childhood in Gothenburg": {"en": "Childhood in Gothenburg", "he": "הילדות בגוטנבורג", "ru": "Детство в Гётеборге", "nl": "Jeugd in Göteborg"},
+    "Winter of Japan": {"en": "Winter of Japan", "he": "החורף של יפן", "ru": "Зима в Японии", "nl": "Winter in Japan"},
     "Tidal Clay": {"en": "Tidal Clay", "he": "חמר הגאות", "ru": "Глина прилива", "nl": "Getijdenklei"},
     "Jasmine Dream": {"en": "Jasmine Dream", "he": "חלום יסמין", "ru": "Жасминовый сон", "nl": "Jasmijndroom"},
     "Japanese Spring": {"en": "Japanese Spring", "he": "אביב יפני", "ru": "Японская весна", "nl": "Japanse lente"},
