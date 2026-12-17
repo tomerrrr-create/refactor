@@ -1,5 +1,5 @@
-import {createPulseCycle,withPulseCycleControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,DEFAULT_SQUARE_IMPACT,
- PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,pulseFactorySlotControls,pulseEmissionLimitForPalette,
+import {createPulseCycle,INITIAL_PULSE_RULES,pulseSlotControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,DEFAULT_SQUARE_IMPACT,
+ PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,pulseEmissionLimitForPalette,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_OPTIONS} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
@@ -17,7 +17,7 @@ export function setPulseCycleGlyph(svg, mode) {
  }
 }
 
-export function createPulseSettingsDialog({getCycle,getControlPresets,getPaletteSize,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
+export function createPulseSettingsDialog({getCycle,getBehavior,getControlPresets,getPaletteSize,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML=`
   <form>
@@ -31,7 +31,8 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
   </form>`;
  document.body.append(dialog);
  const defaultControlSlots = createPulseControlPresets().slots;
- const defaultCycle = withPulseCycleControls(createPulseCycle());
+ const defaultCycle = createPulseCycle();
+ const defaultBehavior = pulseSlotControls(INITIAL_PULSE_RULES);
  let draft,draftSource,editor,slotControls,controlPresets,presetCopies;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
  const switches=[
@@ -102,7 +103,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
   settingsDialog.querySelector('form').onsubmit=event=>{
    event.preventDefault();
    apply(input);
-   rememberSlot();
+   editor.refresh();
    control.refresh();
    settingsDialog.close();
   };
@@ -112,7 +113,10 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
   fieldId:'pulse-emission-limit',label:'pulse_emission_limit_label',
   field:`<input id="pulse-emission-limit" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" required dir="ltr" autofocus>`,
   initialValue:currentEmissionLimit,
-  apply:input=>{slotControls.emissionLimit=input.valueAsNumber;}
+  apply:input=>{
+   slotControls.emissionLimit=input.valueAsNumber;
+   if (controlPresets.index===3) controlPresets.slots[3].emissionLimit=input.valueAsNumber;
+  }
  });
  bindSwitchDialog({
   control:spread,id:'pulseCollisionNeighborsDialog',title:'pulse_collision_neighbors',
@@ -138,7 +142,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
  const controlPresetRow=document.createElement('div');
  controlPresetRow.className='pulse-presets pulse-control-presets';
- const controlPresetButtons=['I','II','III'].map((label,index)=>{
+ const controlPresetButtons=['I','II','III','IV'].map((label,index)=>{
   const button=document.createElement('button');
   button.type='button';
   button.textContent=label;
@@ -147,7 +151,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
    controlPresets.index=index;
    Object.assign(slotControls,controlPresets.slots[index]);
    refreshControls();
-   rememberSlot();
+   editor.refresh();
   };
   controlPresetRow.append(button);
   return button;
@@ -166,7 +170,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
  function rememberPresetControls(){
   const index=controlPresets.index;
   if(index!==null)Object.assign(controlPresets.slots[index],pulsePresetControls(slotControls));
-  rememberSlot();
+  editor.refresh();
  }
  function rememberSlot(){
   rememberPulseNamedPreset(presetCopies,draftSource,draft);
@@ -175,12 +179,9 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
  function resetControlPresets(){
   controlPresets=createPulseControlPresets();
  }
- function loadSlot(rules, source, {assigned=false}={}){
+ function loadSlot(rules, source){
   draft=rules;
   draftSource=source;
-  slotControls=draft.controls;
-  const selected=controlPresets.slots[controlPresets.index];
-  if (assigned || !selected || !matchesControlPreset(slotControls,selected)) controlPresets.index=null;
   render();
  }
  function refreshControls(){
@@ -202,7 +203,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
   button.type='button';
   button.dataset.pulsePreset=id;
   const rules=PULSE_PRESETS[id];
-  button.onclick=()=>editor.selectPreset(id,presetCopies[id]??{...rules,controls:pulseFactorySlotControls(id)});
+  button.onclick=()=>editor.selectPreset(id,presetCopies[id]??rules);
   presetButtons.push({button,source:id,rules});
   presets.append(button);
  }
@@ -299,9 +300,9 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
  dialog.querySelector('[data-cancel]').onclick=close;
  function resetPresets(){
   presetCopies={};
+  slotControls={...defaultBehavior};
+  controlPresets.index=matchesControlPreset(slotControls,controlPresets.slots[0]) ? 0 : null;
   editor.reset();
-  controlPresets.index=null;
-  refreshControls();
  }
  dialog.querySelector('[data-reset]').onclick=resetPresets;
  dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
@@ -314,6 +315,9 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
   open(){
    const cycle=getCycle();
    controlPresets=validatePulseControlPresets(getControlPresets());
+   slotControls=getBehavior();
+   const selected=controlPresets.slots[controlPresets.index];
+   if (selected && !matchesControlPreset(slotControls,selected)) controlPresets.index=null;
    presetCopies=structuredClone(cycle.presets??{});
    loadSlot(structuredClone(cycle.slots[cycle.index]),cycle.sources[cycle.index]);
    editor=bindPresetCycleEditor({
@@ -324,15 +328,17 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,getPalette
     disableResetAtDefaults:true,
     resetLabel:'pulse_reset_all_presets',
     hasAdditionalResetChanges:()=>Object.keys(presetCopies).length>0 ||
+     !matchesControlPreset(slotControls,defaultBehavior) ||
      controlPresets.slots.some((slot,index)=>!matchesControlPreset(slot,defaultControlSlots[index])),
     onResetClick(){
      presetCopies={};
+     slotControls={...defaultBehavior};
      resetControlPresets();
     },
     renderSlotIcon:(svg,index)=>setPulseCycleGlyph(svg,PULSE_PRESET_CYCLE[index]),
     readRules:()=>draft,
     writeRules:loadSlot,
-    save:(slots,index,sources)=>saveCycle(slots,index,sources,controlPresets,presetCopies)
+    save:(slots,index,sources)=>saveCycle(slots,index,sources,controlPresets,presetCopies,slotControls)
    });
    dialog.showModal();
    dialog.querySelector('h2').tabIndex=-1;

@@ -1,4 +1,4 @@
-import {PULSE_PRESETS,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
+import {PULSE_PRESETS,PULSE_CYCLE_VERSION,pulseSlotControls,validatePulseRules,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
 import {validatePulseControlPresets} from './pulse-control-presets.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
@@ -264,15 +264,20 @@ export function validateWorkspaceSettings(value) {
     settings.simulationInit.brushSize = normalizeBrushSize(settings.simulationInit.brushSize);
     const r = settings.rules;
     const importedPulseCycle = value?.cycles?.pulseSparks;
-    if (importedPulseCycle && r.pulseSparks) {
+    if (importedPulseCycle) {
         const { index, sources, slots } = settings.cycles.pulseSparks;
         const oldSource = importedPulseCycle.sources[importedPulseCycle.index];
         const oldSlot = importedPulseCycle.slots[importedPulseCycle.index];
-        const migratedPreset = Object.keys(slots[index]).some(key =>
-            r.pulseSparks[key] === oldSlot[key] && slots[index][key] !== oldSlot[key]);
-        if ((sources[index] !== oldSource || migratedPreset) && pulsePresetForRules(r.pulseSparks) === oldSource) {
-            const { controls, ...preset } = slots[index];
-            r.pulseSparks = { ...r.pulseSparks, ...preset };
+        if (r.pulseSparks) {
+            const migratedPreset = Object.keys(slots[index]).some(key =>
+                r.pulseSparks[key] === oldSlot[key] && slots[index][key] !== oldSlot[key]);
+            if ((sources[index] !== oldSource || migratedPreset) && pulsePresetForRules(r.pulseSparks) === oldSource) {
+                r.pulseSparks = { ...r.pulseSparks, ...slots[index] };
+            }
+        }
+        if (importedPulseCycle.version !== PULSE_CYCLE_VERSION && oldSlot.controls) {
+            const current = r.pulseSparks ?? {...validatePulsePreferences(), ...slots[index]};
+            r.pulseSparks = { ...current, ...pulseSlotControls(validatePulseRules(oldSlot.controls)) };
         }
     }
     // Profiles without a cycle can carry shared preferences alongside old opening rules.

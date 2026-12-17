@@ -1,5 +1,5 @@
 import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
-import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,LOTUS_TRAIL_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseCycleSlotRules,withPulseCycleControls,pulseSlotControls,pulseFactorySlotControls,rememberPulseNamedPreset,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,LOTUS_TRAIL_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseSlotControls,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
@@ -117,8 +117,8 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let fibonacciMapSettings = { ...DEFAULT_MAP_PREFERENCES };
       let treeState=null,treeRules={...DEFAULT_TREE_RULES},replayTreeRules=null,replayTreeBrush=null,treeSettingsUI,treeGrowthDebug,lastTreeBrushKey='';
       let pulseState=null,pulseRules={...INITIAL_PULSE_RULES},replayPulseRules=null,pulseSettingsUI=null,pulseRulesFromArtwork=false;
-      const defaultPulseCycle=withPulseCycleControls(createPulseCycle());
-      let pulseCycle=withPulseCycleControls(defaultPulseCycle),replayPulseCycleIndex=0;
+      const defaultPulseCycle=createPulseCycle();
+      let pulseCycle=createPulseCycle(),replayPulseCycleIndex=0;
       let pulseControlPresets=createPulseControlPresets();
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
@@ -3064,15 +3064,9 @@ if (simulationName === 'magnet') {
         const importedPulseRules = validatePulsePreferences(settings.rules.pulseSparks);
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
         pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets(importedPulseRules);
-        const activeControls = pulseControlPresets.slots[pulseControlPresets.index];
-        const cycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
-        const profileControls = pulseSlotControls({...importedPulseRules,...activeControls,
-            collisionNeighborMode:importedPulseRules.collisionNeighborMode});
-        const legacyControls = settings.rules.pulseSparks &&
-            JSON.stringify(profileControls) !== JSON.stringify(pulseFactorySlotControls('interactions')) ? profileControls : undefined;
-        pulseCycle = withPulseCycleControls(cycle, legacyControls);
+        pulseCycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
         const {squareImpact, ...pulsePreferences} = importedPulseRules;
-        pulseRules = {...pulsePreferences,...pulseCycleSlotRules(pulseCycle.slots[pulseCycle.index]),offsetMode:'accumulate'};
+        pulseRules = {...pulsePreferences,...pulseCycle.slots[pulseCycle.index],offsetMode:'accumulate'};
         pulseRulesFromArtwork = false;
         modals?.refreshPulsePreferences();
         const previousTreeMode=getTreeRules().mode??'classic';
@@ -4941,9 +4935,8 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const { showPulses, emissionInterval } = pulseRules;
-    const { squareImpact, ...defaultRules } = INITIAL_PULSE_RULES;
-    pulseRules = {...defaultRules,...pulseCycleSlotRules(pulseCycle.slots[index]),showPulses,emissionInterval};
+    const {squareImpact, mixed, ...current} = pulseRules;
+    pulseRules = {...current,...pulseCycle.slots[index],collisionPolicy:'priority'};
     pulseRulesFromArtwork = false;
     modals?.refreshPulsePreferences();
 }
@@ -4990,11 +4983,6 @@ function setPulseEmissionInterval(value) {
 function setPulseCollisionNeighborMode(value) {
     if (!PULSE_NEIGHBOR_OPTIONS.includes(value) || value === pulseRules.collisionNeighborMode || isMacroLoaded || isMacroPlaying) return;
     pulseRules.collisionNeighborMode = value;
-    pulseCycle.slots[pulseCycle.index].controls.collisionNeighborMode = value;
-    const presets = pulseCycle.presets ?? {};
-    rememberPulseNamedPreset(presets,pulseCycle.sources[pulseCycle.index],pulseCycle.slots[pulseCycle.index]);
-    if (Object.keys(presets).length) pulseCycle.presets = presets;
-    else delete pulseCycle.presets;
     recordLiveSimulationRules('pulseSparks');
     persistWorkspaceSettings(getWorkspaceSettings());
     settingsProfiles?.savePulseCycle();
@@ -5009,9 +4997,10 @@ function setPulseVisibility(visible) {
     settingsProfiles?.scheduleCapture();
 }
 
-function savePulseSettings(slots,index,sources,controlPresets,presets) {
+function savePulseSettings(slots,index,sources,controlPresets,presets,behavior) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     pulseCycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources,presets});
+    pulseRules = validatePulsePreferences({...pulseRules,...behavior});
     selectPulsePreset(PULSE_PRESET_CYCLE[index]);
     pulseControlPresets = validatePulseControlPresets(controlPresets);
     rememberCurrentCycle();
@@ -7841,7 +7830,7 @@ updateBrightnessEvoButtonUI();
         });
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
-        pulseSettingsUI=createPulseSettingsDialog({getCycle:getPulseSettingsCycle,getControlPresets:()=>pulseControlPresets,getPaletteSize:paletteLen,
+        pulseSettingsUI=createPulseSettingsDialog({getCycle:getPulseSettingsCycle,getBehavior:()=>pulseSlotControls(pulseRules),getControlPresets:()=>pulseControlPresets,getPaletteSize:paletteLen,
             saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
         networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,

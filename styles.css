@@ -3747,6 +3747,13 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     background:#b28b361a;
     color:var(--gold);
 }
+.pulse-settings-dialog .pulse-control-presets {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.pulse-settings-dialog .pulse-control-presets button {
+    min-height:36px;
+    padding:5px 4px;
+}
 .pulse-settings-dialog .pulse-step-row {
     display:flex; justify-content:space-between; align-items:center; gap:8px;
     color:#d6d1c5;
