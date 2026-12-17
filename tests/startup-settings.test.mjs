@@ -16,7 +16,7 @@ test('unknown palette and invalid fields fall back independently while retaining
 test('preferences round-trip with stable palette names and blocked saves report failure', () => {
     let text;
     const storage = { setItem: (key, value) => { text = value; }, getItem: () => text };
-    const settings = { ...DEFAULT_STARTUP, paletteName: 'Baby First Gaze', fill: 'seed', brushMode: 'continuous', brushColor: 'rainbow', symmetry: 'kaleidoscope' };
+    const settings = { ...DEFAULT_STARTUP, paletteName: 'Winter of Japan', fill: 'seed', brushMode: 'continuous', brushColor: 'rainbow', symmetry: 'kaleidoscope' };
     assert.equal(persistStartup(settings, storage), true);
     assert.deepEqual(loadStartup(storage), settings);
     assert.equal(persistStartup(settings, { setItem() { throw Error('Quota'); } }), false);
