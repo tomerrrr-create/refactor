@@ -249,7 +249,7 @@ try {
     const {emissionCooldown,...switches}=factorySlots[index];
     assert.equal(await page.locator(cooldown).inputValue(),String(emissionCooldown));
     for(const [key,value] of Object.entries(switches)){
-     const attribute=key.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
+     const attribute=key==='fibonacciImpact'?'lotus-trails':key.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
      assert.equal(await page.locator('[data-pulse-'+attribute+']').getAttribute('aria-checked'),String(value),key);
     }
     assert.equal(await page.locator(preset(index)).getAttribute('aria-pressed'),'true');
