@@ -264,6 +264,11 @@ try {
    assert.equal(await page.locator('[data-pulse-source="fibonacci"]').getAttribute('aria-pressed'),'false');
    await tap(cycle(0));
    const group=page.locator('#pulseSettingsDialog .pulse-control-group');
+   assert.deepEqual(await group.getByRole('switch').evaluateAll(buttons=>buttons.map(button=>
+    button.getAttributeNames().find(name=>name.startsWith('data-pulse-')))),[
+     'data-pulse-single-point-collisions','data-pulse-advance-on-emission','data-pulse-collision-spread',
+     'data-pulse-color-recovery','data-pulse-limit-emissions','data-pulse-fibonacci-impact','data-pulse-emission-jitter'
+   ]);
    assert(await group.evaluate(panel=>{
     const dialog=panel.closest('dialog');
     const bounds=panel.getBoundingClientRect();
@@ -423,7 +428,7 @@ try {
    assert.equal(await toolbar.locator('[data-cycle-slot]').count(),4);
    assert.equal(await toolbar.locator('button').count(),5);
    assert(await toolbar.locator('button').last().evaluate(button=>button.classList.contains('cycle-reset-dot')));
-   const expectedSwitches=[selector,spreadSelector,limitSelector,advanceSelector,recoverySelector,pointSelector,'[data-pulse-fibonacci-impact]'];
+   const expectedSwitches=[pointSelector,advanceSelector,spreadSelector,recoverySelector,limitSelector,'[data-pulse-fibonacci-impact]',selector];
    const switchButtons=switchRow.getByRole('switch');
    assert.equal(await switchButtons.count(),expectedSwitches.length);
    for (const [index,selector] of expectedSwitches.entries()){
@@ -461,7 +466,7 @@ try {
    assert.equal((await rules()).emissionCooldown,60,'cooldown is a draft until Save');
    assert.equal(await toggle.getAttribute('aria-checked'),'true');
    assert.equal(await spread.getAttribute('aria-checked'),'true');
-   assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-emission-jitter')&&!!button.querySelector('svg path')));
+   assert(await spread.evaluate(button=>button.previousElementSibling.hasAttribute('data-pulse-advance-on-emission')&&!!button.querySelector('svg path')));
    await tap(spreadSelector);
    assert.equal(await spread.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).collisionSpread,true,'spread is a draft until Save');
@@ -610,8 +615,8 @@ try {
    await openLimit();await limitInput.fill('321');await applyLimit();
    await tap(controlPreset(1));
    assert.equal(await cooldown.inputValue(),'60');
-   for(const button of [toggle,limit,advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'false');
-   for(const button of [spread,point])assert.equal(await button.getAttribute('aria-checked'),'true');
+   for(const button of [toggle,limit,recovery])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [advance,spread,point])assert.equal(await button.getAttribute('aria-checked'),'true');
    await tap(pointSelector);await setRange(cooldownSelector,27);
    await tap(controlPreset(2));
    for(const button of [spread,advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
@@ -856,6 +861,7 @@ try {
   await setImpact('[data-pulse-step="fibonacciFibonacci"]',2);
   // Isolate the collision Impact from the optional color changes on emission and recovery.
   await tap('[data-pulse-control-preset="1"]');
+  await tap('[data-pulse-advance-on-emission]');
   await tap('[data-pulse-single-point-collisions]');
   await tap('[data-pulse-collision-spread]');
   await tap('#pulseSettingsDialog [type="submit"]');

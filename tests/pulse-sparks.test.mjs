@@ -151,20 +151,25 @@ test('three personal control presets round-trip independently of Sources, Impact
  const first=pulsePresetControls(INITIAL_PULSE_RULES);
  assert.deepEqual(first,{emissionJitter:false,collisionSpread:false,limitEmissions:false,advanceOnEmission:false,
   colorRecovery:false,singlePointCollisions:true,emissionCooldown:60,fibonacciImpact:false});
- assert.deepEqual(presets.slots,[first,{...first,collisionSpread:true},
+ assert.deepEqual(presets.slots,[first,{...first,collisionSpread:true,advanceOnEmission:true},
   {...first,collisionSpread:true,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:false}]);
  const formerStandard={...first,emissionJitter:true,collisionSpread:true,advanceOnEmission:true,
   colorRecovery:true,singlePointCollisions:false};
  const customized={...formerStandard,emissionCooldown:17};
  const older = {index:1,slots:[formerStandard,customized,
   {...formerStandard,collisionSpread:false,limitEmissions:true,singlePointCollisions:true}]};
- assert.deepEqual(validatePulseControlPresets(older),{version:3,index:1,slots:[presets.slots[0],customized,presets.slots[2]]});
+ assert.deepEqual(validatePulseControlPresets(older),{version:4,index:1,slots:[presets.slots[0],customized,presets.slots[2]]});
  const previous={version:2,index:0,slots:[
   {...formerStandard,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
   {...first,emissionCooldown:4},
   {...formerStandard,limitEmissions:true}
  ]};
  assert.deepEqual(validatePulseControlPresets(previous),presets);
+ const formerSecond={...first,collisionSpread:true};
+ const versionThree={version:3,index:0,slots:[first,formerSecond,presets.slots[2]]};
+ assert.deepEqual(validatePulseControlPresets(versionThree),presets,'an untouched preset II adopts the arrow');
+ const customVersionThree={...versionThree,slots:[first,{...formerSecond,emissionCooldown:32},presets.slots[2]]};
+ assert.deepEqual(validatePulseControlPresets(customVersionThree).slots[1],customVersionThree.slots[1]);
  assert.equal(createPulseControlPresets(customized).index,null);
  assert.equal(createPulseControlPresets(formerStandard).index,0);
  presets.index=1;

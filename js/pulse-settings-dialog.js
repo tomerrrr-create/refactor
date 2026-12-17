@@ -123,7 +123,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
  });
  const switchRow=document.createElement('div');
  switchRow.className='pulse-switch-row';
- switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button,singlePoint.button,fibonacciImpact.button);
+ switchRow.append(singlePoint.button,advance.button,spread.button,recovery.button,limit.button,fibonacciImpact.button,jitter.button);
  const cooldown=document.createElement('div');
  cooldown.className='pulse-cooldown';
  cooldown.innerHTML=`<label dir="auto" for="pulse-emission-cooldown"></label>

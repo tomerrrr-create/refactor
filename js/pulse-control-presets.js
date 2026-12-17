@@ -13,6 +13,14 @@ export function pulsePresetControls(rules) {
 
 function formerSlots(version) {
     const standard = FORMER_STANDARD;
+    if (version === 3) {
+        const first = pulsePresetControls(INITIAL_PULSE_RULES);
+        return [
+            first,
+            {...first,collisionSpread:true},
+            {...first,collisionSpread:true,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:false}
+        ];
+    }
     if (version === 2) return [
         {...standard,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
         {...pulsePresetControls(INITIAL_PULSE_RULES),emissionCooldown:4},
@@ -33,16 +41,16 @@ export function createPulseControlPresets(rules = INITIAL_PULSE_RULES) {
     const standard = pulsePresetControls(INITIAL_PULSE_RULES);
     const current = pulsePresetControls(rules);
     const index = sameControls(current,standard)||sameControls(current,FORMER_STANDARD) ? 0 : null;
-    return {version:3,index,slots:[
+    return {version:4,index,slots:[
         standard,
-        {...standard,collisionSpread:true},
+        {...standard,collisionSpread:true,advanceOnEmission:true},
         {...standard,collisionSpread:true,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:false}
     ]};
 }
 
 export function validatePulseControlPresets(value) {
     const {version,index,slots} = value ?? {};
-    if (![undefined,2,3].includes(version) || !Array.isArray(slots) || slots.length !== 3 ||
+    if (![undefined,2,3,4].includes(version) || !Array.isArray(slots) || slots.length !== 3 ||
         (index !== null && (!Number.isInteger(index) || index < 0 || index >= slots.length))) {
         throw Error('Invalid Pulse Sparks control presets');
     }
