@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,LOTUS_TRAIL_VERSION,DEFAULT_PULSE_RULES,FORMER_PULSE_CONTROL_DEFAULTS,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,LOTUS_TRAIL_VERSION,DEFAULT_PULSE_RULES,FORMER_INTERACTIONS_CONTROLS,FORMER_PULSE_CONTROL_DEFAULTS,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -87,7 +87,7 @@ test('emitting cells optionally advance once, retaining the wave type and cooldo
   assert.equal(board[0].k,expected);
  }
  const rules={...base,advanceOnEmission:true};
- assert.equal(INITIAL_PULSE_RULES.advanceOnEmission,false);
+ assert.equal(INITIAL_PULSE_RULES.advanceOnEmission,true);
  assert.equal(validatePulseRules({}).advanceOnEmission,false);
  assert.throws(()=>validatePulseRules({advanceOnEmission:1}));
  assert(!Object.hasOwn(createPulseCycle(rules).slots[0],'advanceOnEmission'));
@@ -149,18 +149,19 @@ test('three personal control presets round-trip independently of Sources, Impact
  assert.equal(presets.slots.length,3);
  assert.equal(presets.index,0);
  const first=pulsePresetControls(INITIAL_PULSE_RULES);
- assert.deepEqual(first,{emissionJitter:false,collisionSpread:true,limitEmissions:false,advanceOnEmission:false,
-  colorRecovery:true,singlePointCollisions:false,emissionCooldown:60,fibonacciImpact:false});
+ assert.deepEqual(first,{emissionJitter:false,collisionSpread:false,limitEmissions:false,advanceOnEmission:true,
+  colorRecovery:true,singlePointCollisions:true,emissionCooldown:60,fibonacciImpact:false});
  const previousFirst=pulsePresetControls(FORMER_PULSE_CONTROL_DEFAULTS);
- const second={...previousFirst,collisionSpread:true,advanceOnEmission:true};
- const third={...second,colorRecovery:true,singlePointCollisions:false};
+ const previousSecond={...previousFirst,collisionSpread:true,advanceOnEmission:true};
+ const second={...previousFirst,fibonacciImpact:true};
+ const third={...previousSecond,colorRecovery:true,singlePointCollisions:false};
  assert.deepEqual(presets.slots,[{...first,collisionNeighborMode:'all'},second,third]);
  const formerStandard={...first,emissionJitter:true,collisionSpread:true,advanceOnEmission:true,
   colorRecovery:true,singlePointCollisions:false};
  const customized={...formerStandard,emissionCooldown:17};
  const older = {index:1,slots:[formerStandard,customized,
   {...formerStandard,collisionSpread:false,limitEmissions:true,singlePointCollisions:true}]};
- assert.deepEqual(validatePulseControlPresets(older),{version:5,index:1,slots:[presets.slots[0],customized,third]});
+ assert.deepEqual(validatePulseControlPresets(older),{version:6,index:1,slots:[presets.slots[0],customized,third]});
  const previous={version:2,index:0,slots:[
   {...formerStandard,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
   {...previousFirst,emissionCooldown:4},
@@ -169,13 +170,21 @@ test('three personal control presets round-trip independently of Sources, Impact
  assert.deepEqual(validatePulseControlPresets(previous),presets);
  const formerSecond={...previousFirst,collisionSpread:true};
  const versionThree={version:3,index:0,slots:[previousFirst,formerSecond,third]};
- assert.deepEqual(validatePulseControlPresets(versionThree),presets,'an untouched preset II adopts the arrow');
+ assert.deepEqual(validatePulseControlPresets(versionThree),presets,'an untouched preset II adopts Lotus and single-point collisions');
  const customVersionThree={...versionThree,slots:[previousFirst,{...formerSecond,emissionCooldown:32},third]};
  assert.deepEqual(validatePulseControlPresets(customVersionThree).slots[1],customVersionThree.slots[1]);
- const versionFour={version:4,index:0,slots:[previousFirst,second,third]};
+ const versionFour={version:4,index:0,slots:[previousFirst,previousSecond,third]};
  assert.deepEqual(validatePulseControlPresets(versionFour),presets);
  versionFour.slots[0]={...previousFirst,emissionCooldown:27};
  assert.deepEqual(validatePulseControlPresets(versionFour).slots[0],{...versionFour.slots[0],collisionNeighborMode:'all'});
+ const previousInteractions={...pulsePresetControls(FORMER_INTERACTIONS_CONTROLS),collisionNeighborMode:'all'};
+ assert.deepEqual(validatePulseControlPresets({version:5,index:0,slots:[previousInteractions,previousSecond,third]}),presets);
+ const customFirst={...previousInteractions,collisionNeighborMode:'farthest'};
+ const versionFive={version:5,index:1,slots:[customFirst,previousSecond,third]};
+ assert.deepEqual(validatePulseControlPresets(versionFive),{version:6,index:1,slots:[customFirst,second,third]});
+ const customSecond={...previousSecond,emissionCooldown:27};
+ versionFive.slots[1]=customSecond;
+ assert.deepEqual(validatePulseControlPresets(versionFive).slots[1],customSecond);
  assert.equal(createPulseControlPresets(customized).index,null);
  assert.equal(createPulseControlPresets(formerStandard).index,0);
  presets.index=1;
@@ -212,7 +221,7 @@ test('the lotus paints one seeded, winding, 11-cell palette trail from a single 
   const state=createPulseState(n,14237);
   state.front=[[center-1,1,4,1],[center+1,2,4,1]];
   state.emissionCooldowns=Array(n*n).fill(60);
-  const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime',primePrime:3,singlePointCollisions:true,fibonacciImpact:true,lotusTrailVersion:LOTUS_TRAIL_VERSION};
+  const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime',primePrime:3,singlePointCollisions:true,fibonacciImpact:true,lotusTrailVersion:2};
   assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}),/seed/);
   const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
   const result=runPulseSparksGeneration(n,structuredClone(board),colors,snapshot.state,snapshot.rules);
@@ -245,7 +254,7 @@ test('the lotus paints from multiple collision cells and stops at blocked cells'
  state.emissionCooldowns=Array(n*n).fill(60);
  const rules={...DEFAULT_PULSE_RULES,fibonacciFibonacci:2};
  const fixed=runPulseSparksGeneration(n,structuredClone(board),palette,state,rules);
- const lotus=runPulseSparksGeneration(n,structuredClone(board),palette,state,{...rules,fibonacciImpact:true});
+ const lotus=runPulseSparksGeneration(n,structuredClone(board),palette,state,{...rules,fibonacciImpact:true,lotusTrailVersion:2});
  const centers=fixed.board.flatMap((cell,index)=>cell.prevK===null?[index]:[]);
  assert.equal(centers.length,3);
  for(const index of centers)assert.equal(lotus.board[index].k,2,'trails reserve all collision colors');
@@ -254,9 +263,39 @@ test('the lotus paints from multiple collision cells and stops at blocked cells'
  isolated.state.emissionSeed=123;
  isolated.state.front=isolated.state.front.map(wave=>[...wave,2]);
  isolated.state.emissionCooldowns=Array(isolated.n*isolated.n).fill(60);
- const blocked=runPulseSparksGeneration(isolated.n,structuredClone(isolated.board),palette,isolated.state,{...rules,fibonacciImpact:true});
+ const blocked=runPulseSparksGeneration(isolated.n,structuredClone(isolated.board),palette,isolated.state,{...rules,fibonacciImpact:true,lotusTrailVersion:2});
  assert(blocked.board.filter(cell=>cell.isGold).every(cell=>cell.k===0));
  assert.equal(blocked.board[12].k,5);
+});
+
+test('new Lotus runs sample about one in five collisions while every collision applies Impact',()=>{
+ const {n,board,state}=collisionFixture(false,3);
+ state.front=state.front.map(wave=>[...wave,2]);
+ state.emissionCooldowns=Array(n*n).fill(60);
+ const impact={...DEFAULT_PULSE_RULES,fibonacciFibonacci:2,singlePointCollisions:true};
+ const lotus={...impact,fibonacciImpact:true};
+ let trails=0;
+ let sampledSeed;
+ for(let seed=0;seed<1000;seed++){
+  const runtime={...state,emissionSeed:seed,frame:1+seed%7};
+  const result=runPulseSparksGeneration(n,structuredClone(board),palette,runtime,lotus);
+  const plain=runPulseSparksGeneration(n,structuredClone(board),palette,runtime,impact);
+  assert.equal(result.board[12].k,5);
+  assert.deepEqual(result.state,plain.state);
+  if (result.board[11].k!==plain.board[11].k || result.board[13].k!==plain.board[13].k) {
+   trails++;
+   sampledSeed=seed;
+  }
+ }
+ assert(trails>=170&&trails<=230,'the seeded sample stays close to 20 percent');
+ const runtime={...state,emissionSeed:sampledSeed,frame:1+sampledSeed%7};
+ const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({
+  pulseVersion:1,rules:{...lotus,lotusTrailVersion:LOTUS_TRAIL_VERSION},state:runtime
+ })));
+ assert.deepEqual(
+  runPulseSparksGeneration(n,structuredClone(board),palette,snapshot.state,snapshot.rules),
+  runPulseSparksGeneration(n,structuredClone(board),palette,runtime,lotus)
+ );
 });
 
 test('lotus trails modestly favor the next painted color over a neighboring palette rank',()=>{
@@ -267,8 +306,8 @@ test('lotus trails modestly favor the next painted color over a neighboring pale
  state.front=[[11,1,4,1],[13,2,4,1]];
  state.emissionCooldowns=Array(n*n).fill(60);
  const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime',primePrime:2,
-  singlePointCollisions:true,fibonacciImpact:true};
- const legacy=validatePulseSnapshot({pulseVersion:1,rules,state:{...state,emissionSeed:0}});
+  singlePointCollisions:true,fibonacciImpact:true,lotusTrailVersion:2};
+ const legacy=validatePulseSnapshot({pulseVersion:1,rules:{...rules,lotusTrailVersion:undefined},state:{...state,emissionSeed:0}});
  assert.equal(legacy.rules.lotusTrailVersion,1);
  assert.equal(validatePulsePreferences(legacy.rules).lotusTrailVersion,undefined);
  const count=(north,south)=>{
@@ -381,7 +420,7 @@ test('collision spread moves only immediate neighbors by one sorted rank',()=>{
  for(const [i,k] of [[23,7],[24,8],[25,48],[16,8],[17,1],[18,11],[15,6],[30,50]]) {
   assert.deepEqual(board[i],tile(k, i===30));
  }
- assert.equal(INITIAL_PULSE_RULES.collisionSpread,true);
+ assert.equal(INITIAL_PULSE_RULES.collisionSpread,false);
  assert.equal(validatePulsePreferences({}).collisionSpread,false);
  assert.equal(validatePulsePreferences({collisionSpread:false}).collisionSpread,false);
  assert.throws(()=>validatePulseRules({collisionSpread:1}));
@@ -1080,6 +1119,11 @@ test('old and new snapshots resolve cycle positions without changing their recor
 
 test('moving Interactions first upgrades its factory controls and preserves custom slots', () => {
  const factory=withPulseCycleControls(createPulseCycle());
+ const versionSeven={...factory,version:7,slots:factory.slots.map(slot=>structuredClone(slot))};
+ versionSeven.slots[0].controls={...versionSeven.slots[0].controls,collisionSpread:true,advanceOnEmission:false,singlePointCollisions:false};
+ assert.deepEqual(validatePulseCycle(versionSeven),factory);
+ versionSeven.slots[0].controls.emissionLimit=125;
+ assert.deepEqual(validatePulseCycle(versionSeven).slots[0].controls,versionSeven.slots[0].controls);
  const sources=['classic','fibonacciEcho','primeOrbit','interactions'];
  const old={version:6,index:3,sources,slots:[...factory.slots.slice(1),factory.slots[0]]};
  old.slots[3]={...old.slots[3],controls:{...old.slots[0].controls}};

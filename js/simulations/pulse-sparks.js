@@ -7,7 +7,8 @@ export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 export const DEFAULT_SQUARE_IMPACT = 1;
 const LOTUS_TRAIL_LENGTH = 11;
-export const LOTUS_TRAIL_VERSION = 2;
+export const LOTUS_TRAIL_VERSION = 3;
+const LOTUS_TRAIL_CHANCE = 1 / 5;
 const REFRACTORY = 4;
 const RECOVERY_RANK_SPAN = 4;
 const DEFAULT_EMISSION_LIMIT = 500;
@@ -49,12 +50,14 @@ const VERSION_FIVE_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'interactions',
 const VERSION_FIVE_SLOT_ORDER = [2, 3, 0, 1];
 const VERSION_SIX_SLOT_ORDER = [3, 0, 1, 2];
 export const PULSE_PRESET_CYCLE = Object.freeze(VERSION_FIVE_SLOT_ORDER.map(index => VERSION_FIVE_PULSE_CYCLE[index]));
-export const PULSE_CYCLE_VERSION = 7;
+export const PULSE_CYCLE_VERSION = 8;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
 export const FORMER_PULSE_CONTROL_DEFAULTS = Object.freeze({...PULSE_RULE_BASELINE,
     emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,singlePointCollisions:true});
-export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.interactions,
+export const FORMER_INTERACTIONS_CONTROLS = Object.freeze({...PULSE_RULE_BASELINE,
     emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,collisionSpread:true,colorRecovery:true});
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.interactions,
+    emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:true});
 export const PULSE_SOURCE_MASKS = Object.freeze({
     both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7
 });
@@ -82,7 +85,7 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
         throw Error('Invalid Pulse Sparks square impact setting');
     }
     delete rules.fibonacciImpactVersion;
-    if (rules.lotusTrailVersion !== undefined && ![1,LOTUS_TRAIL_VERSION].includes(rules.lotusTrailVersion)) {
+    if (rules.lotusTrailVersion !== undefined && ![1,2,LOTUS_TRAIL_VERSION].includes(rules.lotusTrailVersion)) {
         throw Error('Invalid Pulse Sparks lotus trail version');
     }
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
@@ -189,8 +192,8 @@ export function validatePulseCycle(value) {
     const version = value?.version;
     const formerCycle = version === 5 ? VERSION_FIVE_PULSE_CYCLE : version === 4 ? VERSION_FOUR_PULSE_CYCLE : version === 3 ? VERSION_THREE_PULSE_CYCLE : slotCount === LEGACY_PULSE_PRESET_CYCLE.length
         ? LEGACY_PULSE_PRESET_CYCLE : PREVIOUS_PULSE_PRESET_CYCLE;
-    const expectedCount = [6,PULSE_CYCLE_VERSION].includes(version) ? PULSE_PRESET_CYCLE.length : formerCycle.length;
-    if (!Array.isArray(value?.slots) || ![undefined,3,4,5,6,PULSE_CYCLE_VERSION].includes(version) || slotCount !== expectedCount ||
+    const expectedCount = [6,7,PULSE_CYCLE_VERSION].includes(version) ? PULSE_PRESET_CYCLE.length : formerCycle.length;
+    if (!Array.isArray(value?.slots) || ![undefined,3,4,5,6,7,PULSE_CYCLE_VERSION].includes(version) || slotCount !== expectedCount ||
         !Array.isArray(value.sources) || value.sources.length !== slotCount || !integer(value.index, 0, slotCount - 1)) {
         throw Error('Invalid Pulse Sparks cycle');
     }
@@ -213,7 +216,7 @@ export function validatePulseCycle(value) {
         }
         return source;
     });
-    if (![5,6,PULSE_CYCLE_VERSION].includes(version)) {
+    if (![5,6,7,PULSE_CYCLE_VERSION].includes(version)) {
         // Refresh inherited positions while keeping personal assignments and the selected slot.
         VERSION_FIVE_PULSE_CYCLE.forEach((id, index) => {
             const former = formerCycle[index];
@@ -227,11 +230,12 @@ export function validatePulseCycle(value) {
             slots[index] = applyPulseSlotPreset(slots[index], PULSE_PRESETS[id]);
         }
     });
-    const order = version === PULSE_CYCLE_VERSION ? [0, 1, 2, 3] : version === 6 ? VERSION_SIX_SLOT_ORDER : VERSION_FIVE_SLOT_ORDER;
+    const order = [7,PULSE_CYCLE_VERSION].includes(version) ? [0, 1, 2, 3] : version === 6 ? VERSION_SIX_SLOT_ORDER : VERSION_FIVE_SLOT_ORDER;
     const formerFirst = slots[order[0]];
+    const formerDefaults = version === 7 ? FORMER_INTERACTIONS_CONTROLS : FORMER_PULSE_CONTROL_DEFAULTS;
     if (version !== PULSE_CYCLE_VERSION && sources[order[0]] === 'interactions' && !presets?.interactions &&
         matchesPulsePreset(formerFirst,PULSE_PRESETS.interactions) && formerFirst.controls &&
-        PULSE_SLOT_CONTROL_KEYS.every(key => formerFirst.controls[key] === FORMER_PULSE_CONTROL_DEFAULTS[key])) {
+        PULSE_SLOT_CONTROL_KEYS.every(key => formerFirst.controls[key] === formerDefaults[key])) {
         formerFirst.controls = pulseFactorySlotControls('interactions');
     }
     return {version:PULSE_CYCLE_VERSION,slots:order.map(index=>slots[index]),
@@ -349,12 +353,15 @@ function walkLotusTrail(n, origin, rank, seed, blocked, collisions, board, color
     return path;
 }
 
-function paintLotusTrails(n, board, palette, collisionRanks, collisions, resolved, state, setColor, version) {
+function paintLotusTrails(n, board, palette, collisionRanks, collisions, resolved, state, setColor, version = LOTUS_TRAIL_VERSION) {
     const length = palette.length;
-    const colors = version === 1 ? null : palette.map(toOklab);
+    let colors = version === 1 ? null : undefined;
     const occupied = new Set(collisionRanks.keys());
     const blocked = index => board[index].isGold || occupied.has(index) || resolved.has(index);
     for (const [origin, rank] of collisionRanks) {
+        // Sample resolved collision cells independently of the trail's route.
+        if (version >= 3 && pulseRoll(state.emissionSeed ^ 0xbb67ae85, origin, state.frame) >= LOTUS_TRAIL_CHANCE * 0x100000000) continue;
+        if (colors === undefined) colors = palette.map(toOklab);
         const seed = pulseRoll(state.emissionSeed ^ 0x510e527f, origin, state.frame);
         let path = walkLotusTrail(n, origin, rank, seed, blocked, collisions, board, colors);
         // Try other bends if the first path gets boxed in by a boundary or itself.
@@ -712,7 +719,7 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
 
 export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
     if (cycleIndex !== undefined) {
-        if (cycleVersion === PULSE_CYCLE_VERSION) return cycleIndex;
+        if (cycleVersion === 7 || cycleVersion === PULSE_CYCLE_VERSION) return cycleIndex;
         if (cycleVersion === 6) return VERSION_SIX_SLOT_ORDER.indexOf(cycleIndex);
         if ([3,4,5].includes(cycleVersion)) return VERSION_FIVE_SLOT_ORDER.indexOf(cycleIndex);
     }
@@ -728,7 +735,7 @@ export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
 export function validatePulseSnapshot(value) {
     if(!value||value.pulseVersion!==1)throw Error('Invalid pulse snapshot');
     const cycle = value.cycleVersion === undefined ? LEGACY_PULSE_PRESET_CYCLE : PULSE_PRESET_CYCLE;
-    if ((![undefined,2,3,4,5,6,PULSE_CYCLE_VERSION].includes(value.cycleVersion)) ||
+    if ((![undefined,2,3,4,5,6,7,PULSE_CYCLE_VERSION].includes(value.cycleVersion)) ||
         (value.cycleIndex !== undefined && !integer(value.cycleIndex, 0, cycle.length - 1))) {
         throw Error('Invalid Pulse Sparks cycle position');
     }

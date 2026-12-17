@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {PULSE_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE,PULSE_SOURCE_MASKS,pulseFactorySlotControls} from '../js/simulations/pulse-sparks.js';
+import {PULSE_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE,PULSE_SOURCE_MASKS,pulseFactorySlotControls,LOTUS_TRAIL_VERSION} from '../js/simulations/pulse-sparks.js';
 import {createPulseControlPresets} from '../js/pulse-control-presets.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
@@ -113,7 +113,9 @@ try {
    assert.equal(first.emissionLimit,117);
    assert.equal(first.collisionNeighborMode,'farthest');
    assert.equal(first.limitEmissions,true);
-   assert.equal(first.collisionSpread,true);
+   assert.equal(first.collisionSpread,false);
+   assert.equal(first.fibonacciImpact,true);
+   assert.equal(first.singlePointCollisions,true);
    await tap('#btnStepForward');
    await tap('#btnPulseSparks');
    const second=await rules();
@@ -202,7 +204,7 @@ try {
    await swipe();
    await tap(cooldownPreset(1));await tap(save);
    for(let i=0;i<4;i++)await step();
-   await swipe();await tap(lotus);
+   await swipe();
    assert.equal(await button.getAttribute('aria-checked'),'true');
    await tap(cooldownPreset(0));assert(await impact.isEnabled());
    await tap(cooldownPreset(1));assert(await impact.isEnabled());
@@ -214,7 +216,8 @@ try {
    assert.equal((await rules()).primeFibonacci,8);
    for(let i=0;i<10;i++)await step();
    const recorded=await state();
-   assert(recorded.logs.some(line=>line.includes('"fibonacciImpact":true')&&line.includes('"emissionSeed":')));
+   assert(recorded.logs.some(line=>line.includes('"fibonacciImpact":true')&&line.includes('"emissionSeed":')&&
+    line.includes('"lotusTrailVersion":'+LOTUS_TRAIL_VERSION)));
    assert.deepEqual(await replay(page,recorded.logs.join('\n')),recorded.tiles);
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    assert.equal((await rules()).fibonacciImpact,true);
@@ -485,8 +488,8 @@ try {
    await tap('[data-cycle-slot="0"]');
    await tap('[data-pulse-preset="rendezvous"]');
    await tap('#pulseSettingsDialog [data-reset]');
-   for(const button of [toggle,advance])assert.equal(await button.getAttribute('aria-checked'),'false');
-   for(const button of [spread,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
+   for(const button of [toggle,spread])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await limit.getAttribute('aria-checked'),'false','reset turns the limit off');
    assert.match(await limit.getAttribute('title'),/500/);
    assert.equal(await cooldown.inputValue(),'60','default reset restores the cooldown');
@@ -533,9 +536,9 @@ try {
    await tap('#btnPlayPauseLife');
    await page.waitForFunction(()=>spiralTest.state().gen>=3);
    await swipe();await tap('[data-pulse-preset="interactions"]');
-   assert.equal(await point.getAttribute('aria-checked'),'false');
+   assert.equal(await point.getAttribute('aria-checked'),'true');
    assert.equal((await rules()).singlePointCollisions,false,'the new toggle remains a draft until Save');
-   for(const control of [pointSelector,limitSelector,advanceSelector])await tap(control);
+   for(const control of [spreadSelector,limitSelector])await tap(control);
    await setRange(cooldownSelector,47);
    await openLimit();await limitInput.fill('240');await applyLimit();
    await openNeighbors();await neighborMode.selectOption('farthest');
@@ -604,11 +607,11 @@ try {
    await showPulse();
    await tap('#btnPulseSparks');
    await swipe();await tap('#pulseSettingsDialog [data-reset]');
-   for(const button of [toggle,advance])assert.equal(await button.getAttribute('aria-checked'),'false');
-   for(const button of [spread,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
+   for(const button of [toggle,spread])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await limit.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).limitEmissions,true,'the reset is a draft until Save');
-   assert.equal(await point.getAttribute('aria-checked'),'false','reset restores the Interactions collision mode');
+   assert.equal(await point.getAttribute('aria-checked'),'true','reset restores the Interactions collision mode');
    assert.equal((await rules()).advanceOnEmission,true,'reset is a draft until Save');
    await tap(save);
    for(const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']){
@@ -625,8 +628,9 @@ try {
    await openLimit();await limitInput.fill('321');await applyLimit();
    await tap(controlPreset(1));
    assert.equal(await cooldown.inputValue(),'60');
-   for(const button of [toggle,limit,recovery])assert.equal(await button.getAttribute('aria-checked'),'false');
-   for(const button of [advance,spread,point])assert.equal(await button.getAttribute('aria-checked'),'true');
+   for(const button of [toggle,limit,recovery,advance,spread])assert.equal(await button.getAttribute('aria-checked'),'false');
+   assert.equal(await point.getAttribute('aria-checked'),'true');
+   assert.equal(await page.locator('[data-pulse-lotus-trails]').getAttribute('aria-checked'),'true');
    await tap(pointSelector);await setRange(cooldownSelector,27);
    await tap(controlPreset(2));
    for(const button of [spread,advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
@@ -634,9 +638,9 @@ try {
    assert.equal(await point.getAttribute('aria-checked'),'false');
    assert.equal(await cooldown.inputValue(),'60');
    await tap(controlPreset(0));
-   assert.equal(await point.getAttribute('aria-checked'),'false');
-   for(const button of [toggle,limit,advance])assert.equal(await button.getAttribute('aria-checked'),'false');
-   for(const button of [spread,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
+   assert.equal(await point.getAttribute('aria-checked'),'true');
+   for(const button of [toggle,limit,spread])assert.equal(await button.getAttribute('aria-checked'),'false');
+   for(const button of [advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await cooldown.inputValue(),'60');
    await tap(controlPreset(1));
    assert.equal(await point.getAttribute('aria-checked'),'false');
@@ -667,7 +671,7 @@ try {
    await swipe();await tap(controlPreset(1));
    assert.equal(await cooldown.inputValue(),'27','selecting the saved slot loads its own rules again');
    await tap('#pulseSettingsDialog [data-reset]');await tap(save);
-   assert.equal((await rules()).singlePointCollisions,false);
+   assert.equal((await rules()).singlePointCollisions,true);
 
    if (config.lang==='en') {
     await page.evaluate(()=>{
@@ -676,7 +680,7 @@ try {
     });
     await showPulse();
     await tap('#btnPulseSparks');
-    await swipe();await tap(pointSelector);await openLimit();await limitInput.fill('240');await applyLimit();await tap(limitSelector);await tap(save);
+    await swipe();await openLimit();await limitInput.fill('240');await applyLimit();await tap(limitSelector);await tap(save);
     await tap('#btnStepForward');
     const limitedRuntime=await runtime();
     assert.equal(limitedRuntime.n,249);
@@ -872,9 +876,8 @@ try {
   await setImpact('[data-pulse-step="fibonacciFibonacci"]',2);
   // Isolate the collision Impact from the optional color changes on emission and recovery.
   await tap('[data-pulse-control-preset="1"]');
-  await tap('[data-pulse-advance-on-emission]');
+  await tap('[data-pulse-lotus-trails]');
   await tap('[data-pulse-single-point-collisions]');
-  await tap('[data-pulse-collision-spread]');
   await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).primeFibonacci,3);
   const checkpoint=await page.evaluate(()=>spiralTest.project()),initial=(await state()).tiles;

@@ -1,4 +1,4 @@
-import { FORMER_PULSE_CONTROL_DEFAULTS, INITIAL_PULSE_RULES, PULSE_MIN_EMISSION_COOLDOWN, PULSE_MAX_EMISSION_COOLDOWN,
+import { FORMER_INTERACTIONS_CONTROLS, FORMER_PULSE_CONTROL_DEFAULTS, INITIAL_PULSE_RULES, PULSE_MIN_EMISSION_COOLDOWN, PULSE_MAX_EMISSION_COOLDOWN,
     PULSE_NEIGHBOR_OPTIONS } from './simulations/pulse-sparks.js';
 
 const SWITCHES = ['emissionJitter', 'collisionSpread', 'limitEmissions', 'advanceOnEmission', 'colorRecovery', 'singlePointCollisions'];
@@ -8,8 +8,9 @@ const FORMER_STANDARD = Object.freeze({
     colorRecovery:true, singlePointCollisions:false, emissionCooldown:60, fibonacciImpact:false
 });
 const previousFirst = pulsePresetControls(FORMER_PULSE_CONTROL_DEFAULTS);
-const currentSecond = {...previousFirst,collisionSpread:true,advanceOnEmission:true};
-const currentThird = {...currentSecond,colorRecovery:true,singlePointCollisions:false};
+const formerSecond = {...previousFirst,collisionSpread:true,advanceOnEmission:true};
+const currentSecond = {...previousFirst,fibonacciImpact:true};
+const currentThird = {...formerSecond,colorRecovery:true,singlePointCollisions:false};
 
 export function pulsePresetControls(rules) {
     return {...Object.fromEntries(KEYS.map(key => [key, rules[key]])),fibonacciImpact:rules.fibonacciImpact ?? false};
@@ -17,7 +18,10 @@ export function pulsePresetControls(rules) {
 
 function formerSlots(version) {
     const standard = FORMER_STANDARD;
-    if (version === 4) return [previousFirst,currentSecond,currentThird];
+    if (version === 5) return [
+        {...pulsePresetControls(FORMER_INTERACTIONS_CONTROLS),collisionNeighborMode:'all'},formerSecond,null
+    ];
+    if (version === 4) return [previousFirst,formerSecond,currentThird];
     if (version === 3) return [previousFirst,{...previousFirst,collisionSpread:true},currentThird];
     if (version === 2) return [
         {...standard,colorRecovery:false,singlePointCollisions:true,emissionCooldown:4},
@@ -39,7 +43,7 @@ export function createPulseControlPresets(rules = INITIAL_PULSE_RULES) {
     const standard = pulsePresetControls(INITIAL_PULSE_RULES);
     const current = pulsePresetControls(rules);
     const index = sameControls(current,standard)||sameControls(current,FORMER_STANDARD) ? 0 : null;
-    return {version:5,index,slots:[
+    return {version:6,index,slots:[
         {...standard,collisionNeighborMode:INITIAL_PULSE_RULES.collisionNeighborMode},
         {...currentSecond},
         {...currentThird}
@@ -48,7 +52,7 @@ export function createPulseControlPresets(rules = INITIAL_PULSE_RULES) {
 
 export function validatePulseControlPresets(value) {
     const {version,index,slots} = value ?? {};
-    if (![undefined,2,3,4,5].includes(version) || !Array.isArray(slots) || slots.length !== 3 ||
+    if (![undefined,2,3,4,5,6].includes(version) || !Array.isArray(slots) || slots.length !== 3 ||
         (index !== null && (!Number.isInteger(index) || index < 0 || index >= slots.length))) {
         throw Error('Invalid Pulse Sparks control presets');
     }
@@ -64,9 +68,9 @@ export function validatePulseControlPresets(value) {
             throw Error('Invalid Pulse Sparks control preset');
         }
         const controls = pulsePresetControls(slot);
-        if (priorDefaults && sameControls(controls,priorDefaults[position])) return defaults.slots[position];
-        return position === 0
-            ? {...controls,collisionNeighborMode:slot.collisionNeighborMode ?? INITIAL_PULSE_RULES.collisionNeighborMode}
-            : controls;
+        if (position === 0) controls.collisionNeighborMode = slot.collisionNeighborMode ?? INITIAL_PULSE_RULES.collisionNeighborMode;
+        const prior = priorDefaults?.[position];
+        if (prior && sameControls(controls,prior)) return defaults.slots[position];
+        return controls;
     })};
 }

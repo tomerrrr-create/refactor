@@ -64,9 +64,10 @@ try {
    const applied=await page.evaluate(()=>spiralTest.pulseRules());
    assert.equal(applied.sourceMode,source);
    assert.equal(applied[key],impact);
-   assert.equal(applied.collisionSpread,index===0);
+   assert.equal(applied.collisionSpread,false);
    assert.equal(applied.colorRecovery,index===0);
-   assert.equal(applied.singlePointCollisions,index!==0);
+   assert.equal(applied.singlePointCollisions,true);
+   assert.equal(applied.advanceOnEmission,index===0);
    assert.equal(applied.collisionNeighborMode,'all');
   }
   await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Prime');
