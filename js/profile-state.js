@@ -269,7 +269,7 @@ function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = tru
         if (Object.hasOwn(saved.settings, key)) result.settings[key] = clone(saved.settings[key]);
         else delete result.settings[key];
     }
-    if (autosavePulseSwitches && !result.settings.cycles.pulseSparks?.slots.some(slot => slot.controls)) {
+    if (autosavePulseSwitches && !result.settings.cycles.pulseSparks) {
         const draftRules = draft.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
         const savedRules = result.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
         if (AUTOSAVED_PULSE_PREFERENCES.some(key => draftRules[key] !== savedRules[key])) {
