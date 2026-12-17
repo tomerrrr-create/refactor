@@ -166,11 +166,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   draftSource=source;
   slotControls=draft.controls;
   const selected=controlPresets.slots[controlPresets.index];
-  if (assigned) controlPresets.index=null;
-  else if (!selected || !matchesControlPreset(slotControls,selected)) {
-   const match=source.startsWith('custom-')?-1:controlPresets.slots.findIndex(preset=>matchesControlPreset(slotControls,preset));
-   controlPresets.index=match<0?null:match;
-  }
+  if (assigned || !selected || !matchesControlPreset(slotControls,selected)) controlPresets.index=null;
   render();
  }
  function refreshControls(){

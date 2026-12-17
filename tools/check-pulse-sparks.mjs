@@ -341,7 +341,7 @@ try {
    await tap('#pulseSettingsDialog [data-reset]');
    await tap(save);
    await swipe();
-   await assertControls(0);
+   assert.equal(await page.locator('[data-pulse-control-preset][aria-pressed="true"]').count(),0);
    await tap(dotSelector);
    await assertControls(0);
    await tap(save);
