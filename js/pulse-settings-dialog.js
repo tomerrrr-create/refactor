@@ -1,5 +1,5 @@
 import {createPulseCycle,withPulseCycleControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,DEFAULT_SQUARE_IMPACT,
- PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,pulseFactorySlotControls,
+ PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,pulseFactorySlotControls,pulseEmissionLimitForPalette,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_OPTIONS} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
@@ -17,7 +17,7 @@ export function setPulseCycleGlyph(svg, mode) {
  }
 }
 
-export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
+export function createPulseSettingsDialog({getCycle,getControlPresets,getPaletteSize,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML=`
   <form>
@@ -50,7 +50,8 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   button.setAttribute('role','switch');
   button.innerHTML=`<svg viewBox="0 0 12 12" aria-hidden="true">${glyph}</svg>`;
   function refresh(){
-   button.title=getText(label+'_detail').replace('{limit}',slotControls.emissionLimit);
+   const detail=getText(label+'_detail');
+   button.title=key==='limitEmissions'?detail.replace('{limit}',currentEmissionLimit()):detail;
    button.setAttribute('aria-label',getText(label));
    button.setAttribute('aria-checked',String(slotControls[key]));
   }
@@ -63,6 +64,9 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   return {key,button,refresh,toggle};
  });
  const [jitter,spread,recovery,advance,limit,singlePoint,fibonacciImpact]=switches;
+ function currentEmissionLimit(){
+  return pulseEmissionLimitForPalette(slotControls.emissionLimit,getPaletteSize());
+ }
  function bindSwitchDialog({control,id,title,fieldId,label,field,initialValue,apply}){
   const settingsDialog=document.createElement('dialog');
   settingsDialog.id=id;
@@ -107,7 +111,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   control:limit,id:'pulseEmissionLimitDialog',title:'pulse_emission_limit_title',
   fieldId:'pulse-emission-limit',label:'pulse_emission_limit_label',
   field:`<input id="pulse-emission-limit" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" required dir="ltr" autofocus>`,
-  initialValue:()=>slotControls.emissionLimit,
+  initialValue:currentEmissionLimit,
   apply:input=>{slotControls.emissionLimit=input.valueAsNumber;}
  });
  bindSwitchDialog({

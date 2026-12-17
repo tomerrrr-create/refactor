@@ -144,6 +144,33 @@ test('emission limiting is opt-in, deterministic and only charges cells that emi
  );
 });
 
+test('an automatic funnel target follows the palette and a manual target survives changes and replay',()=>{
+ const n=16, state=createPulseState(n,88120);
+ const board=Array.from({length:n*n},()=>tile(0));
+ const rules={...DEFAULT_PULSE_RULES,sourceMode:'square',emissionInterval:1,limitEmissions:true,emissionLimit:null};
+ const manual={...rules,emissionLimit:17};
+ const run=(length,settings,runtime=state)=>runPulseSparksGeneration(n,structuredClone(board),Array(length).fill('#000000'),runtime,settings);
+ for(const [length,expected] of [[20,10],[23,10],[64,10],[65,20],[264,20]]){
+  const automatic=run(length,rules);
+  assert.deepEqual(automatic,run(length,{...rules,emissionLimit:expected}));
+  assert.notDeepEqual(automatic.state.front,run(length,manual).state.front);
+  assert.deepEqual(run(length,manual),run(23,manual),'a manual target applies across palette sizes');
+  const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));
+  assert.equal(snapshot.rules.emissionLimit,null);
+  assert.deepEqual(run(length,snapshot.rules,snapshot.state),automatic);
+ }
+ const {emissionLimit,...olderRules}=rules;
+ assert.equal(validatePulseSnapshot({pulseVersion:1,rules:olderRules,state}).rules.emissionLimit,500);
+ const factory=withPulseCycleControls(createPulseCycle());
+ assert(factory.slots.every(slot=>slot.controls.emissionLimit===null));
+ factory.slots[0].controls.emissionLimit=manual.emissionLimit;
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.pulseSparks=factory;
+ const loaded=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.equal(loaded.cycles.pulseSparks.slots[0].controls.emissionLimit,17);
+ assert.equal(loaded.cycles.pulseSparks.slots[1].controls.emissionLimit,null);
+});
+
 test('three personal control presets round-trip independently of Sources, Impact and the funnel target',()=>{
  const settings=defaultWorkspaceSettings(), presets=createPulseControlPresets();
  assert.equal(presets.slots.length,3);
@@ -594,7 +621,7 @@ test('profiles default to single-point collisions and preserve explicit preferen
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
  assert.equal(INITIAL_PULSE_RULES.emissionJitter,false);
- assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'all',singlePointCollisions:true}));
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'all',singlePointCollisions:true,emissionLimit:null}));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
  assert.equal(oldSnapshot.rules.emissionCooldown,4,'older recordings keep the original cooldown');
@@ -1120,13 +1147,13 @@ test('old and new snapshots resolve cycle positions without changing their recor
 test('moving Interactions first upgrades its factory controls and preserves custom slots', () => {
  const factory=withPulseCycleControls(createPulseCycle());
  const versionSeven={...factory,version:7,slots:factory.slots.map(slot=>structuredClone(slot))};
- versionSeven.slots[0].controls={...versionSeven.slots[0].controls,collisionSpread:true,advanceOnEmission:false,singlePointCollisions:false};
+ versionSeven.slots[0].controls={...versionSeven.slots[0].controls,collisionSpread:true,advanceOnEmission:false,singlePointCollisions:false,emissionLimit:500};
  assert.deepEqual(validatePulseCycle(versionSeven),factory);
  versionSeven.slots[0].controls.emissionLimit=125;
  assert.deepEqual(validatePulseCycle(versionSeven).slots[0].controls,versionSeven.slots[0].controls);
  const sources=['classic','fibonacciEcho','primeOrbit','interactions'];
  const old={version:6,index:3,sources,slots:[...factory.slots.slice(1),factory.slots[0]]};
- old.slots[3]={...old.slots[3],controls:{...old.slots[0].controls}};
+ old.slots[3]={...old.slots[3],controls:{...old.slots[0].controls,emissionLimit:500}};
  assert.deepEqual(validatePulseCycle(old),factory,'the old Interactions default adopts I');
  old.slots[3].controls.emissionLimit=127;
  old.sources[3]='custom-3';

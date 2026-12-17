@@ -11,7 +11,7 @@ export const LOTUS_TRAIL_VERSION = 3;
 const LOTUS_TRAIL_CHANCE = 1 / 5;
 const REFRACTORY = 4;
 const RECOVERY_RANK_SPAN = 4;
-const DEFAULT_EMISSION_LIMIT = 500;
+const LEGACY_EMISSION_LIMIT = 500;
 export const PULSE_MIN_EMISSION_COOLDOWN = REFRACTORY;
 export const PULSE_MAX_EMISSION_COOLDOWN = 60;
 const NEIGHBORS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
@@ -30,7 +30,7 @@ const LEGACY_PULSE_PRESETS = {
 export const PULSE_NEIGHBOR_OPTIONS = Object.freeze(['all','farthest']);
 const PULSE_NEIGHBOR_MODES = [...PULSE_NEIGHBOR_OPTIONS,'orthogonal','diagonal','random','random-eligible'];
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:DEFAULT_EMISSION_LIMIT,singlePointCollisions:false,fibonacciImpact:false});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:LEGACY_EMISSION_LIMIT,singlePointCollisions:false,fibonacciImpact:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,sourceMode:'square',squareImpact:5},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
@@ -57,7 +57,7 @@ export const FORMER_PULSE_CONTROL_DEFAULTS = Object.freeze({...PULSE_RULE_BASELI
 export const FORMER_INTERACTIONS_CONTROLS = Object.freeze({...PULSE_RULE_BASELINE,
     emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,collisionSpread:true,colorRecovery:true});
 export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.interactions,
-    emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:true});
+    emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,advanceOnEmission:true,colorRecovery:true,singlePointCollisions:true,emissionLimit:null});
 export const PULSE_SOURCE_MASKS = Object.freeze({
     both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7
 });
@@ -65,6 +65,11 @@ export const PULSE_SOURCE_MODES = Object.freeze(Object.keys(PULSE_SOURCE_MASKS))
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
     return integer(value,1,Number.MAX_SAFE_INTEGER);
+}
+
+// Null follows the current palette. A number is an explicit per-slot target.
+export function pulseEmissionLimitForPalette(limit, paletteSize) {
+    return limit ?? (paletteSize <= 64 ? 10 : 20);
 }
 
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
@@ -75,7 +80,8 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
     if (typeof rules.colorRecovery !== 'boolean') throw Error('Invalid Pulse Sparks color recovery');
     if (typeof rules.advanceOnEmission !== 'boolean') throw Error('Invalid Pulse Sparks advance on emission');
-    if (typeof rules.limitEmissions !== 'boolean' || !integer(rules.emissionLimit, 1, Number.MAX_SAFE_INTEGER)) {
+    if (typeof rules.limitEmissions !== 'boolean' ||
+        (rules.emissionLimit !== null && !integer(rules.emissionLimit, 1, Number.MAX_SAFE_INTEGER))) {
         throw Error('Invalid Pulse Sparks emission limit');
     }
     if (typeof rules.singlePointCollisions !== 'boolean') throw Error('Invalid Pulse Sparks single-point collision setting');
@@ -107,6 +113,7 @@ export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
     const rules = validatePulseRules(value);
     delete rules.lotusTrailVersion;
     rules.collisionNeighborMode = pulseNeighborPreference(rules.collisionNeighborMode);
+    if (!Object.hasOwn(value,'emissionLimit')) rules.emissionLimit = INITIAL_PULSE_RULES.emissionLimit;
     if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
     for (const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission','singlePointCollisions']) {
         if (!Object.hasOwn(value,key)) rules[key] = FORMER_PULSE_CONTROL_DEFAULTS[key];
@@ -127,7 +134,8 @@ export function pulseSlotControls(rules) {
 }
 
 export function pulseFactorySlotControls(preset) {
-    return pulseSlotControls(preset === 'interactions' ? INITIAL_PULSE_RULES : FORMER_PULSE_CONTROL_DEFAULTS);
+    const rules = preset === 'interactions' ? INITIAL_PULSE_RULES : FORMER_PULSE_CONTROL_DEFAULTS;
+    return pulseSlotControls({...rules,emissionLimit:INITIAL_PULSE_RULES.emissionLimit});
 }
 
 export function withPulseCycleControls(cycle, legacyRules) {
@@ -691,7 +699,7 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         else emit(index, type, rank);
     }
     if (candidates?.length) {
-        const chance = rules.emissionLimit / (candidates.length / 3);
+        const chance = pulseEmissionLimitForPalette(rules.emissionLimit,length) / (candidates.length / 3);
         // Use a separate random stream so timing and neighbor choices stay independent.
         const seed = state.emissionSeed ^ 0x42b35e7a;
         const threshold = chance * 0x100000000;

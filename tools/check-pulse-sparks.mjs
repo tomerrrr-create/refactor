@@ -85,6 +85,17 @@ try {
    const triangle='[data-pulse-collision-spread]';
    const firstImpact='[data-pulse-step="primeFibonacci"]';
    const secondImpact='[data-pulse-step="squareImpact"]';
+   const limitInput=page.locator('#pulse-emission-limit');
+   async function checkDefaultLimit(paletteSize,target){
+    await page.evaluate(paletteSize=>spiralTest.setup({paletteSize}),paletteSize);
+    await showPulse();await tap('#btnPulseSparks');await swipe();
+    await swipe(funnel,'#pulseEmissionLimitDialog',1);
+    assert.equal(await limitInput.inputValue(),String(target));
+    await tap('#pulseEmissionLimitDialog [data-cancel]');await tap(cancel);
+   }
+   await checkDefaultLimit(23,10);
+   await checkDefaultLimit(64,10);
+   await checkDefaultLimit(264,20);
    await swipe();
    await tap(template(1));
    await setRange(cooldown,19);
@@ -122,7 +133,7 @@ try {
    assert.equal(second.sourceMode,'square');
    assert.equal(second.squareImpact,-4);
    assert.equal(second.emissionCooldown,32);
-   assert.equal(second.emissionLimit,500);
+   assert.equal(second.emissionLimit,null);
    assert.equal(second.collisionNeighborMode,'all');
    const recorded=await state();
    assert(recorded.logs.some(line=>line.includes('"emissionCooldown":19')&&line.includes('"emissionLimit":117')));
@@ -132,6 +143,10 @@ try {
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.setup();});
    await showPulse();await tap('#btnPulseSparks');
    assert.deepEqual(await rules(),first);
+   await swipe();
+   await swipe(funnel,'#pulseEmissionLimitDialog',1);
+   assert.equal(await limitInput.inputValue(),'117','a saved manual target applies on a different palette');
+   await tap('#pulseEmissionLimitDialog [data-cancel]');await tap(cancel);
    await tap('#btnPulseSparks');assert.deepEqual(await rules(),second);
    await swipe();await setRange(cooldown,41);await tap(cancel);
    assert.deepEqual(await rules(),second);
@@ -329,7 +344,7 @@ try {
    assert.equal(await page.locator(cycle(0)).getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator(cooldown).inputValue(),'60');
-   assert.match(await page.locator(funnel).getAttribute('title'),/500/);
+   assert.match(await page.locator(funnel).getAttribute('title'),/\b10\b/);
    await tap(cancel);
    assert.equal((await profileSettings()).cycles.pulseSparks.sources[0],'rendezvous');
    assert.equal((await profileSettings()).pulseControlPresets.slots[1].emissionCooldown,27);
@@ -340,7 +355,7 @@ try {
    assert.equal(settings.cycles.pulseSparks,undefined,'reset clears customized cycle slots and named presets');
    assert.equal(settings.pulseControlPresets.slots[1].emissionCooldown,60);
    assert.equal(settings.pulseControlPresets.index,0);
-   assert.equal((await rules()).emissionLimit,500);
+   assert.equal((await rules()).emissionLimit,null);
    assert.equal((await rules()).collisionNeighborMode,'all');
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.setup();});
    await showPulse();await tap('#btnPulseSparks');
@@ -417,19 +432,19 @@ try {
    assert.equal(await limit.getAttribute('aria-checked'),'false');
    assert.equal(await limit.locator('svg').evaluate(icon=>getComputedStyle(icon).fill),'none');
    await openLimit();
-   assert.equal(await limitInput.inputValue(),'500');
+   assert.equal(await limitInput.inputValue(),'10');
    await limitInput.fill('0');
    await applyLimit();
    assert(await page.locator(limitDialog).isVisible(),'zero cannot be applied');
    await limitInput.fill('125');
    await tap(limitDialog+' [data-cancel]');
    await openLimit(1);
-   assert.equal(await limitInput.inputValue(),'500','Cancel discards the limit edit');
+   assert.equal(await limitInput.inputValue(),'10','Cancel discards the limit edit');
    await limitInput.fill('240');
    await applyLimit();
    assert.equal(await limit.getAttribute('aria-checked'),'false','the gesture does not toggle the funnel');
    assert.match(await limit.getAttribute('title'),/240/);
-   assert.equal((await rules()).emissionLimit,500,'Apply changes only the parent draft');
+   assert.equal((await rules()).emissionLimit,null,'Apply changes only the parent draft');
    await tap(limitSelector);
    assert.equal(await limit.getAttribute('aria-checked'),'true');
    assert.notEqual(await limit.locator('svg').evaluate(icon=>getComputedStyle(icon).fill),'none');
@@ -491,7 +506,7 @@ try {
    for(const button of [toggle,spread])assert.equal(await button.getAttribute('aria-checked'),'false');
    for(const button of [advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await limit.getAttribute('aria-checked'),'false','reset turns the limit off');
-   assert.match(await limit.getAttribute('title'),/500/);
+   assert.match(await limit.getAttribute('title'),/\b10\b/);
    assert.equal(await cooldown.inputValue(),'60','default reset restores the cooldown');
    assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true');
    assert(await page.locator('#pulseSettingsDialog .cycle-reset-dot').isDisabled(),'the footer restores factory slots without changing the templates');
