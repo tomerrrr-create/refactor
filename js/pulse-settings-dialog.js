@@ -19,7 +19,16 @@ export function setPulseCycleGlyph(svg, mode) {
 
 export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
- dialog.innerHTML='<form><header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header><div data-cycle-toolbar class="preset-cycle-toolbar"></div><fieldset data-sources><legend></legend><div data-source-options></div></fieldset><fieldset data-collisions><legend></legend><div data-steps></div></fieldset><fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
+ dialog.innerHTML=`
+  <form>
+   <header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header>
+   <div data-cycle-toolbar class="preset-cycle-toolbar"></div>
+   <fieldset data-sources><legend></legend><div data-source-options></div></fieldset>
+   <fieldset data-collisions><legend></legend><div data-steps></div></fieldset>
+   <fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset>
+   <section class="pulse-control-group" aria-labelledby="pulseBehaviorTitle"><h3 id="pulseBehaviorTitle"></h3></section>
+   <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
+  </form>`;
  document.body.append(dialog);
  const defaultControlSlots = createPulseControlPresets().slots;
  const defaultCycle = withPulseCycleControls(createPulseCycle());
@@ -137,11 +146,9 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   controlPresetRow.append(button);
   return button;
  });
- const controlGroup=document.createElement('div');
- controlGroup.className='pulse-control-group';
- controlGroup.setAttribute('role','group');
+ const controlGroup=dialog.querySelector('.pulse-control-group');
+ const controlGroupTitle=controlGroup.querySelector('h3');
  controlGroup.append(switchRow,cooldown,controlPresetRow);
- toolbar.after(controlGroup);
  const cooldownLabel=cooldown.querySelector('label');
  const cooldownRange=cooldown.querySelector('input');
  const cooldownValue=cooldown.querySelector('output');
@@ -176,7 +183,6 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   cooldownRange.value=slotControls.emissionCooldown;
   cooldownValue.value=cooldownRange.value;
   const groupLabel=getText('pulse_control_presets');
-  controlGroup.setAttribute('aria-label',groupLabel);
   controlPresetButtons.forEach((button,index)=>{
    button.setAttribute('aria-label',groupLabel+' '+button.textContent);
    button.setAttribute('aria-pressed',String(index===controlPresets.index));
@@ -246,6 +252,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   .map(([key,requiredSources])=>addCollisionStepper(steps,key,requiredSources));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
+  controlGroupTitle.textContent=getText('pulse_behavior');
   refreshControls();
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();

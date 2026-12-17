@@ -267,8 +267,10 @@ try {
    assert(await group.evaluate(panel=>{
     const dialog=panel.closest('dialog');
     const bounds=panel.getBoundingClientRect();
-    return panel.previousElementSibling.hasAttribute('data-cycle-toolbar') &&
-     panel.nextElementSibling.hasAttribute('data-sources') &&
+    const title=panel.querySelector('h3');
+    return panel.previousElementSibling.hasAttribute('data-preset-section') &&
+     panel.nextElementSibling.matches('footer') &&
+     panel.getAttribute('aria-labelledby')===title?.id && Boolean(title.textContent.trim()) &&
      panel.querySelectorAll('[role="switch"]').length===7 &&
      panel.querySelectorAll('[data-pulse-control-preset]').length===3 &&
      panel.querySelector('#pulse-emission-cooldown') &&
@@ -433,10 +435,10 @@ try {
    }
    assert(await switchRow.evaluate(row=>{
     const bounds=row.getBoundingClientRect();
-    const previous=row.parentElement.previousElementSibling.getBoundingClientRect();
+    const previous=row.previousElementSibling.getBoundingClientRect();
     const next=row.nextElementSibling.getBoundingClientRect();
     return previous.bottom<=bounds.top&&bounds.bottom<=next.top&&row.nextElementSibling.matches('.pulse-cooldown');
-   }),'cycle, switches and cooldown occupy three separate rows');
+   }),'section heading, switches and cooldown occupy three separate rows');
    assert.equal(await advance.getAttribute('aria-checked'),'true');
    await tap(advanceSelector);
    assert.equal(await advance.getAttribute('aria-checked'),'false');
@@ -749,7 +751,10 @@ try {
   assert(glyphsCentered,'cycle icons are centered and use shared toolbar padding');
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
   assert.equal(presetOrder.length,9);
-  assert.deepEqual(await page.locator('#pulseSettingsDialog form').evaluate(form=>[...form.children].filter(el=>el.matches('[data-cycle-toolbar],[data-sources],[data-collisions],[data-preset-section]')).map(el=>el.getAttributeNames().find(name=>name.startsWith('data-')))),['data-cycle-toolbar','data-sources','data-collisions','data-preset-section']);
+  assert(await page.locator('#pulseSettingsDialog form').evaluate(form=>{
+   const sections=['header','[data-cycle-toolbar]','[data-sources]','[data-collisions]','[data-preset-section]','.pulse-control-group','footer'];
+   return form.children.length===sections.length&&sections.every((selector,index)=>form.children[index].matches(selector));
+  }),'dialog sections appear in their visual and keyboard order');
   assert.deepEqual(presetOrder.slice(0,4),PULSE_PRESET_CYCLE);
   assert.deepEqual(await page.locator('[data-pulse-source]').evaluateAll(buttons=>buttons.map(button=>button.children.length)),[2,2,2],'source buttons show only the symbol and name');
   assert.equal(await page.locator('[data-collisions] [data-steps-hint]').count(),0);
