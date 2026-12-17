@@ -195,7 +195,7 @@ test('distinct waves immediately advance the collision rank once, without a flas
  }
 });
 
-test('the lotus paints one seeded, winding, 23-cell palette trail from a single collision',()=>{
+test('the lotus paints one seeded, winding, 11-cell palette trail from a single collision',()=>{
  const n=31, center=15*n+15;
  assert.equal(validatePulseRules({}).fibonacciImpact,false);
  assert.throws(()=>validatePulseRules({fibonacciImpact:1}));
@@ -215,8 +215,8 @@ test('the lotus paints one seeded, winding, 23-cell palette trail from a single 
   assert.equal(result.board[center].k,length-2,'the configured Impact supplies the first color');
   assert.equal(fixed.board.filter(cell=>cell.prevK===null).length,1);
   const painted=result.board.flatMap((cell,index)=>cell.prevK===null?[index]:[]);
-  assert.equal(painted.length,23);
-  const path=Array.from({length:23},(_,step)=>painted.find(index=>result.board[index].k===(length-2+step)%length));
+  assert.equal(painted.length,11);
+  const path=Array.from({length:11},(_,step)=>painted.find(index=>result.board[index].k===(length-2+step)%length));
   assert.equal(path[0],center);
   const directions=new Set();
   for(let step=1;step<path.length;step++){
