@@ -50,31 +50,32 @@ try {
   const pulse=page.locator('#btnPulseSparks');
   const glyph=()=>pulse.locator('[data-pulse-glyph]:visible').getAttribute('data-pulse-glyph');
   const crossStep=()=>page.evaluate(()=>spiralTest.pulseRules().primeFibonacci);
-  assert.equal(await glyph(),'fibonacciEcho');
-  assert.match(await pulse.getAttribute('aria-label'),/Fibonacci$/);
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'fibonacci');
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),3);
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().collisionSpread),true);
-  await tap('btnPulseSparks');assert.equal(await glyph(),'primeOrbit');
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().sourceMode),'prime');
-  await tap('btnPulseSparks');assert.equal(await glyph(),'interactions');assert.equal(await crossStep(),3);
   const interactionsLabel=touch?'מפגשים':'Interactions';
-  assert((await pulse.getAttribute('aria-label')).endsWith(interactionsLabel));
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),2);
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().primePrime),1);
-  await tap('btnPulseSparks');assert.equal(await glyph(),'classic');assert.equal(await crossStep(),0);
-  assert.match(await pulse.getAttribute('aria-label'),/Even$/);
-  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().fibonacciFibonacci),-2);
-  await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Even');
+  const order=[
+   ['classic','Even','square','squareImpact',5],
+   ['fibonacciEcho','Fibonacci','fibonacci','fibonacciFibonacci',5],
+   ['primeOrbit','Prime','prime','primePrime',5],
+   ['interactions',interactionsLabel,'both','primeFibonacci',3]
+  ];
+  for(const [index,[mode,label,source,key,impact]] of order.entries()){
+   if(index)await tap('btnPulseSparks');
+   assert.equal(await glyph(),mode);
+   assert((await pulse.getAttribute('aria-label')).endsWith(label));
+   const applied=await page.evaluate(()=>spiralTest.pulseRules());
+   assert.equal(applied.sourceMode,source);
+   assert.equal(applied[key],impact);
+   assert.equal(applied.collisionSpread,false);
+  }
+  await tap('btnPulseSparks');assert.equal((await state()).armed,null,'Off follows Interactions');
+  await tap('btnPulseSparks');assert.equal(await glyph(),'classic');
   await tap('btnPulseSparks');assert.equal(await glyph(),'fibonacciEcho');
-  await tap('btnPulseSparks');assert.equal(await glyph(),'primeOrbit');
   await press('btnPulseSparks',700);
-  assert.equal(await glyph(),'fibonacciEcho','hold resets to Fibonacci');
+  assert.equal(await glyph(),'classic','hold resets to N²');
   const before=await state();
   await press('btnPulseSparks',1350);assert(await page.locator('.evolution-explanation').isVisible());assert.deepEqual((await state()).logs,before.logs);await page.keyboard.press('Escape');await page.locator('.evolution-explanation').waitFor({state:'hidden'});
   await tap('btnPlayPauseLife');await page.waitForFunction(()=>spiralTest.state().gen>=3);await page.waitForTimeout(450);appearance=await style();assert.equal(appearance.stroke,appearance.gold);assert(appearance.halo>.99,'running halo appears');
   const live=await state();
-  for(const [step,mode] of [[1,'primeOrbit'],[3,'interactions'],[0,'classic'],[1,'fibonacciEcho']]) {
+  for(const [step,mode] of [[1,'fibonacciEcho'],[1,'primeOrbit'],[3,'interactions'],[0,'classic']]) {
    await tap('btnPulseSparks');assert.equal(await crossStep(),step);assert.equal(await glyph(),mode);
    assert((await state()).playing);assert((await state()).gen>=live.gen,'preset cycling keeps the current run');
   }
@@ -90,7 +91,8 @@ try {
   const strip=page.locator('#evolutionPrepareStrip');
   assert(await strip.isVisible());assert.equal((await state()).armed,'turing');
   assert.equal(await strip.locator('[data-mode="interactions"]').getAttribute('aria-label'),interactionsLabel);
-  for(const mode of ['fibonacciEcho','primeOrbit','interactions','classic']) {
+  assert.deepEqual(await strip.locator('[data-mode]').evaluateAll(items=>items.map(item=>item.dataset.mode)),order.map(([mode])=>mode));
+  for(const [mode] of order) {
    assert.equal(await strip.locator('[data-mode="'+mode+'"] [data-pulse-glyph]:visible').getAttribute('data-pulse-glyph'),mode);
   }
   assert((await state()).playing);assert((await state()).gen>=other.gen);assert.deepEqual((await state()).logs,other.logs,'preparation does not log');
@@ -101,6 +103,36 @@ try {
   assert.equal((await state()).armed,null);await page.waitForTimeout(250);appearance=await style();assert.equal(appearance.stroke,appearance.rest,'Off returns to resting gold');
   await page.emulateMedia({reducedMotion:'reduce'});await tap('btnPulseSparks');await tap('btnPlayPauseLife');await page.waitForTimeout(100);appearance=await style();assert.equal(appearance.animation,'none');assert.equal(appearance.halo,1,'reduced motion keeps a steady halo');await tap('btnPlayPauseLife');
   await page.screenshot({path:artifacts+'/'+(touch?'touch':'mouse')+'-paused.png'});
+  await page.evaluate(()=>spiralTest.openPulse());
+  const pulseDialog=page.locator('#pulseSettingsDialog');
+  assert.equal(await pulseDialog.locator('[data-cycle-slot="0"] [data-pulse-glyph]:visible').getAttribute('data-pulse-glyph'),'classic');
+  await pulseDialog.locator('.pulse-step-row:has([data-pulse-step="squareImpact"]) [data-increase]').click();
+  await pulseDialog.locator('[type=submit]').click();
+  await tap('btnPulseSparks');await tap('btnPulseSparks');await tap('btnPulseSparks');
+  assert.equal(await glyph(),'interactions');
+  await page.evaluate(()=>document.getElementById('btnProfileSave').click());
+
+  async function reopenDrawer(){
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   await page.evaluate(()=>{
+    document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+    spiralTest.panel(true);
+   });
+   assert.equal((await state()).armed,null);
+   assert.equal(await pulse.locator('[data-pulse-glyph]').evaluateAll(glyphs=>
+    glyphs.find(glyph=>glyph.style.display!=='none')?.dataset.pulseGlyph),'classic');
+  }
+  await reopenDrawer();
+  await tap('btnPulseSparks');
+  assert.equal(await glyph(),'classic','first tap starts from the first configured slot');
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().squareImpact),6,'the configured slot keeps its rules');
+  await tap('btnPulseSparks');await tap('btnTuring');await tap('btnPulseSparks');
+  assert.equal(await glyph(),'fibonacciEcho','switching away recalls this session’s last mode');
+  await page.evaluate(()=>{spiralTest.memory(false);document.getElementById('btnProfileSave').click();});
+  await reopenDrawer();
+  await tap('btnPulseSparks');await tap('btnPulseSparks');await tap('btnTuring');await tap('btnPulseSparks');
+  assert.equal(await glyph(),'classic','with memory off, re-entry starts from the first slot');
+  assert.equal(await page.evaluate(()=>spiralTest.pulseRules().squareImpact),6);
   assert.deepEqual(errors,[]);console.log(touch?'Touch':'Mouse','Creation visibility, all icon states, selection stroke, halo, handoff, pause, preset cycle and preparation, Off and reduced motion passed');await context.close();
  }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

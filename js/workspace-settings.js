@@ -1,4 +1,4 @@
-import {DEFAULT_PULSE_CYCLE_SLOTS,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
+import {PULSE_PRESETS,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
 import {validatePulseControlPresets} from './pulse-control-presets.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
@@ -266,17 +266,23 @@ export function validateWorkspaceSettings(value) {
     const importedPulseCycle = value?.cycles?.pulseSparks;
     if (importedPulseCycle && r.pulseSparks) {
         const { index, sources, slots } = settings.cycles.pulseSparks;
-        const oldSource = importedPulseCycle.sources[index];
-        const oldSlot = importedPulseCycle.slots[index];
+        const oldSource = importedPulseCycle.sources[importedPulseCycle.index];
+        const oldSlot = importedPulseCycle.slots[importedPulseCycle.index];
         const migratedPreset = Object.keys(slots[index]).some(key =>
             r.pulseSparks[key] === oldSlot[key] && slots[index][key] !== oldSlot[key]);
         if ((sources[index] !== oldSource || migratedPreset) && pulsePresetForRules(r.pulseSparks) === oldSource) {
-            r.pulseSparks = { ...r.pulseSparks, ...slots[index] };
+            const { controls, ...preset } = slots[index];
+            r.pulseSparks = { ...r.pulseSparks, ...preset };
         }
     }
     // Profiles without a cycle can carry shared preferences alongside old opening rules.
-    if (!importedPulseCycle && r.pulseSparks && ['primeOrbit','fibonacciEcho'].includes(pulsePresetForRules(r.pulseSparks))) {
-        r.pulseSparks = {...r.pulseSparks, ...DEFAULT_PULSE_CYCLE_SLOTS[0]};
+    if (!importedPulseCycle && r.pulseSparks) {
+        const preset = pulsePresetForRules(r.pulseSparks);
+        if (['primeOrbit','fibonacciEcho'].includes(preset)) {
+            r.pulseSparks = {...r.pulseSparks, ...PULSE_PRESETS.fibonacciEcho};
+        } else if (preset === 'classic') {
+            r.pulseSparks = {...r.pulseSparks, ...PULSE_PRESETS.classic};
+        }
     }
     if (Object.hasOwn(settings, 'evolutionTuning')) settings.evolutionTuning = validateEvolutionTuning(settings.evolutionTuning);
     const valid = equal(normalizeStartup(settings.startup), settings.startup) && validateSimInit(settings.simulationInit) &&

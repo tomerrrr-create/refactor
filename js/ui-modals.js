@@ -1027,22 +1027,18 @@ function createCreationGuide() {
     return guide;
 }
 
-function populateHelpModal() {
-    const bodies = Object.fromEntries([...document.querySelectorAll('[data-help-body]')].map(body => [body.dataset.helpBody, body]));
-    Object.values(bodies).forEach(body => body.replaceChildren());
-    bodies.creation.appendChild(createCreationGuide());
-
+function createEvolutionGuide() {
     const evolutionIntro = document.createElement('section');
+    evolutionIntro.className = 'help-evolution-guide';
     evolutionIntro.setAttribute('aria-labelledby', 'help-evolution-how-title');
     const introTitle = document.createElement('h3');
     introTitle.id = 'help-evolution-how-title';
     introTitle.tabIndex = -1;
-    introTitle.className = 'help-category-title';
+    introTitle.className = 'help-evolution-guide-title';
     introTitle.textContent = app.getText('help_how_it_works');
     const introSteps = document.createElement('ol');
-    introSteps.className = 'space-y-2 text-sm text-gray-300';
-    introSteps.style.listStyleType = 'decimal';
-    introSteps.style.paddingInlineStart = '20px';
+    introSteps.className = 'help-evolution-steps';
+    introSteps.setAttribute('role', 'list');
     for (const [key, actionKey] of [
         ['help_evolution_choose', 'help_choose_action'],
         ['help_evolution_advance', 'help_advance_action'],
@@ -1051,19 +1047,22 @@ function populateHelpModal() {
         ['help_evolution_experiment', 'help_experiment_action']
     ]) {
         const step = document.createElement('li');
+        const copy = document.createElement('p');
+        copy.className = 'help-evolution-copy';
         const action = document.createElement('strong');
         action.textContent = app.getText(actionKey);
         action.className = 'help-step-action';
         const description = app.getText(key).slice(action.textContent.length);
-        step.append(action);
+        copy.append(action);
         if (key === 'help_evolution_explore') {
             const repeat = document.createElement('strong');
             repeat.className = 'help-evolution-repeat';
             repeat.textContent = app.getText('help_evolution_repeat_action');
-            step.append(' ', repeat, description.trimStart().slice(repeat.textContent.length));
+            copy.append(' ', repeat, description.trimStart().slice(repeat.textContent.length));
         } else {
-            step.append(description);
+            copy.append(description);
         }
+        step.appendChild(copy);
         if (key === 'help_evolution_choose') {
             const drawer = document.createElement('img');
             drawer.className = 'help-evolution-drawer';
@@ -1081,14 +1080,8 @@ function populateHelpModal() {
             ]) {
                 const item = document.createElement('span');
                 item.className = 'help-evolution-step-control';
-                const icon = document.querySelector('#' + buttonId + ' > svg').cloneNode(true);
-                if (buttonId === 'btnPlayPauseLife') {
-                    icon.querySelector('#iconPause').remove();
-                    const play = icon.querySelector('#iconPlay');
-                    play.removeAttribute('id');
-                    play.style.display = '';
-                    play.setAttribute('fill', 'currentColor');
-                }
+                const icon = document.createElement('span');
+                fillHelpControlIcon(icon, document.getElementById(buttonId), 'help-evolution-guide-' + buttonId);
                 item.append(icon, app.getText(label));
                 controls.appendChild(item);
             }
@@ -1099,7 +1092,14 @@ function populateHelpModal() {
         introSteps.appendChild(step);
     }
     evolutionIntro.append(introTitle, introSteps, createHelpJump('help_evolution_to_drawing', 'creation', 'help-creation-draw'));
-    bodies.evolution.appendChild(evolutionIntro);
+    return evolutionIntro;
+}
+
+function populateHelpModal() {
+    const bodies = Object.fromEntries([...document.querySelectorAll('[data-help-body]')].map(body => [body.dataset.helpBody, body]));
+    Object.values(bodies).forEach(body => body.replaceChildren());
+    bodies.creation.appendChild(createCreationGuide());
+    bodies.evolution.appendChild(createEvolutionGuide());
 
     // Help reads each factory drawer from above its selector, counterclockwise.
     // This changes the reference list only, never the actual drawer arrangement.

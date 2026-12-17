@@ -79,7 +79,7 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
     }
     function selectPreset(source, rules) {
         draft.assign(rules, source);
-        writeRules(cloneCycleRules(rules));
+        writeRules(cloneCycleRules(rules), source, { assigned:true });
         refresh();
     }
     for (let index = 0; index < draft.slots.length; index++) {
@@ -98,7 +98,7 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
         button.append(svg);
         button.onclick = () => {
             draft.selectSlot(index);
-            writeRules(cloneCycleRules(draft.slots[index]));
+            writeRules(cloneCycleRules(draft.slots[index]), draft.sources[index]);
             refresh();
         };
         buttons.push(button);
@@ -109,7 +109,7 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
     reset.className = 'cycle-reset-dot';
     function resetCycle() {
         draft.reset();
-        writeRules(cloneCycleRules(draft.slots[draft.index]));
+        writeRules(cloneCycleRules(draft.slots[draft.index]), draft.sources[draft.index]);
         refresh();
     }
     reset.onclick = () => {
@@ -120,6 +120,10 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
     refresh();
     return {
         refresh, selectPreset, reset: resetCycle,
+        updateRules() {
+            draft.assign(readRules(), draft.sources[draft.index]);
+            refresh();
+        },
         manualChange() {
             draft.manualChange(readRules());
             const index = draft.index;

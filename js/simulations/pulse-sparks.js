@@ -3,6 +3,8 @@
 export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
+export const FIBONACCI_IMPACT_VERSION = 2;
+export const DEFAULT_SQUARE_IMPACT = 1;
 const REFRACTORY = 4;
 const RECOVERY_RANK_SPAN = 4;
 const DEFAULT_EMISSION_LIMIT = 500;
@@ -16,19 +18,22 @@ const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min
 
 const PULSE_PRESET_BASELINE = Object.freeze({primePrime:1,fibonacciFibonacci:1,primeFibonacci:1,sourceMode:'both'});
 const LEGACY_PULSE_PRESETS = {
-    fibonacciEcho: [{...PULSE_PRESET_BASELINE,sourceMode:'fibonacci',fibonacciFibonacci:1}],
+    fibonacciEcho: [1,3].map(fibonacciFibonacci=>({...PULSE_PRESET_BASELINE,sourceMode:'fibonacci',fibonacciFibonacci})),
+    primeOrbit: [{...PULSE_PRESET_BASELINE,sourceMode:'prime',primePrime:2}],
+    classic: [{...PULSE_PRESET_BASELINE,primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0}],
     rendezvous: [5,1].map(primeFibonacci=>({primePrime:0,fibonacciFibonacci:0,primeFibonacci,sourceMode:'both'}))
 };
-export const PULSE_NEIGHBOR_MODES = Object.freeze(['all','orthogonal','diagonal','random','random-eligible','farthest']);
+export const PULSE_NEIGHBOR_OPTIONS = Object.freeze(['all','farthest']);
+const PULSE_NEIGHBOR_MODES = [...PULSE_NEIGHBOR_OPTIONS,'orthogonal','diagonal','random','random-eligible'];
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
-const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:DEFAULT_EMISSION_LIMIT,singlePointCollisions:false});
+const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:DEFAULT_EMISSION_LIMIT,singlePointCollisions:false,fibonacciImpact:false});
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
-    classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0},
+    classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,sourceMode:'square',squareImpact:5},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
     undertow:{primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0},
     counterpoint:{primePrime:2,fibonacciFibonacci:2,primeFibonacci:-10},
-    primeOrbit:{sourceMode:'prime',primePrime:2},
-    fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:3},
+    primeOrbit:{sourceMode:'prime',primePrime:5},
+    fibonacciEcho:{sourceMode:'fibonacci',fibonacciFibonacci:5},
     rendezvous:{primePrime:0,fibonacciFibonacci:0,primeFibonacci:3},
     jasmineEcho:{primePrime:0,fibonacciFibonacci:23,primeFibonacci:1},
     crosscurrent:{primePrime:3,fibonacciFibonacci:-11,primeFibonacci:-2}
@@ -37,18 +42,24 @@ const LEGACY_PULSE_PRESET_CYCLE = ['rendezvous', 'fibonacciEcho', 'classic'];
 const PREVIOUS_PULSE_PRESET_CYCLE = ['primeOrbit', 'fibonacciEcho', 'undertow', 'rendezvous'];
 const VERSION_THREE_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'rendezvous', 'crosscurrent'];
 const VERSION_FOUR_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'rendezvous', 'classic'];
-export const PULSE_PRESET_CYCLE = Object.freeze(['fibonacciEcho', 'primeOrbit', 'interactions', 'classic']);
-export const PULSE_CYCLE_VERSION = 5;
+const VERSION_FIVE_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'interactions', 'classic'];
+const PULSE_SLOT_ORDER = [3, 0, 1, 2];
+export const PULSE_PRESET_CYCLE = Object.freeze(PULSE_SLOT_ORDER.map(index => VERSION_FIVE_PULSE_CYCLE[index]));
+export const PULSE_CYCLE_VERSION = 6;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
-export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,collisionNeighborMode:'farthest',emissionJitter:true,collisionSpread:true,colorRecovery:true,advanceOnEmission:true});
-export const PULSE_SOURCE_MODES = Object.freeze(['both','prime','fibonacci']);
+export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS[PULSE_PRESET_CYCLE[0]],emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,singlePointCollisions:true});
+export const PULSE_SOURCE_MASKS = Object.freeze({
+    both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7
+});
+export const PULSE_SOURCE_MODES = Object.freeze(Object.keys(PULSE_SOURCE_MASKS));
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
     return integer(value,1,Number.MAX_SAFE_INTEGER);
 }
 
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
-    if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>key!=='mixed'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
+    if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>
+        key!=='mixed'&&key!=='fibonacciImpactVersion'&&key!=='squareImpact'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...PULSE_RULE_BASELINE,...value};
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
@@ -58,6 +69,14 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
         throw Error('Invalid Pulse Sparks emission limit');
     }
     if (typeof rules.singlePointCollisions !== 'boolean') throw Error('Invalid Pulse Sparks single-point collision setting');
+    if (typeof rules.fibonacciImpact !== 'boolean') throw Error('Invalid Pulse Sparks Fibonacci impact setting');
+    if (rules.squareImpact !== undefined && !integer(rules.squareImpact,-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) {
+        throw Error('Invalid Pulse Sparks square impact setting');
+    }
+    const impactVersion = rules.fibonacciImpactVersion;
+    if (impactVersion !== undefined && impactVersion !== 1 && impactVersion !== FIBONACCI_IMPACT_VERSION) {
+        throw Error('Invalid Pulse Sparks Fibonacci Impact version');
+    }
     if (!PULSE_NEIGHBOR_MODES.includes(rules.collisionNeighborMode)) throw Error('Invalid Pulse Sparks neighbor mode');
     if (!integer(rules.emissionCooldown,PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN)) {
         throw Error('Invalid Pulse Sparks emission cooldown');
@@ -69,23 +88,80 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     return rules;
 }
 
+export function pulseNeighborPreference(mode) {
+    return PULSE_NEIGHBOR_OPTIONS.includes(mode) ? mode : INITIAL_PULSE_RULES.collisionNeighborMode;
+}
+
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
     const rules = validatePulseRules(value);
+    delete rules.fibonacciImpactVersion;
+    rules.collisionNeighborMode = pulseNeighborPreference(rules.collisionNeighborMode);
     if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
-    for (const key of ['collisionNeighborMode','emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']) {
+    for (const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission','singlePointCollisions']) {
         if (!Object.hasOwn(value,key)) rules[key] = INITIAL_PULSE_RULES[key];
     }
     return rules;
 }
 export const DEFAULT_PULSE_CYCLE_SLOTS = Object.freeze(PULSE_PRESET_CYCLE.map(id => PULSE_PRESETS[id]));
 
+const PULSE_SLOT_CONTROL_KEYS = Object.freeze([
+    'emissionJitter', 'collisionSpread', 'colorRecovery', 'advanceOnEmission', 'limitEmissions',
+    'singlePointCollisions', 'fibonacciImpact', 'emissionCooldown', 'emissionLimit', 'collisionNeighborMode'
+]);
+
+export function pulseSlotControls(rules) {
+    const controls = Object.fromEntries(PULSE_SLOT_CONTROL_KEYS.map(key => [key, rules[key]]));
+    controls.collisionNeighborMode = pulseNeighborPreference(controls.collisionNeighborMode);
+    return controls;
+}
+
+export function withPulseCycleControls(cycle, legacyRules = INITIAL_PULSE_RULES) {
+    return {...cycle, slots:cycle.slots.map(slot => ({
+        ...slot, controls:pulseSlotControls(slot.controls ?? legacyRules)
+    }))};
+}
+
+export function pulseCycleSlotRules({controls, ...rules}) {
+    return {...rules, ...controls};
+}
+
+export function rememberPulseNamedPreset(presets, id, slot) {
+    if (!Object.hasOwn(PULSE_PRESETS, id)) return;
+    const factory = PULSE_PRESETS[id];
+    const hasFactoryControls = PULSE_SLOT_CONTROL_KEYS.every(key => slot.controls[key] === INITIAL_PULSE_RULES[key]);
+    if (hasFactoryControls && matchesPulsePreset(slot, factory) && slot.squareImpact === factory.squareImpact) {
+        delete presets[id];
+    } else {
+        presets[id] = structuredClone(slot);
+    }
+}
+
+function validatePulseSlot({controls, ...rules}) {
+    const slot = pulseSlotRules(validatePulseRules(rules));
+    if (controls === undefined) return slot;
+    if (!controls || Object.keys(controls).length !== PULSE_SLOT_CONTROL_KEYS.length ||
+        !PULSE_SLOT_CONTROL_KEYS.every(key => Object.hasOwn(controls, key))) {
+        throw Error('Invalid Pulse Sparks cycle controls');
+    }
+    return {...slot, controls:pulseSlotControls(validatePulseRules(controls))};
+}
+
+function applyPulseSlotPreset({controls}, preset) {
+    return controls === undefined ? {...preset} : {...preset, controls};
+}
+
 function pulseSlotRules(rules) {
-    const { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode } = rules;
-    return { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode };
+    const { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode, squareImpact } = rules;
+    return { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode,
+        ...(squareImpact === undefined ? {} : {squareImpact}) };
+}
+
+export function capturePulseCycleSlot(rules) {
+    return {...pulseSlotRules(rules),controls:pulseSlotControls(rules)};
 }
 
 function matchesPulsePreset(rules, preset) {
-    return Object.keys(PULSE_PRESET_BASELINE).every(key => preset[key] === rules[key]);
+    return Object.keys(preset).every(key => preset[key] === rules[key]);
 }
 
 export function pulsePresetForRules(rules) {
@@ -97,35 +173,51 @@ export function pulsePresetForRules(rules) {
 export function validatePulseCycle(value) {
     const slotCount = value?.slots?.length;
     const version = value?.version;
-    const formerCycle = version === 4 ? VERSION_FOUR_PULSE_CYCLE : version === 3 ? VERSION_THREE_PULSE_CYCLE : slotCount === LEGACY_PULSE_PRESET_CYCLE.length
+    const formerCycle = version === 5 ? VERSION_FIVE_PULSE_CYCLE : version === 4 ? VERSION_FOUR_PULSE_CYCLE : version === 3 ? VERSION_THREE_PULSE_CYCLE : slotCount === LEGACY_PULSE_PRESET_CYCLE.length
         ? LEGACY_PULSE_PRESET_CYCLE : PREVIOUS_PULSE_PRESET_CYCLE;
     const expectedCount = version === PULSE_CYCLE_VERSION ? PULSE_PRESET_CYCLE.length : formerCycle.length;
-    if (!Array.isArray(value?.slots) || ![undefined,3,4,PULSE_CYCLE_VERSION].includes(version) || slotCount !== expectedCount ||
+    if (!Array.isArray(value?.slots) || ![undefined,3,4,5,PULSE_CYCLE_VERSION].includes(version) || slotCount !== expectedCount ||
         !Array.isArray(value.sources) || value.sources.length !== slotCount || !integer(value.index, 0, slotCount - 1)) {
         throw Error('Invalid Pulse Sparks cycle');
     }
-    const slots = value.slots.map(rules => pulseSlotRules(validatePulseRules(rules)));
+    const slots = value.slots.map(validatePulseSlot);
+    let presets;
+    if (value.presets !== undefined) {
+        if (!value.presets || typeof value.presets !== 'object' || Array.isArray(value.presets)) {
+            throw Error('Invalid Pulse Sparks presets');
+        }
+        presets = Object.fromEntries(Object.entries(value.presets).map(([id, rules]) => {
+            if (!Object.hasOwn(PULSE_PRESETS, id)) throw Error('Invalid Pulse Sparks preset');
+            const preset = validatePulseSlot(rules);
+            if (!preset.controls) throw Error('Missing Pulse Sparks preset controls');
+            return [id, preset];
+        }));
+    }
     const sources = value.sources.map((source,index) => {
         if (typeof source !== 'string' || (source !== 'custom-' + index && !Object.hasOwn(PULSE_PRESETS,source))) {
             throw Error('Invalid Pulse Sparks preset');
         }
         return source;
     });
-    if (version !== PULSE_CYCLE_VERSION) {
+    if (version !== 5 && version !== PULSE_CYCLE_VERSION) {
         // Refresh inherited positions while keeping personal assignments and the selected slot.
-        PULSE_PRESET_CYCLE.forEach((id, index) => {
+        VERSION_FIVE_PULSE_CYCLE.forEach((id, index) => {
             const former = formerCycle[index];
             if (former && (sources[index] !== former || pulsePresetForRules(slots[index]) !== former)) return;
             sources[index] = id;
-            slots[index] = {...DEFAULT_PULSE_CYCLE_SLOTS[index]};
+            slots[index] = applyPulseSlotPreset(slots[index] ?? {}, PULSE_PRESETS[id]);
         });
     }
     sources.forEach((id, index) => {
-        if (LEGACY_PULSE_PRESETS[id]?.some(preset=>matchesPulsePreset(slots[index],preset))) {
-            slots[index] = {...PULSE_PRESETS[id]};
+        if (!slots[index].controls && LEGACY_PULSE_PRESETS[id]?.some(preset=>matchesPulsePreset(slots[index],preset))) {
+            slots[index] = applyPulseSlotPreset(slots[index], PULSE_PRESETS[id]);
         }
     });
-    return {version:PULSE_CYCLE_VERSION,slots,sources,index:value.index};
+    const order = version === PULSE_CYCLE_VERSION ? [0, 1, 2, 3] : PULSE_SLOT_ORDER;
+    return {version:PULSE_CYCLE_VERSION,slots:order.map(index=>slots[index]),
+        sources:order.map((index, position)=>sources[index] === 'custom-' + index ? 'custom-' + position : sources[index]),
+        index:order.indexOf(value.index),
+        ...(presets && Object.keys(presets).length ? {presets} : {})};
 }
 
 export function createPulseCycle(rules = INITIAL_PULSE_RULES) {
@@ -141,19 +233,32 @@ export function createPulseCycle(rules = INITIAL_PULSE_RULES) {
 export function pulseTypes(length,sourceMode='both') {
     if(!PULSE_SOURCE_MODES.includes(sourceMode))throw Error('Invalid pulse sources');
     const selected = new Uint8Array(length+1);
-    for(let a=1,b=2;a<=length;[a,b]=[b,a+b])selected[a]|=2;
-    for(let value=2;value<=length;value++) {
+    const allowed = PULSE_SOURCE_MASKS[sourceMode];
+    if (allowed & 2) for(let a=1,b=2;a<=length;[a,b]=[b,a+b])selected[a]|=2;
+    if (allowed & 1) for(let value=2;value<=length;value++) {
         let prime=true;
         for(let divisor=2;divisor*divisor<=value;divisor++)if(value%divisor===0){prime=false;break;}
         if(prime)selected[value]|=1;
     }
-    const allowed=sourceMode==='both'?3:sourceMode==='prime'?1:2;
-    for(let index=0;index<selected.length;index++)selected[index]&=allowed;
+    if (allowed & 4) for(let root=1;root*root<=length;root++)selected[root*root]|=4;
     return selected;
 }
 export const pulseOrdinals = length => pulseTypes(length).map(value=>value?1:0);
-const collisionPriority=(first,second)=>((first&1)&&(second&2))||((first&2)&&(second&1))?3:((first&2)&&(second&2))?2:1;
+
+function fibonacciImpactRanks(ordinals, length, wrap) {
+    const impactRanks = new Uint32Array(length);
+    let nextFibonacciRank = -1;
+    for (let rank = length - 1; rank >= 0; rank--) {
+        const isFibonacci = Boolean(ordinals[rank + 1] & 2);
+        if (nextFibonacciRank < 0) impactRanks[rank] = wrap && isFibonacci ? 0 : rank;
+        else impactRanks[rank] = isFibonacci ? nextFibonacciRank : rank + 1;
+        if (isFibonacci) nextFibonacciRank = rank;
+    }
+    return impactRanks;
+}
+const collisionPriority=(first,second)=>((first|second)&4)?4:((first&1)&&(second&2))||((first&2)&&(second&1))?3:((first&2)&&(second&2))?2:1;
 export function pulseCollisionAdvance(first,second,rules=DEFAULT_PULSE_RULES) {
+    if ((first|second)&4) return rules.squareImpact ?? DEFAULT_SQUARE_IMPACT;
     if(rules.collisionPolicy==='legacy'||(!rules.collisionPolicy&&Object.hasOwn(rules,'mixed'))){
         if(first===3||second===3)return rules.mixed;
         return first===second?(first===1?rules.primePrime:rules.fibonacciFibonacci):rules.primeFibonacci;
@@ -212,7 +317,8 @@ export function restorePulseState(value) {
     }
     const seen = new Set();
     for (const wave of value.front) {
-        if (!Array.isArray(wave) || ![3,4].includes(wave.length) || !integer(wave[0],0,count-1) || !integer(wave[1],0,Number.MAX_SAFE_INTEGER) || !integer(wave[2],1,PULSE_LIFETIME) || (wave.length===4&&!integer(wave[3],1,3)) || seen.has(wave[0])) throw Error('Invalid pulse wave');
+        if (!Array.isArray(wave) || ![3,4].includes(wave.length) || !integer(wave[0],0,count-1) || !integer(wave[1],0,Number.MAX_SAFE_INTEGER) || !integer(wave[2],1,PULSE_LIFETIME) ||
+            (wave.length===4&&(!integer(wave[3],1,6)||wave[3]===5)) || seen.has(wave[0])) throw Error('Invalid pulse wave');
         seen.add(wave[0]);
     }
     const {collisionPairs} = value;
@@ -333,6 +439,10 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
         resolved.add(spark.index); cooldown[spark.index] = REFRACTORY;
     }
     const ordinals = pulseTypes(length,rules.sourceMode), present = new Set();
+    const impactRanks = rules.fibonacciImpact
+        ? fibonacciImpactRanks(PULSE_SOURCE_MASKS[rules.sourceMode]&2 ? ordinals : pulseTypes(length, 'fibonacci'), length,
+            rules.fibonacciImpactVersion !== 1)
+        : null;
     for (const tile of board) if (!tile.isGold) present.add(norm(tile.k,length));
     let offset = rules.offsetMode==='off'?0:norm(state.offset,length);
     if(rules.offsetMode==='return'&&[...present].some(rank=>ordinals[rank+1]))offset=0;
@@ -346,7 +456,11 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     const contactsByCell = rules.singlePointCollisions ? new Map() : null;
     const typeOrigins = contactsByCell ? null : Array.from({length:3},()=>new Float64Array(count).fill(-1));
     const doubles = contactsByCell ? null : new Uint8Array(count);
-    const register=(index,origin,type)=>{const bucket=typeOrigins[type-1];if(bucket[index]<0)bucket[index]=origin;else if(bucket[index]!==origin)doubles[index]|=1<<(type-1);};
+    const register=(index,origin,type)=>{
+        const bucket=typeOrigins[type-1] ??= new Float64Array(count).fill(-1);
+        if(bucket[index]<0)bucket[index]=origin;
+        else if(bucket[index]!==origin)doubles[index]|=1<<(type-1);
+    };
     for (const [index,origin,,type=3] of state.front) if (!board[index].isGold) {owners[index]=origin;ownerTypes[index]=type;}
     for (const [index,origin,remaining,type=3] of state.front) {
         if (board[index].isGold || remaining <= 1) continue;
@@ -386,13 +500,13 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
             const point = pointCollisions?.impacts.get(index);
             if (pointCollisions && !point) continue;
             let advance = point?.step, priority = 0;
-            for(let first=1;!point && first<=3;first++)for(let second=first;second<=3;second++) {
-                if(typeOrigins[first-1][index]<0||typeOrigins[second-1][index]<0||(first===second&&!(doubles[index]&(1<<(first-1)))))continue;
+            for(let first=1;!point && !impactRanks && first<=typeOrigins.length;first++)for(let second=first;second<=typeOrigins.length;second++) {
+                if((typeOrigins[first-1]?.[index]??-1)<0||(typeOrigins[second-1]?.[index]??-1)<0||(first===second&&!(doubles[index]&(1<<(first-1)))))continue;
                 const step=pulseCollisionAdvance(first,second,rules);
                 if(rules.collisionPolicy==='legacy')advance=advance===undefined?step:Math.max(advance,step);
                 else {const candidate=collisionPriority(first,second);if(candidate>priority){advance=step;priority=candidate;}}
             }
-            const nextRank = norm(rank+(advance??0),length);
+            const nextRank = impactRanks ? impactRanks[rank] : norm(rank+(advance??0),length);
             setColor(index,nextRank);
             collisionRanks?.set(index,nextRank);
         } else front.push([index,incoming[index],life[index],incomingTypes[index]]);
@@ -512,26 +626,30 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
 }
 
 export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
-    if ([3,4,PULSE_CYCLE_VERSION].includes(cycleVersion) && cycleIndex !== undefined) return cycleIndex;
+    if (cycleIndex !== undefined) {
+        if (cycleVersion === PULSE_CYCLE_VERSION) return cycleIndex;
+        if ([3,4,5].includes(cycleVersion)) return PULSE_SLOT_ORDER.indexOf(cycleIndex);
+    }
     let preset = pulsePresetForRules(rules);
     if (cycleIndex !== undefined) {
         if (cycleVersion === 2) preset = PREVIOUS_PULSE_PRESET_CYCLE[cycleIndex];
-        else if (preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) return cycleIndex;
+        else if (preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) return PULSE_SLOT_ORDER.indexOf(cycleIndex);
     }
     const index = PULSE_PRESET_CYCLE.indexOf(preset === 'rendezvous' ? 'interactions' : preset);
-    return index < 0 ? cycleIndex ?? 0 : index;
+    return index < 0 ? (cycleIndex === undefined ? 0 : PULSE_SLOT_ORDER.indexOf(cycleIndex)) : index;
 }
 
 export function validatePulseSnapshot(value) {
     if(!value||value.pulseVersion!==1)throw Error('Invalid pulse snapshot');
     const cycle = value.cycleVersion === undefined ? LEGACY_PULSE_PRESET_CYCLE : PULSE_PRESET_CYCLE;
-    if ((![undefined,2,3,4,PULSE_CYCLE_VERSION].includes(value.cycleVersion)) ||
+    if ((![undefined,2,3,4,5,PULSE_CYCLE_VERSION].includes(value.cycleVersion)) ||
         (value.cycleIndex !== undefined && !integer(value.cycleIndex, 0, cycle.length - 1))) {
         throw Error('Invalid Pulse Sparks cycle position');
     }
     const rules = validatePulseRules(value.rules === undefined
         ? {...DEFAULT_PULSE_RULES, ...LEGACY_PULSE_PRESETS.rendezvous[0]}
         : value.rules);
+    if (rules.fibonacciImpact && rules.fibonacciImpactVersion === undefined) rules.fibonacciImpactVersion = 1;
     const state = restorePulseState(value.state);
     if (pulseUsesSeed(rules) && state.emissionSeed === undefined) throw Error('Missing Pulse Sparks seed');
     return {
