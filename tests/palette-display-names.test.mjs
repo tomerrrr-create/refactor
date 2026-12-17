@@ -43,11 +43,13 @@ test('Jasmine Nebula and Eclipse add 264 distinct colors each after all existing
     assert.ok(original.colors.every(color => nebula.colors.includes(color)));
 });
 
-test('Lichen Signal, Porcelain Signal and Tidal Clay keep stable recording identities and group sizes', () => {
+test('newer palettes keep stable recording identities and group sizes', () => {
     for (const [index, name, count, group] of [
         [82, 'Lichen Signal', 64, 'extended'],
         [83, 'Porcelain Signal', 64, 'extended'],
-        [84, 'Tidal Clay', 264, 'continuous']
+        [84, 'Tidal Clay', 264, 'continuous'],
+        [85, 'Winter of Japan', 264, 'continuous'],
+        [86, 'Childhood in Gothenburg', 264, 'continuous']
     ]) {
         const palette = PALETTES[index];
         assert.equal(palette.originalName, name);
@@ -95,7 +97,9 @@ test('approved family names change presentation only and remain distinct without
         'Ancient 264': ['Ancient Echoes', 'הדי קדם'],
         'Night Rainbow 264': ['Midnight Rainbow', 'קשת חצות'],
         'Zionism 64': ['Zion Light', 'אור ציון'],
-        'Zionism 264': ['Zion Spirit', 'רוח ציון']
+        'Zionism 264': ['Zion Spirit', 'רוח ציון'],
+        'Winter of Japan': ['Winter of Japan', 'החורף של יפן'],
+        'Childhood in Gothenburg': ['Childhood in Gothenburg', 'הילדות בגוטנבורג']
     };
     for (const [id, labels] of Object.entries(expected)) {
         const palette = PALETTES.find(p => p.originalName === id);
