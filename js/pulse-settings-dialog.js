@@ -1,5 +1,5 @@
 import {createPulseCycle,withPulseCycleControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,DEFAULT_SQUARE_IMPACT,
- PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,
+ PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,pulseFactorySlotControls,pulseEmissionLimitForPalette,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_OPTIONS} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
@@ -17,7 +17,7 @@ export function setPulseCycleGlyph(svg, mode) {
  }
 }
 
-export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
+export function createPulseSettingsDialog({getCycle,getControlPresets,getPaletteSize,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
  const dialog=document.createElement('dialog');dialog.id='pulseSettingsDialog';dialog.className='erosion-settings-dialog ink-settings-dialog pulse-settings-dialog';dialog.setAttribute('aria-labelledby','pulseSettingsTitle');
  dialog.innerHTML=`
   <form>
@@ -41,7 +41,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   ['advanceOnEmission','pulseAdvanceOnEmission','pulse_advance_on_emission','<circle cx="2.5" cy="6" r="1" fill="currentColor" stroke="none"/><path d="M5 6h5m-2.5-2.5L10 6 7.5 8.5"/>'],
   ['limitEmissions','pulseLimitEmissions','pulse_limit_emissions','<path d="M1.5 2.5h9L7 6.5v2.2l-2 1V6.5z"/>'],
   ['singlePointCollisions','pulseSinglePointCollisions','pulse_single_point_collisions','<circle cx="6" cy="6" r="4.6"/><path d="m4.7 4.8 1.5-1.1v4.4"/>'],
-  ['fibonacciImpact','pulseFibonacciImpact','pulse_fibonacci_impact','<path d="M6 11V7M6 7C3 7 1.4 5 1.2 2.8 3.6 3 5.1 4.6 6 7Zm0 0c3 0 4.6-2 4.8-4.2C8.4 3 6.9 4.6 6 7ZM4.3 4.3C4.7 2.9 5.3 1.8 6 1c.7.8 1.3 1.9 1.7 3.3"/>']
+  ['fibonacciImpact','pulseLotusTrails','pulse_lotus_trails','<path d="M6 11V7M6 7C3 7 1.4 5 1.2 2.8 3.6 3 5.1 4.6 6 7Zm0 0c3 0 4.6-2 4.8-4.2C8.4 3 6.9 4.6 6 7ZM4.3 4.3C4.7 2.9 5.3 1.8 6 1c.7.8 1.3 1.9 1.7 3.3"/>']
  ].map(([key,dataKey,label,glyph])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -50,7 +50,8 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   button.setAttribute('role','switch');
   button.innerHTML=`<svg viewBox="0 0 12 12" aria-hidden="true">${glyph}</svg>`;
   function refresh(){
-   button.title=getText(label+'_detail').replace('{limit}',slotControls.emissionLimit);
+   const detail=getText(label+'_detail');
+   button.title=key==='limitEmissions'?detail.replace('{limit}',currentEmissionLimit()):detail;
    button.setAttribute('aria-label',getText(label));
    button.setAttribute('aria-checked',String(slotControls[key]));
   }
@@ -58,12 +59,14 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
    slotControls[key]=!slotControls[key];
    rememberPresetControls();
    refresh();
-   if(key==='fibonacciImpact')refreshCollisions.forEach(refresh=>refresh());
   };
   if (!['limitEmissions','collisionSpread'].includes(key)) button.onclick=toggle;
   return {key,button,refresh,toggle};
  });
  const [jitter,spread,recovery,advance,limit,singlePoint,fibonacciImpact]=switches;
+ function currentEmissionLimit(){
+  return pulseEmissionLimitForPalette(slotControls.emissionLimit,getPaletteSize());
+ }
  function bindSwitchDialog({control,id,title,fieldId,label,field,initialValue,apply}){
   const settingsDialog=document.createElement('dialog');
   settingsDialog.id=id;
@@ -108,7 +111,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   control:limit,id:'pulseEmissionLimitDialog',title:'pulse_emission_limit_title',
   fieldId:'pulse-emission-limit',label:'pulse_emission_limit_label',
   field:`<input id="pulse-emission-limit" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" required dir="ltr" autofocus>`,
-  initialValue:()=>slotControls.emissionLimit,
+  initialValue:currentEmissionLimit,
   apply:input=>{slotControls.emissionLimit=input.valueAsNumber;}
  });
  bindSwitchDialog({
@@ -119,11 +122,14 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
    select.replaceChildren(...PULSE_NEIGHBOR_OPTIONS.map(mode=>new Option(getText('pulse_neighbors_'+mode),mode)));
    return slotControls.collisionNeighborMode;
   },
-  apply:select=>{slotControls.collisionNeighborMode=select.value;}
+  apply:select=>{
+   slotControls.collisionNeighborMode=select.value;
+   if (controlPresets.index===0) controlPresets.slots[0].collisionNeighborMode=select.value;
+  }
  });
  const switchRow=document.createElement('div');
  switchRow.className='pulse-switch-row';
- switchRow.append(jitter.button,spread.button,limit.button,advance.button,recovery.button,singlePoint.button,fibonacciImpact.button);
+ switchRow.append(singlePoint.button,advance.button,spread.button,recovery.button,limit.button,fibonacciImpact.button,jitter.button);
  const cooldown=document.createElement('div');
  cooldown.className='pulse-cooldown';
  cooldown.innerHTML=`<label dir="auto" for="pulse-emission-cooldown"></label>
@@ -158,7 +164,8 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   rememberPresetControls();
  };
  function rememberPresetControls(){
-  if(controlPresets.index!==null)controlPresets.slots[controlPresets.index]=pulsePresetControls(slotControls);
+  const index=controlPresets.index;
+  if(index!==null)Object.assign(controlPresets.slots[index],pulsePresetControls(slotControls));
   rememberSlot();
  }
  function rememberSlot(){
@@ -195,7 +202,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
   button.type='button';
   button.dataset.pulsePreset=id;
   const rules=PULSE_PRESETS[id];
-  button.onclick=()=>editor.selectPreset(id,presetCopies[id]??{...rules,controls:defaultCycle.slots[0].controls});
+  button.onclick=()=>editor.selectPreset(id,presetCopies[id]??{...rules,controls:pulseFactorySlotControls(id)});
   presetButtons.push({button,source:id,rules});
   presets.append(button);
  }
@@ -227,7 +234,7 @@ export function createPulseSettingsDialog({getCycle,getControlPresets,saveCycle,
    const value=currentValue();
    const eligible=(PULSE_SOURCE_MASKS[draft.sourceMode]&requiredSources)===requiredSources;
    row.hidden=!eligible&&(key==='squareImpact'||draft.sourceMode==='square');
-   const disabled=slotControls.fibonacciImpact||!eligible;
+   const disabled=!eligible;
    row.classList.toggle('is-disabled',disabled);
    output.value=value>0?'+'+value:String(value).replace('-','−');
    decrease.disabled=disabled||value<=min;
