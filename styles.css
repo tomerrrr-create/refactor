@@ -3643,7 +3643,7 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     .pulse-settings-dialog .cycle-slot-button { width:34px; }
 }
 .pulse-settings-dialog footer { margin-block-start:14px; }
-.pulse-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.pulse-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .pulse-settings-dialog .pulse-presets button {
     min-width:0;
     min-height:44px;
@@ -3654,7 +3654,6 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     color:#e0ddd5;
     overflow-wrap:anywhere;
 }
-.pulse-presets-panel .pulse-presets button { text-wrap:balance; }
 .pulse-settings-dialog .pulse-presets button[aria-pressed="true"] {
     border-color:var(--gold);
     background:#b28b361a;
@@ -3662,11 +3661,11 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 }
 @media (max-width:360px) {
     .pulse-settings-dialog .pulse-presets button { padding-inline:3px; font-size:12px; }
-    .pulse-settings-dialog { padding-inline:14px; }
-    .pulse-presets-panel .pulse-presets { gap:4px; }
-    .pulse-settings-dialog .pulse-presets-panel .pulse-presets button { padding-inline:2px; font-size:11px; }
     .pulse-settings-dialog footer { gap:6px; }
     .pulse-settings-dialog footer button { padding-inline:8px; }
+}
+.pulse-settings-dialog .pulse-control-presets {
+    grid-template-columns:repeat(4,minmax(0,1fr));
 }
 .pulse-settings-dialog .pulse-control-presets button {
     min-height:36px;

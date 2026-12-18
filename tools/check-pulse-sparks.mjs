@@ -338,12 +338,11 @@ try {
     for(const button of buttons) rows.set(button.offsetTop,(rows.get(button.offsetTop)??0)+1);
     return [...rows.values()];
    });
-   assert.deepEqual(presetRows,[4,4],'named presets form two rows of four');
-   for(const [id,values] of Object.entries({undertow:[0,-8,4],rendezvous:[3,0,0],counterpoint:[-10,2,2]})){
-    await tap(`[data-pulse-preset="${id}"]`);
-    assert.deepEqual(await page.locator('[data-pulse-step]:visible').evaluateAll(outputs=>
-     outputs.map(output=>Number(output.value.replace('−','-')))),values,id+' restores its original Impact');
-   }
+   assert.deepEqual(presetRows,[3,3],'named presets form two rows of three');
+   assert.equal(await page.locator('[data-pulse-preset="undertow"],[data-pulse-preset="rendezvous"]').count(),0);
+   await tap('[data-pulse-preset="counterpoint"]');
+   assert.deepEqual(await page.locator('[data-pulse-step]:visible').evaluateAll(outputs=>
+    outputs.map(output=>Number(output.value.replace('−','-')))),[-10,2,2],'Counterpoint keeps its original Impact');
    await tap(dotSelector);
    await assertControls(0);
    assert(await dot.isDisabled(),'preset I is active by default');
@@ -830,7 +829,7 @@ try {
   }));
   assert(glyphsCentered,'cycle icons are centered and use shared toolbar padding');
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
-  assert.deepEqual(presetOrder,['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent','undertow','rendezvous','counterpoint']);
+  assert.deepEqual(presetOrder,['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent','counterpoint']);
   assert(await page.locator('#pulseSettingsDialog form').evaluate(form=>{
    const sections=['header','[data-cycle-toolbar]','.pulse-engine-panel','.pulse-presets-panel','footer'];
    const engineSections=['[data-sources]','[data-collisions]','.pulse-control-group'];
