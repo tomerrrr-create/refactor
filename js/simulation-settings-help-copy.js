@@ -138,10 +138,10 @@ export const simulationSettingsHelpCopy = {
         nl: "Stam en takken groeien geleidelijk. Afhankelijk van de modus krijgt de boom bladeren, wordt hij dikker en verandert hij met de seizoenen."
     },
     "pulseSparks": {
-        en: "Colors at prime, Fibonacci or triangular positions in the palette send out pulses. When waves meet, their shades change and form a tide of color.",
-        he: "צבעים במקומות ראשוניים, משולשיים או במקומות של פיבונאצ׳י בפלטה שולחים פולסים. כשהגלים נפגשים, הגוונים משתנים ונוצרת גאות של צבע.",
-        ru: "Цвета на простых, фибоначчиевых или треугольных позициях палитры испускают импульсы. При встрече волн оттенки меняются, образуя цветовой прилив.",
-        nl: "Kleuren op priem-, Fibonacci- of driehoeksposities in het palet zenden pulsen uit. Waar golven elkaar ontmoeten, veranderen tinten en ontstaat een kleurgetij."
+        en: "Colors at prime or Fibonacci positions in the palette send out pulses. When waves meet, their shades change and form a tide of color.",
+        he: "צבעים במקומות ראשוניים או במקומות של פיבונאצ׳י בפלטה שולחים פולסים. כשהגלים נפגשים, הגוונים משתנים ונוצרת גאות של צבע.",
+        ru: "Цвета на простых или фибоначчиевых позициях палитры испускают импульсы. При встрече волн оттенки меняются, образуя цветовой прилив.",
+        nl: "Kleuren op priem- of Fibonacci-posities in het palet zenden pulsen uit. Waar golven elkaar ontmoeten, veranderen tinten en ontstaat een kleurgetij."
     },
     "oil": {
         en: "Colors gather into rounded droplets and pools like oil on water. The settings control how quickly they move and how readily they merge.",

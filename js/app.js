@@ -2953,7 +2953,7 @@ if (simulationName === 'magnet') {
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
         pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets(importedPulseRules);
         pulseCycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
-        const {squareImpact, triangularTriangular, ...pulsePreferences} = importedPulseRules;
+        const {squareImpact, ...pulsePreferences} = importedPulseRules;
         pulseRules = {...pulsePreferences,...pulseCycle.slots[pulseCycle.index],offsetMode:'accumulate'};
         pulseRulesFromArtwork = false;
         modals?.refreshPulsePreferences();
@@ -4823,7 +4823,7 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const {squareImpact, triangularTriangular, mixed, ...current} = pulseRules;
+    const {squareImpact, mixed, ...current} = pulseRules;
     pulseRules = {...current,...pulseCycle.slots[index],collisionPolicy:'priority'};
     pulseRulesFromArtwork = false;
     modals?.refreshPulsePreferences();
