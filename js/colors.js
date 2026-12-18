@@ -29,7 +29,7 @@ export const SORT_MODES = [
     { method: 'hue', icon: '<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3.3"/></g>' },
     { method: 'zig-zag', icon: '<path d="M3 16l5-8 8 8 5-8" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
     { method: 'zen-void', icon: '<path d="M5 8Q3 4 8 5C12 6 16 6 19 5L5 19C8 18 12 18 16 19Q21 20 19 16" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
-    { method: 'circular-gradient', icon: '<path d="M20 12a8 8 0 1 1-3.2-6.4M17 2.9v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14.5v-2m3.5 2v-4m3.5 4V9" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>' }
+    { method: 'circular-gradient', icon: '<path fill="currentColor" fill-rule="evenodd" stroke="none" d="M12 10.6C9.6 7.3 8.2 6.2 6 6.2 2.9 6.2 1.4 8.8 1.4 12s1.8 5.8 4.6 5.8c2.6 0 4.2-2.05 6-4.7 2 2.75 3.8 4.2 6.2 4.2 2.8 0 4.4-2.2 4.4-5.3 0-2.8-1.7-5.1-4.4-5.1-2.4 0-4.2 1.3-6.2 3.7ZM10.9 11.9C9.1 14.4 7.85 16 6 16c-1.85 0-2.9-1.65-2.9-4S4.25 8 6 8c1.8 0 3 1.2 4.9 3.9Zm2.25.1c1.85-2.35 3.4-3.75 5.05-3.75 2.15 0 3.05 1.85 3.05 3.75 0 2.15-1.1 3.9-3.05 3.9-1.65 0-3.2-1.55-5.05-3.9Z"/>' }
 ];
 
 export function normalizeSortMethod(method) {
