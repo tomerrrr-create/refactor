@@ -29,7 +29,7 @@ export const SORT_MODES = [
     { method: 'hue', icon: '<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3.3"/></g>' },
     { method: 'zig-zag', icon: '<path d="M3 16l5-8 8 8 5-8" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
     { method: 'zen-void', icon: '<path d="M5 8Q3 4 8 5C12 6 16 6 19 5L5 19C8 18 12 18 16 19Q21 20 19 16" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
-    { method: 'circular-gradient', icon: '<path fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" d="M18.33 13.26 20.40 16.85 10.66 16.85M7.74 16.85 3.60 16.85 8.47 8.41M9.93 5.89 12.00 2.30 16.87 10.74M16.26 7.15 20.40 7.15 15.53 15.59M14.07 18.11 12.00 21.70 7.13 13.26M5.67 10.74 3.60 7.15 13.34 7.15"/>' },
+    { method: 'circular-gradient', icon: '<path d="M21 11.3C16.9 4 6.8 6.6 3.35 12.9c-1.7 3-.8 5.45 1.7 5.65 2.37.2 3.5-2.4 2.15-3.49-1.1-.9-2.6-.1-2.57 1.17M3.05 13.9c4.8-4.95 14.5-5.4 17 4.1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' },
     { method: 'circular-gradient-light', icon: '<path d="M15.8 4.96a8 8 0 1 1-7.6 0" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><circle cx="12" cy="4" r="1.65" fill="currentColor" stroke="none"/>' }
 ];
 
