@@ -333,6 +333,18 @@ try {
       return rect.left>=bounds.left && rect.right<=bounds.right;
      });
    }));
+   const presetRows=await page.locator('[data-presets] [data-pulse-preset]').evaluateAll(buttons=>{
+    const rows=new Map();
+    for(const button of buttons) rows.set(button.offsetTop,(rows.get(button.offsetTop)??0)+1);
+    return [...rows.values()];
+   });
+   assert.deepEqual(presetRows,[4,4],'named presets form two rows of four');
+   for(const [id,values] of Object.entries({undertow:[0,-8,4],rendezvous:[3,0,0],counterpoint:[-10,2,2]})){
+    await tap(`[data-pulse-preset="${id}"]`);
+    assert.deepEqual(await page.locator('[data-pulse-step]:visible').evaluateAll(outputs=>
+     outputs.map(output=>Number(output.value.replace('−','-')))),values,id+' restores its original Impact');
+   }
+   await tap(dotSelector);
    await assertControls(0);
    assert(await dot.isDisabled(),'preset I is active by default');
    await tap(preset(2));await assertControls(2);
@@ -818,7 +830,7 @@ try {
   }));
   assert(glyphsCentered,'cycle icons are centered and use shared toolbar padding');
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
-  assert.deepEqual(presetOrder,['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent']);
+  assert.deepEqual(presetOrder,['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent','undertow','rendezvous','counterpoint']);
   assert(await page.locator('#pulseSettingsDialog form').evaluate(form=>{
    const sections=['header','[data-cycle-toolbar]','.pulse-engine-panel','.pulse-presets-panel','footer'];
    const engineSections=['[data-sources]','[data-collisions]','.pulse-control-group'];
