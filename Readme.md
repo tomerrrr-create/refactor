@@ -418,7 +418,7 @@ The active sorting method, toolbar icon and method index stay synchronized, incl
 | `zen-void` | RGB distance from the palette's average color, near to far |
 | `circular-gradient` | Perceptual color order with small neighboring steps, including the last-to-first step |
 
-The variable-width infinity symbol identifies Circular Gradient. The method puts the existing colors on a deterministic loop in OKLab, penalizes large jumps, and starts at the first Luminance color. Enable it in Sorting Cycles or choose it through Show All Methods. The order is reused for the same source palette and restores through saved settings and recipes.
+The interwoven Star of David identifies Circular Gradient. The method puts the existing colors on a deterministic loop in OKLab, penalizes large jumps, and starts at the first Luminance color. Enable it in Sorting Cycles or choose it through Show All Methods. The order is reused for the same source palette and restores through saved settings and recipes.
 
 The default tap cycle for profiles 1 and 3 is luminance → dark-rainbow → reversed → center-out → temperature → outside-in. Additional methods are available through the modal; Waves/Bioms are no longer available. `SORT_MODES` in `colors.js` is the actual registry, and sorting icons also have corresponding SVG definitions in `index.html`.
 
