@@ -3584,6 +3584,36 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 
 #treeFeatureSettings .technician-switch-option:has(input:disabled) .technician-effect-heading { opacity:.45; }
 
+p.simulation-settings-help {
+    flex:none;
+    box-sizing:border-box;
+    margin:8px 0 0;
+    padding:10px 12px;
+    border:1px solid #b89a5733;
+    border-inline-start:2px solid #b89a57a6;
+    border-radius:8px;
+    background:#b89a570a;
+    color:#e2ddcc;
+    font-size:13px;
+    line-height:1.55;
+    text-align:start;
+}
+.simulation-settings-help[hidden] { display:none; }
+.simulation-settings-help:not([hidden]) + [data-description] { display:none; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) form > .simulation-settings-help {
+    margin:10px clamp(12px,4vw,20px) 8px;
+}
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog) form:has(> .simulation-settings-help:not([hidden])) {
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+}
+#treeSettingsDialog form:has(> .simulation-settings-help:not([hidden])) {
+    grid-template-rows:auto auto auto minmax(0,1fr) auto;
+}
+#turingSettingsModal > div:has(> .simulation-settings-help:not([hidden])) {
+    max-height:calc(100dvh - 32px);
+    overflow-y:auto;
+}
+
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }

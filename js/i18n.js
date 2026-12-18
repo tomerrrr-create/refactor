@@ -168,6 +168,7 @@ export const translations = {
   luminance_anchor_note:{en:'Use the first Luminance color for Magnet, Game of Life and Contours. Individual settings remain editable.',he:'הצבע הראשון לפי Luminance למגנט, למשחק החיים ולקווי המתאר. אפשר לשנות כל הגדרה בנפרד.',ru:'Первый цвет по яркости для магнита, игры «Жизнь» и контуров. Настройки можно менять отдельно.',nl:'Gebruik de eerste luminantiekleur voor Magneet, Game of Life en Contouren. Elke instelling blijft aanpasbaar.'},
   magnet_method_field_magnet:{en:'Combined Regular',he:'רגיל משולב',ru:'Обычный с общим полем',nl:'Gewoon gecombineerd'},
   magnet_method_field_cosmic_magnet:{en:'Combined Cosmic',he:'קוסמי משולב',ru:'Космический с общим полем',nl:'Kosmisch gecombineerd'},
+  simulation_settings_help: {en:"Simulation Settings Help", he:"עזרה בהגדרות הסימולציות", ru:"Подсказки в настройках симуляций", nl:"Hulp bij simulatie-instellingen"},
   technician_group_display: {en:"Display",he:"תצוגה",ru:"Отображение",nl:"Weergave"},
   evolution_drawer_layout: {en:"Evolution Drawer Layout",he:"פריסת מגירת האבולוציה",ru:"Вид панели эволюции",nl:"Indeling evolutielade"},
   evolution_drawer_compact: {en:"Compact",he:"קומפקטית",ru:"Компактная",nl:"Compact"},

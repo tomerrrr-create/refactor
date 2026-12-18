@@ -83,6 +83,7 @@ import * as Simulations from './simulations.js';
 import { magnetAnchorIndex } from './magnet-anchor.js';
 import { dom } from './dom-elements.js';
 import { initializeModals } from './ui-modals.js';
+import { initializeSimulationSettingsHelp } from './simulation-settings-help.js';
 import { initializeBrushPickerNavigation } from './brush-picker-navigation.js';
 import { DEFAULT_SIM_INIT, loadSimInit, persistSimInit } from './sim-init-settings.js';
 import { loadSortCycle, persistSortCycle, normalizeSortCycle, nextSortMethod } from './sort-cycle-settings.js';
@@ -7537,6 +7538,8 @@ else if (action.eventName === 'Invert Colors') {
                         (fibonacciState?.mode === 'crystal' ? fibonacciState.crystalSettings ?? CLASSIC_CRYSTAL_SETTINGS : fibonacciCrystalSettings))
             } }),
             getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode })[simulation],
+            getFibonacciSettingsHelpKey: mode => experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(mode)
+                ? 'tessellations' : PATTERN_EVOLUTIONS.some(pattern => pattern.id === mode) ? mode : 'fibonacci',
             getTuningPaletteSize: paletteLen,
             getEvolutionTuningTrigger: simulation => simulation === 'fibonacci'
                 ? PATTERN_EVOLUTIONS.find(({ id }) => id === activeEvolutionControl())?.button : undefined,
@@ -7726,6 +7729,7 @@ updateBrightnessEvoButtonUI();
             },
             canEdit:()=>armedSimulation==='cymatics'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             getText,getLang:getCurrentLang,onLanguageChange});
+        initializeSimulationSettingsHelp();
         refreshExperimentalSimulationControls = initializeExperimentalSimulationControls({flags:experimentalSimulations,getText,onLanguageChange,
             canChange:()=>!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             onChange:(id,enabled)=>{

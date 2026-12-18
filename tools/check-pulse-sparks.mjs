@@ -876,7 +876,7 @@ try {
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
   assert.deepEqual(presetOrder,['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent','counterpoint']);
   assert(await page.locator('#pulseSettingsDialog form').evaluate(form=>{
-   const sections=['header','[data-cycle-toolbar]','.pulse-engine-panel','.pulse-presets-panel','footer'];
+   const sections=['header','[data-simulation-settings-help]','[data-cycle-toolbar]','.pulse-engine-panel','.pulse-presets-panel','footer'];
    const engineSections=['[data-sources]','[data-collisions]','.pulse-control-group'];
    const engine=form.querySelector('.pulse-engine-panel');
    return form.children.length===sections.length&&sections.every((selector,index)=>form.children[index].matches(selector))&&

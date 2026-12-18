@@ -1,4 +1,5 @@
 import { focusSettingsHeading } from './dialog-focus.js';
+import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { INITIAL_EVOLUTION_TUNING, EVOLUTION_TUNING_LIMITS } from './evolution-tuning.js';
 import { onLanguageChange } from './i18n.js';
 import { DEFAULT_FIBONACCI_COLOR_ADVANCE, FIBONACCI_COLOR_ADVANCE_RANGE, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, RECURSIVE_SPIRAL_LIMITS, RECURSIVE_BRANCH_STARTS, DEFAULT_CORNER_ROUNDNESS, CORNER_ROUNDNESS_RANGE, DEFAULT_BLOOM_ROTATION, BLOOM_ROTATION_OPTIONS } from './simulations/fibonacci.js';
@@ -112,6 +113,7 @@ export function initializeEvolutionTuningModals(app) {
             const compact = Boolean(modeDefaults);
             dialog.toggleAttribute('data-compact-pattern', compact);
             dialog.querySelector('h2').textContent = app.getText(modeDefaults ? 'tuning_' + mode + '_title' : definition.title);
+            if (simulation === 'fibonacci') setSimulationSettingsHelp(dialog, app.getFibonacciSettingsHelpKey(mode));
             dialog.querySelector('[data-close]').setAttribute('aria-label', app.getText('saveModal_close'));
             dialog.querySelector('[data-reset]').textContent = app.getText('evolution_reset_default');
             dialog.querySelector('[data-cancel]').textContent = app.getText('gs_modal_cancel');

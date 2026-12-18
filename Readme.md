@@ -475,6 +475,8 @@ Save Logic: When the user clicks "Save" inside the modal, read the slider/button
 
 ### Help, accessibility and layout
 
+**Simulation Settings Help** in **Technicians → Settings → Display** is on by default and is remembered in the browser. The selected simulation’s swipe-up settings show a short localized explanation below the title. Shared settings choose the explanation for the current pattern or the combined Tessellations control. Switching Help off restores the previous dialog layout and its existing control descriptions.
+
 Settings windows that previously focused a slider or selected option on entry now focus their title: Cracks, Nudge, Contours, Resonance, Wind, erosion, evolution tuning, sorting, separator settings and the Evolution map. Their controls retain keyboard focus indicators and normal Tab navigation. Picker navigation and confirmation dialogs keep their dedicated focus behavior.
 
 English, Hebrew, Russian and Dutch have localized labels, with RTL handling in relevant dialogs. `startup-intro.js` implements the interactive Tutorial; `evolution-explanation.js` shows held-evolution explanations. Buttons/selectors use accessible names and pressed/selected states. Several dialogs restore focus, handle Escape and provide keyboard navigation; the brush picker traps Tab at its boundary. Help/palette tabs support directional keys with RTL handling. This does not establish complete keyboard-only canvas drawing or audited accessibility compliance.
@@ -1150,6 +1152,7 @@ Browser scripts require Playwright and Chromium, support `PLAYWRIGHT_MODULE` / `
 | Game of Life genetics and dead color: independent drafts, narrow layouts, cycles, profiles, Undo/Redo and real logger-to-macro replay | `tools/check-gol-genetics.mjs` |
 | Cracks growth, brush, reset and session seed | `tools/check-cracks.mjs`, `tools/check-cracks-brush.mjs`, `tools/check-cracks-reset.mjs`, `tools/check-cracks-session-seed.mjs` |
 | Settings entry focus and keyboard navigation | `tools/check-settings-focus.mjs` |
+| Simulation settings introductions, shared modes, visibility and preference reload | `tools/check-simulation-settings-help.mjs` |
 | Spiral Turbine performance: old/new engine comparison, live mouse/touch drawing, sorting, Undo/Redo and old/new macro playback | `tools/check-spiral-turbine.mjs` (optional `TURBINE_BASELINE_FILE`) |
 | Spiral cycle, Tornado checkpoints, live switching and recipe replay | `tools/check-spiral-cycle.mjs` (`SPIRAL_LANG` filters languages) |
 | Turbine 2 and Circle: fixed rules, artwork, Undo/Redo and legacy Spiral replay | `tools/check-turbine2.mjs` (`TURBINE_LANG` filters languages) |
