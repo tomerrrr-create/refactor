@@ -7,7 +7,7 @@ import { CIRCULAR_GRADIENT_ORDERS } from '../js/data/circular-gradient-orders.js
 import { DEFAULT_SORT_CYCLE, normalizeSortCycle, loadSortCycle, persistSortCycle, nextSortMethod, moveSortMethod } from '../js/sort-cycle-settings.js';
 
 test('default cycle puts Circular Gradient second and Dark Rainbow remains selectable', () => {
-    assert.deepEqual(DEFAULT_SORT_CYCLE, ['luminance', 'circular-gradient', 'reversed', 'center-out', 'temperature', 'outside-in']);
+    assert.deepEqual(DEFAULT_SORT_CYCLE, ['luminance', 'circular-gradient', 'reversed', 'center-out', 'temperature']);
     assert.deepEqual(normalizeSortCycle(['luminance', 'dark-rainbow']), ['luminance', 'dark-rainbow']);
     for (const value of [null, 'null', '{}', '[]', '{broken', '["deleted"]']) {
         assert.deepEqual(loadSortCycle({ getItem: () => value }), DEFAULT_SORT_CYCLE);

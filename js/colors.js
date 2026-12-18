@@ -21,9 +21,9 @@ export const LUMINANCE_SORT_ICON = '<path d="M3.5 5.5Q3.5 4.2 5 4Q5.3 3 6.5 3H10
 export const SORT_MODES = [
     { method: 'luminance', icon: LUMINANCE_SORT_ICON },
     { method: 'dark-rainbow', icon: '<path d="M3 17A9 9 0 0 1 20.46 13.92 M20.86 15.44A9 9 0 0 1 21 17 M5 18A7 7 0 0 1 18.58 15.61 M18.89 16.78A7 7 0 0 1 19 18 M7 19a5 5 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>' },
-    { method: 'reversed', icon: '<circle cx="12" cy="12" r="2" fill="#fff" stroke="none"/>' },
+    { method: 'reversed', icon: '<g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.6c3.7 2 11.8 2.1 13.2-1.6 1.7-4.4-10.5-2.6-10.5-6.8C6.7 8.7 10 7.8 13 7.8m0 0 2.2-2.4 3.5.3 1.4 2.1-1.4 2.1-3.5.3L13 7.8m7.1 0h2"/><circle cx="17.3" cy="7.25" r=".55" fill="currentColor" stroke="none"/></g>' },
     { method: 'center-out', icon: '<path d="M3 12Q12 3 21 12Q12 21 3 12Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>' },
-    { method: 'temperature', icon: '<path d="M14 3l-4 5 5 4-6 5 2 4" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
+    { method: 'temperature', icon: '<path d="M11.8 3c.7 3.7-4.8 4.5-4.8 8.5a5 5 0 0 0 10 0c0-1.9-.8-3.6-1.9-4.7-.2 1.2-.9 2.1-1.8 2.6.5-2.5-.2-4.7-1.5-6.4ZM5 17.8l14 3.2m-14 0 14-3.2" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' },
     { method: 'outside-in', icon: '<path d="M3 10Q12 19 21 10 M7 13l-1.5 2 M12 14.5V17 M17 13l1.5 2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>' },
     { method: 'rainbow-fold', icon: '<path d="M12 11C7 7 8 3 12 3C16 3 17 7 12 11C17 7 21 9 21 12C21 16 17 17 12 13C7 17 3 16 3 12C3 9 7 7 12 11Z M12 13q1 5-2 8" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
     { method: 'hue', icon: '<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3.3"/></g>' },

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createProfileState, defaultProfileSnapshots, factoryProfileSnapshot, loadProfileStartup, PROFILE_STORAGE_KEY, readProfileFile, validateProfileSnapshot } from '../js/profile-state.js';
 import { CHI_FLOW_PRESETS, GAME_OF_LIFE_PRESETS } from '../js/constants.js';
 import { defaultWorkspaceSettings, deserializeWorkspaceSettings, serializeWorkspaceSettings } from '../js/workspace-settings.js';
-import { DEFAULT_SORT_CYCLE, LEGACY_DEFAULT_SORT_CYCLE } from '../js/sort-cycle-settings.js';
+import { DEFAULT_SORT_CYCLE, LEGACY_DEFAULT_SORT_CYCLE, PREVIOUS_DEFAULT_SORT_CYCLE } from '../js/sort-cycle-settings.js';
 
 const initial = () => { const settings = defaultWorkspaceSettings(); settings.sortCycle = [...DEFAULT_SORT_CYCLE]; settings.nudgeIntervalMs = 35; settings.simulationInit.brushSize = 1; settings.startup.separatorPx = 5; settings.rules.erosion.erosionStages = { 'channels-solid': 0, channels: 0 }; return { settings: { ...settings, simulationTheme: 'blue' } }; };
 // Historical upgrade fixtures carry the completed reset marker so they exercise
@@ -24,15 +24,18 @@ test('factory sort defaults upgrade once and preserve edited profiles and legacy
 
     const custom = ['hue', 'dark-rainbow', 'luminance'];
     const stored = JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
-    stored.defaultsVersion = 19;
+    stored.defaultsVersion = 20;
     stored.profiles[0].saved.settings.sortCycle = [...LEGACY_DEFAULT_SORT_CYCLE];
     stored.profiles[0].draft.settings.sortCycle = [...LEGACY_DEFAULT_SORT_CYCLE];
     stored.profiles[1].draft.settings.sortCycle = custom;
+    stored.profiles[2].saved.settings.sortCycle = [...PREVIOUS_DEFAULT_SORT_CYCLE];
+    stored.profiles[2].draft.settings.sortCycle = [...PREVIOUS_DEFAULT_SORT_CYCLE];
     disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify(stored));
     const upgraded = createProfileState(initial(), disk);
     assert.deepEqual(upgraded.draft(0).settings.sortCycle, DEFAULT_SORT_CYCLE);
     assert.deepEqual(upgraded.draft(1).settings.sortCycle, custom);
-    assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).defaultsVersion, 20);
+    assert.deepEqual(upgraded.draft(2).settings.sortCycle, DEFAULT_SORT_CYCLE);
+    assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).defaultsVersion, 21);
     const oldCycle = change(upgraded.draft(), settings => { settings.sortCycle = [...LEGACY_DEFAULT_SORT_CYCLE]; });
     upgraded.replace(oldCycle);
     assert.deepEqual(createProfileState(initial(), disk).draft().settings.sortCycle, LEGACY_DEFAULT_SORT_CYCLE);
@@ -523,7 +526,7 @@ test('version 11 updates former profile-one defaults without losing custom draft
     disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:10,selected:0,profiles}));
     const state=createProfileState(initial(),disk);state.persist();
     const saved=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
-    assert.equal(saved.defaultsVersion,20);
+    assert.equal(saved.defaultsVersion,21);
     assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0,{legacyOrder:true}).settings.startup);
     profiles[0].draft.settings.evolutionOrientedLayout=true;
     profiles[0].draft.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;

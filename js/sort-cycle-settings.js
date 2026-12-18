@@ -1,7 +1,8 @@
 import { SORT_MODES } from './colors.js';
 
 export const LEGACY_DEFAULT_SORT_CYCLE = Object.freeze(['luminance', 'dark-rainbow', 'reversed', 'center-out', 'temperature', 'outside-in']);
-export const DEFAULT_SORT_CYCLE = Object.freeze(['luminance', 'circular-gradient', ...LEGACY_DEFAULT_SORT_CYCLE.slice(2)]);
+export const DEFAULT_SORT_CYCLE = Object.freeze(['luminance', 'circular-gradient', 'reversed', 'center-out', 'temperature']);
+export const PREVIOUS_DEFAULT_SORT_CYCLE = Object.freeze([...DEFAULT_SORT_CYCLE, 'outside-in']);
 const STORAGE_KEY = 'colorGridSortCycle';
 
 export function normalizeSortCycle(value) {
