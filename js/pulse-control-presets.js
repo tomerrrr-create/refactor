@@ -9,10 +9,10 @@ const FORMER_STANDARD = Object.freeze({
 });
 const previousFirst = pulsePresetControls(FORMER_PULSE_CONTROL_DEFAULTS);
 const formerSecond = {...previousFirst,collisionSpread:true,advanceOnEmission:true};
-const currentSecond = {...previousFirst,fibonacciImpact:true};
+const formerLotus = {...previousFirst,fibonacciImpact:true};
 const formerFirst = {...previousFirst,advanceOnEmission:true,colorRecovery:true};
 const formerThird = {...formerSecond,colorRecovery:true,singlePointCollisions:false};
-const PULSE_CONTROL_PRESET_VERSION = 8;
+const PULSE_CONTROL_PRESET_VERSION = 9;
 
 export function pulsePresetControls(rules) {
     return {...Object.fromEntries(KEYS.map(key => [key, rules[key]])),fibonacciImpact:rules.fibonacciImpact ?? false};
@@ -20,7 +20,8 @@ export function pulsePresetControls(rules) {
 
 function formerSlots(version) {
     const standard = FORMER_STANDARD;
-    if (version === 6 || version === 7) return [{...formerFirst,collisionNeighborMode:'all'},null,formerThird];
+    if (version === 8) return [null,formerLotus];
+    if (version === 6 || version === 7) return [{...formerFirst,collisionNeighborMode:'all'},formerLotus,formerThird];
     if (version === 5) return [
         {...pulsePresetControls(FORMER_INTERACTIONS_CONTROLS),collisionNeighborMode:'all'},formerSecond,formerThird
     ];
@@ -48,16 +49,16 @@ export function createPulseControlPresets(rules = INITIAL_PULSE_RULES) {
     const index = sameControls(current,standard) ? 0 : null;
     return {version:PULSE_CONTROL_PRESET_VERSION,index,slots:[
         {...standard,collisionNeighborMode:INITIAL_PULSE_RULES.collisionNeighborMode},
-        {...currentSecond},
+        {...previousFirst,advanceOnEmission:true},
         {...formerFirst},
-        {...currentSecond,limitEmissions:true,emissionLimit:20,collisionSpread:true,advanceOnEmission:true}
+        {...formerLotus,limitEmissions:true,emissionLimit:20,collisionSpread:true,advanceOnEmission:true}
     ]};
 }
 
 export function validatePulseControlPresets(value) {
     const {version,index,slots} = value ?? {};
-    if (![undefined,2,3,4,5,6,7,PULSE_CONTROL_PRESET_VERSION].includes(version) || !Array.isArray(slots) ||
-        slots.length !== ([7,PULSE_CONTROL_PRESET_VERSION].includes(version) ? 4 : 3) ||
+    if (![undefined,2,3,4,5,6,7,8,PULSE_CONTROL_PRESET_VERSION].includes(version) || !Array.isArray(slots) ||
+        slots.length !== ([7,8,PULSE_CONTROL_PRESET_VERSION].includes(version) ? 4 : 3) ||
         (index !== null && (!Number.isInteger(index) || index < 0 || index >= slots.length))) {
         throw Error('Invalid Pulse Sparks control presets');
     }

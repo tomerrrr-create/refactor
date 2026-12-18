@@ -151,12 +151,18 @@ try {
 
    await swipe();
    const row=page.locator('.pulse-control-presets button');
-   assert.deepEqual(await row.allTextContents(),['I','II','III','IV']);
+   assert.deepEqual(await row.allTextContents(),['264','64','III','IV']);
    const boxes=await row.evaluateAll(buttons=>buttons.map(button=>{
     const {top,width,height}=button.getBoundingClientRect();
     return {top,width,height};
    }));
    assert(boxes.every(({top,width,height})=>top===boxes[0].top&&Math.abs(width-boxes[0].width)<1&&height<44));
+   await tap(template(1));
+   const enabled = await page.locator('.pulse-switch-row button[aria-checked="true"]').evaluateAll(buttons =>
+    buttons.map(button => Object.keys(button.dataset).find(key => key.startsWith('pulse'))));
+   assert.deepEqual(enabled,['pulseSinglePointCollisions','pulseAdvanceOnEmission']);
+   assert.equal(await page.locator(cooldown).inputValue(),'60');
+   assert.equal(await impactValue('[data-pulse-step="primeFibonacci"]'),'3');
    await tap(template(3));
    await swipe(funnel,'#pulseEmissionLimitDialog',1);
    assert.equal(await limitInput.inputValue(),'20');
@@ -208,8 +214,17 @@ try {
    assert.match(await page.locator(funnel).getAttribute('title'),/117/);
    await setRange(cooldown,41);await tap(cancel);
    assert.deepEqual(await behavior(),shared);
+   await swipe();await tap(template(1));await tap(save);
+   assert.deepEqual(await behavior(),{...shared,...createPulseControlPresets().slots[1]});
+   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
+   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.setup({paletteSize:64});});
+   await showPulse();await tap('#btnPulseSparks');await swipe();
+   assert.equal(await page.locator(template(1)).getAttribute('aria-pressed'),'true');
+   assert.equal((await rules()).primeFibonacci,7);
+   await tap('#pulseSettingsDialog [data-reset]');await tap(save);
+   assert.deepEqual(await behavior(),pulseSlotControls(INITIAL_PULSE_RULES));
    assert.deepEqual(errors,[]);
-   console.log(config.lang,touch?'touch':'mouse','IV, shared behavior, live cycle, reload, Cancel and exact macro passed');
+   console.log(config.lang,touch?'touch':'mouse','264, 64, IV, shared behavior, reload, reset and exact macro passed');
    await context.close();continue;
   }
   if(process.env.PULSE_SOURCES_ONLY==='1'){

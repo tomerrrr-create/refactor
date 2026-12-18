@@ -180,11 +180,16 @@ test('four personal control presets round-trip independently of Sources and Impa
   colorRecovery:true,singlePointCollisions:false,emissionCooldown:60,fibonacciImpact:false});
  const previousFirst=pulsePresetControls(FORMER_PULSE_CONTROL_DEFAULTS);
  const previousSecond={...previousFirst,collisionSpread:true,advanceOnEmission:true};
- const second={...previousFirst,fibonacciImpact:true};
+ const second={...previousFirst,advanceOnEmission:true};
  const formerThird={...previousSecond,colorRecovery:true,singlePointCollisions:false};
  const third={...previousFirst,advanceOnEmission:true,colorRecovery:true};
- const fourth={...second,limitEmissions:true,emissionLimit:20,collisionSpread:true,advanceOnEmission:true};
+ const fourth={...second,fibonacciImpact:true,limitEmissions:true,emissionLimit:20,collisionSpread:true};
  assert.deepEqual(presets.slots,[{...first,collisionNeighborMode:'all'},second,third,fourth]);
+ const oldSecond={...previousFirst,fibonacciImpact:true};
+ const versionEight={...presets,version:8,index:1,slots:[presets.slots[0],oldSecond,third,fourth]};
+ assert.deepEqual(validatePulseControlPresets(versionEight),{...presets,index:1});
+ versionEight.slots[1]={...oldSecond,emissionCooldown:37};
+ assert.deepEqual(validatePulseControlPresets(versionEight).slots[1],versionEight.slots[1]);
  const previousBank={version:6,index:1,slots:[{...third,collisionNeighborMode:'all'},{...second,emissionCooldown:33},formerThird]};
  assert.deepEqual(validatePulseControlPresets(previousBank),{...presets,index:1,
   slots:[presets.slots[0],previousBank.slots[1],third,fourth]});
@@ -206,7 +211,7 @@ test('four personal control presets round-trip independently of Sources and Impa
  assert.deepEqual(validatePulseControlPresets(previous),presets);
  const formerSecond={...previousFirst,collisionSpread:true};
  const versionThree={version:3,index:0,slots:[previousFirst,formerSecond,formerThird]};
- assert.deepEqual(validatePulseControlPresets(versionThree),presets,'an untouched preset II adopts Lotus and single-point collisions');
+ assert.deepEqual(validatePulseControlPresets(versionThree),presets,'an untouched preset II adopts the current default');
  const customVersionThree={...versionThree,slots:[previousFirst,{...formerSecond,emissionCooldown:32},formerThird]};
  assert.deepEqual(validatePulseControlPresets(customVersionThree).slots[1],customVersionThree.slots[1]);
  const versionFour={version:4,index:0,slots:[previousFirst,previousSecond,formerThird]};
