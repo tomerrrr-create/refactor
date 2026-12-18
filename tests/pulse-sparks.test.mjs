@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,LOTUS_TRAIL_VERSION,DEFAULT_PULSE_RULES,FORMER_INTERACTIONS_CONTROLS,FORMER_PULSE_CONTROL_DEFAULTS,PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,LOTUS_TRAIL_VERSION,DEFAULT_PULSE_RULES,FORMER_INTERACTIONS_CONTROLS,FORMER_PULSE_CONTROL_DEFAULTS,PULSE_RECORDED_PRESETS as PULSE_PRESETS,PULSE_PRESETS as ACTIVE_PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
@@ -48,8 +48,9 @@ test('square sources use perfect-square ranks and can combine with the other fam
  settings.rules.pulseSparks=rules;
  settings.cycles.pulseSparks=createPulseCycle(rules);
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.equal(restored.rules.pulseSparks.sourceMode,'square');
- assert.equal(restored.cycles.pulseSparks.slots[0].squareImpact,-2);
+ assert.equal(restored.rules.pulseSparks.sourceMode,'both');
+ assert(!Object.hasOwn(restored.rules.pulseSparks,'squareImpact'));
+ assert.deepEqual(restored.cycles.pulseSparks.slots[0],ACTIVE_PULSE_PRESETS.interactions);
 });
 
 test('an arriving square pulse uses the square impact, including after the source is switched off',()=>{
@@ -835,10 +836,10 @@ test('old four-rule snapshots keep their original collisions and exact continuat
  runPulseSparksGeneration(fixture.n,fixture.board,palette,fixture.state,rules);assert.equal(fixture.board[12].k,5,'legacy numeric maximum');
 });
 
-test('every preset persists and evolves with its declared memberships and priority rules',()=>{
+test('every active preset persists and evolves with its declared memberships and priority rules',()=>{
  assert.deepEqual(PULSE_PRESETS.undertow,{primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0,sourceMode:'both'});
- for(const [id,preset] of Object.entries(PULSE_PRESETS)){
-  assert.deepEqual(Object.keys(preset),['primePrime','fibonacciFibonacci','primeFibonacci','sourceMode',...(id==='classic'?['squareImpact']:[])],id);
+ for(const [id,preset] of Object.entries(ACTIVE_PULSE_PRESETS)){
+  assert.deepEqual(Object.keys(preset),['primePrime','fibonacciFibonacci','primeFibonacci','sourceMode'],id);
   const rules=validatePulseRules(preset);
   assert.equal(rules.emissionInterval,8);
   const settings=defaultWorkspaceSettings();settings.rules.pulseSparks=rules;
@@ -936,14 +937,14 @@ test('custom Pulse cycle positions round-trip in profile and TXT settings',()=>{
  assert.equal(cycle.index,0,'a settings-only preset can seed the first position');
  const custom=createPulseCycle({...DEFAULT_PULSE_RULES,emissionInterval:24});
  assert.deepEqual(custom.slots[0],PULSE_PRESETS.rendezvous,'shared interval is excluded from the slot');
- assert.deepEqual(custom.slots[3],PULSE_PRESETS.classic);
+ assert.deepEqual(custom.slots[2],PULSE_PRESETS.primeOrbit);
  cycle.slots[1]={...PULSE_PRESETS.jasmineEcho,primeFibonacci:-7};
  cycle.sources[1]='custom-1';
  const settings=defaultWorkspaceSettings();
  settings.cycles.pulseSparks=cycle;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.pulseSparks,cycle);
  assert.deepEqual(validateProfileSnapshot({settings}).settings.cycles.pulseSparks,cycle);
- assert.throws(()=>validatePulseCycle({...cycle,index:4}));
+ assert.throws(()=>validatePulseCycle({...cycle,index:3}));
  assert.deepEqual(validatePulseCycle({...cycle,slots:cycle.slots.map(rules=>({...rules,offsetMode:'return',emissionInterval:16,showPulses:true}))}),cycle);
 });
 
@@ -960,7 +961,7 @@ test('legacy per-cycle controls migrate from the selected slot and named presets
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
  assert.deepEqual(pulseSlotControls(restored.rules.pulseSparks),controls);
  assert.equal(restored.rules.pulseSparks.emissionInterval,23);
- assert.deepEqual(restored.cycles.pulseSparks,{...defaults,index:1,
+ assert.deepEqual(restored.cycles.pulseSparks,{...defaults,index:2,
   presets:{fibonacciEcho:{...PULSE_PRESETS.fibonacciEcho,fibonacciFibonacci:-7}}});
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(restored)),restored);
  const presets={};
@@ -971,7 +972,7 @@ test('legacy per-cycle controls migrate from the selected slot and named presets
 
 test('factory cycle and three-slot profile migration preserve custom assignments and shared preferences', () => {
  const factory=createPulseCycle();
- assert.deepEqual(factory.sources,['interactions','primeOrbit','fibonacciEcho','classic']);
+ assert.deepEqual(factory.sources,['interactions','fibonacciEcho','primeOrbit']);
  assert.deepEqual(factory.sources,PULSE_PRESET_CYCLE);
  assert.deepEqual(validatePulsePreferences({...INITIAL_PULSE_RULES,...factory.slots[0]}),INITIAL_PULSE_RULES);
  assert.equal(INITIAL_PULSE_RULES.showPulses,false);
@@ -986,8 +987,8 @@ test('factory cycle and three-slot profile migration preserve custom assignments
  const migrated=validateProfileSnapshot({settings}).settings;
  assert.deepEqual(migrated.cycles.pulseSparks,{
   version:PULSE_CYCLE_VERSION,
-  slots:[PULSE_PRESETS.interactions,old.slots[1],PULSE_PRESETS.fibonacciEcho,PULSE_PRESETS.classic],
-  sources:['interactions','custom-1','fibonacciEcho','classic'],index:0
+  slots:[PULSE_PRESETS.interactions,PULSE_PRESETS.fibonacciEcho,old.slots[1]],
+  sources:['interactions','fibonacciEcho','custom-2'],index:0
  });
  assert.deepEqual(migrated.rules.pulseSparks,
   validatePulseRules({...PULSE_PRESETS.interactions,showPulses:true,emissionInterval:19}));
@@ -1006,8 +1007,8 @@ test('previous four-slot profiles refresh the factory order and retain custom po
  const migrated=validateProfileSnapshot({settings}).settings;
  const cycle=migrated.cycles.pulseSparks;
  assert.deepEqual(migrated.rules.pulseSparks,withoutCycle.rules.pulseSparks);
- assert.deepEqual(cycle.sources,['interactions','custom-1','fibonacciEcho','classic']);
- assert.deepEqual(cycle.slots[1],slots[1]);
+ assert.deepEqual(cycle.sources,['interactions','fibonacciEcho','custom-2']);
+ assert.deepEqual(cycle.slots[2],slots[1]);
  assert.deepEqual(validatePulseCycle(cycle),cycle);
 
  cycle.slots[0]={...PULSE_PRESETS.primeOrbit,primePrime:2};
@@ -1031,23 +1032,22 @@ test('version-three factory slots migrate to Fibonacci and Interactions and keep
  settings.cycles.pulseSparks=cycle;
  const migrated=validateProfileSnapshot({settings}).settings;
  assert.equal(migrated.rules.pulseSparks.fibonacciFibonacci,5);
- assert.deepEqual(migrated.cycles.pulseSparks.slots[2],PULSE_PRESETS.fibonacciEcho);
- assert.deepEqual(migrated.cycles.pulseSparks.slots[1],oldFibonacci);
+ assert.deepEqual(migrated.cycles.pulseSparks.slots[1],PULSE_PRESETS.fibonacciEcho);
+ assert.deepEqual(migrated.cycles.pulseSparks.slots[2],oldFibonacci);
  assert.deepEqual(migrated.cycles.pulseSparks.slots[0],PULSE_PRESETS.interactions);
- assert.equal(migrated.cycles.pulseSparks.sources[3],'classic');
- assert.deepEqual(migrated.cycles.pulseSparks.slots[3],PULSE_PRESETS.classic);
+ assert.equal(migrated.cycles.pulseSparks.slots.length,3);
  const coreProfile=validateProfileSnapshot({settings:{
   ...settings,
   rules:{...settings.rules,pulseSparks:{...PULSE_PRESETS.crosscurrent,collisionSpread:true}},
   cycles:{...settings.cycles,pulseSparks:{...cycle,index:3}}
  }}).settings;
- assert.equal(coreProfile.cycles.pulseSparks.index,3);
- assert.equal(coreProfile.rules.pulseSparks.fibonacciFibonacci,-2);
+ assert.equal(coreProfile.cycles.pulseSparks.index,0);
+ assert.equal(coreProfile.rules.pulseSparks.fibonacciFibonacci,2);
  assert.equal(coreProfile.rules.pulseSparks.collisionSpread,true);
  const customFourth={...cycle,slots:[...cycle.slots],sources:[...cycle.sources]};
  customFourth.slots[3]={...PULSE_PRESETS.crosscurrent,primeFibonacci:-5};
  customFourth.sources[3]='custom-3';
- assert.deepEqual(validatePulseCycle(customFourth).slots[3],customFourth.slots[3]);
+ assert.equal(validatePulseCycle(customFourth).slots.length,3);
  const currentFibonacci={...INITIAL_PULSE_RULES,...PULSE_PRESETS.fibonacciEcho};
  for(const [rules,expected] of [[currentFibonacci,6],[oldFibonacci,2]]){
   const {n,board,state}=collisionFixture(false,1);
@@ -1071,11 +1071,11 @@ test('the new named defaults upgrade untouched slots and keep custom slots and o
  settings.rules.pulseSparks=prior.slots[3];
  const upgraded=validateProfileSnapshot({settings}).settings;
  assert.deepEqual(upgraded.cycles.pulseSparks.slots,createPulseCycle().slots);
- assert.equal(upgraded.rules.pulseSparks.sourceMode,'square');
- assert.equal(upgraded.rules.pulseSparks.squareImpact,5);
+ assert.equal(upgraded.rules.pulseSparks.sourceMode,'both');
+ assert(!Object.hasOwn(upgraded.rules.pulseSparks,'squareImpact'));
  prior.slots[1].primePrime=7;
  prior.sources[1]='custom-1';
- assert.equal(validatePulseCycle(prior).slots[1].primePrime,7);
+ assert.equal(validatePulseCycle(prior).slots[2].primePrime,7);
  const old=validatePulseSnapshot({pulseVersion:1,rules:prior.slots[3],state:createPulseState(9)});
  assert.equal(old.rules.sourceMode,'both');
  assert.equal(old.rules.fibonacciFibonacci,-2);
@@ -1135,21 +1135,50 @@ test('old and new snapshots resolve cycle positions without changing their recor
  assert.equal(pulseSnapshotCycleIndex(previous),0);
  assert.deepEqual(previous.rules,older.rules);
  const oldCore=validatePulseSnapshot({...older,cycleVersion:3,cycleIndex:3,rules:PULSE_PRESETS.crosscurrent});
- assert.equal(pulseSnapshotCycleIndex(oldCore),3);
+ assert.equal(pulseSnapshotCycleIndex(oldCore),0);
  assert.equal(oldCore.rules.primeFibonacci,-2);
  const oldEven=validatePulseSnapshot({...older,cycleVersion:5,cycleIndex:3,rules:PULSE_PRESETS.classic});
- assert.equal(pulseSnapshotCycleIndex(oldEven),3);
+ assert.equal(pulseSnapshotCycleIndex(oldEven),0);
  assert.equal(oldEven.rules.squareImpact,5);
- const newer=validatePulseSnapshot({...older,cycleVersion:PULSE_CYCLE_VERSION,cycleIndex:3});
- assert.equal(pulseSnapshotCycleIndex(newer),3);
+ const newer=validatePulseSnapshot({...older,cycleVersion:PULSE_CYCLE_VERSION,cycleIndex:2});
+ assert.equal(pulseSnapshotCycleIndex(newer),2);
  assert.equal(pulseSnapshotCycleIndex({...newer,cycleIndex:0}),0);
 });
 
-test('version six to eight recordings retain cycle identity and exact recorded behavior', () => {
+test('version six to nine recordings retain cycle identity and exact recorded behavior', () => {
  const rules={...INITIAL_PULSE_RULES,...PULSE_PRESETS.primeOrbit,emissionLimit:127,emissionJitter:false,collisionSpread:false,singlePointCollisions:true};
- for (const [cycleVersion,cycleIndex] of [[6,2],[7,3],[8,3]]) {
+ for (const [cycleVersion,cycleIndex] of [[6,2],[7,3],[8,3],[9,1]]) {
   const recorded=validatePulseSnapshot({pulseVersion:1,cycleVersion,cycleIndex,rules,state:createPulseState(9)});
-  assert.equal(pulseSnapshotCycleIndex(recorded),1);
+  assert.equal(pulseSnapshotCycleIndex(recorded),2);
   assert.deepEqual(recorded.rules,rules);
  }
+});
+
+test('four-slot profiles keep surviving assignments and strip squares from editable rules',()=>{
+ const settings=defaultWorkspaceSettings();
+ const sources=['interactions','custom-1','rendezvous','classic'];
+ settings.cycles.pulseSparks={version:9,sources,index:1,slots:[
+  PULSE_PRESETS.interactions,
+  {...PULSE_PRESETS.primeOrbit,sourceMode:'prime-square',primePrime:17,squareImpact:-8},
+  PULSE_PRESETS.rendezvous,PULSE_PRESETS.classic
+ ],presets:{classic:PULSE_PRESETS.classic,rendezvous:PULSE_PRESETS.rendezvous,undertow:PULSE_PRESETS.undertow,
+  counterpoint:PULSE_PRESETS.counterpoint,jasmineEcho:{...PULSE_PRESETS.jasmineEcho,sourceMode:'all',squareImpact:3}}};
+ settings.rules.pulseSparks={...INITIAL_PULSE_RULES,...settings.cycles.pulseSparks.slots[1]};
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ const cycle=restored.cycles.pulseSparks;
+ assert.deepEqual(Object.keys(ACTIVE_PULSE_PRESETS),['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent']);
+ assert.deepEqual(cycle.sources,['interactions','custom-1','custom-2']);
+ assert.equal(cycle.index,2);
+ assert.deepEqual(cycle.slots[1],PULSE_PRESETS.rendezvous);
+ assert.equal(cycle.slots[2].primePrime,17);
+ assert.equal(cycle.slots[2].sourceMode,'prime');
+ assert.equal(restored.rules.pulseSparks.sourceMode,'prime');
+ assert(!Object.hasOwn(restored.rules.pulseSparks,'squareImpact'));
+ assert.deepEqual(cycle.presets,{jasmineEcho:PULSE_PRESETS.jasmineEcho});
+ assert.deepEqual(validatePulseCycle(cycle),cycle);
+ const recording=validatePulseSnapshot({pulseVersion:1,cycleVersion:9,cycleIndex:3,
+  rules:PULSE_PRESETS.classic,state:createPulseState(9)});
+ assert.equal(recording.rules.sourceMode,'square');
+ assert.equal(recording.rules.squareImpact,5);
+ assert.equal(pulseSnapshotCycleIndex(recording),0);
 });

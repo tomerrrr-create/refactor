@@ -1,4 +1,4 @@
-import {PULSE_PRESETS,PULSE_CYCLE_VERSION,pulseSlotControls,validatePulseRules,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
+import {PULSE_PRESETS,PULSE_CYCLE_VERSION,capturePulseCycleSlot,pulseSlotControls,validatePulseRules,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
 import {validatePulseControlPresets} from './pulse-control-presets.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
@@ -286,8 +286,12 @@ export function validateWorkspaceSettings(value) {
         if (['primeOrbit','fibonacciEcho'].includes(preset)) {
             r.pulseSparks = {...r.pulseSparks, ...PULSE_PRESETS.fibonacciEcho};
         } else if (preset === 'classic') {
-            r.pulseSparks = {...r.pulseSparks, ...PULSE_PRESETS.classic};
+            r.pulseSparks = {...r.pulseSparks, ...PULSE_PRESETS.interactions};
         }
+    }
+    if (r.pulseSparks) {
+        const {squareImpact,...rules} = r.pulseSparks;
+        r.pulseSparks = {...rules,...capturePulseCycleSlot(rules)};
     }
     if (Object.hasOwn(settings, 'evolutionTuning')) settings.evolutionTuning = validateEvolutionTuning(settings.evolutionTuning);
     const valid = equal(normalizeStartup(settings.startup), settings.startup) && validateSimInit(settings.simulationInit) &&
