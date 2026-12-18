@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPulseState,restorePulseState,pulseOrdinals,pulseTypes,pulseCollisionAdvance,runPulseSparksGeneration,PULSE_INTERVAL,LOTUS_TRAIL_VERSION,DEFAULT_PULSE_RULES,FORMER_INTERACTIONS_CONTROLS,FORMER_PULSE_CONTROL_DEFAULTS,PULSE_RECORDED_PRESETS as PULSE_PRESETS,PULSE_PRESETS as ACTIVE_PULSE_PRESETS,validatePulseRules,validatePulseSnapshot,createPulseCycle,validatePulseCycle,PULSE_PRESET_CYCLE,INITIAL_PULSE_RULES,PULSE_CYCLE_VERSION,pulseSnapshotCycleIndex,validatePulsePreferences} from '../js/simulations/pulse-sparks.js';
 import {runSpiralGeneration} from '../js/simulations/spiral.js';
+import {PALETTES} from '../js/data/palettes.js';
 import {sortColorsArray,SORT_MODES} from '../js/colors.js';
 import {defaultWorkspaceSettings,defaultSimulationPreferences,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
 import {validateProfileSnapshot} from '../js/profile-state.js';
@@ -695,6 +696,36 @@ test('jitter is a shared preference and a recorded seed resumes exact artwork',(
  assert.throws(()=>validatePulseSnapshot({pulseVersion:1,rules,state:createPulseState(n)}));
  assert.throws(()=>restorePulseState({...state,emissionSeed:0x100000000}));
  assert.throws(()=>validatePulseRules({emissionJitter:1}));
+});
+
+test('triangular sources use one-based ranks and have an independent Impact on 264 colors',()=>{
+ const colors=PALETTES.find(palette=>palette.colors.length===264).colors;
+ const triangular=pulseTypes(colors.length,'triangular');
+ assert.deepEqual([...triangular.keys()].filter(rank=>triangular[rank]),
+  [1,3,6,10,15,21,28,36,45,55,66,78,91,105,120,136,153,171,190,210,231,253]);
+ const combined=pulseTypes(colors.length,'prime-fibonacci-triangular');
+ assert.equal(combined[3],11);
+ assert.equal(combined[8],2);
+ assert.equal(combined[10],8);
+ assert.equal(pulseCollisionAdvance(8,8),1);
+ assert.throws(()=>validatePulseRules({triangularTriangular:133}));
+ for(const singlePointCollisions of [false,true]){
+  for(const [types,expected] of [[[8,8],260],[[11,11],260],[[8,1],3],[[11,2],6]]){
+   const {n,board,state}=collisionFixture();
+   state.front.forEach((wave,index)=>wave.push(types[index]));
+   const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime-fibonacci-triangular',triangularTriangular:-7,singlePointCollisions};
+   const snapshot=validatePulseSnapshot({pulseVersion:1,rules,state:JSON.parse(JSON.stringify(state))});
+   const result=runPulseSparksGeneration(n,board,colors,snapshot.state,snapshot.rules);
+   assert.equal(result.board[12].k,expected);
+  }
+ }
+ const rules={...INITIAL_PULSE_RULES,sourceMode:'triangular',triangularTriangular:-7};
+ const settings=defaultWorkspaceSettings();
+ settings.rules.pulseSparks=rules;
+ settings.cycles.pulseSparks=createPulseCycle(rules);
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.deepEqual(restored.cycles.pulseSparks.slots[0],settings.cycles.pulseSparks.slots[0]);
+ assert.equal(restored.rules.pulseSparks.triangularTriangular,-7);
 });
 
 test('source memberships and fixed priority implement all collision pairs',()=>{

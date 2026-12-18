@@ -29,7 +29,8 @@ export const SORT_MODES = [
     { method: 'hue', icon: '<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3.3"/></g>' },
     { method: 'zig-zag', icon: '<path d="M3 16l5-8 8 8 5-8" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
     { method: 'zen-void', icon: '<path d="M5 8Q3 4 8 5C12 6 16 6 19 5L5 19C8 18 12 18 16 19Q21 20 19 16" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
-    { method: 'circular-gradient', icon: '<path fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" d="M18.33 13.26 20.40 16.85 10.66 16.85M7.74 16.85 3.60 16.85 8.47 8.41M9.93 5.89 12.00 2.30 16.87 10.74M16.26 7.15 20.40 7.15 15.53 15.59M14.07 18.11 12.00 21.70 7.13 13.26M5.67 10.74 3.60 7.15 13.34 7.15"/>' }
+    { method: 'circular-gradient', icon: '<path fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" d="M18.33 13.26 20.40 16.85 10.66 16.85M7.74 16.85 3.60 16.85 8.47 8.41M9.93 5.89 12.00 2.30 16.87 10.74M16.26 7.15 20.40 7.15 15.53 15.59M14.07 18.11 12.00 21.70 7.13 13.26M5.67 10.74 3.60 7.15 13.34 7.15"/>' },
+    { method: 'circular-gradient-light', icon: '<path d="M15.8 4.96a8 8 0 1 1-7.6 0" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><circle cx="12" cy="4" r="1.65" fill="currentColor" stroke="none"/>' }
 ];
 
 export function normalizeSortMethod(method) {
@@ -241,6 +242,20 @@ function sortCircularGradient(colors) {
 
 export function sortColorsArray(colorsArray, method) {
     if (method === 'circular-gradient') return sortCircularGradient(colorsArray);
+    if (method === 'circular-gradient-light') {
+        const loop = sortCircularGradient(colorsArray);
+        if (loop.length < 2) return loop;
+        let start = 0;
+        let brightest = getLuminance(loop[0]);
+        for (let index = 1; index < loop.length; index++) {
+            const luminance = getLuminance(loop[index]);
+            if (luminance > brightest) {
+                brightest = luminance;
+                start = index;
+            }
+        }
+        return [...loop.slice(start), ...loop.slice(0, start)];
+    }
     const sortedByLuminance = [...colorsArray].sort((a, b) => getLuminance(a) - getLuminance(b));
 
     switch (method) {

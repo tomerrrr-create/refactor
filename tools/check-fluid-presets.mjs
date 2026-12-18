@@ -51,11 +51,22 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
   await open();assert((await dialog.locator('h2 .fluid-original-symbol svg path').count())>0);assert.equal(await dialog.locator('h2 .fluid-original-symbol svg text').count(),0);if(kind==='ink'){assert.deepEqual(await dialog.locator('h2 svg path:not(.vortices-tornado-badge)').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);assert.equal((await dialog.locator('h2').textContent()).trim(),await toolbar.getAttribute('aria-label'));}assert.equal(await cards.count(),5);assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
   for(const preset of FLUID_PRESETS[kind]){
    const card=dialog.locator('[data-preset="'+preset.id+'"]');await(touch?card.tap():card.click());
-   assert.equal(await card.getAttribute('aria-pressed'),'true');assert.equal(await card.locator('span').textContent(),fluidPresetCopy(preset,lang)[1]);
-   for(const [key,value] of Object.entries(preset.rules))assert.equal(await dialog.locator('#'+kind+'-'+key).inputValue(),String(value));
+   assert.equal(await card.getAttribute('aria-pressed'),'true');
+   const [name,description]=fluidPresetCopy(preset,lang);
+   assert.equal(await card.locator('strong').textContent(),name);
+   if(kind==='oil')assert.equal(await card.locator('span').count(),0);
+   else assert.equal(await card.locator('span').textContent(),description);
+   for(const [key,value] of Object.entries(preset.rules)){
+    const control=dialog.locator('#'+kind+'-'+key);
+    if(kind==='oil')assert.equal(await control.textContent(),value+'%');
+    else assert.equal(await control.inputValue(),String(value));
+   }
    assert.deepEqual((await state())[kind],initial[kind],'preset selection stays a draft');assert.deepEqual((await state()).board,initial.board);
   }
-  const last=FLUID_PRESETS[kind].at(-1),firstKey=Object.keys(last.rules)[0];await dialog.locator('#'+kind+'-'+firstKey).fill('1');
+  const last=FLUID_PRESETS[kind].at(-1),firstKey=Object.keys(last.rules)[0];
+  const firstControl=dialog.locator('#'+kind+'-'+firstKey+(kind==='oil'?'-decrease':''));
+  if(kind==='oil')await(touch?firstControl.tap():firstControl.click());
+  else await firstControl.fill('1');
   assert.equal(await dialog.locator('[data-preset][aria-pressed="true"]').count(),0);
   await dialog.locator('[data-reset]').click();assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
   await dialog.locator('[data-preset="'+last.id+'"]').click();await dialog.locator('[data-cancel]').click();assert.deepEqual((await state())[kind],initial[kind]);

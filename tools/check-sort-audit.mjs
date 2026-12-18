@@ -20,7 +20,7 @@ await check('Every built-in palette × every sort: stable permutation, input unc
 });
 let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.sortAudit={
- setup(){pauseLife();setWindMode(false);resetArmedState();sortCycleMethods=['luminance','dark-rainbow','reversed','center-out','temperature','outside-in'];selectSortMethod('luminance');activePaletteIndex=0;n=11;separatorPx=0;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=i===0;});selectedColor=palette()[5];syncSelectedColorWithPalette();isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
+ setup(paletteSize){pauseLife();setWindMode(false);resetArmedState();sortCycleMethods=['luminance','dark-rainbow','reversed','center-out','temperature','outside-in'];selectSortMethod('luminance');activePaletteIndex=paletteSize===undefined?0:C.PALETTES.findIndex(palette=>palette.colors.length===paletteSize);n=11;separatorPx=0;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=i===0;});selectedColor=palette()[5];syncSelectedColorWithPalette();isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
  select:selectSortMethod,pause:pauseLife,start(id){armSimulation(id);togglePlayPauseLife();},
  state:()=>({sort:currentSortMethod,index:currentSortIndex,icon:dom.sortIconGroup.innerHTML,expectedIcon:(()=>{const g=dom.sortIconGroup.cloneNode(false);g.innerHTML=SORT_MODES.find(m=>m.method===currentSortMethod).icon;return g.innerHTML;})(),cycle:[...sortCycleMethods],colors:[...palette()],original:[...C.PALETTES[activePaletteIndex].originalColors],pixels:boardState.map(t=>palette()[t.k]),indices:boardState.map(t=>t.k),selected:selectedColor,selectedIndex:selectedColorIndex,rainbow:isRainbowModeActive,playing:isLifePlaying,armed:armedSimulation,gen:currentGenerationCount,logs:[...artRecipeLog],history:history.length,future:future.length,loaded:isMacroLoaded}),
  tech:()=>modals.openTechnicianMenu(),brush:()=>modals.openColorPickerModal(),recipe:async()=>await createArtRecipeFile().text(),capture:getCurrentState,
@@ -38,7 +38,7 @@ try{for(const touch of (process.env.SORT_AUDIT_TOUCH_ONLY ? [true] : [false,true
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.sortAudit?.ready);
  await page.evaluate(()=>{window.sortEvents=[];for(const type of ['pointerdown','pointerup','click','change'])document.addEventListener(type,e=>{sortEvents.push({type,id:e.target.id,method:e.target.closest('[data-method]')?.dataset.method,target:e.target.localName,checked:[...document.querySelectorAll('#sortCycleOptions input:checked')].map(e=>e.value)});},true);});
  const state=()=>page.evaluate(()=>sortAudit.state());
- const setup=async()=>{await page.keyboard.press('Escape');await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());sortAudit.setup();});};
+ const setup=async paletteSize=>{await page.keyboard.press('Escape');await page.evaluate(size=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());sortAudit.setup(size);},paletteSize);};
  const tap=async locator=>{if(touch){if(!process.env.SORT_AUDIT_RAW_TAPS){await locator.scrollIntoViewIfNeeded();await page.waitForTimeout(180);}await locator.tap();if(process.env.SORT_AUDIT_SETTLE)await page.waitForTimeout(350);if(process.env.SORT_AUDIT_TRACE){console.log('TRACE '+JSON.stringify(await page.evaluate(()=>sortEvents.slice(-5))));await page.screenshot({path:'/tmp/sort-audit/last-touch.png'});}}else await locator.click();};
  async function gesture(id,reset=false){const box=await page.locator('#'+id).boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(reset?i*8:0),y:y-(reset?0:i*8)}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+(reset?40:0),y-(reset?0:40),{steps:5});await page.mouse.up();}}
 
@@ -67,6 +67,24 @@ try{for(const touch of (process.env.SORT_AUDIT_TOUCH_ONLY ? [true] : [false,true
   consistent(await state());
   await page.reload();await page.waitForFunction(()=>sortAudit?.ready);
   assert.deepEqual((await state()).cycle,['luminance','circular-gradient']);
+ });
+ await check(prefix+': light circular gradient on 264 colors preserves the same directed loop',async()=>{
+  const dark='circular-gradient',light='circular-gradient-light';
+  await setup(264);await open();await enableOnly(['luminance',dark,light]);await save();
+  await tap(page.locator('#btnCycleSort'));
+  const original=await state();
+  assert.equal(original.sort,dark);
+  await tap(page.locator('#btnCycleSort'));
+  const rotated=await state();
+  assert.equal(rotated.sort,light);
+  assert.equal(rotated.colors.length,264);
+  assert.equal(getLuminance(rotated.colors[0]),Math.max(...original.colors.map(getLuminance)));
+  const seam=original.colors.findIndex(color=>getLuminance(color)===getLuminance(rotated.colors[0]));
+  assert.deepEqual(rotated.colors,[...original.colors.slice(seam),...original.colors.slice(0,seam)]);
+  assert.deepEqual(rotated.pixels,original.pixels);
+  consistent(rotated);
+  await page.reload();await page.waitForFunction(()=>sortAudit?.ready);
+  assert.deepEqual((await state()).cycle,['luminance',dark,light]);
  });
  await check(prefix+': Undo/Redo and recorded sort transitions replay with the same order and pixels',async()=>{await setup();for(const m of ['reversed','dark-rainbow','hue','circular-gradient']){await page.evaluate(m=>sortAudit.select(m),m);await (touch?page.locator('#boardCanvas').tap({position:{x:10+SORT_MODES.findIndex(x=>x.method===m)*12,y:12}}):page.locator('#boardCanvas').click({position:{x:10+SORT_MODES.findIndex(x=>x.method===m)*12,y:12}}));}const expected=await state();await tap(page.locator('#btnUndo'));consistent(await state());await tap(page.locator('#btnRedo'));consistent(await state());assert.deepEqual((await state()).pixels,expected.pixels);const recipe=await page.evaluate(()=>sortAudit.recipe());await page.locator('#projectFileInput').setInputFiles({name:'sorting-audit.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});await page.waitForFunction(()=>sortAudit.state().loaded);await tap(page.locator('#btnMacroPlay'));await page.waitForFunction(()=>!sortAudit.state().loaded);consistent(await state());assert.equal((await state()).sort,'circular-gradient');assert.deepEqual((await state()).pixels,expected.pixels);});
  await check(prefix+': Tutorial entered from Reverse synchronizes actual luminance and the icon',async()=>{await setup();await page.evaluate(()=>sortAudit.select('reversed'));await page.evaluate(()=>sortAudit.tech());await tap(page.locator('#btnShowIntroStartMenu'));await page.keyboard.press('Escape');const after=await state();assert.equal(after.sort,'luminance');consistent(after);});

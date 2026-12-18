@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '9c8118407a433d310321';
+const VERSION = 'b18ec36e72a14ece9803';
 const ASSETS = [
     "./",
     "./index.html",
@@ -78,6 +78,8 @@ const ASSETS = [
     "./js/sim-init-settings.js",
     "./js/simulation-mode-editor.js",
     "./js/simulation-mode-layout.js",
+    "./js/simulation-settings-help-copy.js",
+    "./js/simulation-settings-help.js",
     "./js/simulation-theme.js",
     "./js/simulations.js",
     "./js/simulations/breathe.js",
