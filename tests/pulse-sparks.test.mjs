@@ -1166,7 +1166,7 @@ test('four-slot profiles keep surviving assignments and strip squares from edita
  settings.rules.pulseSparks={...INITIAL_PULSE_RULES,...settings.cycles.pulseSparks.slots[1]};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
  const cycle=restored.cycles.pulseSparks;
- assert.deepEqual(Object.keys(ACTIVE_PULSE_PRESETS),['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent']);
+ assert.deepEqual(Object.keys(ACTIVE_PULSE_PRESETS),['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent','counterpoint']);
  assert.deepEqual(cycle.sources,['interactions','custom-1','custom-2']);
  assert.equal(cycle.index,2);
  assert.deepEqual(cycle.slots[1],PULSE_PRESETS.rendezvous);
@@ -1174,7 +1174,7 @@ test('four-slot profiles keep surviving assignments and strip squares from edita
  assert.equal(cycle.slots[2].sourceMode,'prime');
  assert.equal(restored.rules.pulseSparks.sourceMode,'prime');
  assert(!Object.hasOwn(restored.rules.pulseSparks,'squareImpact'));
- assert.deepEqual(cycle.presets,{jasmineEcho:PULSE_PRESETS.jasmineEcho});
+ assert.deepEqual(cycle.presets,{counterpoint:PULSE_PRESETS.counterpoint,jasmineEcho:PULSE_PRESETS.jasmineEcho});
  assert.deepEqual(validatePulseCycle(cycle),cycle);
  const recording=validatePulseSnapshot({pulseVersion:1,cycleVersion:9,cycleIndex:3,
   rules:PULSE_PRESETS.classic,state:createPulseState(9)});
