@@ -96,7 +96,9 @@ try {
         page.on('pageerror',error=>errors.push(error.message));
         await page.goto(url);
         const ready = async ()=>{
-            await page.waitForFunction(()=>window.simulationHelpTest?.ready);
+            await page.waitForFunction(()=>window.simulationHelpTest?.ready).catch(error=>{
+                throw new Error(errors.join("\n") || error.message);
+            });
             await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));
         };
         await ready();
@@ -111,11 +113,7 @@ try {
         };
         const closeTechnicians = ()=>tap(page.locator('#btnTechnicianCloseTop'));
         const help = key=>page.locator('[data-simulation-settings-help="'+key+'"]');
-        const close = key=>help(key).evaluate(note=>{
-            const dialog=note.closest('dialog');
-            if (dialog) dialog.close();
-            else note.parentElement.querySelector(':scope > button').click();
-        });
+        const close = key=>tap(help(key).locator('xpath=preceding-sibling::*[1]').locator('.simulation-settings-close'));
         const keys = Object.keys(copy);
         await openDisplay();
         assert(await toggle.isChecked(),'enabled on a fresh browser');
@@ -130,7 +128,14 @@ try {
                 const heading = el.previousElementSibling;
                 const headingBounds = heading.getBoundingClientRect();
                 const bounds = el.getBoundingClientRect();
+                const title = heading.querySelector('h2');
+                const titleBounds = title.getBoundingClientRect();
+                const closeBounds = heading.querySelector('.simulation-settings-close').getBoundingClientRect();
+                const style = getComputedStyle(el);
                 return {
+                    centered: Math.abs((titleBounds.left+titleBounds.right)-(headingBounds.left+headingBounds.right))<2,
+                    rightClose: closeBounds.left >= titleBounds.right && closeBounds.right >= headingBounds.right - 13,
+                    gold: style.color === 'rgb(45, 33, 21)' && style.backgroundImage.includes('rgb(245, 225, 174)'),
                     title: (heading.matches('h2') ? heading : heading.querySelector('h2')).textContent.trim(),
                     ordered: heading.matches('h2, header') && bounds.top >= headingBounds.bottom - 1,
                     withinWidth: bounds.left >= -1 && bounds.right <= document.documentElement.clientWidth + 1,
@@ -138,6 +143,8 @@ try {
                 };
             });
             assert(layout.ordered && layout.withinWidth && layout.readable,key+' fits below its title');
+            assert(layout.centered && layout.rightClose,key+' centers its title and keeps the close control on the right');
+            assert(layout.gold,key+' uses the gold treatment');
             assert(layout.title && !/settings|rules|הגדרות|חוקים|настройк|правил|instelling|regels/i.test(layout.title),
                 key+' shows only its name: '+layout.title);
             if (['pulseSparks','tree','crystal'].includes(key)) {

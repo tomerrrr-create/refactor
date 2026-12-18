@@ -1,4 +1,4 @@
-import { getCurrentLang, onLanguageChange } from './i18n.js';
+import { getCurrentLang, getText, onLanguageChange } from './i18n.js';
 import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
 
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
@@ -24,8 +24,49 @@ const TARGETS = {
     pulseSettingsTitle: 'pulseSparks',
     oilSettingsTitle: 'oil',
     vorticesCycleTitle: 'vorticesCycle',
-    contourSettingsTitle: 'contourAction'
+    contourSettingsTitle: 'contourAction',
+    windSettingsTitle: null,
+    pulseEmissionLimitDialogTitle: null,
+    pulseCollisionNeighborsDialogTitle: null
 };
+
+const CLOSE_IDS = {
+    golSettingsTitle: 'btnGolCloseTop',
+    spiralSettingsTitle: 'btnSpiralCloseTop',
+    magnetSettingsTitle: 'btnMagnetModalClose',
+    gsSettingsTitle: 'btnGravityCloseTop',
+    chiFlowModalTitle: 'chiFlowModalClose',
+    erosionSettingsTitle: 'btnErosionClose',
+    turingModalTitle: 'turingModalClose',
+    nudgeSettingsTitle: 'btnNudgeCloseTop',
+    contourSettingsTitle: 'btnContourModalClose'
+};
+
+function standardizeHeader(heading) {
+    const currentHeader = heading.closest('header');
+    const container = currentHeader?.parentElement ?? heading.parentElement;
+    const header = currentHeader ?? document.createElement('header');
+    if (!currentHeader) heading.before(header);
+    header.classList.add('simulation-settings-header');
+    heading.dir = 'auto';
+    const icon = container.querySelector('.tuning-heading-icon, .magnet-settings-mark');
+    if (icon) header.append(icon);
+    header.append(heading);
+
+    const closeId = CLOSE_IDS[heading.id];
+    let close = closeId ? document.getElementById(closeId) : container.querySelector('[data-close]');
+    if (!close) {
+        close = document.createElement('button');
+        close.type = 'button';
+        close.addEventListener('click', () => header.closest('dialog').close());
+    }
+    const oldBar = close.closest('.modal-dismiss-bar');
+    close.classList.add('simulation-settings-close');
+    close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>';
+    header.append(close);
+    oldBar?.remove();
+    return {header, close};
+}
 
 function renderCopy(note) {
     const copy = simulationSettingsHelpCopy[note.dataset.simulationSettingsHelp];
@@ -44,15 +85,17 @@ export function setSimulationSettingsHelp(dialog, key) {
 
 export function initializeSimulationSettingsHelp() {
     const toggle = document.getElementById('simulationSettingsHelpToggle');
-    const notes = [];
+    const notes = [], closeButtons = [];
     for (const [headingId, key] of Object.entries(TARGETS)) {
         const heading = document.getElementById(headingId);
+        const {header, close} = standardizeHeader(heading);
+        closeButtons.push(close);
+        if (!key) continue;
         const note = document.createElement('p');
         note.id = headingId + 'Help';
         note.className = 'simulation-settings-help';
         note.dataset.simulationSettingsHelp = key;
-        (heading.closest('header') ?? heading).after(note);
-        renderCopy(note);
+        header.after(note);
         notes.push({note, dialog: heading.closest('dialog, [role="dialog"]')});
     }
 
@@ -75,5 +118,11 @@ export function initializeSimulationSettingsHelp() {
         apply(toggle.checked);
         try { localStorage.setItem(STORAGE_KEY, String(toggle.checked)); } catch { /* Keep the current choice for this session. */ }
     });
-    onLanguageChange(() => notes.forEach(({note}) => renderCopy(note)));
+    function translate() {
+        const closeLabel = getText('saveModal_close');
+        closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
+        notes.forEach(({note}) => renderCopy(note));
+    }
+    translate();
+    onLanguageChange(translate);
 }

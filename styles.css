@@ -3598,16 +3598,69 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 
 #treeFeatureSettings .technician-switch-option:has(input:disabled) .technician-effect-heading { opacity:.45; }
 
+:is(.simulation-settings-header, #treeSettingsDialog .simulation-settings-header,
+    #cracksSettingsDialog .simulation-settings-header, #cymaticsSettingsDialog .simulation-settings-header) {
+    position:relative;
+    display:grid;
+    grid-template-columns:44px minmax(0,1fr) 44px;
+    align-items:center;
+    gap:6px;
+    direction:ltr;
+    min-height:44px;
+    padding:0;
+    flex:none;
+}
+:is(#treeSettingsDialog, #cracksSettingsDialog, #cymaticsSettingsDialog) .simulation-settings-header {
+    padding:6px 12px;
+}
+header.simulation-settings-header > :is(h2, #golSettingsTitle, #spiralSettingsTitle, #gsSettingsTitle) {
+    grid-column:2;
+    grid-row:1;
+    min-width:0;
+    margin:0;
+    padding:0;
+    text-align:center;
+    justify-content:center;
+    overflow-wrap:anywhere;
+}
+.simulation-settings-header > :is(.tuning-heading-icon, .magnet-settings-mark) {
+    grid-column:1;
+    grid-row:1;
+    justify-self:center;
+    margin:0;
+}
+:is(.simulation-settings-header, #treeSettingsDialog .simulation-settings-header,
+    #cracksSettingsDialog .simulation-settings-header, #cymaticsSettingsDialog .simulation-settings-header) > .simulation-settings-close {
+    position:static;
+    grid-column:3;
+    grid-row:1;
+    display:grid;
+    place-items:center;
+    width:44px;
+    height:44px;
+    padding:0;
+    border:0;
+    border-radius:8px;
+    background:transparent;
+    color:#c8bd9f;
+    cursor:pointer;
+}
+.simulation-settings-close svg { width:20px; height:20px; }
+:is(.simulation-settings-header, #treeSettingsDialog .simulation-settings-header,
+    #cracksSettingsDialog .simulation-settings-header, #cymaticsSettingsDialog .simulation-settings-header) > .simulation-settings-close:hover {
+    background:#d5aa4814;
+    color:var(--gold);
+}
+.simulation-settings-header > .simulation-settings-close:focus-visible { outline:2px solid var(--gold); outline-offset:-3px; }
 p.simulation-settings-help {
     flex:none;
     box-sizing:border-box;
     margin:8px 0 0;
     padding:10px 12px;
-    border:1px solid #b89a5733;
-    border-inline-start:2px solid #b89a57a6;
+    border:1px solid #d5ab61;
     border-radius:8px;
-    background:#b89a570a;
-    color:#e2ddcc;
+    background:linear-gradient(145deg,#f5e1ae,#ddb572);
+    color:#2d2115;
     font-size:13px;
     line-height:1.55;
     text-align:start;

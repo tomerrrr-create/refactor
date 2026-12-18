@@ -475,7 +475,7 @@ Save Logic: When the user clicks "Save" inside the modal, read the slider/button
 
 ### Help, accessibility and layout
 
-**Simulation Settings Help** in **Technicians → Settings → Display** is on by default and is remembered in the browser. Swipe-up settings use the simulation or current mode name as the title. The selected simulation’s settings show a short localized explanation below it. Shared settings choose the explanation for the current pattern or the combined Tessellations control. Switching Help off restores the previous dialog layout and its existing control descriptions.
+**Simulation Settings Help** in **Technicians → Settings → Display** is on by default and is remembered in the browser. Swipe-up settings center the simulation or current mode name and put the close button at the top right in every language. The selected simulation’s settings show a short localized explanation below it, with dark text on a light gold background. Shared settings choose the explanation for the current pattern or the combined Tessellations control. Switching Help off restores the previous dialog layout and its existing control descriptions.
 
 Settings windows that previously focused a slider or selected option on entry now focus their title: Cracks, Nudge, Contours, Resonance, Wind, erosion, evolution tuning, sorting, separator settings and the Evolution map. Their controls retain keyboard focus indicators and normal Tab navigation. Picker navigation and confirmation dialogs keep their dedicated focus behavior.
 

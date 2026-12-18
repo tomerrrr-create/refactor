@@ -7729,7 +7729,6 @@ updateBrightnessEvoButtonUI();
             },
             canEdit:()=>armedSimulation==='cymatics'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             getText,getLang:getCurrentLang,onLanguageChange});
-        initializeSimulationSettingsHelp();
         refreshExperimentalSimulationControls = initializeExperimentalSimulationControls({flags:experimentalSimulations,getText,onLanguageChange,
             canChange:()=>!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
             onChange:(id,enabled)=>{
@@ -7885,6 +7884,7 @@ dom.btnPalette.addEventListener('contextmenu', event => {
             settingsProfiles?.scheduleCapture();
         });
         initializeWindMode();
+        initializeSimulationSettingsHelp();
         bindPickerGestures(dom.btnSymmetry, {
             onTap: cycleSymmetryMode, onHold: selectKaleidoscope,
             onOpen: () => { symmetryMode = 'off'; updateSymmetryUI(); },
