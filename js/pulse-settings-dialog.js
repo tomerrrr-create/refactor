@@ -1,5 +1,5 @@
 import {createPulseCycle,INITIAL_PULSE_RULES,pulseSlotControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
- PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,pulseEmissionLimitForPalette,
+ PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,DEFAULT_TRIANGULAR_IMPACT,rememberPulseNamedPreset,pulseEmissionLimitForPalette,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_OPTIONS} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
@@ -217,7 +217,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    button.setAttribute('aria-pressed',String(source===draftSource));
   }
  }
- function addCollisionStepper(host,key,requiredSources){
+ function addCollisionStepper(host,key,requiredSources,defaultValue){
   const min=-PULSE_MAX_COLLISION_STEP,max=PULSE_MAX_COLLISION_STEP;
   const id='pulse-'+key;
   const row=document.createElement('div');
@@ -235,12 +235,13 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   const increase=row.querySelector('[data-increase]');
   host.append(row);
 
-  const currentValue=()=>draft[key];
+  const currentValue=()=>draft[key]??defaultValue;
   function refreshValue(){
    const value=currentValue();
    const eligible=(PULSE_SOURCE_MASKS[draft.sourceMode]&requiredSources)===requiredSources;
    const disabled=!eligible;
    row.classList.toggle('is-disabled',disabled);
+   if (defaultValue!==undefined) row.hidden=disabled;
    output.value=value>0?'+'+value:String(value).replace('-','−');
    output.classList.toggle('is-negative',value<0);
    flip.disabled=disabled;
@@ -249,7 +250,8 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    increase.disabled=disabled||value>=max;
   }
   function setValue(value){
-   draft[key]=value;
+   if (value===defaultValue) delete draft[key];
+   else draft[key]=value;
    rememberSlot();
    refreshValue();
   }
@@ -275,8 +277,9 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   };
  }
  const steps=dialog.querySelector('[data-steps]');
- const refreshCollisions=[['primeFibonacci',3],['fibonacciFibonacci',2],['primePrime',1]]
-  .map(([key,requiredSources])=>addCollisionStepper(steps,key,requiredSources));
+ const refreshCollisions=[['primeFibonacci',3],['fibonacciFibonacci',2],['primePrime',1],
+  ['triangularTriangular',PULSE_SOURCE_MASKS.triangular,DEFAULT_TRIANGULAR_IMPACT]]
+  .map(([key,requiredSources,defaultValue])=>addCollisionStepper(steps,key,requiredSources,defaultValue));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
   controlGroupTitle.textContent=getText('pulse_behavior');
@@ -285,7 +288,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   updatePresetButtons();
   const sources=dialog.querySelector('[data-source-options]');sources.replaceChildren();
   const sourceMask=PULSE_SOURCE_MASKS[draft.sourceMode];
-  for(const [mode,glyph] of [['fibonacci','fibonacciEcho'],['prime','primeOrbit']]){
+  for(const [mode,glyph] of [['fibonacci','fibonacciEcho'],['prime','primeOrbit'],['triangular','triangular']]){
    const bit=PULSE_SOURCE_MASKS[mode];
    const selected=Boolean(sourceMask&bit);
    const lastEnabled=sourceMask===bit;

@@ -652,6 +652,8 @@ export const translations = {
   pulse_sources_both: {"en": "Prime + Fibonacci", "he": "ראשוניים ופיבונאצ׳י", "ru": "Простые и Фибоначчи", "nl": "Priem + Fibonacci"},
   pulse_sources_prime: {"en": "Primes", "he": "ראשוניים", "ru": "Простые", "nl": "Priemgetallen"},
   pulse_sources_fibonacci: {"en": "Fibonacci", "he": "פיבונאצ׳י", "ru": "Фибоначчи", "nl": "Fibonacci"},
+  pulse_sources_triangular: {en:"Triangular", he:"משולשיים", ru:"Треугольные", nl:"Driehoeksgetallen"},
+  pulse_step_triangularTriangular: {en:"Triangular + triangular", he:"משולשי + משולשי", ru:"Треугольное + треугольное", nl:"Driehoeksgetal + driehoeksgetal"},
   pulse_collision_steps: {"en":"Impact","he":"השפעה","ru":"Воздействие","nl":"Impact"},
   pulse_step_primePrime: {"en": "Prime + prime", "he": "ראשוני + ראשוני", "ru": "Простое + простое", "nl": "Priem + priem"},
   pulse_step_fibonacciFibonacci: {"en": "Fibonacci + Fibonacci", "he": "פיבונאצ׳י + פיבונאצ׳י", "ru": "Фибоначчи + Фибоначчи", "nl": "Fibonacci + Fibonacci"},
