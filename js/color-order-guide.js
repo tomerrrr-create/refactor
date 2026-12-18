@@ -1,10 +1,12 @@
-import { SORT_MODES, sortColorsArray } from './colors.js';
+import { SORT_MODES } from './colors.js';
+import { sortCataloguePalette } from './palette-sort.js';
 import { PALETTES } from './data/palettes.js';
 import { onLanguageChange } from './i18n.js';
 
 // A fixed reference palette makes rows comparable and never touches live colors.
 const referencePalette = PALETTES.find(palette => palette.originalName === 'Focus 264');
-const referenceColors = Object.freeze([...(referencePalette.originalColors ?? referencePalette.colors)]);
+const reference = { originalName: referencePalette.originalName,
+    colors: Object.freeze([...(referencePalette.originalColors ?? referencePalette.colors)]) };
 
 function symbol(mode) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -44,7 +46,7 @@ export function createColorOrderGuide({ getText, getCurrentLang }) {
             const colors = document.createElement('span');
             colors.className = 'sort-comparison-colors';
             colors.setAttribute('aria-hidden', 'true');
-            const orderedColors = sortColorsArray([...referenceColors], mode.method);
+            const orderedColors = sortCataloguePalette(reference, mode.method);
             colors.style.backgroundImage = `linear-gradient(to right, ${orderedColors.join(', ')})`;
             const description = document.createElement('span');
             description.id = 'sort-explanation-' + mode.method;

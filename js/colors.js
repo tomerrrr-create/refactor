@@ -155,6 +155,16 @@ const circularGradientCache = new Map();
 const MAX_CACHED_GRADIENTS = 128;
 const MAX_GRADIENT_PASSES = 20;
 
+// Match generated orders to the exact input order used by the algorithm.
+export function circularGradientSourceSignature(colors) {
+    const source = colors.join(',');
+    let signature = 2166136261;
+    for (let index = 0; index < source.length; index++) {
+        signature = Math.imul(signature ^ source.charCodeAt(index), 16777619);
+    }
+    return signature >>> 0;
+}
+
 function nearestColorCycle(costs, start) {
     const count = costs.length;
     const order = [start];

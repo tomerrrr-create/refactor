@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { SORT_MODES, normalizeSortMethod, sortColorsArray } from '../js/colors.js';
+import { sortCataloguePalette } from '../js/palette-sort.js';
 import { nextSortMethod } from '../js/sort-cycle-settings.js';
 import { createFibonacciState, isRecursiveFibonacciMode, runFibonacciGeneration, validateFibonacciState } from '../js/simulations/fibonacci.js';
 import { MAP_DEFAULTS } from '../js/simulations/fibonacci-maps.js';
@@ -18,7 +19,8 @@ function harness() {
         C: { PALETTES: [
             { originalName: 'First', originalColors: colors, colors: sortColorsArray(colors, 'luminance') },
             { originalName: 'Second', originalColors: ['#ff0000', '#ffffff'], colors: ['#ff0000', '#ffffff'] }
-        ] }, SORT_MODES, normalizeSortMethod, sortColorsArray, isRecursiveFibonacciMode,
+        ] }, SORT_MODES, normalizeSortMethod, sortColorsArray, sortCataloguePalette, isRecursiveFibonacciMode,
+        appliedPaletteSorts: new WeakMap(),
         currentSortMethod: 'luminance', activePaletteIndex: 0,
         selectedColor: '#000000', selectedColorIndex: 0, isRainbowModeActive: false,
         boardState: [{ k: 0, v: 0, prevK: 1 }], magnetRules: { anchorColorIndex: -1 },
@@ -28,7 +30,7 @@ function harness() {
         updateSortButtonUI() {}, updateSeparatorButtonUI() {}, updateErosionButtonUI() {}, applySeparator() {}, updateSymmetryUI() {}, renderToScreen() {},
         getText: key => key, spiralMode: 'off', spiralRules: {}, fibonacciState: null, armedSimulation: null
     });
-    vm.runInContext('function palette() { return C.PALETTES[activePaletteIndex].colors; }', ctx);
+    vm.runInContext(excerpt('function palette()', 'function getErosionRecordingRules()'), ctx);
     vm.runInContext('function restoreSeparatorWidth(value) { separatorPx = value; } function fitCurrentSeparator() {}', ctx);
     vm.runInContext(excerpt('function applySortMethod(', '// ------------------------------------------'), ctx);
     vm.runInContext(excerpt('function syncSelectedColorWithPalette(', 'function resetSelectedColor('), ctx);
@@ -48,6 +50,23 @@ test('all sorting methods keep the exact brush color and visible board colors', 
         assert.equal(h.C.PALETTES[0].colors[h.boardState[0].k], before);
         assert.equal(h.C.PALETTES[0].colors[h.boardState[0].prevK], previous);
     }
+});
+
+test('sorts only the active palette and uses the first matching index for duplicate colors', () => {
+    const h = harness();
+    const first = h.C.PALETTES[0];
+    const second = h.C.PALETTES[1];
+    const secondColors = second.colors;
+    first.originalColors = ['#000000','#ffffff','#ffffff'];
+    h.boardState[0] = {k:2,v:2,prevK:2,isGold:true};
+    h.magnetRules.anchorColorIndex = 2;
+    h.applySortMethod('reversed');
+    assert.equal(first.colors[0], '#ffffff');
+    assert.deepEqual(h.boardState[0], {k:0,v:0,prevK:0,isGold:true});
+    assert.equal(h.magnetRules.anchorColorIndex, 0);
+    assert.equal(second.colors, secondColors);
+    h.activePaletteIndex = 1;
+    assert.deepEqual(h.palette(), ['#ffffff','#ff0000']);
 });
 
 test('sort holds open choices and either horizontal swipe resets to Luminance without changing the cycle', () => {
