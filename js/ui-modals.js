@@ -29,7 +29,7 @@ import { DEFAULT_SORT_CYCLE, moveSortMethod } from './sort-cycle-settings.js';
 let lastWheelTime = 0;
 function handlePaletteWheel(e) {
     if(compactColorPicker?.enabled())return;
-    const colors = app.C.PALETTES[app.getActivePaletteIndex()].colors;
+    const colors = app.getPaletteColors();
     if (e.ctrlKey || colors.length <= app.C.COLORS_PER_PAGE) return;
     const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (!delta) return;
@@ -712,7 +712,7 @@ function selectRainbow() {
 
 function renderColorPickerContent() {
     const currentPalette = app.C.PALETTES[app.getActivePaletteIndex()];
-    const colors = currentPalette.colors;
+    const colors = app.getPaletteColors();
     const compact=compactColorPicker?.enabled();
     const totalPages = compact ? 1 : Math.ceil(colors.length / app.C.COLORS_PER_PAGE);
     const selectedColorIndex = app.getSelectedColorIndex();
@@ -2595,7 +2595,7 @@ function renderMagnetAnchorSwatches() {
     container.replaceChildren();
     if (anchored) return;
 
-    const currentPalette = app.C.PALETTES[app.getActivePaletteIndex()].colors;
+    const currentPalette = app.getPaletteColors();
     const selectedAnchor = tempMagnetRules.anchorColorIndex ?? -1;
 
     // איור ליקוי חמה (SVG) לכפתור הגדול (עם שוליים מימין)

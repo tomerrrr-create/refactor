@@ -6,8 +6,6 @@ export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 export const DEFAULT_SQUARE_IMPACT = 1;
-export const DEFAULT_TRIANGULAR_IMPACT = 1;
-const TRIANGULAR_SOURCE = 8;
 const LOTUS_TRAIL_LENGTH = 11;
 export const LOTUS_TRAIL_VERSION = 3;
 const LOTUS_TRAIL_CHANCE = 1 / 5;
@@ -66,13 +64,13 @@ export const FORMER_INTERACTIONS_CONTROLS = Object.freeze({...PULSE_RULE_BASELIN
 export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.interactions,
     emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,emissionJitter:true,collisionSpread:true,advanceOnEmission:true,colorRecovery:true,emissionLimit:null});
 export const PULSE_SOURCE_MASKS = Object.freeze({
-    both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7,
-    triangular:TRIANGULAR_SOURCE, 'prime-triangular':9, 'fibonacci-triangular':10, 'prime-fibonacci-triangular':11
+    both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7
 });
-export const PULSE_SOURCE_MODES = Object.freeze(['prime','fibonacci','both',
-    'triangular','prime-triangular','fibonacci-triangular','prime-fibonacci-triangular']);
-const EDITABLE_SOURCE_MASK = 3 | TRIANGULAR_SOURCE;
+export const PULSE_SOURCE_MODES = Object.freeze(['prime','fibonacci','both']);
 const SOURCE_MODE_BY_MASK = Object.fromEntries(PULSE_SOURCE_MODES.map(mode=>[PULSE_SOURCE_MASKS[mode],mode]));
+const RETIRED_SOURCE_MODES = Object.freeze({
+    triangular:'both', 'prime-triangular':'prime', 'fibonacci-triangular':'fibonacci', 'prime-fibonacci-triangular':'both'
+});
 const isRecordedPulseSource = mode => Object.hasOwn(PULSE_SOURCE_MASKS, mode);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
@@ -88,6 +86,9 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>
         key!=='mixed'&&key!=='fibonacciImpactVersion'&&key!=='lotusTrailVersion'&&key!=='squareImpact'&&key!=='triangularTriangular'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...PULSE_RULE_BASELINE,...value};
+    // Old files can still open using their remaining source families.
+    if (Object.hasOwn(RETIRED_SOURCE_MODES,rules.sourceMode)) rules.sourceMode = RETIRED_SOURCE_MODES[rules.sourceMode];
+    delete rules.triangularTriangular;
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
     if (typeof rules.colorRecovery !== 'boolean') throw Error('Invalid Pulse Sparks color recovery');
@@ -101,9 +102,6 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if (typeof rules.fibonacciImpact !== 'boolean') throw Error('Invalid Pulse Sparks lotus setting');
     if (rules.squareImpact !== undefined && !integer(rules.squareImpact,-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) {
         throw Error('Invalid Pulse Sparks square impact setting');
-    }
-    if (rules.triangularTriangular !== undefined && !integer(rules.triangularTriangular,-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) {
-        throw Error('Invalid Pulse Sparks triangular impact setting');
     }
     delete rules.fibonacciImpactVersion;
     if (rules.lotusTrailVersion !== undefined && ![1,2,LOTUS_TRAIL_VERSION].includes(rules.lotusTrailVersion)) {
@@ -173,23 +171,20 @@ function applyPulseSlotPreset({controls}, preset) {
 }
 
 function pulseSlotRules(rules) {
-    const { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode, squareImpact,
-        triangularTriangular = DEFAULT_TRIANGULAR_IMPACT } = rules;
+    const { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode, squareImpact } = rules;
     return { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode,
-        ...(squareImpact === undefined ? {} : {squareImpact}),
-        ...(triangularTriangular === DEFAULT_TRIANGULAR_IMPACT ? {} : {triangularTriangular}) };
+        ...(squareImpact === undefined ? {} : {squareImpact}) };
 }
 
 // Keep old rules intact for recorded playback. Only editable presets drop square sources.
 export function capturePulseCycleSlot(rules, fallback = PULSE_PRESETS.interactions) {
     const {squareImpact,...slot} = pulseSlotRules(rules);
-    const sourceMode = SOURCE_MODE_BY_MASK[PULSE_SOURCE_MASKS[slot.sourceMode] & EDITABLE_SOURCE_MASK];
+    const sourceMode = SOURCE_MODE_BY_MASK[PULSE_SOURCE_MASKS[slot.sourceMode] & 3];
     return sourceMode ? {...slot, sourceMode} : {...fallback};
 }
 
 function matchesPulsePreset(rules, preset) {
-    return (rules.triangularTriangular ?? DEFAULT_TRIANGULAR_IMPACT) === (preset.triangularTriangular ?? DEFAULT_TRIANGULAR_IMPACT) &&
-        Object.keys(preset).every(key => preset[key] === rules[key]);
+    return Object.keys(preset).every(key => preset[key] === rules[key]);
 }
 
 export function pulsePresetForRules(rules) {
@@ -280,16 +275,12 @@ export function pulseTypes(length,sourceMode='both') {
         if(prime)selected[value]|=1;
     }
     if (allowed & 4) for(let root=1;root*root<=length;root++)selected[root*root]|=4;
-    if (allowed & TRIANGULAR_SOURCE) {
-        for (let rank=1, gap=2; rank<=length; rank+=gap++) selected[rank]|=TRIANGULAR_SOURCE;
-    }
     return selected;
 }
 export const pulseOrdinals = length => pulseTypes(length).map(value=>value?1:0);
 
 function collisionPriority(first,second) {
-    if ((first|second)&4) return 5;
-    if (first&second&TRIANGULAR_SOURCE) return 4;
+    if ((first|second)&4) return 4;
     if (((first&1)&&(second&2))||((first&2)&&(second&1))) return 3;
     if (first&second&2) return 2;
     return first&second&1;
@@ -297,8 +288,7 @@ function collisionPriority(first,second) {
 
 export function pulseCollisionAdvance(first,second,rules=DEFAULT_PULSE_RULES) {
     const priority = collisionPriority(first,second);
-    if (priority===5) return rules.squareImpact ?? DEFAULT_SQUARE_IMPACT;
-    if (priority===4) return rules.triangularTriangular ?? DEFAULT_TRIANGULAR_IMPACT;
+    if (priority===4) return rules.squareImpact ?? DEFAULT_SQUARE_IMPACT;
     if (!priority) return 0;
     if(rules.collisionPolicy==='legacy'||(!rules.collisionPolicy&&Object.hasOwn(rules,'mixed'))){
         const a=first&3,b=second&3;
@@ -446,9 +436,17 @@ export function restorePulseState(value) {
         if (!spark || !integer(spark.index,0,count-1) || !integer(spark.rank,0,263) || typeof spark.base !== 'string' || spark.base.length > 64 || typeof spark.flash !== 'string' || spark.flash.length > 64 || seen.has(spark.index)) throw Error('Invalid pulse spark');
         seen.add(spark.index);
     }
-    return {...state,frame:value.frame,offset:value.offset,front:value.front.map(w=>w.length===3?[...w,3]:w.slice()),cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s})),
+    // Strip the retired source bit from saved wave fronts and discard waves that had only that source.
+    const front = [];
+    for (const [index,origin,remaining,type=3] of value.front) {
+        const activeType = type & 7;
+        if (activeType) front.push([index,origin,remaining,activeType]);
+    }
+    const activeOrigins = new Set(front.map(wave=>wave[1]));
+    const activePairs = collisionPairs?.filter(([first,second])=>activeOrigins.has(first)&&activeOrigins.has(second));
+    return {...state,frame:value.frame,offset:value.offset,front,cooldown:value.cooldown.slice(),sparks:value.sparks.map(s=>({...s})),
         ...(emissionCooldowns === undefined ? {} : {emissionCooldowns:emissionCooldowns.slice()}),
-        ...(collisionPairs?.length ? {collisionPairs:collisionPairs.map(pair=>pair.slice())} : {})};
+        ...(activePairs?.length ? {collisionPairs:activePairs.map(pair=>pair.slice())} : {})};
 }
 
 const pairKey = (first, second) => `${first}:${second}`;

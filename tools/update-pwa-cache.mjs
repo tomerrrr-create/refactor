@@ -22,6 +22,8 @@ export async function pwaBuild(assetRoot = root) {
     return { assets, version, worker };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    const { writeCircularGradientOrders } = await import('./generate-circular-gradient-orders.mjs');
+    await writeCircularGradientOrders();
     const { worker, version, assets } = await pwaBuild();
     await writeFile(path.join(root, 'service-worker.js'), worker);
     console.log(`PWA ${version}: ${assets.length} offline resources`);

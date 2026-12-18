@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = 'ddb1b00e8a158a57b877';
+const VERSION = '3b45f8b307d78595dcaf';
 const ASSETS = [
     "./",
     "./index.html",
@@ -21,6 +21,7 @@ const ASSETS = [
     "./js/cracks-settings.js",
     "./js/cymatics-settings-dialog.js",
     "./js/cymatics-settings.js",
+    "./js/data/circular-gradient-orders.js",
     "./js/data/palettes.js",
     "./js/dialog-focus.js",
     "./js/display-canvas.js",
@@ -59,6 +60,7 @@ const ASSETS = [
     "./js/palette-display-names.js",
     "./js/palette-group-transition.js",
     "./js/palette-picker.js",
+    "./js/palette-sort.js",
     "./js/picker-dialog-transition.js",
     "./js/picker-gestures.js",
     "./js/preset-cycle-editor.js",

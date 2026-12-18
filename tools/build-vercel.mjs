@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pwaBuild } from './update-pwa-cache.mjs';
 import { buildStudio } from './build-studio.mjs';
+import { CIRCULAR_GRADIENT_ORDERS_FILE, writeCircularGradientOrders } from './generate-circular-gradient-orders.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -21,6 +22,7 @@ export async function buildVercel({ branch = process.env.VERCEL_GIT_COMMIT_REF,
         await mkdir(path.dirname(target), { recursive: true });
         await copyFile(path.join(root, file), target);
     }
+    await writeCircularGradientOrders(path.join(outputDirectory, CIRCULAR_GRADIENT_ORDERS_FILE));
     if (work) {
         const icon = 'icons/fyi-social-preview.png';
         const png = await readFile(path.join(outputDirectory, icon));
