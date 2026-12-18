@@ -3674,6 +3674,7 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
 .pulse-range-value { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
 .pulse-range-value output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
 .pulse-range-value button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
+.pulse-range-value [data-flip] { touch-action:manipulation; user-select:none; -webkit-touch-callout:none; border-radius:6px; }
 .pulse-range-value button:enabled:hover { color:var(--gold); }
 .pulse-range-value button:focus-visible { outline:1px solid var(--gold); outline-offset:-3px; }
 .pulse-range-value button:disabled { opacity:.45; cursor:default; }

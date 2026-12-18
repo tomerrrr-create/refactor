@@ -635,6 +635,8 @@ export const translations = {
   pulse_emission_jitter: {en:"Vary emission timing",he:"שינוי אקראי בתזמון הפליטות",ru:"Разброс времени излучения",nl:"Uitzendtijden variëren"},
   pulse_step_decrease: {en:"Decrease by one", he:"הפחתה באחד", ru:"Уменьшить на один", nl:"Met één verlagen"},
   pulse_step_increase: {en:"Increase by one", he:"הגדלה באחד", ru:"Увеличить на один", nl:"Met één verhogen"},
+  pulse_step_reverse: {en:"Reverse sign", he:"היפוך סימן", ru:"Сменить знак", nl:"Teken omkeren"},
+  pulse_step_hold_reverse: {en:"Hold to reverse sign", he:"לחיצה ממושכת להיפוך סימן", ru:"Удерживайте для смены знака", nl:"Houd ingedrukt om het teken om te keren"},
   pulse_preset_classic: {"en":"Even","he":"Even","ru":"Even","nl":"Even"},
   pulse_preset_interactions: {"en": "Interactions", "he": "מפגשים", "ru": "Взаимодействия", "nl": "Interacties"},
   pulse_preset_undertow: {"en":"Bi","he":"Bi","ru":"Bi","nl":"Bi"},
