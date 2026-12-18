@@ -18,7 +18,7 @@ import * as C from './constants.js';
 import { EROSION_MODES, validErosionStages } from './erosion-settings.js';
 import { DEFAULT_STARTUP, normalizeStartup } from './startup-settings.js';
 import { DEFAULT_SIM_INIT, validateSimInit } from './sim-init-settings.js';
-import { DEFAULT_SORT_CYCLE, normalizeSortCycle } from './sort-cycle-settings.js';
+import { LEGACY_DEFAULT_SORT_CYCLE, normalizeSortCycle } from './sort-cycle-settings.js';
 import { CHI_REACH_PERCENTAGES } from './chi-reach.js';
 import { POLYGON_CIRCULATION_MODES } from './simulations/polygon-circulation.js';
 
@@ -164,7 +164,7 @@ const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // Version 1's baseline. Bump the file version if this baseline changes.
 export function defaultWorkspaceSettings() {
     return clone({ startup: DEFAULT_STARTUP, simulationInit: DEFAULT_SIM_INIT,
-        sortCycle: DEFAULT_SORT_CYCLE, nudgeIntervalMs: 100,
+        sortCycle: LEGACY_DEFAULT_SORT_CYCLE, nudgeIntervalMs: 100,
         smoothing: { display: false, export: false },
         brush: { size: 1, mode: 'continuous', symmetry: 'off' },
         cycles: { gameOfLife: [C.GAME_OF_LIFE_PRESETS.btnGolPresetPaint, C.GAME_OF_LIFE_PRESETS.btnGolPresetShuffle, C.GAME_OF_LIFE_PRESETS.btnGolPresetCoral],
