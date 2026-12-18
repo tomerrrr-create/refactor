@@ -339,10 +339,12 @@ try {
     return [...rows.values()];
    });
    assert.deepEqual(presetRows,[3,3],'named presets form two rows of three');
+   assert.deepEqual(await page.locator('[data-presets] [data-pulse-preset]').allTextContents(),
+    ['Together','Fibonacci','Prime','Jasmine','Core','Rift'],'preset names match in every language');
    assert.equal(await page.locator('[data-pulse-preset="undertow"],[data-pulse-preset="rendezvous"]').count(),0);
    await tap('[data-pulse-preset="counterpoint"]');
    assert.deepEqual(await page.locator('[data-pulse-step]:visible').evaluateAll(outputs=>
-    outputs.map(output=>Number(output.value.replace('−','-')))),[-10,2,2],'Counterpoint keeps its original Impact');
+    outputs.map(output=>Number(output.value.replace('−','-')))),[-10,2,2],'Rift keeps its original Impact');
    await tap(dotSelector);
    await assertControls(0);
    assert(await dot.isDisabled(),'preset I is active by default');
@@ -669,7 +671,7 @@ try {
    for(const button of [advance,recovery])assert.equal(await button.getAttribute('aria-checked'),'true');
    assert.equal(await limit.getAttribute('aria-checked'),'false');
    assert.equal((await rules()).limitEmissions,true,'the reset is a draft until Save');
-   assert.equal(await point.getAttribute('aria-checked'),'true','reset restores the Interactions collision mode');
+   assert.equal(await point.getAttribute('aria-checked'),'true','reset restores the Together collision mode');
    assert.equal((await rules()).advanceOnEmission,true,'reset is a draft until Save');
    await tap(save);
    for(const key of ['emissionJitter','collisionSpread','colorRecovery','advanceOnEmission']){
@@ -797,7 +799,7 @@ try {
   await setImpact('[data-pulse-step="primeFibonacci"]',3);
   assert(await cycleReset.isDisabled(),'restoring factory values disables the cycle reset');
   assert.equal(await page.locator('#pulseSettingsDialog [data-show-pulses], #pulseSettingsDialog #pulseShowPulsesToggle').count(),0);
-  assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true','Interactions is selected on first open');
+  assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true','Together is selected on first open');
   await tap('[data-pulse-preset="jasmineEcho"]');
   assert(await cycleReset.isEnabled(),'assigning another preset enables the cycle reset');
   assert.equal(await page.locator('#pulseSettingsDialog [data-pulse-step]:visible').count(),3);
@@ -820,7 +822,7 @@ try {
   await tap('#pulseSettingsDialog [data-cancel]');
   await swipe();
   assert(await cycleReset.isDisabled(),'Cancel leaves the saved factory assignments intact');
-  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+3','Cancel restores Interactions');
+  assert.equal(await page.locator(primeFibonacciRow+' output').textContent(),'+3','Cancel restores Together');
   const glyphsCentered=await page.locator('#pulseSettingsDialog [data-cycle-slot]').evaluateAll(buttons=>buttons.every(button=>{
    const bounds=button.getBoundingClientRect(),icon=button.querySelector('svg').getBoundingClientRect();
    return Math.abs((bounds.left+bounds.right)-(icon.left+icon.right))<1 &&
@@ -846,7 +848,7 @@ try {
   }));
   assert(stepperStyles,'bare symbols keep a 44px hit target');
   await tap('[data-pulse-preset="fibonacciEcho"]');await tap('#pulseSettingsDialog [data-reset]');
-  assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true','Reset restores Interactions');
+  assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true','Reset restores Together');
   const slot=index=>'#pulseSettingsDialog [data-cycle-slot="'+index+'"]';
   const displayNames={primeOrbit:'Prime',fibonacciEcho:'Fibonacci',jasmineEcho:'Jasmine',crosscurrent:'Core'};
   for(const [id,name] of Object.entries(displayNames)) {
@@ -868,7 +870,7 @@ try {
   await tap(slot(0));assert.equal(await draftStep(),'3','unmodified first slot');
   await tap(slot(2));assert.equal(await impactValue('[data-pulse-step="fibonacciFibonacci"]'),'23','preset stays in its draft slot');
   await setImpact('[data-pulse-step="primeFibonacci"]',17);
-  await tap(slot(0));assert.equal(await draftStep(),'3','Interactions occupies the first slot');
+  await tap(slot(0));assert.equal(await draftStep(),'3','Together occupies the first slot');
   await tap(slot(2));assert.equal(await draftStep(),'17','manual edit stays in its draft slot');
   await tap('#pulseSettingsDialog [data-cancel]');await swipe();
   assert.equal(await page.locator(slot(0)).getAttribute('aria-pressed'),'true','Cancel discards selected slot');
@@ -876,7 +878,7 @@ try {
   await tap('[data-pulse-preset="jasmineEcho"]');await tap('#pulseSettingsDialog [type="submit"]');
   assert.equal((await rules()).fibonacciFibonacci,23);
   await tap('#btnPulseSparks');assert.equal((await state()).armed,null);
-  await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'both','restart uses Interactions');
+  await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'both','restart uses Together');
   await tap('#btnPulseSparks');assert.equal((await rules()).sourceMode,'fibonacci');
   await tap('#btnPulseSparks');assert.equal((await rules()).fibonacciFibonacci,23,'toolbar runs the reassigned preset in the third slot');
   await swipe();assert.equal(await page.locator(slot(2)).getAttribute('aria-pressed'),'true','Save keeps selected slot');
@@ -965,7 +967,7 @@ try {
   await swipe();await tap('[data-pulse-preset="interactions"]');await tap('#pulseSettingsDialog [type="submit"]');await setInterval(32);
   assert.equal((await rules()).primeFibonacci,3,'preset committed before profile save');
   await page.evaluate(()=>document.getElementById('btnProfileSave').click());
-  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'other profile starts with Interactions');
+  await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'other profile starts with Together');
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).primeFibonacci,3,'profile retains custom rules');assert.equal((await rules()).offsetMode,'accumulate');
   await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primeFibonacci,3,'reopen retains saved profile rules');assert.equal((await rules()).emissionInterval,32);assert.equal((await rules()).showPulses,true);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
