@@ -25,8 +25,8 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    <div data-cycle-toolbar class="preset-cycle-toolbar"></div>
    <fieldset data-sources><legend></legend><div data-source-options></div></fieldset>
    <fieldset data-collisions><legend></legend><div data-steps></div></fieldset>
-   <fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset>
    <section class="pulse-control-group" aria-labelledby="pulseBehaviorTitle"><h3 id="pulseBehaviorTitle"></h3></section>
+   <fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset>
    <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
   </form>`;
  document.body.append(dialog);
@@ -221,11 +221,12 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   row.innerHTML=`<span id="${id}"></span>
     <div class="pulse-range-value" role="group" aria-labelledby="${id}" dir="ltr">
      <button type="button" data-decrease>−</button>
-     <output data-pulse-step="${key}"></output>
+     <button type="button" data-flip><output data-pulse-step="${key}" aria-live="off"></output></button>
      <button type="button" data-increase>+</button>
     </div>`;
   const label=row.querySelector('span');
   const output=row.querySelector('output');
+  const flip=row.querySelector('[data-flip]');
   const decrease=row.querySelector('[data-decrease]');
   const increase=row.querySelector('[data-increase]');
   host.append(row);
@@ -237,6 +238,8 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    const disabled=!eligible;
    row.classList.toggle('is-disabled',disabled);
    output.value=value>0?'+'+value:String(value).replace('-','−');
+   flip.disabled=disabled;
+   flip.setAttribute('aria-label',`${getText('pulse_step_reverse')} · ${label.textContent} · ${output.value}`);
    decrease.disabled=disabled||value<=min;
    increase.disabled=disabled||value>=max;
   }
@@ -245,10 +248,22 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    rememberSlot();
    refreshValue();
   }
+  function reverseSign(){
+   const value=currentValue();
+   if(value!==0)setValue(-value);
+  }
+  bindPickerGestures(flip,{onHold:reverseSign,canInteract:()=>dialog.open});
+  flip.addEventListener('click',event=>{
+   if(event.detail===0&&!event.pointerType)reverseSign();
+  });
+  flip.addEventListener('contextmenu',event=>{
+   if(event.pointerType==='touch'||event.pointerType==='pen')event.preventDefault();
+  });
   decrease.onclick=()=>setValue(currentValue()-1);
   increase.onclick=()=>setValue(currentValue()+1);
   return ()=>{
    label.textContent=getText('pulse_step_'+key);
+   flip.title=getText('pulse_step_hold_reverse');
    decrease.setAttribute('aria-label',getText('pulse_step_decrease')+' · '+label.textContent);
    increase.setAttribute('aria-label',getText('pulse_step_increase')+' · '+label.textContent);
    refreshValue();
