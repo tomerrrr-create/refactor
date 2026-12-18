@@ -79,6 +79,7 @@ import { bindPickerGestures } from './picker-gestures.js';
 import { createEvolutionExplanation } from './evolution-explanation.js';
 import { capturePaletteGroupBoard, showPaletteGroupTransition } from './palette-group-transition.js';
 import { SORT_MODES, normalizeSortMethod, adjustBrightness, hexToRgb, lerp, sortColorsArray, firstLuminanceIndex, getRelativeLuminance } from './colors.js';
+import { sortCataloguePalette } from './palette-sort.js';
 import { getText, setCurrentLang, initializeLanguage, getCurrentLang, getAvailableLangs, translations, onLanguageChange } from './i18n.js';
 import * as C from './constants.js';
 import * as Simulations from './simulations.js';
@@ -305,15 +306,11 @@ function getNextPaletteGroupIndex(currentIndex) {
 
 // --- מערכת מיון פלטות צבעים (Sorting Infrastructure) ---
       let currentSortMethod = 'luminance'; // שיטת המיון הפעילה כברירת מחדל
-
-
-
-      // אתחול ראשוני: שומרים את סדר הצבעים המקורי וממיינים לפי ברירת המחדל
+      const appliedPaletteSorts = new WeakMap();
       C.PALETTES.forEach(palette => {
           if (!palette.originalColors) {
               palette.originalColors = [...palette.colors]; 
           }
-          palette.colors = sortColorsArray(palette.originalColors, currentSortMethod);
       });
       // --------------------------------------------------------
 
@@ -323,55 +320,26 @@ function applySortMethod(newMethod) {
     if (currentSortMethod === newMethod) { updateSortButtonUI(); return; }
     window.logArtEvent('Sort by', newMethod); // תיעוד שינוי מיון
 
-          // 1. שומרים את צבע ה-Hex המדויק של כל תא לפני השינוי
-          const currentPalette = C.PALETTES[activePaletteIndex].colors;
-          const currentColors = boardState.map(tile => currentPalette[tile.k]);
-          
-          // שומרים גם את הצבע הקודם (prevK) כדי לא לשבור אנימציות של מעברי צבע אם הן קורות עכשיו
-          const currentPrevColors = boardState.map(tile => tile.prevK !== null ? currentPalette[tile.prevK] : null);
-        // === תוספת שלנו: שומרים את הצבע הספציפי. אם המצב הוא DARKEST (-1), אנחנו מתעלמים ולא עוקבים. ===
-        const oldAnchorColor = (magnetRules && magnetRules.anchorColorIndex !== -1 && currentPalette[magnetRules.anchorColorIndex]) ? currentPalette[magnetRules.anchorColorIndex] : null;
+    const previous = palette();
+    currentSortMethod = newMethod;
+    updateSortButtonUI();
+    const sorted = palette();
+    const firstIndexByColor = new Map();
+    sorted.forEach((color, index) => {
+        if (!firstIndexByColor.has(color)) firstIndexByColor.set(color, index);
+    });
+    const remap = previous.map(color => firstIndexByColor.get(color));
+    const newAnchorIndex = remap[magnetRules?.anchorColorIndex];
+    if (newAnchorIndex !== undefined) magnetRules.anchorColorIndex = newAnchorIndex;
+    for (const tile of boardState) {
+        tile.k = remap[tile.k] ?? 0;
+        tile.v = tile.k;
+        if (tile.prevK !== null) tile.prevK = remap[tile.prevK] ?? null;
+    }
 
-
-          // 2. מעדכנים את השיטה הפעילה וממיינים את כל הפלטות מחדש
-          currentSortMethod = newMethod;
-          updateSortButtonUI();
-          C.PALETTES.forEach(palette => {
-              palette.colors = sortColorsArray(palette.originalColors, currentSortMethod);
-          });
-
-          // 3. ממפים מחדש את הלוח שלנו לאינדקסים החדשים
-          const newPalette = C.PALETTES[activePaletteIndex].colors;
-          // === תוספת שלנו: מחפשים איפה הצבע מתחבא עכשיו, ומעדכנים את המגנט! ===
-          if (oldAnchorColor && magnetRules) {
-            const newAnchorIndex = newPalette.indexOf(oldAnchorColor);
-            if (newAnchorIndex !== -1) {
-                magnetRules.anchorColorIndex = newAnchorIndex;
-            }
-        }
-          
-          boardState.forEach((tile, index) => {
-              // מעדכנים את הצבע הראשי של התא
-              const oldHex = currentColors[index];
-              const newK = newPalette.indexOf(oldHex);
-              tile.k = newK !== -1 ? newK : 0; // אם בטעות לא מצא (לא אמור לקרות), נשים 0
-tile.v = tile.k;
-
-              // מעדכנים את צבע האנימציה, אם קיים
-              if (currentPrevColors[index] !== null) {
-                  const oldPrevHex = currentPrevColors[index];
-                  const newPrevK = newPalette.indexOf(oldPrevHex);
-                  tile.prevK = newPrevK !== -1 ? newPrevK : null;
-              }
-          });
-
-          syncSelectedColorWithPalette();
-
-          // 4. מרנדרים מחדש את תפריט הצבעים כדי שהמשתמש יראה את הסדר החדש
-          if (typeof renderColorPickerContent === 'function') {
-              renderColorPickerContent();
-          }
-      }
+    syncSelectedColorWithPalette();
+    if (typeof renderColorPickerContent === 'function') renderColorPickerContent();
+}
       // ------------------------------------------
 
 
@@ -508,7 +476,14 @@ const previewCycleModes = {
       let modals;
       let settingsProfiles, luminanceAnchorPreference;
 
-      function palette() { return C.PALETTES[activePaletteIndex].colors; }
+      function palette() {
+          const active = C.PALETTES[activePaletteIndex];
+          if (appliedPaletteSorts.get(active) !== currentSortMethod) {
+              active.colors = sortCataloguePalette(active, currentSortMethod);
+              appliedPaletteSorts.set(active, currentSortMethod);
+          }
+          return active.colors;
+      }
       function getErosionRecordingRules() { return recordErosionRules(erosionRules, palette().length); }
 
 // === פונקציה לדחיסת מצב הלוח עבור המאקרו ===
@@ -672,9 +647,6 @@ activePaletteIndex = paletteIdx >= 0 && paletteIdx < C.PALETTES.length ? palette
 
         if (state.currentSortMethod && state.currentSortMethod !== currentSortMethod) {
             currentSortMethod = normalizeSortMethod(state.currentSortMethod);
-            C.PALETTES.forEach(palette => {
-                palette.colors = sortColorsArray(palette.originalColors, currentSortMethod);
-            });
             // עדכון האייקון של הכפתור
             const modeIndex = SORT_MODES.findIndex(m => m.method === currentSortMethod);
             if (modeIndex !== -1) {
@@ -3066,7 +3038,7 @@ if (simulationName === 'magnet') {
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
         pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets(importedPulseRules);
         pulseCycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
-        const {squareImpact, triangularTriangular, ...pulsePreferences} = importedPulseRules;
+        const {squareImpact, ...pulsePreferences} = importedPulseRules;
         pulseRules = {...pulsePreferences,...pulseCycle.slots[pulseCycle.index],offsetMode:'accumulate'};
         pulseRulesFromArtwork = false;
         modals?.refreshPulsePreferences();
@@ -4936,7 +4908,7 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const {squareImpact, triangularTriangular, mixed, ...current} = pulseRules;
+    const {squareImpact, mixed, ...current} = pulseRules;
     pulseRules = {...current,...pulseCycle.slots[index],collisionPolicy:'priority'};
     pulseRulesFromArtwork = false;
     modals?.refreshPulsePreferences();
@@ -7580,7 +7552,7 @@ else if (action.eventName === 'Invert Colors') {
             getN: () => n, isBreathing: () => isBreathing, isLifePlaying: () => isLifePlaying,
             _performResize, resizeBoard, animateBoardTransition,
             setColorPickerPage: (p) => { colorPickerPage = p; }, getColorPickerPage: () => colorPickerPage,
-            getActivePaletteIndex: () => activePaletteIndex, createRainbowIconSVG, navigateColorPages,
+            getActivePaletteIndex: () => activePaletteIndex, getPaletteColors: palette, createRainbowIconSVG, navigateColorPages,
             isSelectingMacroPalette: () => isSelectingMacroPalette,
             cancelMacroPaletteSelection: () => { isSelectingMacroPalette = false; },
             setSelectedColor: (c) => { 
@@ -7751,7 +7723,6 @@ applySortMethod,
         separatorBeforeRelative = { width: separatorPx, snapshot: false };
         selectedRelativeSeparator = relativeSeparatorLevel(startupSettings.separatorPx);
         currentSortMethod = startupSettings.sortMethod;
-        C.PALETTES.forEach(p => { p.colors = sortColorsArray(p.originalColors, currentSortMethod); });
         updateSortButtonUI();
         brushSize = startupSettings.brushSize;
 

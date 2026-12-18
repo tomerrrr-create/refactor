@@ -698,34 +698,31 @@ test('jitter is a shared preference and a recorded seed resumes exact artwork',(
  assert.throws(()=>validatePulseRules({emissionJitter:1}));
 });
 
-test('triangular sources use one-based ranks and have an independent Impact on 264 colors',()=>{
- const colors=PALETTES.find(palette=>palette.colors.length===264).colors;
- const triangular=pulseTypes(colors.length,'triangular');
- assert.deepEqual([...triangular.keys()].filter(rank=>triangular[rank]),
-  [1,3,6,10,15,21,28,36,45,55,66,78,91,105,120,136,153,171,190,210,231,253]);
- const combined=pulseTypes(colors.length,'prime-fibonacci-triangular');
- assert.equal(combined[3],11);
- assert.equal(combined[8],2);
- assert.equal(combined[10],8);
- assert.equal(pulseCollisionAdvance(8,8),1);
- assert.throws(()=>validatePulseRules({triangularTriangular:133}));
- for(const singlePointCollisions of [false,true]){
-  for(const [types,expected] of [[[8,8],260],[[11,11],260],[[8,1],3],[[11,2],6]]){
-   const {n,board,state}=collisionFixture();
-   state.front.forEach((wave,index)=>wave.push(types[index]));
-   const rules={...DEFAULT_PULSE_RULES,sourceMode:'prime-fibonacci-triangular',triangularTriangular:-7,singlePointCollisions};
-   const snapshot=validatePulseSnapshot({pulseVersion:1,rules,state:JSON.parse(JSON.stringify(state))});
-   const result=runPulseSparksGeneration(n,board,colors,snapshot.state,snapshot.rules);
-   assert.equal(result.board[12].k,expected);
-  }
+test('retired triangular sources migrate without losing supported rules or waves',()=>{
+ for(const [sourceMode,expected] of [['triangular','both'],['prime-triangular','prime'],
+  ['fibonacci-triangular','fibonacci'],['prime-fibonacci-triangular','both']]) {
+  const rules={...INITIAL_PULSE_RULES,sourceMode,triangularTriangular:-7,primeFibonacci:9};
+  const validated=validatePulseRules(rules);
+  assert.equal(validated.sourceMode,expected);
+  assert.equal(validated.primeFibonacci,9);
+  assert(!Object.hasOwn(validated,'triangularTriangular'));
  }
- const rules={...INITIAL_PULSE_RULES,sourceMode:'triangular',triangularTriangular:-7};
+ const rules={...INITIAL_PULSE_RULES,sourceMode:'fibonacci-triangular',triangularTriangular:-7};
  const settings=defaultWorkspaceSettings();
  settings.rules.pulseSparks=rules;
- settings.cycles.pulseSparks=createPulseCycle(rules);
+ settings.cycles.pulseSparks=createPulseCycle();
+ settings.cycles.pulseSparks.slots[0]={sourceMode:rules.sourceMode,triangularTriangular:-7,primePrime:4};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.deepEqual(restored.cycles.pulseSparks.slots[0],settings.cycles.pulseSparks.slots[0]);
- assert.equal(restored.rules.pulseSparks.triangularTriangular,-7);
+ assert.equal(restored.rules.pulseSparks.sourceMode,'fibonacci');
+ assert.equal(restored.cycles.pulseSparks.slots[0].primePrime,4);
+ assert(!Object.hasOwn(restored.cycles.pulseSparks.slots[0],'triangularTriangular'));
+ const state=createPulseState(3,1);
+ state.front=[[0,1,5,8],[1,2,5,10],[2,3,5,11]];
+ state.collisionPairs=[[1,2],[2,3]];
+ const snapshot=validatePulseSnapshot({pulseVersion:1,rules,state});
+ assert.deepEqual(snapshot.state.front,[[1,2,5,2],[2,3,5,3]]);
+ assert.deepEqual(snapshot.state.collisionPairs,[[2,3]]);
+ assert.throws(()=>pulseTypes(264,'triangular'));
 });
 
 test('source memberships and fixed priority implement all collision pairs',()=>{

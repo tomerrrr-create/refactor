@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SORT_MODES, normalizeSortMethod, sortColorsArray, getLuminance, toOklab } from '../js/colors.js';
+import { SORT_MODES, normalizeSortMethod, sortColorsArray, getLuminance, toOklab, circularGradientSourceSignature } from '../js/colors.js';
 import { PALETTES } from '../js/data/palettes.js';
+import { sortCataloguePalette } from '../js/palette-sort.js';
+import { CIRCULAR_GRADIENT_ORDERS } from '../js/data/circular-gradient-orders.js';
 import { DEFAULT_SORT_CYCLE, normalizeSortCycle, loadSortCycle, persistSortCycle, nextSortMethod, moveSortMethod } from '../js/sort-cycle-settings.js';
 
 test('existing six-mode cycle is retained without preferences and with invalid storage', () => {
@@ -152,4 +154,19 @@ test('light circular gradient rotates the existing loop on a 264-color palette',
     assert.deepEqual(sortColorsArray(input, 'circular-gradient'), original);
     assert.deepEqual(sortColorsArray([], method), []);
     assert.deepEqual(sortColorsArray(['#fff'], method), ['#fff']);
+});
+
+test('all generated catalogue orders match the original gradient algorithm in both modes', () => {
+    assert.equal(Object.keys(CIRCULAR_GRADIENT_ORDERS).length, PALETTES.length);
+    for (const palette of PALETTES) {
+        const { indices, signature } = CIRCULAR_GRADIENT_ORDERS[palette.originalName];
+        assert.equal(signature, circularGradientSourceSignature(palette.colors));
+        assert.deepEqual([...indices].sort((a,b) => a-b), palette.colors.map((_, index) => index));
+        for (const method of ['circular-gradient', 'circular-gradient-light']) {
+            assert.deepEqual(sortCataloguePalette(palette, method), sortColorsArray(palette.colors, method), palette.originalName);
+        }
+    }
+    const palette = PALETTES.find(({ originalName }) => originalName === 'Focus 264');
+    const changed = { ...palette, colors: [...palette.colors].reverse() };
+    assert.deepEqual(sortCataloguePalette(changed, 'circular-gradient'), sortColorsArray(changed.colors, 'circular-gradient'));
 });

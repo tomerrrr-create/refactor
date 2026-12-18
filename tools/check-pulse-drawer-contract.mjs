@@ -32,6 +32,9 @@ try {
   const style=()=>page.locator('#btnPulseSparks').evaluate(button=>{
    const svg=button.querySelector('svg'),halo=getComputedStyle(button,'::before'),probe=document.createElement('span');button.append(probe);
    const color=name=>{probe.style.color='var('+name+')';return getComputedStyle(probe).color;};
+   for(const spark of svg.querySelectorAll('[data-pulse-glyph="interactions"] [fill="currentColor"]')){
+    if(getComputedStyle(spark).fill!==getComputedStyle(svg).stroke)throw new Error('Meteor sparks must use the same ink as the outline');
+   }
    const values={stroke:getComputedStyle(svg).stroke,width:getComputedStyle(svg).strokeWidth,transform:getComputedStyle(button).transform,rest:color('--sim-theme-gold'),muted:color('--sim-gold-muted'),gold:color('--gold'),halo:Number(halo.opacity),animation:halo.animationName};probe.remove();return values;
   });
   const press=async(id,ms)=>{const box=await page.locator('#'+id).boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
