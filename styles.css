@@ -1197,6 +1197,9 @@ body {
 
 
 /* --- Custom Simulation Button Color --- */
+#btnPulseSparks { color: var(--sim-color); }
+#btnPulseSparks.simulation-active { color: var(--gold); }
+
 #btnCymatics svg,
 #btnGameOfLife svg,
 #btnMagnetModes svg,
