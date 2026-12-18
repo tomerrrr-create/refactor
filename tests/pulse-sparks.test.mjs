@@ -567,7 +567,7 @@ test('source offset shifts only when absent, persists and wraps cyclically',()=>
  state=runPulseSparksGeneration(3,gold,palette,state,originalRules).state;assert.equal(state.offset,7);
 });
 
-test('collision advancement follows all ten live sorts and does not overwrite later brush/gold edits',()=>{
+test('collision advancement follows every live sort and does not overwrite later brush/gold edits',()=>{
  for(const {method} of SORT_MODES) {
   const {n,board,state}=collisionFixture();
   const sorted=sortColorsArray(palette,method);
