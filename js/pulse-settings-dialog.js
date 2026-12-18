@@ -242,6 +242,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    const disabled=!eligible;
    row.classList.toggle('is-disabled',disabled);
    output.value=value>0?'+'+value:String(value).replace('-','−');
+   output.classList.toggle('is-negative',value<0);
    flip.disabled=disabled;
    flip.setAttribute('aria-label',`${getText('pulse_step_reverse')} · ${label.textContent} · ${output.value}`);
    decrease.disabled=disabled||value<=min;

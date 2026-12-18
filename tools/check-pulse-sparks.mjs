@@ -96,23 +96,31 @@ try {
     }
    };
    await swipe();
+   const impactColor=key=>page.locator(valueSelector(key)).evaluate(output=>getComputedStyle(output).color);
+   const gold=await impactColor('primeFibonacci');
+   const white='rgb(255, 255, 255)';
+   assert.notEqual(gold,white);
    const impacts={primeFibonacci:3,fibonacciFibonacci:2,primePrime:1};
    for(const [key,start] of Object.entries(impacts)){
     await tap(flipSelector(key));
     assert.equal(await impactValue(valueSelector(key)),String(start),'a tap leaves the sign intact');
+    assert.equal(await impactColor(key),gold,'positive values are gold');
     await hold(key);
     assert.equal(await impactValue(valueSelector(key)),String(-start),'a long hold reverses the sign once');
+    assert.equal(await impactColor(key),white,'reversing to a negative value turns it white');
    }
    await tap('#pulseSettingsDialog [data-cancel]');
    await swipe();
    for(const [key,start] of Object.entries(impacts)){
     assert.equal(await impactValue(valueSelector(key)),String(start),'Cancel restores the original sign');
+    assert.equal(await impactColor(key),gold,'restoring a positive value turns it gold');
    }
    await page.locator(flipSelector('primeFibonacci')).press('Space');
    assert.equal(await impactValue(valueSelector('primeFibonacci')),'-3','keyboard access');
    await setImpact(valueSelector('primePrime'),0);
    await hold('primePrime');
    assert.equal(await impactValue(valueSelector('primePrime')),'0','zero stays zero');
+   assert.equal(await impactColor('primePrime'),gold,'zero is gold');
    await tap('#pulseSettingsDialog [type=submit]');
    await page.reload();
    await page.waitForFunction(()=>window.spiralTest?.ready);
