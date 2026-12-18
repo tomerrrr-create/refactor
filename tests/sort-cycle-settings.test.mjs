@@ -6,7 +6,9 @@ import { sortCataloguePalette } from '../js/palette-sort.js';
 import { CIRCULAR_GRADIENT_ORDERS } from '../js/data/circular-gradient-orders.js';
 import { DEFAULT_SORT_CYCLE, normalizeSortCycle, loadSortCycle, persistSortCycle, nextSortMethod, moveSortMethod } from '../js/sort-cycle-settings.js';
 
-test('existing six-mode cycle is retained without preferences and with invalid storage', () => {
+test('default cycle puts Circular Gradient second and Dark Rainbow remains selectable', () => {
+    assert.deepEqual(DEFAULT_SORT_CYCLE, ['luminance', 'circular-gradient', 'reversed', 'center-out', 'temperature', 'outside-in']);
+    assert.deepEqual(normalizeSortCycle(['luminance', 'dark-rainbow']), ['luminance', 'dark-rainbow']);
     for (const value of [null, 'null', '{}', '[]', '{broken', '["deleted"]']) {
         assert.deepEqual(loadSortCycle({ getItem: () => value }), DEFAULT_SORT_CYCLE);
     }
@@ -123,7 +125,7 @@ test('circular gradient preserves colors, starts dark and reduces jumps around t
     const biggestJump = colors => Math.max(...colors.map((color, index) =>
         Math.hypot(...lab.get(color).map((channel, i) => channel - lab.get(colors[(index + 1) % colors.length])[i]))));
     assert.equal(normalizeSortMethod(method), method);
-    assert(!DEFAULT_SORT_CYCLE.includes(method));
+    assert.equal(DEFAULT_SORT_CYCLE[1], method);
     assert.deepEqual(normalizeSortCycle(['luminance', method]), ['luminance', method]);
     assert.equal(sorted[0], sortColorsArray(input, 'luminance')[0]);
     assert.deepEqual([...sorted].sort(), [...input].sort());
