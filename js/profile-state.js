@@ -9,7 +9,7 @@ import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
 import { resolveSavedBloom } from './soft-bloom.js';
 import { loadStartupProfile, saveStartupProfile } from './startup-profile.js';
 import { SORT_STRIP_ALL_KEY } from './evolution-prepare-strip.js';
-import { DEFAULT_SORT_CYCLE, LEGACY_DEFAULT_SORT_CYCLE } from './sort-cycle-settings.js';
+import { DEFAULT_SORT_CYCLE, LEGACY_DEFAULT_SORT_CYCLE, PREVIOUS_DEFAULT_SORT_CYCLE } from './sort-cycle-settings.js';
 import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { validateWorkspaceSettings, readWorkspaceSettingsFile, serializeWorkspaceSettings, defaultWorkspaceSettings, defaultSimulationPreferences, migrateEvolutionSelections } from './workspace-settings.js';
 import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS, defaultGameOfLifeRules } from './constants.js';
@@ -68,7 +68,7 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 20;
+const PROFILE_DEFAULTS_VERSION = 21;
 const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'gameOfLife', null, 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
@@ -109,9 +109,7 @@ function applyProfileOneDefaults(snapshot) {
 // Profile 1 supplies every unspecified setting; named rules remain snapshots.
 export function defaultProfileSnapshots(initial, { legacySecond = false, legacyOrder = false } = {}) {
     const first = validateProfileSnapshot(initial);
-    if (!legacySecond && equal(first.settings.sortCycle, LEGACY_DEFAULT_SORT_CYCLE)) {
-        first.settings.sortCycle = [...DEFAULT_SORT_CYCLE];
-    }
+    if (!legacySecond) upgradeSortCycleDefaults(first.settings);
     // The profile 1 factory layout must not become the starting layout for other profiles.
     if (equal(first.settings.evolutionSlots, PROFILE_ONE_DRAWER_LAYOUT)) {
         delete first.settings.evolutionSlots;
@@ -179,6 +177,12 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
         for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
     }
     return profiles.map(validateProfileSnapshot);
+}
+
+function upgradeSortCycleDefaults(settings) {
+    if (equal(settings.sortCycle, LEGACY_DEFAULT_SORT_CYCLE) || equal(settings.sortCycle, PREVIOUS_DEFAULT_SORT_CYCLE)) {
+        settings.sortCycle = [...DEFAULT_SORT_CYCLE];
+    }
 }
 
 // Reset uses application defaults, never another profile's saved personal settings.
@@ -579,10 +583,10 @@ export function createProfileState(initial, storage) {
     }
     const needsStartupReset = state.profileOneStartupVersion < PROFILE_ONE_STARTUP_VERSION;
     if (needsStartupReset && protectedProfiles) [state.profiles[1], state.profiles[2]] = protectedProfiles;
-    const upgradeSortDefaults = restored && previousDefaultsVersion < 20;
+    const upgradeSortDefaults = restored && previousDefaultsVersion < 21;
     if (upgradeSortDefaults) {
         for (const profile of state.profiles) for (const { settings } of [profile.saved, profile.draft]) {
-            if (equal(settings.sortCycle, LEGACY_DEFAULT_SORT_CYCLE)) settings.sortCycle = [...DEFAULT_SORT_CYCLE];
+            upgradeSortCycleDefaults(settings);
         }
     }
     if (needsStartupReset) {
