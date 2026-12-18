@@ -34,7 +34,7 @@ export function fluidPresetCopy(preset,lang) { return preset.copy[Math.max(0,lan
 export function matchingFluidPreset(kind,rules) {
     return FLUID_PRESETS[kind].find(preset=>Object.entries(preset.rules).every(([key,value])=>rules[key]===value));
 }
-export function createFluidPresetPicker({kind,getDraft,onSelect,getLang,getText}) {
+export function createFluidPresetPicker({kind,getDraft,onSelect,getLang,getText,showDescriptions=true}) {
     const element=document.createElement('section');element.className='fluid-presets';
     const heading=document.createElement('h3');heading.id=kind+'PresetsTitle';element.setAttribute('aria-labelledby',heading.id);
     const status=document.createElement('span');status.className='fluid-preset-status';status.setAttribute('aria-live','polite');
@@ -42,7 +42,8 @@ export function createFluidPresetPicker({kind,getDraft,onSelect,getLang,getText}
     const grid=document.createElement('div');grid.className='fluid-preset-grid';element.append(header,grid);
     function sync() {
         const selected=matchingFluidPreset(kind,getDraft());
-        status.textContent=selected?fluidPresetCopy(selected,getLang())[0]:getText('fluid_preset_custom');
+        status.textContent = !selected ? getText('fluid_preset_custom')
+            : showDescriptions ? fluidPresetCopy(selected,getLang())[0] : '';
         for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.preset===selected?.id));
     }
     function render() {
@@ -50,8 +51,16 @@ export function createFluidPresetPicker({kind,getDraft,onSelect,getLang,getText}
         for(const preset of FLUID_PRESETS[kind]) {
             const [name,description]=fluidPresetCopy(preset,getLang());
             const button=document.createElement('button');button.type='button';button.dataset.preset=preset.id;button.className='fluid-preset-card';
-            const title=document.createElement('strong'),text=document.createElement('span');title.textContent=name;text.textContent=description;
-            button.append(title,text);button.addEventListener('click',()=>{onSelect({...preset.rules});sync();});grid.append(button);
+            const title=document.createElement('strong');
+            title.textContent=name;
+            button.append(title);
+            if (showDescriptions) {
+                const text=document.createElement('span');
+                text.textContent=description;
+                button.append(text);
+            }
+            button.addEventListener('click',()=>{onSelect({...preset.rules});sync();});
+            grid.append(button);
         }
         sync();
     }

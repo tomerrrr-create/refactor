@@ -3314,6 +3314,20 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 
 .ink-settings-dialog .fluid-preset-card:last-child { grid-column:1 / -1; }
 
+.oil-settings-dialog .fluid-presets { margin-block:14px 10px; }
+.oil-settings-dialog .fluid-preset-grid { gap:6px; }
+.oil-settings-dialog .fluid-preset-card { justify-content:center; padding:6px 9px; }
+.oil-settings-dialog .oil-setting-row {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    gap:8px; min-height:44px; color:#dcded7; font-size:14px; text-align:start;
+}
+.oil-setting-row + .oil-setting-row { border-block-start:1px solid #b28b3626; }
+.oil-settings-dialog footer { margin-block-start:14px; }
+@media (max-width:360px) {
+    .oil-settings-dialog footer { gap:6px; }
+    .oil-settings-dialog footer button { padding-inline:8px; }
+}
+
 #btnFibonacci, .pattern-evolution { display:none; touch-action:none !important; }
 #btnFibonacci svg, .pattern-evolution svg { stroke:var(--sim-color); }
 #btnFibonacci.simulation-active svg, .pattern-evolution.simulation-active svg { stroke:var(--gold); stroke-width:2.5; }
@@ -3707,14 +3721,14 @@ p.simulation-settings-help {
 }
 .pulse-step-row + .pulse-step-row { border-block-start:1px solid #b28b3626; }
 .pulse-step-row > span { font-size:14px; }
-.pulse-range-value { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
-.pulse-range-value output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
+:is(.pulse-range-value,.oil-range-value) { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
+:is(.pulse-range-value,.oil-range-value) output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
 .pulse-range-value output.is-negative { color:#fff; }
-.pulse-range-value button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
+:is(.pulse-range-value,.oil-range-value) button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
 .pulse-range-value [data-flip] { touch-action:manipulation; user-select:none; -webkit-touch-callout:none; border-radius:6px; }
-.pulse-range-value button:enabled:hover { color:var(--gold); }
-.pulse-range-value button:focus-visible { outline:1px solid var(--gold); outline-offset:-3px; }
-.pulse-range-value button:disabled { opacity:.45; cursor:default; }
+:is(.pulse-range-value,.oil-range-value) button:enabled:hover { color:var(--gold); }
+:is(.pulse-range-value,.oil-range-value) button:focus-visible { outline:1px solid var(--gold); outline-offset:-3px; }
+:is(.pulse-range-value,.oil-range-value) button:disabled { opacity:.45; cursor:default; }
 .pulse-range-track { position:relative; }
 .pulse-range-track input { display:block; width:100%; height:28px; margin:0; accent-color:var(--gold); }
 .pulse-range-track input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
