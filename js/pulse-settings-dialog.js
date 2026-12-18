@@ -23,10 +23,14 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   <form>
    <header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header>
    <div data-cycle-toolbar class="preset-cycle-toolbar"></div>
-   <fieldset data-sources><legend></legend><div data-source-options></div></fieldset>
-   <fieldset data-collisions><legend></legend><div data-steps></div></fieldset>
-   <section class="pulse-control-group" aria-labelledby="pulseBehaviorTitle"><h3 id="pulseBehaviorTitle"></h3></section>
-   <fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset>
+   <div class="pulse-settings-panel pulse-engine-panel">
+    <fieldset data-sources><legend></legend><div data-source-options></div></fieldset>
+    <fieldset data-collisions><legend></legend><div data-steps></div></fieldset>
+    <section class="pulse-control-group" aria-labelledby="pulseBehaviorTitle"><h3 id="pulseBehaviorTitle"></h3></section>
+   </div>
+   <div class="pulse-settings-panel pulse-presets-panel">
+    <fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset>
+   </div>
    <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
   </form>`;
  document.body.append(dialog);

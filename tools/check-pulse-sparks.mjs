@@ -314,17 +314,21 @@ try {
    ]);
    assert(await group.evaluate(panel=>{
     const dialog=panel.closest('dialog');
-    const bounds=panel.getBoundingClientRect();
+    const engine=panel.parentElement;
+    const presets=engine.nextElementSibling;
+    const bounds=engine.getBoundingClientRect();
     const title=panel.querySelector('h3');
     return panel.previousElementSibling.hasAttribute('data-collisions') &&
-     panel.nextElementSibling.matches('[data-preset-section]') &&
+     presets.querySelector('[data-preset-section]') &&
+     presets.nextElementSibling.matches('footer') &&
+     getComputedStyle(engine).borderTopWidth==='1px' &&
+     getComputedStyle(presets).borderTopWidth==='1px' &&
      panel.getAttribute('aria-labelledby')===title?.id && Boolean(title.textContent.trim()) &&
      panel.querySelectorAll('[role="switch"]').length===7 &&
      panel.querySelectorAll('[data-pulse-control-preset]').length===4 &&
      panel.querySelector('#pulse-emission-cooldown') &&
-     getComputedStyle(panel).borderTopWidth==='1px' &&
      dialog.scrollWidth<=dialog.clientWidth+1 &&
-     [...panel.querySelectorAll('button,input')].every(control=>{
+     [...engine.querySelectorAll('button,input')].every(control=>{
       const rect=control.getBoundingClientRect();
       return rect.left>=bounds.left && rect.right<=bounds.right;
      });
@@ -338,7 +342,9 @@ try {
    await tap(dotSelector);
    await assertControls(0);
    assert(await dot.isDisabled());
-   await group.screenshot({path:path.join(artifacts,'control-presets-'+config.lang+'.png')});
+   const settingsModal=page.locator('#pulseSettingsDialog');
+   await settingsModal.evaluate(dialog=>{dialog.scrollTop=0;});
+   await settingsModal.screenshot({path:path.join(artifacts,'control-presets-'+config.lang+'.png')});
    await tap(cancel);await swipe();
    assert.equal(await page.locator(cooldown).inputValue(),'60','Cancel discards the fallback selection and applied controls');
    await assertControls(0);
@@ -814,8 +820,11 @@ try {
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
   assert.deepEqual(presetOrder,['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent']);
   assert(await page.locator('#pulseSettingsDialog form').evaluate(form=>{
-   const sections=['header','[data-cycle-toolbar]','[data-sources]','[data-collisions]','.pulse-control-group','[data-preset-section]','footer'];
-   return form.children.length===sections.length&&sections.every((selector,index)=>form.children[index].matches(selector));
+   const sections=['header','[data-cycle-toolbar]','.pulse-engine-panel','.pulse-presets-panel','footer'];
+   const engineSections=['[data-sources]','[data-collisions]','.pulse-control-group'];
+   const engine=form.querySelector('.pulse-engine-panel');
+   return form.children.length===sections.length&&sections.every((selector,index)=>form.children[index].matches(selector))&&
+    engine.children.length===engineSections.length&&engineSections.every((selector,index)=>engine.children[index].matches(selector));
   }),'dialog sections appear in their visual and keyboard order');
   assert.deepEqual(presetOrder.slice(0,3),PULSE_PRESET_CYCLE);
   assert.deepEqual(await page.locator('[data-pulse-source]').evaluateAll(buttons=>buttons.map(button=>button.children.length)),[2,2],'source buttons show only the symbol and name');
