@@ -119,7 +119,8 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   initialValue:currentEmissionLimit,
   apply:input=>{
    slotControls.emissionLimit=input.valueAsNumber;
-   if (controlPresets.index===3) controlPresets.slots[3].emissionLimit=input.valueAsNumber;
+   const {index,slots}=controlPresets;
+   if (index===2 || index===3) slots[index].emissionLimit=slotControls.emissionLimit;
   }
  });
  bindSwitchDialog({

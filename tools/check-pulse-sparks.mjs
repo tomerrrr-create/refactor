@@ -165,10 +165,14 @@ try {
    assert.equal(await impactValue('[data-pulse-step="primeFibonacci"]'),'3');
    await tap(template(2));
    assert.deepEqual(await enabled(),['pulseSinglePointCollisions','pulseAdvanceOnEmission','pulseCollisionSpread','pulseColorRecovery','pulseLimitEmissions']);
+   await swipe(funnel,'#pulseEmissionLimitDialog',1);
+   assert.equal(await limitInput.inputValue(),'50');
+   await limitInput.fill('57');
+   await tap('#pulseEmissionLimitDialog [type=submit]');
    await tap(template(3));
    assert.deepEqual(await enabled(),['pulseSinglePointCollisions','pulseAdvanceOnEmission','pulseColorRecovery']);
    await swipe(funnel,'#pulseEmissionLimitDialog',1);
-   assert.equal(await limitInput.inputValue(),'10');
+   assert.equal(await limitInput.inputValue(),'57');
    await limitInput.fill('117');
    await tap('#pulseEmissionLimitDialog [type=submit]');
    await swipe(triangle,'#pulseCollisionNeighborsDialog',1);
@@ -213,7 +217,9 @@ try {
    assert.equal((await rules()).primeFibonacci,7);
    assert.deepEqual(await behavior(),shared);
    await swipe();assert.equal(await page.locator(template(3)).getAttribute('aria-pressed'),'true');
-   await tap(template(1));await tap(template(3));
+   await tap(template(2));
+   assert.match(await page.locator(funnel).getAttribute('title'),/57/);
+   await tap(template(3));
    assert.match(await page.locator(funnel).getAttribute('title'),/117/);
    await setRange(cooldown,41);await tap(cancel);
    assert.deepEqual(await behavior(),shared);
@@ -226,8 +232,16 @@ try {
    assert.equal((await rules()).primeFibonacci,7);
    await tap('#pulseSettingsDialog [data-reset]');await tap(save);
    assert.deepEqual(await behavior(),pulseSlotControls(INITIAL_PULSE_RULES));
+   await swipe();
+   await tap('#pulseSettingsDialog .cycle-reset-dot');
+   await tap(template(2));
+   await swipe(funnel,'#pulseEmissionLimitDialog',-1);
+   assert.equal(await limitInput.inputValue(),'50');
+   await tap('#pulseEmissionLimitDialog [data-cancel]');
+   await tap(save);
+   assert.equal((await behavior()).emissionLimit,50);
    assert.deepEqual(errors,[]);
-   console.log(config.lang,touch?'touch':'mouse','264, 64, IV, shared behavior, reload, reset and exact macro passed');
+   console.log(config.lang,touch?'touch':'mouse','264, 64, 23, IV, shared behavior, reload, reset and exact macro passed');
    await context.close();continue;
   }
   if(process.env.PULSE_SOURCES_ONLY==='1'){
