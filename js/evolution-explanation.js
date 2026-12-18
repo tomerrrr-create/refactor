@@ -51,10 +51,10 @@ export const evolutionExplanations = {
         ['Voronoi-cellen', 'Teken om punten toe te voegen die de omliggende cellen vervormen.']
     ],
     pulseSparks: [
-        ['Pulse Sparks','Prime and Fibonacci palette positions emit signals. Collisions advance colors. Swipe up for collision rules and source offsets.'],
-        ['ניצוצי פולס','מיקומי צבע ראשוניים ופיבונאצ׳י משדרים פולסים. התנגשויות מקדמות צבעים. החליקו למעלה לכללי ההתנגשות וההיסט.'],
-        ['Искры импульсов','Простые позиции и числа Фибоначчи излучают сигналы. Столкновения меняют цвета. Смахните вверх для настройки.'],
-        ['Pulsvonken','Priem- en Fibonacci-posities zenden signalen uit. Botsingen verschuiven kleuren. Veeg omhoog voor instellingen.']
+        ['Pulse Sparks','Choose prime, Fibonacci or triangular palette positions as pulse sources. Colors change where pulses meet.'],
+        ['ניצוצי פולס','בחרו מיקומים ראשוניים, מיקומי פיבונאצ׳י או מיקומים משולשיים בפלטה כמקורות לפולסים. הצבעים משתנים בנקודות המפגש.'],
+        ['Искры импульсов','Выбирайте простые числа, числа Фибоначчи или треугольные числа как позиции источников в палитре. В местах встречи импульсов цвета меняются.'],
+        ['Pulsvonken','Kies priemgetallen, Fibonacci-getallen of driehoeksgetallen als bronposities in het palet. Kleuren veranderen waar pulsen elkaar ontmoeten.']
     ],
     network: [
         ['Living network','Threads grow from your patches, branch, strengthen and fade. Cycle palette-guided or spatial growth.'],

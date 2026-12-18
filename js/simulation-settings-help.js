@@ -1,0 +1,128 @@
+import { getCurrentLang, getText, onLanguageChange } from './i18n.js';
+import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
+
+const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
+const TARGETS = {
+    dlaTuningTitle: 'dla',
+    cracksSettingsTitle: 'contour',
+    golSettingsTitle: 'gameOfLife',
+    brightnessEvoTuningTitle: 'brightnessEvo',
+    islandsTuningTitle: 'islands',
+    spiralSettingsTitle: 'spiral',
+    magnetSettingsTitle: 'magnet',
+    gsSettingsTitle: 'gravitationalSort',
+    chiFlowModalTitle: 'sandpile',
+    erosionSettingsTitle: 'erosion',
+    breatheTuningTitle: 'breathe',
+    turingModalTitle: 'turing',
+    cymaticsSettingsTitle: 'cymatics',
+    nudgeSettingsTitle: 'nudgeBrighter',
+    inkSettingsTitle: 'ink',
+    networkSettingsTitle: 'network',
+    fibonacciTuningTitle: 'fibonacci',
+    treeSettingsTitle: 'tree',
+    pulseSettingsTitle: 'pulseSparks',
+    oilSettingsTitle: 'oil',
+    vorticesCycleTitle: 'vorticesCycle',
+    contourSettingsTitle: 'contourAction',
+    windSettingsTitle: null,
+    pulseEmissionLimitDialogTitle: null,
+    pulseCollisionNeighborsDialogTitle: null
+};
+
+const CLOSE_IDS = {
+    golSettingsTitle: 'btnGolCloseTop',
+    spiralSettingsTitle: 'btnSpiralCloseTop',
+    magnetSettingsTitle: 'btnMagnetModalClose',
+    gsSettingsTitle: 'btnGravityCloseTop',
+    chiFlowModalTitle: 'chiFlowModalClose',
+    erosionSettingsTitle: 'btnErosionClose',
+    turingModalTitle: 'turingModalClose',
+    nudgeSettingsTitle: 'btnNudgeCloseTop',
+    contourSettingsTitle: 'btnContourModalClose'
+};
+
+function standardizeHeader(heading) {
+    const currentHeader = heading.closest('header');
+    const container = currentHeader?.parentElement ?? heading.parentElement;
+    const header = currentHeader ?? document.createElement('header');
+    if (!currentHeader) heading.before(header);
+    header.classList.add('simulation-settings-header');
+    heading.dir = 'auto';
+    const icon = container.querySelector('.tuning-heading-icon, .magnet-settings-mark');
+    if (icon) header.append(icon);
+    header.append(heading);
+
+    const closeId = CLOSE_IDS[heading.id];
+    let close = closeId ? document.getElementById(closeId) : container.querySelector('[data-close]');
+    if (!close) {
+        close = document.createElement('button');
+        close.type = 'button';
+        close.addEventListener('click', () => header.closest('dialog').close());
+    }
+    const oldBar = close.closest('.modal-dismiss-bar');
+    close.classList.add('simulation-settings-close');
+    close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>';
+    header.append(close);
+    oldBar?.remove();
+    return {header, close};
+}
+
+function renderCopy(note) {
+    const copy = simulationSettingsHelpCopy[note.dataset.simulationSettingsHelp];
+    const lang = getCurrentLang();
+    note.dir = lang === 'he' ? 'rtl' : 'ltr';
+    note.lang = lang;
+    note.textContent = copy[lang] ?? copy.en;
+}
+
+export function setSimulationSettingsHelp(dialog, key) {
+    const note = dialog.querySelector('[data-simulation-settings-help]');
+    if (!note || note.dataset.simulationSettingsHelp === key) return;
+    note.dataset.simulationSettingsHelp = key;
+    renderCopy(note);
+}
+
+export function initializeSimulationSettingsHelp() {
+    const toggle = document.getElementById('simulationSettingsHelpToggle');
+    const notes = [], closeButtons = [];
+    for (const [headingId, key] of Object.entries(TARGETS)) {
+        const heading = document.getElementById(headingId);
+        const {header, close} = standardizeHeader(heading);
+        closeButtons.push(close);
+        if (!key) continue;
+        const note = document.createElement('p');
+        note.id = headingId + 'Help';
+        note.className = 'simulation-settings-help';
+        note.dataset.simulationSettingsHelp = key;
+        header.after(note);
+        notes.push({note, dialog: heading.closest('dialog, [role="dialog"]')});
+    }
+
+    function apply(enabled) {
+        toggle.checked = enabled;
+        for (const {note, dialog} of notes) {
+            note.hidden = !enabled;
+            if (!dialog) continue;
+            const description = (dialog.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== note.id);
+            if (enabled) description.push(note.id);
+            if (description.length) dialog.setAttribute('aria-describedby', description.join(' '));
+            else dialog.removeAttribute('aria-describedby');
+        }
+    }
+
+    let enabled = true;
+    try { enabled = localStorage.getItem(STORAGE_KEY) !== 'false'; } catch { /* Use the default. */ }
+    apply(enabled);
+    toggle.addEventListener('change', () => {
+        apply(toggle.checked);
+        try { localStorage.setItem(STORAGE_KEY, String(toggle.checked)); } catch { /* Keep the current choice for this session. */ }
+    });
+    function translate() {
+        const closeLabel = getText('saveModal_close');
+        closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
+        notes.forEach(({note}) => renderCopy(note));
+    }
+    translate();
+    onLanguageChange(translate);
+}

@@ -6,6 +6,8 @@ export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
 export const PULSE_MAX_COLLISION_STEP = 132;
 export const DEFAULT_SQUARE_IMPACT = 1;
+export const DEFAULT_TRIANGULAR_IMPACT = 1;
+const TRIANGULAR_SOURCE = 8;
 const LOTUS_TRAIL_LENGTH = 11;
 export const LOTUS_TRAIL_VERSION = 3;
 const LOTUS_TRAIL_CHANCE = 1 / 5;
@@ -64,10 +66,13 @@ export const FORMER_INTERACTIONS_CONTROLS = Object.freeze({...PULSE_RULE_BASELIN
 export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.interactions,
     emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,emissionJitter:true,collisionSpread:true,advanceOnEmission:true,colorRecovery:true,emissionLimit:null});
 export const PULSE_SOURCE_MASKS = Object.freeze({
-    both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7
+    both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7,
+    triangular:TRIANGULAR_SOURCE, 'prime-triangular':9, 'fibonacci-triangular':10, 'prime-fibonacci-triangular':11
 });
-export const PULSE_SOURCE_MODES = Object.freeze(['prime','fibonacci','both']);
-const SOURCE_MODE_BY_MASK = [null,...PULSE_SOURCE_MODES];
+export const PULSE_SOURCE_MODES = Object.freeze(['prime','fibonacci','both',
+    'triangular','prime-triangular','fibonacci-triangular','prime-fibonacci-triangular']);
+const EDITABLE_SOURCE_MASK = 3 | TRIANGULAR_SOURCE;
+const SOURCE_MODE_BY_MASK = Object.fromEntries(PULSE_SOURCE_MODES.map(mode=>[PULSE_SOURCE_MASKS[mode],mode]));
 const isRecordedPulseSource = mode => Object.hasOwn(PULSE_SOURCE_MASKS, mode);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
@@ -81,7 +86,7 @@ export function pulseEmissionLimitForPalette(limit, paletteSize) {
 
 export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(key=>
-        key!=='mixed'&&key!=='fibonacciImpactVersion'&&key!=='lotusTrailVersion'&&key!=='squareImpact'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
+        key!=='mixed'&&key!=='fibonacciImpactVersion'&&key!=='lotusTrailVersion'&&key!=='squareImpact'&&key!=='triangularTriangular'&&!Object.hasOwn(DEFAULT_PULSE_RULES,key)))throw Error('Invalid pulse rules');
     const rules={...PULSE_RULE_BASELINE,...value};
     if (typeof rules.emissionJitter !== 'boolean') throw Error('Invalid pulse emission jitter');
     if (typeof rules.collisionSpread !== 'boolean') throw Error('Invalid pulse collision spread');
@@ -96,6 +101,9 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     if (typeof rules.fibonacciImpact !== 'boolean') throw Error('Invalid Pulse Sparks lotus setting');
     if (rules.squareImpact !== undefined && !integer(rules.squareImpact,-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) {
         throw Error('Invalid Pulse Sparks square impact setting');
+    }
+    if (rules.triangularTriangular !== undefined && !integer(rules.triangularTriangular,-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) {
+        throw Error('Invalid Pulse Sparks triangular impact setting');
     }
     delete rules.fibonacciImpactVersion;
     if (rules.lotusTrailVersion !== undefined && ![1,2,LOTUS_TRAIL_VERSION].includes(rules.lotusTrailVersion)) {
@@ -165,20 +173,23 @@ function applyPulseSlotPreset({controls}, preset) {
 }
 
 function pulseSlotRules(rules) {
-    const { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode, squareImpact } = rules;
+    const { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode, squareImpact,
+        triangularTriangular = DEFAULT_TRIANGULAR_IMPACT } = rules;
     return { primePrime, fibonacciFibonacci, primeFibonacci, sourceMode,
-        ...(squareImpact === undefined ? {} : {squareImpact}) };
+        ...(squareImpact === undefined ? {} : {squareImpact}),
+        ...(triangularTriangular === DEFAULT_TRIANGULAR_IMPACT ? {} : {triangularTriangular}) };
 }
 
 // Keep old rules intact for recorded playback. Only editable presets drop square sources.
 export function capturePulseCycleSlot(rules, fallback = PULSE_PRESETS.interactions) {
     const {squareImpact,...slot} = pulseSlotRules(rules);
-    const sourceMode = SOURCE_MODE_BY_MASK[PULSE_SOURCE_MASKS[slot.sourceMode] & 3];
+    const sourceMode = SOURCE_MODE_BY_MASK[PULSE_SOURCE_MASKS[slot.sourceMode] & EDITABLE_SOURCE_MASK];
     return sourceMode ? {...slot, sourceMode} : {...fallback};
 }
 
 function matchesPulsePreset(rules, preset) {
-    return Object.keys(preset).every(key => preset[key] === rules[key]);
+    return (rules.triangularTriangular ?? DEFAULT_TRIANGULAR_IMPACT) === (preset.triangularTriangular ?? DEFAULT_TRIANGULAR_IMPACT) &&
+        Object.keys(preset).every(key => preset[key] === rules[key]);
 }
 
 export function pulsePresetForRules(rules) {
@@ -269,18 +280,32 @@ export function pulseTypes(length,sourceMode='both') {
         if(prime)selected[value]|=1;
     }
     if (allowed & 4) for(let root=1;root*root<=length;root++)selected[root*root]|=4;
+    if (allowed & TRIANGULAR_SOURCE) {
+        for (let rank=1, gap=2; rank<=length; rank+=gap++) selected[rank]|=TRIANGULAR_SOURCE;
+    }
     return selected;
 }
 export const pulseOrdinals = length => pulseTypes(length).map(value=>value?1:0);
 
-const collisionPriority=(first,second)=>((first|second)&4)?4:((first&1)&&(second&2))||((first&2)&&(second&1))?3:((first&2)&&(second&2))?2:1;
+function collisionPriority(first,second) {
+    if ((first|second)&4) return 5;
+    if (first&second&TRIANGULAR_SOURCE) return 4;
+    if (((first&1)&&(second&2))||((first&2)&&(second&1))) return 3;
+    if (first&second&2) return 2;
+    return first&second&1;
+}
+
 export function pulseCollisionAdvance(first,second,rules=DEFAULT_PULSE_RULES) {
-    if ((first|second)&4) return rules.squareImpact ?? DEFAULT_SQUARE_IMPACT;
+    const priority = collisionPriority(first,second);
+    if (priority===5) return rules.squareImpact ?? DEFAULT_SQUARE_IMPACT;
+    if (priority===4) return rules.triangularTriangular ?? DEFAULT_TRIANGULAR_IMPACT;
+    if (!priority) return 0;
     if(rules.collisionPolicy==='legacy'||(!rules.collisionPolicy&&Object.hasOwn(rules,'mixed'))){
-        if(first===3||second===3)return rules.mixed;
-        return first===second?(first===1?rules.primePrime:rules.fibonacciFibonacci):rules.primeFibonacci;
+        const a=first&3,b=second&3;
+        if(a===3||b===3)return rules.mixed;
+        return a===b?(a===1?rules.primePrime:rules.fibonacciFibonacci):rules.primeFibonacci;
     }
-    return rules[['primePrime','fibonacciFibonacci','primeFibonacci'][collisionPriority(first,second)-1]];
+    return rules[['primePrime','fibonacciFibonacci','primeFibonacci'][priority-1]];
 }
 
 function emissionPhase(index,interval) {
@@ -400,7 +425,7 @@ export function restorePulseState(value) {
     const seen = new Set();
     for (const wave of value.front) {
         if (!Array.isArray(wave) || ![3,4].includes(wave.length) || !integer(wave[0],0,count-1) || !integer(wave[1],0,Number.MAX_SAFE_INTEGER) || !integer(wave[2],1,PULSE_LIFETIME) ||
-            (wave.length===4&&(!integer(wave[3],1,6)||wave[3]===5)) || seen.has(wave[0])) throw Error('Invalid pulse wave');
+            (wave.length===4&&(!integer(wave[3],1,11)||wave[3]===5||wave[3]===7)) || seen.has(wave[0])) throw Error('Invalid pulse wave');
         seen.add(wave[0]);
     }
     const {collisionPairs} = value;
@@ -442,8 +467,10 @@ function firstContactImpacts(n, contactsByCell, previousPairs, rules) {
                 if (seen.has(key)) continue;
                 let meeting = meetings.get(key);
                 if (!meeting) {
+                    const priority = collisionPriority(firstType,secondType);
+                    if (!priority) continue;
                     meeting = {pair:[first,second], step:pulseCollisionAdvance(firstType,secondType,rules),
-                        priority:collisionPriority(firstType,secondType), cells:[], rowSum:0, colSum:0};
+                        priority, cells:[], rowSum:0, colSum:0};
                     meetings.set(key, meeting);
                 }
                 meeting.cells.push(index);
@@ -533,11 +560,11 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
     const owners = new Float64Array(count).fill(-1), ownerTypes=new Uint8Array(count), incomingTypes=new Uint8Array(count);
     const contactsByCell = rules.singlePointCollisions ? new Map() : null;
     const typeOrigins = contactsByCell ? null : Array.from({length:3},()=>new Float64Array(count).fill(-1));
-    const doubles = contactsByCell ? null : new Uint8Array(count);
     const register=(index,origin,type)=>{
         const bucket=typeOrigins[type-1] ??= new Float64Array(count).fill(-1);
-        if(bucket[index]<0)bucket[index]=origin;
-        else if(bucket[index]!==origin)doubles[index]|=1<<(type-1);
+        // -1 is empty, -2 means at least two different emissions of this type.
+        if(bucket[index]===-1)bucket[index]=origin;
+        else if(bucket[index]!==origin)bucket[index]=-2;
     };
     for (const [index,origin,,type=3] of state.front) if (!board[index].isGold) {owners[index]=origin;ownerTypes[index]=type;}
     for (const [index,origin,remaining,type=3] of state.front) {
@@ -578,13 +605,20 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
             const point = pointCollisions?.impacts.get(index);
             if (pointCollisions && !point) continue;
             let advance = point?.step, priority = 0;
-            for(let first=1;!point && first<=typeOrigins.length;first++)for(let second=first;second<=typeOrigins.length;second++) {
-                if((typeOrigins[first-1]?.[index]??-1)<0||(typeOrigins[second-1]?.[index]??-1)<0||(first===second&&!(doubles[index]&(1<<(first-1)))))continue;
-                const step=pulseCollisionAdvance(first,second,rules);
-                if(rules.collisionPolicy==='legacy')advance=advance===undefined?step:Math.max(advance,step);
-                else {const candidate=collisionPriority(first,second);if(candidate>priority){advance=step;priority=candidate;}}
+            for(let first=1;!point && first<=typeOrigins.length;first++) {
+                const firstOrigin=typeOrigins[first-1]?.[index]??-1;
+                if(firstOrigin===-1)continue;
+                for(let second=first;second<=typeOrigins.length;second++) {
+                    if((typeOrigins[second-1]?.[index]??-1)===-1 || (first===second && firstOrigin!==-2))continue;
+                    const candidate=collisionPriority(first,second);
+                    if(!candidate)continue;
+                    const step=pulseCollisionAdvance(first,second,rules);
+                    if(rules.collisionPolicy==='legacy')advance=advance===undefined?step:Math.max(advance,step);
+                    else if(candidate>priority){advance=step;priority=candidate;}
+                }
             }
-            const nextRank = norm(rank+(advance??0),length);
+            if (advance===undefined) continue;
+            const nextRank = norm(rank+advance,length);
             setColor(index,nextRank);
             collisionRanks?.set(index,nextRank);
         } else front.push([index,incoming[index],life[index],incomingTypes[index]]);

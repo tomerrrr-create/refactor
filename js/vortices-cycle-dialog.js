@@ -58,7 +58,7 @@ export function createVorticesCycleDialog({getModes, getActiveMode, saveModes, g
     function translate() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('vortices_cycle_title');
-        dialog.querySelector('p').textContent = getText('vortices_cycle_hint');
+        dialog.querySelector('#vorticesCycleHint').textContent = getText('vortices_cycle_hint');
         dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');

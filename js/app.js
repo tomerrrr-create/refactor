@@ -83,6 +83,7 @@ import * as Simulations from './simulations.js';
 import { magnetAnchorIndex } from './magnet-anchor.js';
 import { dom } from './dom-elements.js';
 import { initializeModals } from './ui-modals.js';
+import { initializeSimulationSettingsHelp } from './simulation-settings-help.js';
 import { initializeBrushPickerNavigation } from './brush-picker-navigation.js';
 import { DEFAULT_SIM_INIT, loadSimInit, persistSimInit } from './sim-init-settings.js';
 import { loadSortCycle, persistSortCycle, normalizeSortCycle, nextSortMethod } from './sort-cycle-settings.js';
@@ -2952,7 +2953,7 @@ if (simulationName === 'magnet') {
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
         pulseControlPresets = settings.pulseControlPresets ?? createPulseControlPresets(importedPulseRules);
         pulseCycle = settings.cycles.pulseSparks ?? createPulseCycle(legacyDefault ? INITIAL_PULSE_RULES : importedPulseRules);
-        const {squareImpact, ...pulsePreferences} = importedPulseRules;
+        const {squareImpact, triangularTriangular, ...pulsePreferences} = importedPulseRules;
         pulseRules = {...pulsePreferences,...pulseCycle.slots[pulseCycle.index],offsetMode:'accumulate'};
         pulseRulesFromArtwork = false;
         modals?.refreshPulsePreferences();
@@ -4822,7 +4823,7 @@ function selectPulsePreset(mode) {
     const index = PULSE_PRESET_CYCLE.indexOf(mode);
     if (index < 0) return;
     pulseCycle.index = index;
-    const {squareImpact, mixed, ...current} = pulseRules;
+    const {squareImpact, triangularTriangular, mixed, ...current} = pulseRules;
     pulseRules = {...current,...pulseCycle.slots[index],collisionPolicy:'priority'};
     pulseRulesFromArtwork = false;
     modals?.refreshPulsePreferences();
@@ -7537,6 +7538,8 @@ else if (action.eventName === 'Invert Colors') {
                         (fibonacciState?.mode === 'crystal' ? fibonacciState.crystalSettings ?? CLASSIC_CRYSTAL_SETTINGS : fibonacciCrystalSettings))
             } }),
             getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode })[simulation],
+            getFibonacciSettingsHelpKey: mode => experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(mode)
+                ? 'tessellations' : PATTERN_EVOLUTIONS.some(pattern => pattern.id === mode) ? mode : 'fibonacci',
             getTuningPaletteSize: paletteLen,
             getEvolutionTuningTrigger: simulation => simulation === 'fibonacci'
                 ? PATTERN_EVOLUTIONS.find(({ id }) => id === activeEvolutionControl())?.button : undefined,
@@ -7881,6 +7884,7 @@ dom.btnPalette.addEventListener('contextmenu', event => {
             settingsProfiles?.scheduleCapture();
         });
         initializeWindMode();
+        initializeSimulationSettingsHelp();
         bindPickerGestures(dom.btnSymmetry, {
             onTap: cycleSymmetryMode, onHold: selectKaleidoscope,
             onOpen: () => { symmetryMode = 'off'; updateSymmetryUI(); },
