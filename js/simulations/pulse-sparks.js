@@ -31,7 +31,7 @@ export const PULSE_NEIGHBOR_OPTIONS = Object.freeze(['all','farthest']);
 const PULSE_NEIGHBOR_MODES = [...PULSE_NEIGHBOR_OPTIONS,'orthogonal','diagonal','random','random-eligible'];
 const SINGLE_NEIGHBOR_MODES = ['random','random-eligible','farthest'];
 const PULSE_RULE_BASELINE = Object.freeze({...PULSE_PRESET_BASELINE,offsetMode:'accumulate',showPulses:false,collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL,emissionJitter:false,collisionSpread:false,collisionNeighborMode:'all',emissionCooldown:PULSE_MIN_EMISSION_COOLDOWN,colorRecovery:false,advanceOnEmission:false,limitEmissions:false,emissionLimit:LEGACY_EMISSION_LIMIT,singlePointCollisions:false,fibonacciImpact:false});
-export const PULSE_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
+export const PULSE_RECORDED_PRESETS = Object.freeze(Object.fromEntries(Object.entries({
     classic:{primePrime:2,fibonacciFibonacci:-2,primeFibonacci:0,sourceMode:'square',squareImpact:5},
     interactions:{fibonacciFibonacci:2,primeFibonacci:3},
     undertow:{primePrime:4,fibonacciFibonacci:-8,primeFibonacci:0},
@@ -50,9 +50,13 @@ const VERSION_FIVE_PULSE_CYCLE = ['fibonacciEcho', 'primeOrbit', 'interactions',
 const VERSION_FIVE_SLOT_ORDER = [2, 1, 0, 3];
 const VERSION_SIX_SLOT_ORDER = [3, 2, 1, 0];
 const VERSION_SEVEN_SLOT_ORDER = [0, 3, 2, 1];
-export const PULSE_PRESET_CYCLE = Object.freeze(VERSION_FIVE_SLOT_ORDER.map(index => VERSION_FIVE_PULSE_CYCLE[index]));
-export const PULSE_CYCLE_VERSION = 9;
-export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_PRESETS.rendezvous});
+const VERSION_NINE_CYCLE = ['interactions','primeOrbit','fibonacciEcho','classic'];
+const CURRENT_SLOT_ORDER = [0,2,1];
+export const PULSE_PRESET_CYCLE = Object.freeze(CURRENT_SLOT_ORDER.map(index => VERSION_NINE_CYCLE[index]));
+export const PULSE_PRESETS = Object.freeze(Object.fromEntries(
+    [...PULSE_PRESET_CYCLE,'jasmineEcho','crosscurrent'].map(id=>[id,PULSE_RECORDED_PRESETS[id]])));
+export const PULSE_CYCLE_VERSION = 10;
+export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_RECORDED_PRESETS.rendezvous});
 export const FORMER_PULSE_CONTROL_DEFAULTS = Object.freeze({...PULSE_RULE_BASELINE,
     emissionCooldown:PULSE_MAX_EMISSION_COOLDOWN,singlePointCollisions:true});
 export const FORMER_INTERACTIONS_CONTROLS = Object.freeze({...PULSE_RULE_BASELINE,
@@ -62,7 +66,9 @@ export const INITIAL_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULS
 export const PULSE_SOURCE_MASKS = Object.freeze({
     both:3, prime:1, fibonacci:2, square:4, 'prime-square':5, 'fibonacci-square':6, all:7
 });
-export const PULSE_SOURCE_MODES = Object.freeze(Object.keys(PULSE_SOURCE_MASKS));
+export const PULSE_SOURCE_MODES = Object.freeze(['prime','fibonacci','both']);
+const SOURCE_MODE_BY_MASK = [null,...PULSE_SOURCE_MODES];
+const isRecordedPulseSource = mode => Object.hasOwn(PULSE_SOURCE_MASKS, mode);
 export const PULSE_OFFSET_MODES = Object.freeze(['off','accumulate','return']);
 export function isPulseEmissionInterval(value) {
     return integer(value,1,Number.MAX_SAFE_INTEGER);
@@ -101,7 +107,7 @@ export function validatePulseRules(value=DEFAULT_PULSE_RULES) {
     }
     // Old recorded rules retain their four-rule numeric-maximum semantics.
     if(!Object.hasOwn(value,'collisionPolicy')&&Object.hasOwn(value,'mixed'))rules.collisionPolicy='legacy';
-    if(!isPulseEmissionInterval(rules.emissionInterval)||!['priority','legacy'].includes(rules.collisionPolicy)||!PULSE_SOURCE_MODES.includes(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
+    if(!isPulseEmissionInterval(rules.emissionInterval)||!['priority','legacy'].includes(rules.collisionPolicy)||!isRecordedPulseSource(rules.sourceMode) || typeof rules.showPulses!=='boolean' || !PULSE_OFFSET_MODES.includes(rules.offsetMode) || ['primePrime','fibonacciFibonacci','primeFibonacci'].some(key=>!integer(rules[key],-PULSE_MAX_COLLISION_STEP,PULSE_MAX_COLLISION_STEP)) || (Object.hasOwn(value,'mixed')&&!integer(value.mixed,-264,264)))throw Error('Invalid pulse rules');
     if(rules.collisionPolicy==='legacy')rules.mixed=value.mixed??1;else delete rules.mixed;
     return rules;
 }
@@ -137,10 +143,10 @@ export function pulseSlotControls(rules) {
 export function rememberPulseNamedPreset(presets, id, slot) {
     if (!Object.hasOwn(PULSE_PRESETS, id)) return;
     const factory = PULSE_PRESETS[id];
-    if (matchesPulsePreset(slot, factory) && slot.squareImpact === factory.squareImpact) {
+    if (matchesPulsePreset(slot, factory)) {
         delete presets[id];
     } else {
-        presets[id] = pulseSlotRules(slot);
+        presets[id] = capturePulseCycleSlot(slot,factory);
     }
 }
 
@@ -164,8 +170,11 @@ function pulseSlotRules(rules) {
         ...(squareImpact === undefined ? {} : {squareImpact}) };
 }
 
-export function capturePulseCycleSlot(rules) {
-    return pulseSlotRules(rules);
+// Keep old rules intact for recorded playback. Only editable presets drop square sources.
+export function capturePulseCycleSlot(rules, fallback = PULSE_PRESETS.interactions) {
+    const {squareImpact,...slot} = pulseSlotRules(rules);
+    const sourceMode = SOURCE_MODE_BY_MASK[PULSE_SOURCE_MASKS[slot.sourceMode] & 3];
+    return sourceMode ? {...slot, sourceMode} : {...fallback};
 }
 
 function matchesPulsePreset(rules, preset) {
@@ -174,72 +183,83 @@ function matchesPulsePreset(rules, preset) {
 
 export function pulsePresetForRules(rules) {
     if (rules.collisionPolicy === 'legacy') return undefined;
-    return Object.keys(PULSE_PRESETS).find(id => matchesPulsePreset(rules, PULSE_PRESETS[id])) ??
+    return Object.keys(PULSE_RECORDED_PRESETS).find(id => matchesPulsePreset(rules, PULSE_RECORDED_PRESETS[id])) ??
         Object.keys(LEGACY_PULSE_PRESETS).find(id => LEGACY_PULSE_PRESETS[id].some(preset=>matchesPulsePreset(rules,preset)));
+}
+
+function olderSlotOrder(version) {
+    if (version === 9) return [0,1,2,3];
+    if (version === 7 || version === 8) return VERSION_SEVEN_SLOT_ORDER;
+    return version === 6 ? VERSION_SIX_SLOT_ORDER : VERSION_FIVE_SLOT_ORDER;
 }
 
 export function validatePulseCycle(value) {
     const slotCount = value?.slots?.length;
     const version = value?.version;
+    const current = version === PULSE_CYCLE_VERSION;
     const formerCycle = version === 5 ? VERSION_FIVE_PULSE_CYCLE : version === 4 ? VERSION_FOUR_PULSE_CYCLE : version === 3 ? VERSION_THREE_PULSE_CYCLE : slotCount === LEGACY_PULSE_PRESET_CYCLE.length
         ? LEGACY_PULSE_PRESET_CYCLE : PREVIOUS_PULSE_PRESET_CYCLE;
-    const expectedCount = [6,7,8,PULSE_CYCLE_VERSION].includes(version) ? PULSE_PRESET_CYCLE.length : formerCycle.length;
-    if (!Array.isArray(value?.slots) || ![undefined,3,4,5,6,7,8,PULSE_CYCLE_VERSION].includes(version) || slotCount !== expectedCount ||
+    const expectedCount = current ? PULSE_PRESET_CYCLE.length : [6,7,8,9].includes(version) ? VERSION_NINE_CYCLE.length : formerCycle.length;
+    if (!Array.isArray(value?.slots) || ![undefined,3,4,5,6,7,8,9,PULSE_CYCLE_VERSION].includes(version) || slotCount !== expectedCount ||
         !Array.isArray(value.sources) || value.sources.length !== slotCount || !integer(value.index, 0, slotCount - 1)) {
         throw Error('Invalid Pulse Sparks cycle');
     }
     const slots = value.slots.map(validatePulseSlot);
-    let presets;
+    const presets = {};
     if (value.presets !== undefined) {
         if (!value.presets || typeof value.presets !== 'object' || Array.isArray(value.presets)) {
             throw Error('Invalid Pulse Sparks presets');
         }
-        presets = Object.fromEntries(Object.entries(value.presets).map(([id, rules]) => {
-            if (!Object.hasOwn(PULSE_PRESETS, id)) throw Error('Invalid Pulse Sparks preset');
-            const {controls,...preset} = validatePulseSlot(rules);
-            return [id,preset];
-        }));
+        for (const [id,rules] of Object.entries(value.presets)) {
+            if (!Object.hasOwn(PULSE_RECORDED_PRESETS,id)) throw Error('Invalid Pulse Sparks preset');
+            const validated = validatePulseSlot(rules);
+            if (Object.hasOwn(PULSE_PRESETS,id)) presets[id] = capturePulseCycleSlot(validated,PULSE_PRESETS[id]);
+        }
     }
     const sources = value.sources.map((source,index) => {
-        if (typeof source !== 'string' || (source !== 'custom-' + index && !Object.hasOwn(PULSE_PRESETS,source))) {
+        if (typeof source !== 'string' || (source !== 'custom-' + index && !Object.hasOwn(PULSE_RECORDED_PRESETS,source))) {
             throw Error('Invalid Pulse Sparks preset');
         }
         return source;
     });
-    if (![5,6,7,8,PULSE_CYCLE_VERSION].includes(version)) {
+    if (![5,6,7,8,9,PULSE_CYCLE_VERSION].includes(version)) {
         // Refresh inherited positions while keeping personal assignments and the selected slot.
         VERSION_FIVE_PULSE_CYCLE.forEach((id, index) => {
             const former = formerCycle[index];
             if (former && (sources[index] !== former || pulsePresetForRules(slots[index]) !== former)) return;
             sources[index] = id;
-            slots[index] = applyPulseSlotPreset(slots[index] ?? {}, PULSE_PRESETS[id]);
+            slots[index] = applyPulseSlotPreset(slots[index] ?? {}, PULSE_RECORDED_PRESETS[id]);
         });
     }
-    sources.forEach((id, index) => {
-        if (version !== PULSE_CYCLE_VERSION && !slots[index].controls && LEGACY_PULSE_PRESETS[id]?.some(preset=>matchesPulsePreset(slots[index],preset))) {
-            slots[index] = applyPulseSlotPreset(slots[index], PULSE_PRESETS[id]);
+    if (!current && version !== 9) sources.forEach((id, index) => {
+        if (!slots[index].controls && LEGACY_PULSE_PRESETS[id]?.some(preset=>matchesPulsePreset(slots[index],preset))) {
+            slots[index] = applyPulseSlotPreset(slots[index], PULSE_RECORDED_PRESETS[id]);
         }
     });
-    const order = version === PULSE_CYCLE_VERSION ? [0,1,2,3] : [7,8].includes(version)
-        ? VERSION_SEVEN_SLOT_ORDER : version === 6 ? VERSION_SIX_SLOT_ORDER : VERSION_FIVE_SLOT_ORDER;
-    return {version:PULSE_CYCLE_VERSION,slots:order.map(index=>pulseSlotRules(slots[index])),
-        sources:order.map((index, position)=>sources[index] === 'custom-' + index ? 'custom-' + position : sources[index]),
-        index:order.indexOf(value.index),
-        ...(presets && Object.keys(presets).length ? {presets} : {})};
+    const order = current ? [0,1,2] : CURRENT_SLOT_ORDER.map(index=>olderSlotOrder(version)[index]);
+    const availableSlots = order.map((index,position)=>capturePulseCycleSlot(slots[index],DEFAULT_PULSE_CYCLE_SLOTS[position]));
+    return {version:PULSE_CYCLE_VERSION,slots:availableSlots,
+        sources:order.map((index,position)=>{
+            if (slots[index].sourceMode==='square') return PULSE_PRESET_CYCLE[position];
+            return Object.hasOwn(PULSE_PRESETS,sources[index]) ? sources[index] : 'custom-' + position;
+        }),
+        index:Math.max(0,order.indexOf(value.index)),
+        ...(Object.keys(presets).length ? {presets} : {})};
 }
 
 export function createPulseCycle(rules = INITIAL_PULSE_RULES) {
     const slots = DEFAULT_PULSE_CYCLE_SLOTS.map(slot => ({...slot}));
     const sources = [...PULSE_PRESET_CYCLE];
-    const preset = pulsePresetForRules(rules);
+    const slot = capturePulseCycleSlot(validatePulseRules(rules));
+    const preset = pulsePresetForRules(slot);
     const index = Math.max(0,PULSE_PRESET_CYCLE.indexOf(preset));
-    slots[index] = pulseSlotRules(validatePulseRules(rules));
-    sources[index] = preset ?? 'custom-' + index;
+    slots[index] = slot;
+    sources[index] = Object.hasOwn(PULSE_PRESETS,preset) ? preset : 'custom-' + index;
     return {version:PULSE_CYCLE_VERSION,slots,sources,index};
 }
 
 export function pulseTypes(length,sourceMode='both') {
-    if(!PULSE_SOURCE_MODES.includes(sourceMode))throw Error('Invalid pulse sources');
+    if(!isRecordedPulseSource(sourceMode))throw Error('Invalid pulse sources');
     const selected = new Uint8Array(length+1);
     const allowed = PULSE_SOURCE_MASKS[sourceMode];
     if (allowed & 2) for(let a=1,b=2;a<=length;[a,b]=[b,a+b])selected[a]|=2;
@@ -702,26 +722,27 @@ export function runPulseSparksGeneration(n, board, palette, previous, options=DE
 }
 
 export function pulseSnapshotCycleIndex({ cycleVersion, cycleIndex, rules }) {
-    if (cycleIndex !== undefined) {
-        if (cycleVersion === PULSE_CYCLE_VERSION) return cycleIndex;
-        if ([7,8].includes(cycleVersion)) return VERSION_SEVEN_SLOT_ORDER.indexOf(cycleIndex);
-        if (cycleVersion === 6) return VERSION_SIX_SLOT_ORDER.indexOf(cycleIndex);
-        if ([3,4,5].includes(cycleVersion)) return VERSION_FIVE_SLOT_ORDER.indexOf(cycleIndex);
+    if (cycleIndex !== undefined && cycleVersion === PULSE_CYCLE_VERSION) return cycleIndex;
+    if (cycleIndex !== undefined && cycleVersion >= 3) {
+        const oldIndex = olderSlotOrder(cycleVersion).indexOf(cycleIndex);
+        return Math.max(0,CURRENT_SLOT_ORDER.indexOf(oldIndex));
     }
     let preset = pulsePresetForRules(rules);
     if (cycleIndex !== undefined) {
         if (cycleVersion === 2) preset = PREVIOUS_PULSE_PRESET_CYCLE[cycleIndex];
-        else if (preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) return VERSION_FIVE_SLOT_ORDER.indexOf(cycleIndex);
+        else if (preset !== LEGACY_PULSE_PRESET_CYCLE[cycleIndex]) {
+            return Math.max(0,CURRENT_SLOT_ORDER.indexOf(VERSION_FIVE_SLOT_ORDER.indexOf(cycleIndex)));
+        }
     }
-    const index = PULSE_PRESET_CYCLE.indexOf(preset === 'rendezvous' ? 'interactions' : preset);
-    return index < 0 ? (cycleIndex === undefined ? 0 : VERSION_FIVE_SLOT_ORDER.indexOf(cycleIndex)) : index;
+    return Math.max(0,PULSE_PRESET_CYCLE.indexOf(preset));
 }
 
 export function validatePulseSnapshot(value) {
     if(!value||value.pulseVersion!==1)throw Error('Invalid pulse snapshot');
-    const cycle = value.cycleVersion === undefined ? LEGACY_PULSE_PRESET_CYCLE : PULSE_PRESET_CYCLE;
-    if ((![undefined,2,3,4,5,6,7,8,PULSE_CYCLE_VERSION].includes(value.cycleVersion)) ||
-        (value.cycleIndex !== undefined && !integer(value.cycleIndex, 0, cycle.length - 1))) {
+    const count = value.cycleVersion === undefined ? LEGACY_PULSE_PRESET_CYCLE.length
+        : value.cycleVersion === PULSE_CYCLE_VERSION ? PULSE_PRESET_CYCLE.length : VERSION_NINE_CYCLE.length;
+    if ((![undefined,2,3,4,5,6,7,8,9,PULSE_CYCLE_VERSION].includes(value.cycleVersion)) ||
+        (value.cycleIndex !== undefined && !integer(value.cycleIndex, 0, count - 1))) {
         throw Error('Invalid Pulse Sparks cycle position');
     }
     const rules = validatePulseRules(value.rules === undefined

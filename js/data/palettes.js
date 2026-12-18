@@ -495,6 +495,7 @@ iconHTML: '<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(
   },
   {
     originalName: "Air",
+    isArchived: true,
     iconHTML: '<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);"><defs><linearGradient id="planeTop" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#e19477"/><stop offset="100%" stop-color="#ffefb0"/></linearGradient><linearGradient id="planeBottom" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#3b2358"/><stop offset="100%" stop-color="#d48385"/></linearGradient></defs><path d="M22 2 L3 10 L11 13 Z" fill="url(#planeTop)"/><path d="M22 2 L11 13 L14 21 Z" fill="url(#planeBottom)"/></svg>',
     colors: ["#2a1b4d","#2c1c4e","#2e1d50","#301e51","#331f52","#352054","#372155","#392257","#3b2358","#3d2459","#3f255b","#42275c","#44285d","#46295f","#482a60","#4a2b62","#4c2c63","#4e2d64","#512e66","#532f67","#553068","#57316a","#59326b","#5c346c","#5f356d","#61376e","#64386f","#67396f","#693b70","#6c3c71","#6f3e72","#713f73","#744174","#774275","#7a4475","#7c4576","#7f4777","#824878","#844979","#874b7a","#8a4c7b","#8c4e7c","#8f4f7c","#92517d","#95527e","#98557e","#9b577f","#9e597f","#a15c7f","#a45e80","#a76080","#aa6380","#ad6581","#b06781","#b36a81","#b66c82","#b96e82","#bc7182","#bf7383","#c27583","#c57883","#c87a83","#cb7c84","#ce7f84","#d18184","#d48385","#d68585","#d88783","#d98981","#da8b80","#db8d7e","#dd8f7c","#de907b","#df9279","#e19477","#e29676","#e39874","#e49a73","#e69b71","#e79d6f","#e89f6e","#e9a16c","#eba36a","#eca469","#eda667","#efa865","#f0aa64","#f1ac62","#f2ae61","#f3b062","#f3b262","#f4b463","#f5b663","#f5b863","#f6ba64","#f6bc64","#f7be65","#f8c065","#f8c266","#f9c466","#f9c667","#fac867","#fbca68","#fbcc68","#fccf68","#fcd169","#fdd369","#fdd56a","#fed76a","#ffd96b","#ffda6d","#ffdc70","#ffdd74","#ffde78","#ffdf7c","#ffe07f","#ffe183","#ffe287","#ffe48a","#ffe58e","#ffe692","#ffe796","#ffe899","#ffe99d","#ffeaa1","#ffeca5","#ffeda8","#ffeeac","#ffefb0","#fff0b4","#fff1b7","#fff2bb","#fff3bf","#fff4c2","#fff4c5","#fff5c8","#fff5cb","#fff6ce","#fff7d1","#fff7d4","#fff8d7","#fff8da","#fff9dd","#fff9e0","#fffae3","#fffae6","#fffbe9","#fffbec","#fffcef","#fffdf2","#fffdf5","#fffef8","#fffefb","#fffffe","#feffff","#fdfeff","#fcfefe","#fbfdfe","#fafdfe","#f9fcfe","#f7fcfd","#f6fbfd","#f5fbfd","#f4fafd","#f3fafd","#f2f9fc","#f1f9fc","#f0f8fc","#eef8fc","#edf7fb","#ecf7fb","#ebf6fb","#eaf6fb","#e9f5fb","#e8f5fa","#e6f4fa","#e4f3fa","#e1f2f9","#dff1f9","#dcf0f8","#d9eff8","#d6eef7","#d4edf7","#d1ecf7","#ceebf6","#cceaf6","#c9e9f5","#c6e8f5","#c3e7f4","#c1e6f4","#bee5f3","#bbe4f3","#b8e3f2","#b6e1f2","#b3e0f1","#b0dff1","#addef1","#abddf0","#a8dcf0","#a4daef","#a1d8ef","#9ed6ee","#9ad4ee","#97d3ed","#94d1ed","#91cfec","#8dcdec","#8acbeb","#87c9eb","#83c8ea","#80c6ea","#7dc4e9","#7ac2e9","#76c0e8","#73bee8","#70bde7","#6cbbe7","#69b9e6","#66b7e6","#63b5e5","#60b3e4","#5eb1e2","#5caee1","#5aacdf","#58aade","#56a7dc","#54a5db","#52a2d9","#4fa0d8","#4d9ed6","#4b9bd5","#4999d3","#4797d2","#4594d0","#4392cf","#418fcd","#3f8dcc","#3d8bca","#3a88c9","#3886c7","#3684c6","#3481c4","#337fc1","#327cbe","#317abb","#3077b8","#2e75b5","#2d72b2","#2c70af","#2b6dac","#2a6ba9","#2969a6","#2866a3","#2664a0","#25619d","#245f9a","#235c97","#225a94","#215791","#20558e","#1e528b","#1d5088","#1c4d85","#1b4b82"]
   },
@@ -752,6 +753,7 @@ iconHTML: '<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(
   
   {
     originalName: "Opaline Trance 264",
+    isArchived: true,
     iconHTML: '<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5Q23 12 12 21.5Q1 12 12 2.5Z" stroke="#B68CFF" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(-30 12 12)" stroke="#55E6DE" stroke-width="1.25"/><path d="M5 5.5Q12 2 19 18.5" stroke="#FF78C8" stroke-width="1.25"/><circle cx="12" cy="12" r="1.6" fill="#FFF1C7" stroke="none"/></svg>',
 
     colors: (function() {
@@ -1293,6 +1295,7 @@ colors: (function() {
 
 {
   originalName: "Baby First Gaze",
+  isArchived: true,
   iconHTML: '<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#FFF3E0" stroke-width=".9"><path d="M7.8 7.3C7.9 3.8 10 1.5 13 1.7c3.3.2 5.4 3.3 4.8 6.1-.4 1.9-1.7 3-3.2 3.6-1.9.7-4.3-.2-5-1.9"/><path d="M8.5 7q-.6.9-1.4.8C3.9 10 2.5 14.4 4.4 18c1.5 2.9 4.8 4.8 7.7 3.8 1.5-.5 2.5-1.5 2.6-3"/><path d="M8 12.8c-.6 2.6.8 4.5 2.8 4.3 2.2-.3 3.6-2.6 4.6-.7.8 1.5.5 3.5 2.3 4 1.6.4 2.8-.5 3.2-1.8"/><path d="M12.4 8.1q.1.9.8 1.1" stroke-width=".65"/></g><path d="M8 12.8c.1 1.1 1 2 2.3 1.8 2.2-.3 3.8-2.6 5.3-1.2 1.8 1.7.5 5.7 3 5.9q1.5.1 2.3-.7" stroke="#F48FB1" stroke-width=".9"/></svg>',
   colors: (function() {
       const orig = [
@@ -1357,7 +1360,6 @@ colors: (function() {
 
 {
   originalName: "Silent Enigma",
-  isArchived: true,
   iconHTML: '<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);"><circle cx="12" cy="12" r="10" fill="none" stroke="#4A657A" stroke-width="0.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#8FBBDC" stroke-width="1" opacity="0.6"/><circle cx="12" cy="12" r="2" fill="#A9DBFF"/><line x1="12" y1="0" x2="12" y2="4" stroke="#4A657A" stroke-width="0.5"/><line x1="12" y1="20" x2="12" y2="24" stroke="#4A657A" stroke-width="0.5"/><line x1="0" y1="12" x2="4" y2="12" stroke="#4A657A" stroke-width="0.5"/><line x1="20" y1="12" x2="24" y2="12" stroke="#4A657A" stroke-width="0.5"/></svg>',
   colors: (function() {
       // 23 עוגנים מסתוריים: ממעמקי החושך, דרך כחול פלדה ואור בוהק, ובחזרה אל החושך
@@ -1719,6 +1721,7 @@ colors: (function() {
   },
   {
     originalName: "Jasmine Nebula 264",
+    isArchived: true,
     iconHTML: `<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" aria-hidden="true">
       <path d="M3.5 15.2c.4-3.7 4.2-7.7 9-9.6 3.8-1.5 7.2-1.2 8 .7.8 2-1.7 4.9-5.6 6.9" fill="none" stroke="#8A60BA" stroke-width="1.5" stroke-linecap="round"/>
       <path d="M20.5 9.4c-.8 3.6-4.5 7.3-9.3 9.3-3.4 1.4-6.8 1.3-7.6-.6-.8-1.9 1.6-4.8 5.3-6.7" fill="none" stroke="#B58DCC" stroke-width="1.5" stroke-linecap="round"/>
