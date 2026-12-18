@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SORT_MODES, normalizeSortMethod, sortColorsArray, toOklab } from '../js/colors.js';
+import { SORT_MODES, normalizeSortMethod, sortColorsArray, getLuminance, toOklab } from '../js/colors.js';
+import { PALETTES } from '../js/data/palettes.js';
 import { DEFAULT_SORT_CYCLE, normalizeSortCycle, loadSortCycle, persistSortCycle, nextSortMethod, moveSortMethod } from '../js/sort-cycle-settings.js';
 
 test('existing six-mode cycle is retained without preferences and with invalid storage', () => {
@@ -131,4 +132,24 @@ test('circular gradient preserves colors, starts dark and reduces jumps around t
     assert.deepEqual(sortColorsArray(input, method), expected, 'changing the returned array leaves the cache intact');
     assert.deepEqual(sortColorsArray([], method), []);
     assert.deepEqual(sortColorsArray(['#ffffff'], method), ['#ffffff']);
+});
+
+test('light circular gradient rotates the existing loop on a 264-color palette', () => {
+    const method = 'circular-gradient-light';
+    const input = Object.freeze([...PALETTES.find(palette => palette.colors.length === 264).colors]);
+    const original = sortColorsArray(input, 'circular-gradient');
+    const light = sortColorsArray(input, method);
+    const brightest = Math.max(...input.map(getLuminance));
+    const start = original.findIndex(color => getLuminance(color) === brightest);
+
+    assert.equal(normalizeSortMethod(method), method);
+    assert(!DEFAULT_SORT_CYCLE.includes(method));
+    assert.deepEqual(normalizeSortCycle(['circular-gradient', method]), ['circular-gradient', method]);
+    assert(start > 0);
+    assert.equal(light.length, 264);
+    assert.equal(getLuminance(light[0]), brightest);
+    assert.deepEqual(light, [...original.slice(start), ...original.slice(0, start)]);
+    assert.deepEqual(sortColorsArray(input, 'circular-gradient'), original);
+    assert.deepEqual(sortColorsArray([], method), []);
+    assert.deepEqual(sortColorsArray(['#fff'], method), ['#fff']);
 });
