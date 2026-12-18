@@ -50,7 +50,7 @@ try {
   const pulse=page.locator('#btnPulseSparks');
   const glyph=()=>pulse.locator('[data-pulse-glyph]:visible').getAttribute('data-pulse-glyph');
   const crossStep=()=>page.evaluate(()=>spiralTest.pulseRules().primeFibonacci);
-  const interactionsLabel=touch?'מפגשים':'Interactions';
+  const interactionsLabel='Together';
   const order=[
    ['interactions',interactionsLabel,'both','primeFibonacci',3],
    ['fibonacciEcho','Fibonacci','fibonacci','fibonacciFibonacci',5],
@@ -110,7 +110,7 @@ try {
   await page.evaluate(()=>spiralTest.openPulse());
   const pulseDialog=page.locator('#pulseSettingsDialog');
   assert.equal(await pulseDialog.locator('[data-cycle-slot="0"] [data-pulse-glyph]:visible').getAttribute('data-pulse-glyph'),'interactions');
-  assert.equal(await pulseDialog.locator('[data-pulse-control-preset="0"]').getAttribute('aria-pressed'),'true','preset I is selected for Interactions');
+  assert.equal(await pulseDialog.locator('[data-pulse-control-preset="0"]').getAttribute('aria-pressed'),'true','preset I is selected for Together');
   await pulseDialog.locator('.pulse-step-row:has([data-pulse-step="primeFibonacci"]) [data-increase]').click();
   await pulseDialog.locator('[type=submit]').click();
   await tap('btnPulseSparks');await tap('btnPulseSparks');
