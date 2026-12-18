@@ -182,19 +182,22 @@ test('four personal control presets round-trip independently of Sources and Impa
  const previousSecond={...previousFirst,collisionSpread:true,advanceOnEmission:true};
  const second={...previousFirst,advanceOnEmission:true};
  const formerThird={...previousSecond,colorRecovery:true,singlePointCollisions:false};
- const third={...previousFirst,advanceOnEmission:true,colorRecovery:true};
- const fourth={...second,fibonacciImpact:true,limitEmissions:true,emissionLimit:20,collisionSpread:true};
+ const fourth={...previousFirst,advanceOnEmission:true,colorRecovery:true};
+ const third={...fourth,limitEmissions:true,collisionSpread:true};
+ const oldFourth={...second,fibonacciImpact:true,limitEmissions:true,emissionLimit:20,collisionSpread:true};
  assert.deepEqual(presets.slots,[{...first,collisionNeighborMode:'all'},second,third,fourth]);
  const oldSecond={...previousFirst,fibonacciImpact:true};
- const versionEight={...presets,version:8,index:1,slots:[presets.slots[0],oldSecond,third,fourth]};
+ const versionNine={...presets,version:9,slots:[presets.slots[0],second,fourth,oldFourth]};
+ assert.deepEqual(validatePulseControlPresets(versionNine),presets);
+ const versionEight={...presets,version:8,index:1,slots:[presets.slots[0],oldSecond,fourth,oldFourth]};
  assert.deepEqual(validatePulseControlPresets(versionEight),{...presets,index:1});
  versionEight.slots[1]={...oldSecond,emissionCooldown:37};
  assert.deepEqual(validatePulseControlPresets(versionEight).slots[1],versionEight.slots[1]);
- const previousBank={version:6,index:1,slots:[{...third,collisionNeighborMode:'all'},{...second,emissionCooldown:33},formerThird]};
+ const previousBank={version:6,index:1,slots:[{...fourth,collisionNeighborMode:'all'},{...second,emissionCooldown:33},formerThird]};
  assert.deepEqual(validatePulseControlPresets(previousBank),{...presets,index:1,
   slots:[presets.slots[0],previousBank.slots[1],third,fourth]});
- const savedBank={...previousBank,version:7,slots:[...previousBank.slots,{...fourth,emissionLimit:47}]};
- savedBank.slots[0]={...third,collisionNeighborMode:'farthest'};
+ const savedBank={...previousBank,version:7,slots:[...previousBank.slots,{...oldFourth,emissionLimit:47}]};
+ savedBank.slots[0]={...fourth,collisionNeighborMode:'farthest'};
  savedBank.slots[2]={...formerThird,emissionCooldown:43};
  assert.deepEqual(validatePulseControlPresets(savedBank),{...savedBank,version:presets.version},'personal edits stay in their original positions');
  const formerStandard={...first,emissionJitter:true,collisionSpread:true,advanceOnEmission:true,

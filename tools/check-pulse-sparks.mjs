@@ -151,21 +151,24 @@ try {
 
    await swipe();
    const row=page.locator('.pulse-control-presets button');
-   assert.deepEqual(await row.allTextContents(),['264','64','III','IV']);
+   assert.deepEqual(await row.allTextContents(),['264','64','23','IV']);
    const boxes=await row.evaluateAll(buttons=>buttons.map(button=>{
     const {top,width,height}=button.getBoundingClientRect();
     return {top,width,height};
    }));
    assert(boxes.every(({top,width,height})=>top===boxes[0].top&&Math.abs(width-boxes[0].width)<1&&height<44));
    await tap(template(1));
-   const enabled = await page.locator('.pulse-switch-row button[aria-checked="true"]').evaluateAll(buttons =>
+   const enabled = () => page.locator('.pulse-switch-row button[aria-checked="true"]').evaluateAll(buttons =>
     buttons.map(button => Object.keys(button.dataset).find(key => key.startsWith('pulse'))));
-   assert.deepEqual(enabled,['pulseSinglePointCollisions','pulseAdvanceOnEmission']);
+   assert.deepEqual(await enabled(),['pulseSinglePointCollisions','pulseAdvanceOnEmission']);
    assert.equal(await page.locator(cooldown).inputValue(),'60');
    assert.equal(await impactValue('[data-pulse-step="primeFibonacci"]'),'3');
+   await tap(template(2));
+   assert.deepEqual(await enabled(),['pulseSinglePointCollisions','pulseAdvanceOnEmission','pulseCollisionSpread','pulseColorRecovery','pulseLimitEmissions']);
    await tap(template(3));
+   assert.deepEqual(await enabled(),['pulseSinglePointCollisions','pulseAdvanceOnEmission','pulseColorRecovery']);
    await swipe(funnel,'#pulseEmissionLimitDialog',1);
-   assert.equal(await limitInput.inputValue(),'20');
+   assert.equal(await limitInput.inputValue(),'10');
    await limitInput.fill('117');
    await tap('#pulseEmissionLimitDialog [type=submit]');
    await swipe(triangle,'#pulseCollisionNeighborsDialog',1);

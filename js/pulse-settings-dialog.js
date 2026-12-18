@@ -146,7 +146,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
  const controlPresetRow=document.createElement('div');
  controlPresetRow.className='pulse-presets pulse-control-presets';
- const controlPresetButtons=['264','64','III','IV'].map((label,index)=>{
+ const controlPresetButtons=['264','64','23','IV'].map((label,index)=>{
   const button=document.createElement('button');
   button.type='button';
   button.textContent=label;
