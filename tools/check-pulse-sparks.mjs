@@ -102,6 +102,11 @@ try {
    assert.notEqual(gold,white);
    const impacts={primeFibonacci:3,fibonacciFibonacci:2,primePrime:1};
    for(const [key,start] of Object.entries(impacts)){
+    const row=`.pulse-step-row:has(${valueSelector(key)})`;
+    await tap(`${row} [data-increase]`);
+    assert.equal(await impactValue(valueSelector(key)),String(start+1),'plus increments the value');
+    await tap(`${row} [data-decrease]`);
+    assert.equal(await impactValue(valueSelector(key)),String(start),'minus decrements the value');
     await tap(flipSelector(key));
     assert.equal(await impactValue(valueSelector(key)),String(start),'a tap leaves the sign intact');
     assert.equal(await impactColor(key),gold,'positive values are gold');

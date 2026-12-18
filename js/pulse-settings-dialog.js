@@ -249,8 +249,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    increase.disabled=disabled||value>=max;
   }
   function setValue(value){
-   if (value===defaultValue) delete draft[key];
-   else draft[key]=value;
+   draft[key]=value;
    rememberSlot();
    refreshValue();
   }
