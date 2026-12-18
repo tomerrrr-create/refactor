@@ -3718,6 +3718,9 @@ body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacit
     box-shadow:inset 0 0 0 2px #34201850;
 }
 .pulse-settings-dialog .pulse-source-symbol { width:24px; height:24px; }
+.pulse-settings-dialog [data-pulse-source="fibonacci"][aria-pressed="true"] rect {
+    stroke:currentColor; stroke-width:.8; paint-order:stroke fill;
+}
 .pulse-settings-dialog :is(.pulse-presets,[data-source-options]) button:focus-visible {
     outline:2px solid #FFF8DC;
     outline-offset:2px;
