@@ -4946,9 +4946,11 @@ function updatePulseButtonUI() {
     const active = armedSimulation === 'pulseSparks';
     const mode = active ? currentPulsePreset()
         : cycleMemory.entry('pulseSparks') ?? PULSE_PRESET_CYCLE[0];
-    const recordedPreset = replayPulseRules ? pulsePresetForRules(replayPulseRules) : undefined;
-    setPulseCycleGlyph(button.querySelector('svg'), recordedPreset === 'crosscurrent' ? recordedPreset : mode);
-    const label = replayPulseRules ? (recordedPreset ? 'pulse_preset_' + recordedPreset : 'cycle_manual') : pulsePresetLabel(mode);
+    const recordedRules = replayPulseRules ?? (active && pulseRulesFromArtwork ? pulseRules : null);
+    const recordedPreset = recordedRules ? pulsePresetForRules(recordedRules) : undefined;
+    const glyph = recordedRules?.sourceMode === 'square' ? 'classic' : recordedPreset === 'crosscurrent' ? recordedPreset : mode;
+    setPulseCycleGlyph(button.querySelector('svg'), glyph);
+    const label = recordedRules ? (recordedPreset ? 'pulse_preset_' + recordedPreset : 'cycle_manual') : pulsePresetLabel(mode);
     button.classList.toggle('simulation-active',active);
     button.setAttribute('aria-pressed',String(active));
     button.title = getText('help_pulseSparks') + ' · ' + getText(label);

@@ -1,4 +1,4 @@
-import {createPulseCycle,INITIAL_PULSE_RULES,pulseSlotControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,DEFAULT_SQUARE_IMPACT,
+import {createPulseCycle,INITIAL_PULSE_RULES,pulseSlotControls,PULSE_PRESETS,PULSE_PRESET_CYCLE,PULSE_MAX_COLLISION_STEP,
  PULSE_SOURCE_MODES,PULSE_SOURCE_MASKS,rememberPulseNamedPreset,pulseEmissionLimitForPalette,
  PULSE_MIN_EMISSION_COOLDOWN,PULSE_MAX_EMISSION_COOLDOWN,PULSE_NEIGHBOR_OPTIONS} from './simulations/pulse-sparks.js';
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
@@ -230,11 +230,10 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   const increase=row.querySelector('[data-increase]');
   host.append(row);
 
-  const currentValue=()=>draft[key] ?? DEFAULT_SQUARE_IMPACT;
+  const currentValue=()=>draft[key];
   function refreshValue(){
    const value=currentValue();
    const eligible=(PULSE_SOURCE_MASKS[draft.sourceMode]&requiredSources)===requiredSources;
-   row.hidden=!eligible&&(key==='squareImpact'||draft.sourceMode==='square');
    const disabled=!eligible;
    row.classList.toggle('is-disabled',disabled);
    output.value=value>0?'+'+value:String(value).replace('-','−');
@@ -256,7 +255,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   };
  }
  const steps=dialog.querySelector('[data-steps]');
- const refreshCollisions=[['primeFibonacci',3],['fibonacciFibonacci',2],['primePrime',1],['squareImpact',4]]
+ const refreshCollisions=[['primeFibonacci',3],['fibonacciFibonacci',2],['primePrime',1]]
   .map(([key,requiredSources])=>addCollisionStepper(steps,key,requiredSources));
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
@@ -266,11 +265,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   updatePresetButtons();
   const sources=dialog.querySelector('[data-source-options]');sources.replaceChildren();
   const sourceMask=PULSE_SOURCE_MASKS[draft.sourceMode];
-  for(const [mode,symbol] of [
-   ['prime','ℙ'],
-   ['fibonacci','Fₙ'],
-   ['square','n²']
-  ]){
+  for(const [mode,glyph] of [['fibonacci','fibonacciEcho'],['prime','primeOrbit']]){
    const bit=PULSE_SOURCE_MASKS[mode];
    const selected=Boolean(sourceMask&bit);
    const lastEnabled=sourceMask===bit;
@@ -279,10 +274,12 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    button.dataset.pulseSource=mode;
    button.setAttribute('aria-pressed',String(selected));
    button.setAttribute('aria-disabled',String(lastEnabled));
-   const notation=document.createElement('span');
-   notation.className='pulse-source-symbol';
-   notation.textContent=symbol;
-   notation.setAttribute('aria-hidden','true');
+   const notation=iconButton.querySelector('svg').cloneNode(false);
+   notation.removeAttribute('id');
+   notation.classList.add('pulse-source-symbol');
+   const design=iconButton.querySelector('[data-pulse-glyph="'+glyph+'"]').cloneNode(true);
+   design.style.removeProperty('display');
+   notation.append(design);
    const label=document.createElement('span');
    label.textContent=getText('pulse_sources_'+mode);
    button.append(notation,label);
