@@ -852,7 +852,7 @@ body {
 .help-color-order-note:hover { border-color:#d5bd83; box-shadow:inset 0 1px 0 #f4d68950, 0 0 16px #b89c591f; }
 .help-color-order-note:active { box-shadow: inset 0 2px 8px #4a391f30; }
 .help-color-order-note:focus-visible { outline: 2px solid #e3c677; outline-offset: 4px; }
-.help-sort-symbols { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; gap:4px; color:#e1c78d; }
+.help-sort-symbols { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); align-items:center; gap:4px; color:#e1c78d; }
 .help-sort-symbols > span { display: grid; place-items: center; }
 .help-sort-symbols svg { width:18px; height:18px; }
 .help-sort-symbols svg [fill="#fff"] { fill: currentColor; }

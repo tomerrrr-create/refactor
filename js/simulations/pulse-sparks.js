@@ -1,6 +1,6 @@
 // An excitable eight-neighbor medium. Signals carry emission identities so
 // branches of one wave do not collide with themselves. Runtime is explicit.
-import { hexToRgb } from '../colors.js';
+import { toOklab } from '../colors.js';
 
 export const PULSE_INTERVAL = 8;
 export const PULSE_LIFETIME = 12;
@@ -299,21 +299,6 @@ function pulseRoll(seed, index, cycle) {
     hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
     hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
     return (hash ^ (hash >>> 16)) >>> 0;
-}
-
-function toOklab(hex) {
-    const [r,g,b] = hexToRgb(hex).map(channel => {
-        const srgb = channel / 255;
-        return srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4;
-    });
-    const l = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b);
-    const m = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b);
-    const s = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b);
-    return [
-        .2104542553*l + .7936177850*m - .0040720468*s,
-        1.9779984951*l - 2.4285922050*m + .4505937099*s,
-        .0259040371*l + .7827717662*m - .8086757660*s
-    ];
 }
 
 function walkLotusTrail(n, origin, rank, seed, blocked, collisions, board, colors) {

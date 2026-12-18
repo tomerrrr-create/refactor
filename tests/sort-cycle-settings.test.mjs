@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SORT_MODES, normalizeSortMethod, sortColorsArray } from '../js/colors.js';
+import { SORT_MODES, normalizeSortMethod, sortColorsArray, toOklab } from '../js/colors.js';
 import { DEFAULT_SORT_CYCLE, normalizeSortCycle, loadSortCycle, persistSortCycle, nextSortMethod, moveSortMethod } from '../js/sort-cycle-settings.js';
 
 test('existing six-mode cycle is retained without preferences and with invalid storage', () => {
@@ -109,4 +109,26 @@ test('rainbow fold is optional and can be saved and cycled only after selection'
     assert.deepEqual(loadSortCycle(storage), selected);
     assert.equal(nextSortMethod('luminance', loadSortCycle(storage)), 'rainbow-fold');
     assert.equal(nextSortMethod('rainbow-fold', loadSortCycle(storage)), 'luminance');
+});
+
+test('circular gradient preserves colors, starts dark and reduces jumps around the seam', () => {
+    const method = 'circular-gradient';
+    const input = Object.freeze(['#172340', '#DFDBC9', '#493028', '#B0CAD8', '#2D4640', '#0C111B',
+        '#A76A4D', '#609C81', '#354C6C', '#9C383F', '#E58878', '#172340']);
+    const sorted = sortColorsArray(input, method);
+    const lab = new Map(input.map(color => [color, toOklab(color)]));
+    const biggestJump = colors => Math.max(...colors.map((color, index) =>
+        Math.hypot(...lab.get(color).map((channel, i) => channel - lab.get(colors[(index + 1) % colors.length])[i]))));
+    assert.equal(normalizeSortMethod(method), method);
+    assert(!DEFAULT_SORT_CYCLE.includes(method));
+    assert.deepEqual(normalizeSortCycle(['luminance', method]), ['luminance', method]);
+    assert.equal(sorted[0], sortColorsArray(input, 'luminance')[0]);
+    assert.deepEqual([...sorted].sort(), [...input].sort());
+    assert(biggestJump(sorted) < biggestJump(sortColorsArray(input, 'dark-rainbow')));
+    assert.deepEqual(sortColorsArray([...input], method), sorted);
+    const expected = [...sorted];
+    sorted.reverse();
+    assert.deepEqual(sortColorsArray(input, method), expected, 'changing the returned array leaves the cache intact');
+    assert.deepEqual(sortColorsArray([], method), []);
+    assert.deepEqual(sortColorsArray(['#ffffff'], method), ['#ffffff']);
 });

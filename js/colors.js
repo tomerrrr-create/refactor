@@ -28,7 +28,8 @@ export const SORT_MODES = [
     { method: 'rainbow-fold', icon: '<path d="M12 11C7 7 8 3 12 3C16 3 17 7 12 11C17 7 21 9 21 12C21 16 17 17 12 13C7 17 3 16 3 12C3 9 7 7 12 11Z M12 13q1 5-2 8" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
     { method: 'hue', icon: '<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3.3"/></g>' },
     { method: 'zig-zag', icon: '<path d="M3 16l5-8 8 8 5-8" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
-    { method: 'zen-void', icon: '<path d="M5 8Q3 4 8 5C12 6 16 6 19 5L5 19C8 18 12 18 16 19Q21 20 19 16" fill="none" stroke="currentColor" stroke-width="1.2"/>' }
+    { method: 'zen-void', icon: '<path d="M5 8Q3 4 8 5C12 6 16 6 19 5L5 19C8 18 12 18 16 19Q21 20 19 16" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
+    { method: 'circular-gradient', icon: '<path fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" d="M18.33 13.26 20.40 16.85 10.66 16.85M7.74 16.85 3.60 16.85 8.47 8.41M9.93 5.89 12.00 2.30 16.87 10.74M16.26 7.15 20.40 7.15 15.53 15.59M14.07 18.11 12.00 21.70 7.13 13.26M5.67 10.74 3.60 7.15 13.34 7.15"/>' }
 ];
 
 export function normalizeSortMethod(method) {
@@ -132,7 +133,114 @@ export function getHSV(hex) {
     return { h: h * 360, s: s, v: v };
 }
 
+export function toOklab(hex) {
+    const [r,g,b] = hexToRgb(hex).map(channel => {
+        const srgb = channel / 255;
+        return srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4;
+    });
+    const l = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b);
+    const m = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b);
+    const s = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b);
+    return [
+        .2104542553*l + .7936177850*m - .0040720468*s,
+        1.9779984951*l - 2.4285922050*m + .4505937099*s,
+        .0259040371*l + .7827717662*m - .8086757660*s
+    ];
+}
+
+// Recipes store the method rather than the resulting order. Keep this
+// algorithm and its tie-breaking stable for the circular-gradient ID.
+const circularGradientCache = new Map();
+const MAX_CACHED_GRADIENTS = 128;
+const MAX_GRADIENT_PASSES = 20;
+
+function nearestColorCycle(costs, start) {
+    const count = costs.length;
+    const order = [start];
+    const visited = new Uint8Array(count);
+    visited[start] = 1;
+    while (order.length < count) {
+        const distances = costs[order.at(-1)];
+        let best = -1;
+        let bestCost = Infinity;
+        // Source palette order breaks ties, including repeated colors.
+        for (let next = 0; next < count; next++) {
+            if (!visited[next] && distances[next] < bestCost) {
+                best = next;
+                bestCost = distances[next];
+            }
+        }
+        order.push(best);
+        visited[best] = 1;
+    }
+    return order;
+}
+
+function smoothColorCycle(order, costs) {
+    const count = order.length;
+    for (let pass = 0; pass < MAX_GRADIENT_PASSES; pass++) {
+        let improved = false;
+        for (let first = 0; first < count - 2; first++) {
+            for (let last = first + 2; last < count; last++) {
+                if (first === 0 && last === count - 1) continue;
+                const a = order[first], b = order[first + 1];
+                const c = order[last], d = order[(last + 1) % count];
+                if (costs[a][c] + costs[b][d] + 1e-12 >= costs[a][b] + costs[c][d]) continue;
+                // Reversing the intervening arc replaces just the two end links.
+                for (let left = first + 1, right = last; left < right; left++, right--) {
+                    const moved = order[left];
+                    order[left] = order[right];
+                    order[right] = moved;
+                }
+                improved = true;
+            }
+        }
+        if (!improved) break;
+    }
+    return order.reduce((cost, from, index) => cost + costs[from][order[(index + 1) % count]], 0);
+}
+
+function sortCircularGradient(colors) {
+    const count = colors.length;
+    if (count < 2) return [...colors];
+    const cacheKey = colors.join(',');
+    const cached = circularGradientCache.get(cacheKey);
+    if (cached) return [...cached];
+
+    const coordinates = colors.map(toOklab);
+    // Squared perceptual distances give large jumps extra weight.
+    const costs = coordinates.map(() => new Float64Array(count));
+    for (let from = 0; from < count; from++) {
+        const [l,a,b] = coordinates[from];
+        for (let to = from + 1; to < count; to++) {
+            const [otherL,otherA,otherB] = coordinates[to];
+            costs[from][to] = costs[to][from] = (l-otherL)**2 + (a-otherA)**2 + (b-otherB)**2;
+        }
+    }
+    const byLightness = [...colors.keys()].sort((a,b) => getLuminance(colors[a]) - getLuminance(colors[b]));
+    const starts = [0, Math.floor(count / 3), Math.floor(2 * count / 3), count - 1];
+    let best;
+    let bestCost = Infinity;
+    for (const start of new Set(starts.map(rank => byLightness[rank]))) {
+        const order = nearestColorCycle(costs,start);
+        const cost = smoothColorCycle(order,costs);
+        if (cost < bestCost) {
+            best = order;
+            bestCost = cost;
+        }
+    }
+    // Open the cycle at its darkest color while keeping the closing edge.
+    const seam = best.indexOf(byLightness[0]);
+    const sorted = [...best.slice(seam), ...best.slice(0,seam)].map(index => colors[index]);
+    if (circularGradientCache.size === MAX_CACHED_GRADIENTS) {
+        circularGradientCache.delete(circularGradientCache.keys().next().value);
+    }
+    circularGradientCache.set(cacheKey,sorted);
+    return [...sorted];
+}
+
 export function sortColorsArray(colorsArray, method) {
+    if (method === 'circular-gradient') return sortCircularGradient(colorsArray);
     const sortedByLuminance = [...colorsArray].sort((a, b) => getLuminance(a) - getLuminance(b));
 
     switch (method) {
