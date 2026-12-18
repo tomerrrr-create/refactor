@@ -45,8 +45,8 @@ export function createTreeSettingsDialog({
     // Render the working draft without applying it to the simulation or profile.
     function render() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
-        dialog.querySelector('h2').textContent = getText('tree_settings_title') + ' · ' +
-            getText('tree_mode_' + (draft.mode ?? 'classic'));
+        const mode = draft.mode ?? 'classic';
+        dialog.querySelector('h2').textContent = getText(mode === 'classic' ? 'help_tree' : 'tree_mode_' + mode);
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
         for (const [selector, key] of [
             ['[data-cancel]', 'gs_modal_cancel'],

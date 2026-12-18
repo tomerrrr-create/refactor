@@ -6,6 +6,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { simulationSettingsHelpCopy as copy } from '../js/simulation-settings-help-copy.js';
+import { translations } from '../js/i18n.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -48,6 +49,16 @@ window.simulationHelpTest = {
         experimentalSimulations.set('patternsCombined', key === 'tessellations');
         activateFibonacciControl(key === 'tessellations' ? 'crystal' : key === 'fibonacci' ? 'golden-waves' : key);
         return modals.openFibonacciSettingsModal();
+    },
+    openModeTitle(kind, mode) {
+        if (kind === 'wind') return windSettingsUI.open();
+        if (kind === 'tree') {
+            if (armedSimulation !== 'tree') armSimulation('tree');
+            selectTreeMode(mode);
+            return treeSettingsUI.open();
+        }
+        activateFibonacciControl(mode);
+        return modals.openFibonacciSettingsModal();
     }
 };
 initializeApp().then(() => simulationHelpTest.ready = true);`);
@@ -72,7 +83,7 @@ const artifacts = process.env.SETTINGS_HELP_ARTIFACTS || '/tmp/simulation-settin
 await mkdir(artifacts,{recursive:true});
 
 try {
-    for (const [lang,width,height] of [['en',1280,900],['he',320,640]]) {
+    for (const [lang,width,height] of [['en',1280,900],['he',320,640],['ru',390,844],['nl',1280,900]]) {
         if (process.env.SETTINGS_HELP_LANG && process.env.SETTINGS_HELP_LANG !== lang) continue;
         const touch = width < 600;
         const context = await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
@@ -120,17 +131,36 @@ try {
                 const headingBounds = heading.getBoundingClientRect();
                 const bounds = el.getBoundingClientRect();
                 return {
+                    title: (heading.matches('h2') ? heading : heading.querySelector('h2')).textContent.trim(),
                     ordered: heading.matches('h2, header') && bounds.top >= headingBounds.bottom - 1,
                     withinWidth: bounds.left >= -1 && bounds.right <= document.documentElement.clientWidth + 1,
                     readable: parseFloat(getComputedStyle(el).fontSize) >= 13
                 };
             });
             assert(layout.ordered && layout.withinWidth && layout.readable,key+' fits below its title');
+            assert(layout.title && !/settings|rules|הגדרות|חוקים|настройк|правил|instelling|regels/i.test(layout.title),
+                key+' shows only its name: '+layout.title);
             if (['pulseSparks','tree','crystal'].includes(key)) {
                 await page.screenshot({path:path.join(artifacts,lang+'-'+key+'.png'),animations:'disabled'});
             }
             await close(key);
             await note.waitFor({state:'hidden'});
+        }
+
+        for (const [kind,mode,dialogId,titleKey] of [
+            ['wind',null,'windSettingsDialog','wind_settings'],
+            ['tree','classic','treeSettingsDialog','help_tree'],
+            ['tree','living-f','treeSettingsDialog','tree_mode_living-f'],
+            ['tree','living-h','treeSettingsDialog','tree_mode_living-h'],
+            ['fibonacci','recursive','fibonacciTuningDialog','tuning_recursive_title'],
+            ['fibonacci','corners','fibonacciTuningDialog','tuning_corners_title'],
+            ['fibonacci','bloom','fibonacciTuningDialog','tuning_bloom_title']
+        ]) {
+            await page.evaluate(([kind,mode])=>simulationHelpTest.openModeTitle(kind,mode),[kind,mode]);
+            const dialog=page.locator('#'+dialogId);
+            await dialog.waitFor({state:'visible'});
+            assert.equal((await dialog.locator('h2').textContent()).trim(),translations[titleKey][lang],kind+' title');
+            await dialog.evaluate(el=>el.close());
         }
 
         await openDisplay();
