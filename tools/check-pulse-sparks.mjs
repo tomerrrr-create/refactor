@@ -40,7 +40,7 @@ try {
   const setImpact=async(selector,value)=>{
    const current=Number(await impactValue(selector));
    await page.locator(selector).evaluate((output,{current,value})=>{
-    const button=output.parentElement.querySelector(value>current?'[data-increase]':'[data-decrease]');
+    const button=output.closest('.pulse-range-value').querySelector(value>current?'[data-increase]':'[data-decrease]');
     for(let count=0;count<Math.abs(value-current);count++)button.click();
    },{current,value});
    assert.equal(await impactValue(selector),String(value));
@@ -75,6 +75,56 @@ try {
    await page.evaluate(()=>spiralTest.tech());
    await tap('#btnConfigureAbTest');await tap('#btnConfigureFeatures');await tap('#pulseFeatureSettings > summary');
   };
+  if(process.env.PULSE_IMPACT_HOLD_ONLY==='1'){
+   const valueSelector=key=>`[data-pulse-step="${key}"]`;
+   const flipSelector=key=>`[data-flip]:has(${valueSelector(key)})`;
+   const hold=async key=>{
+    const control=page.locator(flipSelector(key));
+    await control.scrollIntoViewIfNeeded();
+    const box=await control.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    if(touch){
+     const cdp=await context.newCDPSession(page);
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+     await page.waitForTimeout(1250);
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     await cdp.detach();
+    }else{
+     await page.mouse.move(x,y);
+     await page.mouse.down();
+     await page.waitForTimeout(1250);
+     await page.mouse.up();
+    }
+   };
+   await swipe();
+   const impacts={primeFibonacci:3,fibonacciFibonacci:2,primePrime:1};
+   for(const [key,start] of Object.entries(impacts)){
+    await tap(flipSelector(key));
+    assert.equal(await impactValue(valueSelector(key)),String(start),'a tap leaves the sign intact');
+    await hold(key);
+    assert.equal(await impactValue(valueSelector(key)),String(-start),'a long hold reverses the sign once');
+   }
+   await tap('#pulseSettingsDialog [data-cancel]');
+   await swipe();
+   for(const [key,start] of Object.entries(impacts)){
+    assert.equal(await impactValue(valueSelector(key)),String(start),'Cancel restores the original sign');
+   }
+   await page.locator(flipSelector('primeFibonacci')).press('Space');
+   assert.equal(await impactValue(valueSelector('primeFibonacci')),'-3','keyboard access');
+   await setImpact(valueSelector('primePrime'),0);
+   await hold('primePrime');
+   assert.equal(await impactValue(valueSelector('primePrime')),'0','zero stays zero');
+   await tap('#pulseSettingsDialog [type=submit]');
+   await page.reload();
+   await page.waitForFunction(()=>window.spiralTest?.ready);
+   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.openPulse();});
+   assert.equal(await impactValue(valueSelector('primeFibonacci')),'-3','the reversed sign persists after reload');
+   await tap('[data-pulse-preset="fibonacciEcho"]');
+   assert(await page.locator(flipSelector('primePrime')).isDisabled(),'irrelevant impacts are unavailable');
+   assert.deepEqual(errors,[]);
+   console.log('Pulse Impact long-press checks passed: '+config.lang);
+   await context.close();
+   continue;
+  }
   if(process.env.PULSE_COMPLETE_PRESETS_ONLY==='1'){
    const slot=index=>`#pulseSettingsDialog [data-cycle-slot="${index}"]`;
    const template=index=>`[data-pulse-control-preset="${index}"]`;
@@ -266,8 +316,8 @@ try {
     const dialog=panel.closest('dialog');
     const bounds=panel.getBoundingClientRect();
     const title=panel.querySelector('h3');
-    return panel.previousElementSibling.hasAttribute('data-preset-section') &&
-     panel.nextElementSibling.matches('footer') &&
+    return panel.previousElementSibling.hasAttribute('data-collisions') &&
+     panel.nextElementSibling.matches('[data-preset-section]') &&
      panel.getAttribute('aria-labelledby')===title?.id && Boolean(title.textContent.trim()) &&
      panel.querySelectorAll('[role="switch"]').length===7 &&
      panel.querySelectorAll('[data-pulse-control-preset]').length===4 &&
@@ -764,7 +814,7 @@ try {
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
   assert.deepEqual(presetOrder,['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent']);
   assert(await page.locator('#pulseSettingsDialog form').evaluate(form=>{
-   const sections=['header','[data-cycle-toolbar]','[data-sources]','[data-collisions]','[data-preset-section]','.pulse-control-group','footer'];
+   const sections=['header','[data-cycle-toolbar]','[data-sources]','[data-collisions]','.pulse-control-group','[data-preset-section]','footer'];
    return form.children.length===sections.length&&sections.every((selector,index)=>form.children[index].matches(selector));
   }),'dialog sections appear in their visual and keyboard order');
   assert.deepEqual(presetOrder.slice(0,3),PULSE_PRESET_CYCLE);
