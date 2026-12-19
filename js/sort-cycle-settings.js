@@ -5,6 +5,10 @@ export const DEFAULT_SORT_CYCLE = Object.freeze(['luminance', 'circular-gradient
 export const PREVIOUS_DEFAULT_SORT_CYCLE = Object.freeze([...DEFAULT_SORT_CYCLE, 'outside-in']);
 const STORAGE_KEY = 'colorGridSortCycle';
 
+export function sortCycleWithInactive(selected) {
+    return [...selected, ...SORT_MODES.map(mode => mode.method).filter(method => !selected.includes(method))];
+}
+
 export function normalizeSortCycle(value) {
     const available = new Set(SORT_MODES.map(mode => mode.method));
     const selected = Array.isArray(value) ? [...new Set(value.filter(method => available.has(method)))] : [];

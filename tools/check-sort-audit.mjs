@@ -56,13 +56,17 @@ try{for(const touch of (process.env.SORT_AUDIT_TOUCH_ONLY ? [true] : [false,true
   assert.equal((await state()).sort,'circular-gradient');
   consistent(await state());
   await open();
+  const visibleSelected=()=>page.locator('#sortCycleOptions input:checked').evaluateAll(inputs=>inputs.map(input=>input.value));
+  assert.deepEqual(await visibleSelected(),DEFAULT_SORT_CYCLE);
   const darkRainbow=page.locator('#sortCycleOptions input[value="dark-rainbow"]');
   assert(!(await darkRainbow.isChecked()));
   await tap(page.locator('#sortCycleOptions [data-method="dark-rainbow"]'));
+  assert.deepEqual(await visibleSelected(),[...DEFAULT_SORT_CYCLE,'dark-rainbow']);
   await save();
   assert.deepEqual((await state()).cycle,[...DEFAULT_SORT_CYCLE,'dark-rainbow']);
   await open();
   await tap(page.locator('#btnResetSortCycle'));
+  assert.deepEqual(await visibleSelected(),DEFAULT_SORT_CYCLE);
   await save();
   assert.deepEqual((await state()).cycle,DEFAULT_SORT_CYCLE);
  });

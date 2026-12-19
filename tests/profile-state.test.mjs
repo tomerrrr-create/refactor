@@ -34,7 +34,8 @@ test('saving Polyrhythm slots persists only that cycle in the active profile', (
     const saved = change(before, settings => {
         const slots = validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
         slots[1].rotation.size = 6;
-        slots[1].blendSharedBeat = false;
+        slots[1].smoothTransition = true;
+        slots[1].rotationFramesOnly = false;
         slots[2].ratio.vertical = 7;
         settings.cycles.polyrhythm = slots;
         settings.cycles.gameOfLife[0] = settings.cycles.gameOfLife[1];
