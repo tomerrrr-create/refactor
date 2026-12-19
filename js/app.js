@@ -90,7 +90,7 @@ import { initializeModals } from './ui-modals.js';
 import { initializeSimulationSettingsHelp } from './simulation-settings-help.js';
 import { initializeBrushPickerNavigation } from './brush-picker-navigation.js';
 import { DEFAULT_SIM_INIT, loadSimInit, persistSimInit } from './sim-init-settings.js';
-import { loadSortCycle, persistSortCycle, normalizeSortCycle, nextSortMethod } from './sort-cycle-settings.js';
+import { loadSortCycle, persistSortCycle, normalizeSortCycle, nextSortMethod, sortCycleWithInactive } from './sort-cycle-settings.js';
 import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, resolveStartupPaletteIndex } from './startup-settings.js';
 
 
@@ -8210,9 +8210,10 @@ const sortStripPreference = createSortStripPreference({
 });
 const sortModeStrip = createEvolutionPrepareStrip({
     stripId: 'sortModeStrip', controls: dom.controlsContainer, board: dom.boardCanvas,
-    minimumModes: 1, currentFirst: () => sortStripPreference.enabled(),
+    minimumModes: 1, currentFirst: () => false,
     canPrepare: () => canUseSortControl() && !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
-    modes: () => sortStripPreference.enabled() ? SORT_MODES.map(mode => mode.method) : [...sortCycleMethods], current: () => currentSortMethod,
+    modes: () => sortStripPreference.enabled() ? sortCycleWithInactive(sortCycleMethods) : [...sortCycleMethods],
+    current: () => currentSortMethod,
     label: (_, method) => getText('startup_sort_' + method),
     icon: (_, __, method) => {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
