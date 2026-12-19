@@ -1,7 +1,7 @@
 import {focusSettingsHeading} from './dialog-focus.js';
 import {CIRCULAR_TOOLBAR_MODES, DEFAULT_VORTICES_CYCLE, VORTICES_MODES, VORTICES_SETTINGS_ENTRY_MODES} from './vortices-modes.js';
 
-export function createVorticesCycleDialog({getModes, getActiveMode, saveModes, getText, getLang, onLanguageChange}) {
+export function createVorticesCycleDialog({getModes, getDefaultModes = () => DEFAULT_VORTICES_CYCLE, getActiveMode, saveModes, getText, getLang, onLanguageChange}) {
     const dialog = document.createElement('dialog');
     dialog.id = 'vorticesCycleDialog';
     dialog.className = 'erosion-settings-dialog ink-settings-dialog vortices-cycle-dialog';
@@ -69,7 +69,7 @@ export function createVorticesCycleDialog({getModes, getActiveMode, saveModes, g
     }
 
     options.addEventListener('change', updateAvailability);
-    dialog.querySelector('[data-reset]').onclick = () => showModes(DEFAULT_VORTICES_CYCLE);
+    dialog.querySelector('[data-reset]').onclick = () => showModes(getDefaultModes());
     dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
     dialog.querySelector('form').addEventListener('submit', event => {
         event.preventDefault();

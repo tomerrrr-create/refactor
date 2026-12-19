@@ -27,7 +27,7 @@ try {for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:84
  liveExport:()=>{const file=createArtRecipeFile(),snapshot=getCurrentState();pauseLife();return file.text().then(text=>({text,snapshot}));},play:togglePlayPauseLife,pause:pauseLife,undo,redo,restore:state=>applyState(state),recipe:async()=>await createArtRecipeFile().text(),macro:playMacro,prefs:()=>getWorkspaceSettings(),legacy:()=>applyMacroRules('Armed: contour | Sort: luminance | Rules: {"sensitivity":75,"lineColor":"darkest"}')
  };initializeApp().then(()=>cracksTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
- await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.cracksTest?.ready);assert.deepEqual(await page.evaluate(()=>cracksTest.prefs().rules.contour.growth),{branchChance:55,branchInterval:8,curvature:130},'each opening starts with Fibonacci');assert.equal(await page.evaluate(()=>cracksTest.prefs().rules.contour.lineColor),'brush');await page.evaluate(()=>cracksTest.setup());
+ await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.cracksTest?.ready);assert.deepEqual(await page.evaluate(()=>cracksTest.prefs().rules.contour.growth),{branchChance:40,branchInterval:22,curvature:100},'each opening starts with Quiet Flow');assert.equal(await page.evaluate(()=>cracksTest.prefs().rules.contour.lineColor),'brush');await page.evaluate(()=>cracksTest.setup());
  const state=()=>page.evaluate(()=>cracksTest.state()),button=page.locator('#btnContour'),before=await state();
  const tap=target=>config.width<600?target.tap():target.click();
  const canvas=page.locator('#boardCanvas'),dialog=page.locator('#cracksSettingsDialog');
@@ -65,6 +65,6 @@ await page.screenshot({path:path.join(artifacts,config.lang+'-line-colors.png')}
  assert.deepEqual((await state()).board,brushFinished.board,'brush colors and rainbow resume replay exactly');assert.deepEqual(await page.evaluate(()=>cracksTest.prefs()),brushPrefs,'macro preserves saved preferences');
  // An empty brush falls back to darkest, and a reload ignores saved growth tuning.
  await page.evaluate(()=>cracksTest.brush({}));await openSettings();await dialog.locator('[data-cracks-preset="crystal-paths"]').click();await dialog.locator('[type=submit]').click();assert.deepEqual((await state()).snapshot.contourState.growth,{branchChance:40,branchInterval:22,curvature:0});
- await page.reload();await page.waitForFunction(()=>window.cracksTest?.ready);assert.deepEqual(await page.evaluate(()=>cracksTest.prefs().rules.contour.growth),{branchChance:55,branchInterval:8,curvature:130});assert.deepEqual(errors,[]);
+ await page.reload();await page.waitForFunction(()=>window.cracksTest?.ready);assert.deepEqual(await page.evaluate(()=>cracksTest.prefs().rules.contour.growth),{branchChance:40,branchInterval:22,curvature:100});assert.deepEqual(errors,[]);
  console.log(JSON.stringify({config,passed:true}));await context.close();
 }}finally{await browser.close();server.close();}

@@ -1,3 +1,4 @@
+import {createPulseControlPresets} from '../js/pulse-control-presets.js';
 import {INITIAL_PULSE_RULES,validatePulsePreferences,createPulseCycle,pulsePresetForRules} from '../js/simulations/pulse-sparks.js';
 import {DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences} from '../js/tree-settings.js';
 import {vorticesModeFor} from '../js/vortices-modes.js';
@@ -21,7 +22,7 @@ function harness() {
     const noop = () => {};
     const context = vm.createContext({INITIAL_PULSE_RULES,validatePulsePreferences,createPulseCycle,pulsePresetForRules,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,getTreeRules:()=>DEFAULT_TREE_RULES,vorticesModeFor,restorePolygonFlowPhase,activeEvolutionControl:()=>null,DEFAULT_NETWORK_PREFERENCES,validateNetworkRules,validateOilRules,validateInkRules,DEFAULT_INK_PREFERENCES,
         validateContourActionRules, INITIAL_CYMATICS_RULES, validateCymaticsRules, createCymaticsFrequencies, rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength, INITIAL_CRACKS_GROWTH, validateEvolutionSlots, evolutionDrawer:null, evolutionSlots:[], gameOfLifeRules: {}, validateEvolutionTuning: value => value, islandsSession: null, armedSimulation: null,
-        applySimulationTheme: noop,
+        applySimulationTheme: noop, createPulseControlPresets, defaultPolyrhythmCycle: [], enabledPolyrhythmCycle: () => [0], selectPolyrhythmSlot: noop,
         normalizeSeparatorCycle: () => null, DEFAULT_SEPARATOR_CYCLE: [5, 3, 1, 0],
         updateGravitationalSortButtonUI: noop, updateSpiralButtonUI: noop,
         updateMagnetButtonUI: noop, updateDlaButtonUI: noop, updateErosionButtonUI: noop,
@@ -60,7 +61,7 @@ test('applying a profile during the session restores its working brush and symme
     assert.equal(h.brushSize, 9);
 });
 
-test('each app opening starts with Fibonacci despite saved growth; explicit profile changes retain their values',()=>{
+test('each app opening starts with Quiet Flow despite saved growth; explicit profile changes retain their values',()=>{
  const settings=defaultWorkspaceSettings();settings.rules.contour.growth={branchChance:40,branchInterval:22,curvature:0};settings.rules.contour.lineColor='lightest';const h=harness();
  h.applyWorkspacePreferences(settings,{startup:true});assert.equal(h.contourRules.lineColor,'brush');assert.equal(settings.rules.contour.lineColor,'lightest');assert.deepEqual(JSON.parse(JSON.stringify(h.contourRules.growth)),INITIAL_CRACKS_GROWTH);
  assert.deepEqual(settings.rules.contour.growth,{branchChance:40,branchInterval:22,curvature:0},'opening override does not mutate the stored input');

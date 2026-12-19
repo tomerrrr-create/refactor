@@ -41,7 +41,7 @@ export function getCracksPresetId(value) {
 }
 
 // Opening default is separate from legacy recipe growth constants.
-export const INITIAL_CRACKS_GROWTH = CRACKS_GROWTH_PRESETS.find(p=>p.id==='fibonacci-bloom').values;
+export const INITIAL_CRACKS_GROWTH = CRACKS_GROWTH_PRESETS.find(p=>p.id==='quiet-flow').values;
 export function validateCracksBrush(value = {color:null,rainbow:false}) {
     if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(k=>!['color','rainbow'].includes(k)) ||
        typeof value.rainbow!=='boolean' || !(value.color===null || typeof value.color==='string' && /^#[0-9a-f]{6}$/i.test(value.color))) throw new Error('Invalid cracks brush source');

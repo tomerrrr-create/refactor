@@ -7844,6 +7844,7 @@ updateBrightnessEvoButtonUI();
         inkSettingsUI=createInkSettingsDialog({getRules:getInkRules,saveRules:saveInkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         const vorticesCycleUI=createVorticesCycleDialog({
             getModes:()=>vorticesEnabledModes,
+            getDefaultModes:()=>settingsProfiles.defaults().settings.simulationPreferences.circularCycle,
             getActiveMode:activeVorticesMode,
             saveModes:(enabledModes, selectedMode)=>{
                 if(!canEditVorticesCycle())return false;

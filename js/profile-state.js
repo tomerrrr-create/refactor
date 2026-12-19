@@ -14,6 +14,7 @@ import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { validateWorkspaceSettings, readWorkspaceSettingsFile, serializeWorkspaceSettings, defaultWorkspaceSettings, defaultSimulationPreferences, migrateEvolutionSelections } from './workspace-settings.js';
 import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS, defaultGameOfLifeRules } from './constants.js';
 import { normalizeCycleSources, inferCycleSources } from './evolution-cycle-settings.js';
+import { DEFAULT_VORTICES_CYCLE } from './vortices-modes.js';
 
 import { DEFAULT_SMOOTH_RENDERING } from './smooth-rendering-settings.js';
 import { DEFAULT_SOFT_BLOOM, DEFAULT_BLOOM_INTENSITY } from './soft-bloom.js';
@@ -68,7 +69,8 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 22;
+const PROFILE_DEFAULTS_VERSION = 23;
+const PROFILE_THREE_CIRCULAR_CYCLE = Object.freeze(['turbine2', 'flow', 'black_hole']);
 const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'gameOfLife', null, 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
@@ -186,6 +188,10 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
         delete profiles[0].settings.evolutionTessellationHomes;
         profiles[2].settings.evolutionSlots = [...PROFILE_THREE_DRAWER_LAYOUT];
         delete profiles[2].settings.evolutionTessellationHomes;
+        profiles[2].settings.simulationPreferences = {
+            ...profiles[2].settings.simulationPreferences,
+            circularCycle: [...PROFILE_THREE_CIRCULAR_CYCLE]
+        };
         for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
     }
     return profiles.map(validateProfileSnapshot);
@@ -618,6 +624,17 @@ export function createProfileState(initial, storage) {
             }
         }
     }
+    const upgradeProfileThreeCircularCycle = restored && previousDefaultsVersion < 23;
+    if (upgradeProfileThreeCircularCycle) {
+        const profile = state.profiles[2];
+        for (const kind of ['saved','draft']) {
+            const preferences = profile[kind].settings.simulationPreferences ??= {};
+            if (!preferences.circularCycle || equal(preferences.circularCycle, DEFAULT_VORTICES_CYCLE)) {
+                preferences.circularCycle = [...PROFILE_THREE_CIRCULAR_CYCLE];
+                profile[kind] = validateProfileSnapshot(profile[kind]);
+            }
+        }
+    }
     if (needsStartupReset) {
         // Run before Startup draws the board. Never copy current browser preferences
         // into the new profile 1, and never apply this reset to existing profiles 2/3.
@@ -637,7 +654,7 @@ export function createProfileState(initial, storage) {
         // Never persist over an unfinished Startup reset. Failed writes retry
         // from the old on-disk marker on the next opening.
         if (state.profileOneStartupVersion >= PROFILE_ONE_STARTUP_VERSION) persist();
-    } else if ((upgradeSortDefaults || upgradeProfileThreeLayout) && !needsStartupReset) persist();
+    } else if ((upgradeSortDefaults || upgradeProfileThreeLayout || upgradeProfileThreeCircularCycle) && !needsStartupReset) persist();
     function checkIndex(index) {
         if (!Number.isInteger(index) || index < 0 || index > 2) throw Error('Invalid profile');
     }
