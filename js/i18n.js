@@ -654,6 +654,7 @@ export const translations = {
   pulse_reset_all_presets: {en:"Reset cycle slots and control presets",he:"איפוס מיקומי הסייקל והפריסטים של המתגים",ru:"Сбросить позиции цикла и предустановки переключателей",nl:"Cyclusplekken en schakelaarpresets herstellen"},
   pulse_control_presets: {en:"Switch and cooldown presets",he:"פריסטים למתגים ולקולדאון",ru:"Предустановки переключателей и отката",nl:"Voorinstellingen voor schakelaars en afkoeltijd"},
   pulse_behavior: {en:"Pulse Behavior",he:"התנהגות הפולסים",ru:"Поведение импульсов",nl:"Pulsgedrag"},
+  pulse_engine_tuning: {en:"Advanced tuning",he:"כוונון מתקדם",ru:"Расширенная настройка",nl:"Geavanceerde afstemming"},
   pulse_single_point_collisions: {en:"Single-point collisions",he:"התנגשות בנקודה אחת",ru:"Столкновение в одной точке",nl:"Botsing op één punt"},
   pulse_single_point_collisions_detail: {en:"Each pair of pulses changes one cell at its first contact.",he:"כל זוג פולסים משפיע על תא אחד במפגש הראשון.",ru:"Каждая пара импульсов меняет одну клетку при первой встрече.",nl:"Elk paar pulsen verandert bij het eerste contact één cel."},
   pulse_lotus_trails: {en:"Lotus trails",he:"שבילי לוטוס",ru:"Следы лотоса",nl:"Lotussporen"},
