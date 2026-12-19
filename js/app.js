@@ -122,7 +122,8 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let pulseCycle=createPulseCycle(),replayPulseCycleIndex=0;
       let pulseControlPresets=createPulseControlPresets();
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
-      let polyrhythmState=null,polyrhythmRatio=DEFAULT_POLYRHYTHM_RATIO,polyrhythmCoordinated=true;
+      let polyrhythmState=null,polyrhythmRatio=DEFAULT_POLYRHYTHM_RATIO,polyrhythmCoordinated=false;
+      let polyrhythmBlendSharedBeat=false,polyrhythmPreviousColors=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
       
@@ -888,7 +889,7 @@ let offscreenRenderCanvas = null;
 let offscreenRenderCtx = null;
 let cachedImgData = null; // משתנה למניעת דליפת זיכרון!
 
-function renderBoard(targetCtx, width, height, timestamp = performance.now(), smooth = false, renderSeparatorPx = getRenderedSeparatorWidth()) {
+function renderBoard(targetCtx, width, height, timestamp = performance.now(), smooth = false, renderSeparatorPx = getRenderedSeparatorWidth(), previousBeatColors = null) {
     if (isLifePlaying && armedSimulation === 'breathe' && randomBreatheSession) {
         randomBreatheSession.update(Math.max(0, (timestamp ?? performance.now()) - breatheStartTime));
     }
@@ -897,6 +898,11 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
     const currentPalette = palette();
     const paletteAsRgb = currentPalette.map(hexToRgb);
+    const getBeatMidpoint = (tile, index) => {
+        const from = paletteAsRgb[norm(previousBeatColors[index])];
+        const to = paletteAsRgb[norm(tile.k)];
+        return to.map((channel, i) => Math.round((channel + from[i]) / 2));
+    };
     const turingView = armedSimulation === 'turing' ? getTuringHistoryPreview(currentPalette) : null;
     const turingIntro = turingView?.intro;
     const matchesTuringTile = (tile, index) =>
@@ -948,6 +954,8 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
             
          else if (tileData.isGold) {
                 rgb = goldRgb;
+            } else if (previousBeatColors && previousBeatColors[i] !== tileData.k) {
+                rgb = getBeatMidpoint(tileData, i);
             } else if (turingIntro && matchesTuringTile(tileData, i)) {
                 rgb = getTuringIntroColor(tileData, i);
             } else if (tileData.prevK !== null && timestamp) {
@@ -1007,6 +1015,8 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         }
         else if (tileData.isGold) {
             finalColor = C.GOLD || '#FFD700';
+        } else if (previousBeatColors && previousBeatColors[i] !== tileData.k) {
+            finalColor = `rgb(${getBeatMidpoint(tileData, i).join(',')})`;
         } else if (turingIntro && matchesTuringTile(tileData, i)) {
             finalColor = `rgb(${getTuringIntroColor(tileData, i).join(',')})`;
         } else if (tileData.prevK !== null && timestamp) {
@@ -1053,12 +1063,12 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
       }
 
       function updateTreeGrowthDebug(){if(!treeGrowthDebug)return;const active=armedSimulation==='tree'&&experimentalSimulations.visible('tree')&&experimentalSimulations.visible('treeGrowthDebug');treeGrowthDebug.update(active?{enabled:true,active:true,state:treeState,rules:getTreeRules(),playing:isLifePlaying}:{enabled:false,active:false});}
-      function renderToScreen(timestamp) {
+      function renderToScreen(timestamp, previousBeatColors = null) {
         updateTreeGrowthDebug();
         if (!ctx || !canvas) return;
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (!prepareDisplayCanvas(canvas, ctx, width, height, window.devicePixelRatio)) return;
-        renderBoard(ctx, width, height, timestamp, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx));
+        renderBoard(ctx, width, height, timestamp, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx), undefined, previousBeatColors);
         renderPulseSignals(ctx, width, height);
         softBloom?.draw();
       }
@@ -1631,6 +1641,7 @@ dlaState.emptyIndices.push(index);
             brightnessRules: evolutionTuning.brightnessEvo, dlaTuning: evolutionTuning.dla };
         let nextState;
         let didAdvance = true;
+        let previousBeatColors = null;
         switch(armedSimulation) {
             case 'gameOfLife': nextState = Simulations.runGameOfLifeGeneration({ ...context, originalPalette: C.PALETTES[activePaletteIndex].originalColors }); boardState = nextState; break;
 case 'brightnessEvo':
@@ -1642,7 +1653,7 @@ case 'brightnessEvo':
     boardState = nextState;
     break;
 
-            case 'polyrhythm': runPolyrhythmEvolution(); break;
+            case 'polyrhythm': previousBeatColors=runPolyrhythmEvolution(); break;
             case 'cymatics': boardState=runCymaticsEvolution(context); break;
                 case 'ink': boardState=runInkEvolution(context); break;
                 case 'oil': boardState=runOilEvolution(context); break;
@@ -1703,7 +1714,7 @@ break;
 
         }
         if (armedSimulation !== 'nudgeBrighter' && armedSimulation !== 'nudgeDarker') {
-                        renderToScreen(null);
+                        renderToScreen(null, previousBeatColors);
                     }
             
                     if (didAdvance) currentGenerationCount++; // Count actual Nudge shifts; other simulations are unchanged.
@@ -1775,6 +1786,7 @@ break;
       
             const context = { n, currentBoardState: boardState, currentPalette: palette(), gameOfLifeRules, erosionRules, dlaState, dlaRules, contourRules,
             brightnessRules: evolutionTuning.brightnessEvo, dlaTuning: evolutionTuning.dla };
+            let previousBeatColors = null;
             
             switch(armedSimulation) {
                 case 'gameOfLife': 
@@ -1788,7 +1800,7 @@ case 'brightnessEvo':
     }
     break;
 
-                case 'polyrhythm': runPolyrhythmEvolution(); break;
+                case 'polyrhythm': previousBeatColors=runPolyrhythmEvolution(); break;
                 case 'cymatics': boardState=runCymaticsEvolution(context); break;
                 case 'ink': boardState=runInkEvolution(context); break;
                 case 'oil': boardState=runOilEvolution(context); break;
@@ -1847,7 +1859,10 @@ dlaState = nextDlaState;
 break;
                 // No case for 'breathe' as it has no steps
             }
-            renderToScreen(null);
+            renderToScreen(null,previousBeatColors);
+            if (previousBeatColors) requestAnimationFrame(() => {
+                if (!isLifePlaying && armedSimulation==='polyrhythm') renderToScreen(null);
+            });
         });
       }
       
@@ -1859,6 +1874,7 @@ function pauseLife() {
           setSimulationRunning(false);updateTreeGrowthDebug();
           cancelAnimationFrame(animationFrameId); // Stops gameLoop
           animationFrameId = null;
+          if (armedSimulation==='polyrhythm' && polyrhythmBlendSharedBeat) renderToScreen(null);
           // animationLoop will stop itself on its next frame because isLifePlaying is false
 
           if (simulationStartState) {
@@ -2817,7 +2833,8 @@ if (simulationName === 'magnet') {
                 fibonacciCrystal: { ...fibonacciCrystalSettings },
                 fibonacciMaps: structuredClone(fibonacciMapSettings),
                 ...(!samePolyrhythmRatio(polyrhythmRatio,DEFAULT_POLYRHYTHM_RATIO)?{polyrhythmRatio:{...polyrhythmRatio}}:{}),
-                ...(!polyrhythmCoordinated?{polyrhythmCoordinated:false}:{}),
+                ...(polyrhythmCoordinated?{polyrhythmCoordinated:true}:{}),
+                ...(polyrhythmBlendSharedBeat?{polyrhythmBlendSharedBeat:true}:{}),
                 rememberSimulationModes: cycleMemory.enabled()
             },
             ...(Object.entries(INITIAL_CYMATICS_FREQUENCIES).every(([name,value])=>cymaticsFrequencies[name]===value)?{}:{cymaticsFrequencies:{...cymaticsFrequencies}}),
@@ -2945,7 +2962,8 @@ if (simulationName === 'magnet') {
         inkRules=validateInkRules(settings.rules.ink ?? DEFAULT_INK_PREFERENCES);
         oilRules=validateOilRules(settings.rules.oil);
         polyrhythmRatio=validatePolyrhythmRatio(settings.simulationPreferences?.polyrhythmRatio);
-        polyrhythmCoordinated=settings.simulationPreferences?.polyrhythmCoordinated??true;
+        polyrhythmCoordinated=settings.simulationPreferences?.polyrhythmCoordinated??false;
+        polyrhythmBlendSharedBeat=settings.simulationPreferences?.polyrhythmBlendSharedBeat??false;
         if (polyrhythmState && (polyrhythmCoordinated!==(polyrhythmState.coordinated===true) ||
             !samePolyrhythmRatio(polyrhythmState.ratio??DEFAULT_POLYRHYTHM_RATIO,polyrhythmRatio))) {
             polyrhythmState=createPolyrhythmState(n,polyrhythmRatio,polyrhythmCoordinated);
@@ -5043,9 +5061,16 @@ function getPolyrhythmState(){
     return restorePolyrhythmState(currentPolyrhythmState());
 }
 function runPolyrhythmEvolution(){
-    runPolyrhythmGeneration(n,boardState,currentPolyrhythmState());
+    const state=currentPolyrhythmState();
+    if (!polyrhythmBlendSharedBeat) {
+        runPolyrhythmGeneration(n,boardState,state);
+        return null;
+    }
+    if (polyrhythmPreviousColors?.length!==boardState.length) polyrhythmPreviousColors=new Int32Array(boardState.length);
+    const sharedBeat=runPolyrhythmGeneration(n,boardState,state,polyrhythmPreviousColors);
+    return sharedBeat ? polyrhythmPreviousColors : null;
 }
-function savePolyrhythmSettings({ratio:value,coordinated}){
+function savePolyrhythmSettings({ratio:value,coordinated,blendSharedBeat}){
     if (armedSimulation!=='polyrhythm' || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
     const ratio=validatePolyrhythmRatio(value);
     const current=currentPolyrhythmState();
@@ -5055,6 +5080,7 @@ function savePolyrhythmSettings({ratio:value,coordinated}){
     }
     polyrhythmRatio=ratio;
     polyrhythmCoordinated=coordinated;
+    polyrhythmBlendSharedBeat=blendSharedBeat;
     persistWorkspaceSettings(getWorkspaceSettings());
     settingsProfiles?.scheduleCapture();
     return true;
@@ -7711,7 +7737,8 @@ updateBrightnessEvoButtonUI();
             const { simulationPreferences, ...workspacePreferences } = importedPreferences;
             applyWorkspacePreferences(workspacePreferences, { startup: true });
             polyrhythmRatio=validatePolyrhythmRatio(simulationPreferences?.polyrhythmRatio);
-            polyrhythmCoordinated=simulationPreferences?.polyrhythmCoordinated??true;
+            polyrhythmCoordinated=simulationPreferences?.polyrhythmCoordinated??false;
+            polyrhythmBlendSharedBeat=simulationPreferences?.polyrhythmBlendSharedBeat??false;
         }
         isSmoothRendering = loadSmoothRendering(importedPreferences?.smoothing.display ?? DEFAULT_SMOOTH_RENDERING);
         document.getElementById('smoothRenderingToggle').checked = isSmoothRendering;
@@ -7760,7 +7787,7 @@ updateBrightnessEvoButtonUI();
         const polyrhythmSettingsUI=createPolyrhythmSettingsDialog({
             getSettings:()=>{
                 const state=currentPolyrhythmState();
-                return {ratio:state.ratio??DEFAULT_POLYRHYTHM_RATIO,coordinated:state.coordinated===true};
+                return {ratio:state.ratio??DEFAULT_POLYRHYTHM_RATIO,coordinated:state.coordinated===true,blendSharedBeat:polyrhythmBlendSharedBeat};
             },saveSettings:savePolyrhythmSettings,getText,getLang:getCurrentLang,onLanguageChange
         });
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});

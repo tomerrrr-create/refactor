@@ -21,7 +21,7 @@ function timing({horizontal,vertical}) {
     return {horizontalPeriod,verticalPeriod,meetingPeriod:horizontalPeriod * verticalPeriod};
 }
 
-export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = true) {
+export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false) {
     return { version: 1, n, phase: 0,
         ...(samePolyrhythmRatio(ratio,DEFAULT_POLYRHYTHM_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}) };
@@ -111,12 +111,16 @@ function advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, me
     }
 }
 
-export function runPolyrhythmGeneration(n, board, state) {
+export function runPolyrhythmGeneration(n, board, state, previousColors) {
     const beat = state.phase + 1;
     const {horizontalPeriod,verticalPeriod,meetingPeriod} = timing(state.ratio ?? DEFAULT_POLYRHYTHM_RATIO);
+    const sharedBeat = beat % meetingPeriod === 0;
+    if (sharedBeat && previousColors) {
+        for (let i = 0; i < board.length; i++) previousColors[i] = board[i].k;
+    }
     if (state.coordinated) {
         advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, meetingPeriod);
-    } else if (beat % meetingPeriod === 0) {
+    } else if (sharedBeat) {
         const offset = (beat / meetingPeriod - 1) % 2;
         for (let y = offset; y + 1 < n; y += 2) {
             for (let x = offset; x + 1 < n; x += 2) {
@@ -142,4 +146,5 @@ export function runPolyrhythmGeneration(n, board, state) {
         }
     }
     state.phase = beat % (2 * meetingPeriod);
+    return sharedBeat;
 }

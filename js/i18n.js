@@ -219,6 +219,7 @@ export const translations = {
   polyrhythm_horizontal: {en:'Horizontal beats',he:'פעימות לרוחב',ru:'Горизонтальные удары',nl:'Horizontale slagen'},
   polyrhythm_vertical: {en:'Vertical beats',he:'פעימות לאורך',ru:'Вертикальные удары',nl:'Verticale slagen'},
   polyrhythm_coordinated: {en:'Coordinated motion',he:'תנועה מתואמת',ru:'Согласованное движение',nl:'Gecoördineerde beweging'},
+  polyrhythm_blend_shared_beat: {en:'In-between frame on shared beats',he:'פריים ביניים בפעימה המשותפת',ru:'Промежуточный кадр на общем ударе',nl:'Tussenbeeld bij gezamenlijke slagen'},
   help_cymatics: {"en":"Resonance\nExplore patterns of interference.\n","he":"תהודה\nגלו דפוסי התאבכות.","ru":"Резонанс\nИсследуйте узоры интерференции.","nl":"Resonantie\nOntdek interferentiepatronen."},
   cymatics_map_heart: {en:"Heart",he:"לב",ru:"Сердце",nl:"Hart"},
   cymatics_map_clouds: {"en":"Clouds","he":"עננים","ru":"Облака","nl":"Wolken"},

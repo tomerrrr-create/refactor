@@ -96,6 +96,10 @@ function validateSimulationPreferences(value) {
         if (typeof value.polyrhythmCoordinated !== 'boolean') throw new Error('Invalid Polyrhythm motion setting');
         result.polyrhythmCoordinated=value.polyrhythmCoordinated;
     }
+    if (Object.hasOwn(value,'polyrhythmBlendSharedBeat')) {
+        if (typeof value.polyrhythmBlendSharedBeat !== 'boolean') throw new Error('Invalid Polyrhythm display setting');
+        result.polyrhythmBlendSharedBeat=value.polyrhythmBlendSharedBeat;
+    }
     if (Object.hasOwn(value, 'fibonacciCornerRoundness')) {
         if (!isCornerRoundness(value.fibonacciCornerRoundness)) throw new Error('Invalid Fibonacci corner roundness');
         result.fibonacciCornerRoundness = value.fibonacciCornerRoundness;
