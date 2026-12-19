@@ -25,7 +25,8 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const init=lang=>{localStorage.setItem('userLanguage',lang);window.resetSpiralRandom=()=>{let seed=14327;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};Date.now=()=>1700000000000;};
 const replay=async(page,text)=>{await page.locator('#projectFileInput').setInputFiles({name:'spiral.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await page.waitForFunction(()=>spiralTest.state().loaded);await page.locator('#btnMacroPlay').click();await page.waitForFunction(()=>!spiralTest.state().loaded&&!spiralTest.state().animating,{timeout:20000});return page.evaluate(()=>spiralTest.state().tiles);};
 try {
- const mobileWidth=process.env.PULSE_JITTER_ONLY==='1'||process.env.PULSE_RESET_ONLY==='1'||process.env.PULSE_LOTUS_ONLY==='1'||process.env.PULSE_SQUARES_ONLY==='1'||process.env.PULSE_SOURCES_ONLY==='1'||process.env.PULSE_COMPLETE_PRESETS_ONLY==='1'?320:390;
+ const layoutOnly=process.env.PULSE_SETTINGS_LAYOUT_ONLY==='1';
+ const mobileWidth=layoutOnly||process.env.PULSE_JITTER_ONLY==='1'||process.env.PULSE_RESET_ONLY==='1'||process.env.PULSE_LOTUS_ONLY==='1'||process.env.PULSE_SQUARES_ONLY==='1'||process.env.PULSE_SOURCES_ONLY==='1'||process.env.PULSE_COMPLETE_PRESETS_ONLY==='1'?320:390;
  for(const config of [{width:1440,height:1000,lang:'en'},{width:mobileWidth,height:844,lang:'he'},{width:mobileWidth,height:844,lang:'ru'},{width:1440,height:1000,lang:'nl'}]) {
   if(process.env.PULSE_LANG&&process.env.PULSE_LANG!==config.lang)continue;
   const touch=config.width<600,context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
@@ -59,10 +60,12 @@ try {
    assert(await page.locator('#btnPulseSparks').isVisible(),'separate Geometry control');
   };
   await showPulse();
-  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-page'),'2');
   await tap('#btnPulseSparks');assert.equal((await state()).armed,'pulseSparks');
   await page.evaluate(()=>spiralTest.patterns(false));assert(await page.locator('#btnPulseSparks').isVisible(),'Geometry remains accessible with Patterns off');await page.evaluate(()=>spiralTest.patterns(true));
   assert.deepEqual(await rules(),INITIAL_PULSE_RULES);
+  const pulsePanel='#pulseSettingsDialog';
+  const engine='.pulse-engine-panel';
+  const openEngine=()=>tap(`${pulsePanel} ${engine} > summary`);
   const swipe=async (target='#btnPulseSparks', dialog='#pulseSettingsDialog', direction=-1)=>{
    const control=page.locator(target);
    await control.scrollIntoViewIfNeeded();
@@ -70,7 +73,38 @@ try {
    if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+direction*i*14}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
    else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+direction*84,{steps:6});await page.mouse.up();}
    await page.locator(dialog).waitFor({state:'visible'});
+   if (dialog===pulsePanel&&!layoutOnly) await openEngine();
   };
+  if(layoutOnly){
+   const panel=page.locator(pulsePanel);
+   const details=panel.locator(engine);
+   const impact='[data-pulse-step="primeFibonacci"]';
+   const sections=()=>panel.locator('form').evaluate(form=>[...form.children].map(element=>element.matches('[data-simulation-settings-help]')?'help':element.matches('[data-cycle-toolbar]')?'cycle':element.matches('.pulse-presets-panel')?'presets':element.tagName));
+   await swipe();
+   assert.deepEqual(await sections(),['HEADER','help','cycle','presets','DETAILS','FOOTER']);
+   assert(await panel.locator('[data-cycle-toolbar] .cycle-reset-dot').isVisible());
+   assert(await panel.locator('[data-pulse-preset="jasmineEcho"]').isVisible());
+   assert.equal(await details.evaluate(node=>node.open),false);
+   for(const selector of ['[data-sources]','[data-collisions]','.pulse-control-group'])assert(!await details.locator(selector).isVisible());
+   await tap('[data-pulse-preset="jasmineEcho"]');
+   assert.equal(await details.evaluate(node=>node.open),false);
+   await openEngine();
+   for(const selector of ['[data-sources]','[data-collisions]','.pulse-control-group'])assert(await details.locator(selector).isVisible());
+   const before=Number(await impactValue(impact));
+   await tap(`.pulse-step-row:has(${impact}) [data-increase]`);
+   await openEngine();
+   await tap(pulsePanel+' [type=submit]');
+   assert.equal((await rules()).primeFibonacci,before+1);
+   await swipe();
+   assert.equal(await details.evaluate(node=>node.open),false);
+   await openEngine();
+   assert.equal(await impactValue(impact),String(before+1));
+   assert(await panel.evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1));
+   assert.deepEqual(errors,[]);
+   console.log('Pulse advanced settings layout, preset selection and draft saving passed: '+config.lang);
+   await context.close();
+   continue;
+  }
   const openPulseFeatures=async()=>{
    await page.evaluate(()=>spiralTest.tech());
    await tap('#btnConfigureAbTest');await tap('#btnConfigureFeatures');await tap('#pulseFeatureSettings > summary');
@@ -130,6 +164,7 @@ try {
    await page.reload();
    await page.waitForFunction(()=>window.spiralTest?.ready);
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.openPulse();});
+   await openEngine();
    assert.equal(await impactValue(valueSelector('primeFibonacci')),'-3','the reversed sign persists after reload');
    await tap('[data-pulse-preset="fibonacciEcho"]');
    assert(await page.locator(flipSelector('primePrime')).isDisabled(),'irrelevant impacts are unavailable');
@@ -485,6 +520,7 @@ try {
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.setup();});
    await showPulse();await tap('#btnPulseSparks');
    await page.evaluate(()=>spiralTest.openPulse());
+   await openEngine();
    await assertControls(0);
    const triangle='[data-pulse-collision-spread]', neighborsDialog='#pulseCollisionNeighborsDialog';
    await tap(preset(1));

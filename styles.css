@@ -3243,17 +3243,17 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
 .polyrhythm-settings-sections { display:grid; gap:8px; margin-block-start:12px; }
 .polyrhythm-settings-sections details { border:1px solid #b28b3645; border-radius:9px; }
-.polyrhythm-settings-sections summary {
+:is(.polyrhythm-settings-sections, .pulse-engine-panel) summary {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   min-block-size:42px; padding-inline:12px; color:var(--gold); font-weight:600; cursor:pointer; list-style:none;
 }
-.polyrhythm-settings-sections summary::-webkit-details-marker { display:none; }
-.polyrhythm-settings-sections summary::after {
+:is(.polyrhythm-settings-sections, .pulse-engine-panel) summary::-webkit-details-marker { display:none; }
+:is(.polyrhythm-settings-sections, .pulse-engine-panel) summary::after {
   content:""; inline-size:7px; block-size:7px; margin-inline-end:3px;
   border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg);
 }
-.polyrhythm-settings-sections details[open] summary::after { transform:rotate(225deg); }
-.polyrhythm-settings-sections summary:focus-visible { outline:2px solid var(--gold); outline-offset:-3px; border-radius:8px; }
+:is(.polyrhythm-settings-sections details, .pulse-engine-panel)[open] summary::after { transform:rotate(225deg); }
+:is(.polyrhythm-settings-sections, .pulse-engine-panel) summary:focus-visible { outline:2px solid var(--gold); outline-offset:-3px; border-radius:8px; }
 .polyrhythm-settings-fields { display:grid; gap:8px; padding:4px 12px 10px; }
 .polyrhythm-settings-fields label { display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
 .polyrhythm-settings-fields > label { min-block-size:26px; }
@@ -3846,7 +3846,9 @@ p.simulation-settings-help {
     border-radius:12px;
     background:#b28b360a;
 }
-.pulse-engine-panel > fieldset + fieldset {
+.pulse-engine-panel { padding:0; }
+.pulse-engine-fields { padding:4px clamp(8px,3vw,14px) clamp(8px,3vw,14px); }
+.pulse-engine-fields > fieldset + fieldset {
     margin-block-start:16px;
 }
 .pulse-engine-panel .pulse-control-group {

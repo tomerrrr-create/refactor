@@ -61,7 +61,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
                     <label><span></span><input type="checkbox" name="paletteAlternate" role="switch"></label>
                 </div>
             </details>
-            <details data-settings-section="display" open>
+            <details data-settings-section="display">
                 <summary data-label="technician_group_display"></summary>
                 <div class="polyrhythm-settings-fields">
                     ${displayOptions.map(([key])=>`<label><span></span><input type="checkbox" name="${key}" data-display-effect="${key}" role="switch"></label>`).join('')}
@@ -214,7 +214,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     onLanguageChange(() => { if (dialog.open) renderLabels(); });
     return {
         open() {
-            for (const section of sections) section.open=section.dataset.settingsSection==='display';
+            for (const section of sections) section.open=false;
             ({slots,index}=getCycle());
             slots=[...slots];
             cycleChecks.forEach((checkbox,position)=>{checkbox.checked=slots[position].enabled;});

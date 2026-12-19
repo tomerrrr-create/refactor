@@ -120,6 +120,7 @@ try {
   await page.evaluate(()=>spiralTest.openPulse());
   const pulseDialog=page.locator('#pulseSettingsDialog');
   assert.equal(await pulseDialog.locator('[data-cycle-slot="0"] [data-pulse-glyph]:visible').getAttribute('data-pulse-glyph'),'interactions');
+  await pulseDialog.locator('.pulse-engine-panel > summary').click();
   assert.equal(await pulseDialog.locator('[data-pulse-control-preset="0"]').getAttribute('aria-pressed'),'true','preset I is selected for Together');
   await pulseDialog.locator('.pulse-step-row:has([data-pulse-step="primeFibonacci"]) [data-increase]').click();
   await pulseDialog.locator('[type=submit]').click();
