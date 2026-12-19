@@ -243,3 +243,48 @@ test('coordinated motion preserves a circular gradient across repeated shared be
  assert(variation(coordinated)<2*variation(initial));
  assert(variation(coordinated)<variation(original));
 });
+
+test('optional stagger rotates alternate blocks across two beats and resumes the pending group', () => {
+ const n=4, ratio={horizontal:4,vertical:8};
+ const board=makeBoard(n), state=createPolyrhythmState(n,ratio,false,undefined,0,false,{staggerRotation:true});
+ runPolyrhythmGeneration(n,board,state);
+ const beforeTurn=colors(board);
+ runPolyrhythmGeneration(n,board,state);
+ assert.deepEqual(colors(board).map((k,i)=>k!==beforeTurn[i]),
+  [true,true,false,false,true,true,false,false,false,false,true,true,false,false,true,true]);
+ assert.equal(state.pendingRotation,true);
+
+ const resumed=restorePolyrhythmState(JSON.parse(JSON.stringify(state)));
+ const copy=structuredClone(board);
+ runPolyrhythmGeneration(n,copy,resumed);
+ assert.equal(resumed.pendingRotation,undefined);
+ for(let i=0;i<13;i++)runPolyrhythmGeneration(n,board,state);
+ for(let i=0;i<12;i++)runPolyrhythmGeneration(n,copy,resumed);
+ assert.deepEqual(board,copy);
+ assert.deepEqual(state,resumed);
+ assert.deepEqual(colors(board).sort((a,b)=>a-b),beforeTurn.sort((a,b)=>a-b));
+});
+
+test('equal beats still alternate block groups and persist a four-beat phase', () => {
+ const n=4, ratio={horizontal:4,vertical:4};
+ const staggered=makeBoard(n), standard=makeBoard(n);
+ const state=createPolyrhythmState(n,ratio,false,undefined,0,false,{staggerRotation:true});
+ const reference=createPolyrhythmState(n,ratio);
+ for(let i=0;i<4;i++){
+  runPolyrhythmGeneration(n,staggered,state);
+  assert.deepEqual(restorePolyrhythmState(state),state);
+  if(i%2===1){
+   runPolyrhythmGeneration(n,standard,reference);
+   assert.deepEqual(staggered,standard);
+  }
+ }
+});
+
+test('both optional switches default off and round-trip independently in a cycle slot', () => {
+ const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ assert(defaults.every(slot=>!slot.reduceFlicker&&!slot.staggerRotation));
+ const slots=defaults.map((slot,i)=>({...slot,...(i===0 ? {reduceFlicker:true} : i===1 ? {staggerRotation:true} : {})}));
+ const settings={...defaultWorkspaceSettings()};
+ settings.cycles={...settings.cycles,polyrhythm:slots};
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
+});

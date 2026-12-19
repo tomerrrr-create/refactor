@@ -33,6 +33,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             ${numberField('horizontal',1,POLYRHYTHM_MAX_BEATS)}
             ${numberField('vertical',1,POLYRHYTHM_MAX_BEATS)}
             <label><span></span><input type="checkbox" name="blendSharedBeat" role="switch"></label>
+            <label><span></span><input type="checkbox" name="reduceFlicker" role="switch"></label>
         </div>
         <fieldset class="polyrhythm-settings-fields">
             <legend></legend>
@@ -42,6 +43,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
                 <output for="polyrhythm-sort-allowance" dir="ltr"></output>
                 <input id="polyrhythm-sort-allowance" name="sortAllowance" type="range" min="0" max="100" step="1" value="${DEFAULT_POLYRHYTHM_SORT_ALLOWANCE}">
             </div>
+            <label><span></span><input type="checkbox" name="staggerRotation" role="switch"></label>
             ${numberField('size',2,POLYRHYTHM_MAX_BLOCK_SIZE)}
             ${numberField('skipPercent',0,100)}
             ${numberField('steps',1,POLYRHYTHM_MAX_ROTATION_STEPS)}
@@ -50,7 +52,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, blendSharedBeat, sortAware, sortAllowance, size, skipPercent, steps } = form.elements;
+    const { horizontal, vertical, blendSharedBeat, reduceFlicker, staggerRotation, sortAware, sortAllowance, size, skipPercent, steps } = form.elements;
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
     const cycleLabel = dialog.querySelector('.polyrhythm-cycle-label');
     const sortSlider = sortAllowance.parentElement;
@@ -119,14 +121,18 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
             blendSharedBeat:blendSharedBeat.checked,
+            reduceFlicker:reduceFlicker.checked,
+            staggerRotation:staggerRotation.checked,
             sortAware:sortAware.checked,
             sortAllowance:sortAllowance.valueAsNumber
         };
     }
-    function setValues({ratio,rotation,blendSharedBeat:blend,sortAware:followSort,sortAllowance:allowance}) {
+    function setValues({ratio,rotation,blendSharedBeat:blend,reduceFlicker:reduce=false,staggerRotation:stagger=false,sortAware:followSort,sortAllowance:allowance}) {
         horizontal.value = ratio.horizontal;
         vertical.value = ratio.vertical;
         blendSharedBeat.checked = blend;
+        reduceFlicker.checked = reduce;
+        staggerRotation.checked = stagger;
         sortAware.checked = followSort;
         sortAllowance.value = allowance;
         updateSortSlider();
@@ -146,6 +152,11 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             cycleChecks[position].setAttribute('aria-label',cycleLabel.textContent+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name));
         });
         blendSharedBeat.closest('label').querySelector('span').textContent=getText('polyrhythm_display_blend');
+        for (const [input, key] of [[reduceFlicker,'polyrhythm_reduce_flicker'], [staggerRotation,'polyrhythm_stagger_rotation']]) {
+            const label = input.closest('label');
+            label.querySelector('span').textContent = getText(key);
+            label.title = getText(key+'_help');
+        }
         const sortLabel = sortAware.closest('label');
         sortLabel.querySelector('span').textContent=getText('polyrhythm_sort_aware');
         sortLabel.title=getText('polyrhythm_sort_aware_help');
