@@ -1,6 +1,37 @@
 import { polyrhythmRingIndex } from './simulations/polyrhythm.js';
+import { hexToRgb } from './colors.js';
 
 const wrap = (offset,length) => ((offset % length) + length) % length;
+let underlay;
+
+function drawRasterUnderlay(ctx,width,height,n,board,colors,gold,motion) {
+    if (!underlay || underlay.n!==n) {
+        const canvas=ctx.canvas.ownerDocument.createElement('canvas');
+        canvas.width=canvas.height=n;
+        const layer=canvas.getContext('2d');
+        const bitmap=layer.createImageData(n,n);
+        bitmap.data.fill(255);
+        underlay={n,canvas,layer,bitmap};
+    }
+    const {canvas,layer,bitmap}=underlay;
+    const data=bitmap.data, count=colors.length;
+    for (let i=0,j=0; i<board.length; i++,j+=4) {
+        const tile=board[i], to=tile.isGold?gold:colors[wrap(tile.k,count)];
+        if (motion.moving[i] && !tile.isGold) {
+            const from=colors[wrap(motion.colors[i],count)];
+            data[j]=(from[0]+to[0]+1)>>1;
+            data[j+1]=(from[1]+to[1]+1)>>1;
+            data[j+2]=(from[2]+to[2]+1)>>1;
+        } else {
+            data[j]=to[0];
+            data[j+1]=to[1];
+            data[j+2]=to[2];
+        }
+    }
+    layer.putImageData(bitmap,0,0);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(canvas,0,0,width,height);
+}
 
 export function createPolyrhythmMotion(n, board) {
     const colors = Int32Array.from(board,tile=>tile.k);
@@ -32,27 +63,21 @@ export function drawPolyrhythmMotion(ctx, width, height, gap, n, board, palette,
     const cell = (width - (n - 1) * gap) / n;
     const pitch = cell + gap;
     const color = rank => palette[wrap(rank,palette.length)];
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0,0,width,height);
-
-    // Stationary areas include protected cells and any block that skipped the beat.
-    for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n;) {
-            const i = y*n+x;
-            if (motion.moving[i]) { x++; continue; }
-            const tile = board[i];
-            const shade = tile.isGold ? gold : color(tile.k);
-            let end = x+1;
-            if (!gap) {
-                while (end < n && !motion.moving[y*n+end]) {
-                    const next = board[y*n+end];
-                    if ((next.isGold ? gold : color(next.k)) !== shade) break;
-                    end++;
-                }
+    const colors=palette.map(hexToRgb);
+    if (!gap) drawRasterUnderlay(ctx,width,height,n,board,colors,hexToRgb(gold),motion);
+    else {
+        ctx.fillStyle='#000000';
+        ctx.fillRect(0,0,width,height);
+        for (let i=0;i<board.length;i++) {
+            const tile=board[i];
+            let shade=tile.isGold?gold:color(tile.k);
+            if (motion.moving[i] && !tile.isGold) {
+                const from=colors[wrap(motion.colors[i],colors.length)];
+                const to=colors[wrap(tile.k,colors.length)];
+                shade=`rgb(${to.map((channel,j)=>(channel+from[j]+1)>>1).join(',')})`;
             }
             ctx.fillStyle = shade;
-            ctx.fillRect(x*pitch,y*pitch,(end-x)*cell,cell);
-            x = end;
+            ctx.fillRect((i%n)*pitch,Math.floor(i/n)*pitch,cell,cell);
         }
     }
 

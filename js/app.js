@@ -5085,10 +5085,11 @@ function getPolyrhythmState(){
 function runPolyrhythmEvolution(){
     const state=currentPolyrhythmState();
     const motion=polyrhythmAnimateTiles && !state.coordinated ? createPolyrhythmMotion(n,boardState) : null;
-    if (polyrhythmBlendSharedBeat && polyrhythmPreviousColors?.length!==boardState.length) {
+    const blend=polyrhythmBlendSharedBeat && !polyrhythmAnimateTiles;
+    if (blend && polyrhythmPreviousColors?.length!==boardState.length) {
         polyrhythmPreviousColors=new Int32Array(boardState.length);
     }
-    const previousColors=polyrhythmBlendSharedBeat ? polyrhythmPreviousColors : null;
+    const previousColors=blend ? polyrhythmPreviousColors : null;
     const blendBeat=runPolyrhythmGeneration(n,boardState,state,previousColors,motion);
     if (motion?.swaps.length || motion?.rings.length) return {motion};
     return previousColors && blendBeat ? {previousColors} : null;

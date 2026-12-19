@@ -79,6 +79,11 @@ test('2:4 and 4:8 produce the same steps with the same seeded block rotation',()
 
 test('tile motion captures a vertical crossing and a block midpoint without affecting final pigments',()=>{
  const palette=['#ff0000','#00ff00','#0000ff','#ffffff'];
+ let underlay;
+ const document={createElement:()=>({getContext:()=>({
+  createImageData:(width,height)=>({data:new Uint8ClampedArray(width*height*4)}),
+  putImageData:bitmap=>{underlay=Array.from(bitmap.data);}
+ })})};
  for(const [phase,redX,redY] of [[0,-2.8,5],[1,5,0]]){
   const board=makeBoard(2), original=structuredClone(board);
   const motion=createPolyrhythmMotion(2,board), state={...createPolyrhythmState(2),phase};
@@ -88,8 +93,10 @@ test('tile motion captures a vertical crossing and a block midpoint without affe
   assert.deepEqual(board,original);
   assert.deepEqual(state,plainState);
   const draws=[];
-  const ctx={fillRect(x,y){draws.push([this.fillStyle,x,y]);}};
+  const ctx={canvas:{ownerDocument:document},drawImage(){assert(underlay);},fillRect(x,y){draws.push([this.fillStyle,x,y]);}};
   drawPolyrhythmMotion(ctx,20,20,0,2,board,palette,'#ffd700',motion);
+  assert.deepEqual(underlay.slice(0,4),[128,0,128,255]);
+  assert.deepEqual(underlay.slice(4,8),phase===0?[128,255,128,255]:[128,128,0,255]);
   const [,x,y]=draws.find(([shade])=>shade===palette[0]);
   assert(Math.abs(x-redX)<1e-8);
   assert.equal(y,redY);
