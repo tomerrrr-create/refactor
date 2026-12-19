@@ -985,6 +985,12 @@ Resonance settings share the Cracks dialog design: Frequency and Strength come f
 
 Dialog Save applies working rules; see the [profile saving policy](#saving-exporting-and-copying-profiles) for reopening. Per-map frequency/strength tables are separate preference fields.
 
+### Polyrhythm
+
+Polyrhythm moves the colors already on the board in a 3:4 rhythm. Within twelve generations, a horizontal beat falls every fourth generation, and a vertical beat falls every third. Each swaps adjacent colors along its axis. At the shared beat, pairs give way to clockwise quarter turns of 2×2 blocks. Successive beats use alternating offsets so colors can move between blocks. The edges stay bounded, and any pair or block containing a protected gold tile is skipped. Drawing while it runs adds pigment directly to the next beat.
+
+The control is in Geometry by default. Tap to select it, use Play or advance one generation at a time, and hold to see its explanation. The 24-generation phase includes the alternating offset and is recorded in artwork, Undo/Redo and recipes. It resumes on Play after a pause and resets on a fresh selection. The engine uses the same deterministic operation for Play and Step, with no additional settings or clock.
+
 ## 7. Additional systems
 
 ### Palette remapping

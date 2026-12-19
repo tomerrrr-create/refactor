@@ -74,6 +74,12 @@ export const evolutionExplanations = {
         ['Острова','Лист копирует соседние цвета. Капля собирает пигменты в пятна. Смахните вверх на капле для выбора готового варианта или настройки масла.'],
         ['Eilanden','Het blad kopieert buurkleuren. De druppel groepeert pigmenten. Veeg omhoog op de druppel voor presets en instellingen.']
     ],
+    polyrhythm: [
+        ['Polyrhythm', 'Three beats move colors sideways and four move them vertically. Squares turn where the beats meet. Paint to join the rhythm.'],
+        ['פוליריתמוס', 'שלוש פעימות מזיזות צבעים לרוחב וארבע מזיזות אותם לאורך. כשהן נפגשות, ריבועי צבע עושים רבע סיבוב. אפשר לצייר בזמן ההרצה.'],
+        ['Полиритмия', 'Три удара двигают цвета по горизонтали, четыре — по вертикали. При совпадении квадрат поворачивается. Рисовать можно и на ходу.'],
+        ['Polyritme', 'Drie slagen bewegen kleuren horizontaal en vier verticaal. Waar ze samenvallen, draaien vierkanten. Teken gerust tijdens het afspelen.']
+    ],
     cymatics: [
         ['Cymatics', 'Existing colors gather along the quiet lines of standing waves, forming Chladni-inspired patterns.'],
         ['סימטיקה', 'הצבעים נאספים לאורך קווי השקט של גלים עומדים ויוצרים תבניות בהשראת צורות כלדני.'],

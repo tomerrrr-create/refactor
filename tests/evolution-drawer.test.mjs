@@ -9,7 +9,7 @@ test('permanent drawers reserve bottom center and retain the approved default or
  assert.equal(DEFAULT_EVOLUTION_LAYOUT.length,30);
  assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(0,10),['sandpile','magnet','gameOfLife','brightnessEvo','islands','nudgeBrighter','gravitationalSort',null,'erosion','contour']);
  assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(10,20),['ink','dla','pulseSparks','network','turing','cymatics','tree',null,'fibonacci','spiral']);
- assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(20),['crystal','octagonal','apollonian','voronoi','pinwheel-map','breathe',null,null,null,null]);
+ assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(20),['crystal','octagonal','apollonian','voronoi','pinwheel-map','breathe','polyrhythm',null,null,null]);
  complete(DEFAULT_EVOLUTION_LAYOUT);
  for(const e of EVOLUTION_CATALOG)for(const lang of ['en','he','ru','nl'])assert(translations[e.key]?.[lang]);
  for(const lang of ['en','he','ru','nl'])assert(translations.drawer_navigation_slot[lang]);
@@ -54,10 +54,10 @@ test('legacy ten-place layouts migrate without losing controls or mutating the i
 test('arranging occupied and empty places preserves every simulation and protects navigation',()=>{
  const original=[...DEFAULT_EVOLUTION_LAYOUT],swap=moveEvolutionSlot(original,5,13);
  assert.equal(swap[5],'network');assert.equal(swap[13],'nudgeBrighter');
- const moved=moveEvolutionSlot(swap,13,26);assert.equal(moved[13],null);assert.equal(moved[26],'nudgeBrighter');complete(moved);
- assert.deepEqual(original,DEFAULT_EVOLUTION_LAYOUT);assert.deepEqual(moveEvolutionSlot(moved,26,26),moved);
+ const moved=moveEvolutionSlot(swap,13,28);assert.equal(moved[13],null);assert.equal(moved[28],'nudgeBrighter');complete(moved);
+ assert.deepEqual(original,DEFAULT_EVOLUTION_LAYOUT);assert.deepEqual(moveEvolutionSlot(moved,28,28),moved);
  assert.deepEqual(assignEvolutionSlot(original,18,'nudgeBrighter'),moveEvolutionSlot(original,5,18));
- for(const [from,to] of [[-1,0],[0,31],[.5,0],[26,0],[0,7],[0,17],[0,27],[7,0]])assert.throws(()=>moveEvolutionSlot(original,from,to));
+ for(const [from,to] of [[-1,0],[0,31],[.5,0],[28,0],[0,7],[0,17],[0,27],[7,0]])assert.throws(()=>moveEvolutionSlot(original,from,to));
  for(const reserved of INTERNAL_NAV_SLOTS)assert.throws(()=>assignEvolutionSlot(original,reserved,'dla'));
 });
 test('stockpile moves and swaps share the drawer move and settings format',()=>{

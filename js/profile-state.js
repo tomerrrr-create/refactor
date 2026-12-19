@@ -75,7 +75,7 @@ const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'network', 'dla', null, 'spiral', 'ink',
     'tree', null, null, null, 'contour',
     'crystal', 'fibonacci', 'pulseSparks', 'apollonian', 'voronoi',
-    'cymatics', null, null, null, 'turing',
+    'cymatics', 'polyrhythm', null, null, 'turing',
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map'
 ]);

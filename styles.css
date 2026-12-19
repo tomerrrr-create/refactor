@@ -1069,6 +1069,7 @@ body {
 #btnSandpile.simulation-active svg,
 #btnNudgeBrighter.simulation-active svg,
 #btnTuring.simulation-active svg,
+#btnPolyrhythm.simulation-active svg,
 #btnPulseSparks.simulation-active svg {
   stroke: var(--gold);
   stroke-width: 2.5; /* Make the icon lines thicker */
@@ -1081,7 +1082,7 @@ body {
 :root[data-simulation-running][data-simulation-effective-theme="gold"] .sim-mode-active :is(
   #btnGameOfLife, #btnMagnetModes, #btnBrightnessEvo, #btnShowBreatheMenu,
   #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour, #btnTree,
-  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnPulseSparks, #btnNudgeBrighter
+  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnPulseSparks, #btnPolyrhythm, #btnNudgeBrighter
 ):not(.simulation-active):not(:disabled) > svg {
   stroke: var(--sim-color);
 }
