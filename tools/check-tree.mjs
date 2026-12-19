@@ -25,7 +25,7 @@ try{for(const touch of [false,true]){
  const tap=locator=>touch?locator.tap():locator.click(),state=()=>page.evaluate(()=>treeTest.state());
  for(let i=0;i<3;i++){if(await page.locator('#btnTree').isVisible())break;await tap(page.locator('#btnEvolutionDrawerInternal'));}
  await tap(page.locator('#btnTree'));await page.evaluate(()=>treeTest.classic());assert.equal((await state()).armed,'tree');
- assert.equal(await page.locator('#btnTree').getAttribute('data-evolution-slot'),'22');
+ assert.equal(await page.locator('#btnTree').getAttribute('data-evolution-slot'),'11');
  const cracksBefore=(await state()).cracks;
  const box=await page.locator('#btnTree').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-45}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}

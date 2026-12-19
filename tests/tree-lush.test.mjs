@@ -21,7 +21,7 @@ test('G has independent growth/canopy/fruit/seasons defaults and profile setting
  assert.throws(()=>validateTreeRules({...fRules,fruitDensity:50}));assert.throws(()=>validateTreePreferences({...prefs,lush:{...prefs.lush,mode:'living-g'}}));
 });
 test('G preserves the beautiful F foundation exactly before foliage starts',()=>{
- let g=fresh(),f=fresh();do{g=advance(g,1);f=advance(f,1,fRules);assert.deepEqual(g.board,f.board);assert.deepEqual(g.state.tips,f.state.tips);assert.equal(g.state.random,f.state.random);}while(g.state.living.phase!=='renewal');
+ let g=fresh(),f=fresh();do{g=advance(g,1);f=advance(f,1,{...fRules,trunkWidth:rules.trunkWidth});assert.deepEqual(g.board,f.board);assert.deepEqual(g.state.tips,f.state.tips);assert.equal(g.state.random,f.state.random);}while(g.state.living.phase!=='renewal');
  assert.equal(g.state.living.version,14);assert.deepEqual(g.state.living.fruits,[]);
 });
 test('G makes a full canopy with far more painted foliage than sparse F',()=>{

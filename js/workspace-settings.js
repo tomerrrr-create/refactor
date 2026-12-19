@@ -1,5 +1,6 @@
 import {PULSE_PRESETS,PULSE_CYCLE_VERSION,capturePulseCycleSlot,pulseSlotControls,validatePulseRules,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
 import {validatePulseControlPresets} from './pulse-control-presets.js';
+import {POLYRHYTHM_PRESETS,validatePolyrhythmCycle,validatePolyrhythmRatio,validatePolyrhythmRotation} from './simulations/polyrhythm.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
@@ -90,6 +91,15 @@ function validateSimulationPreferences(value) {
         if (colorAdvance === undefined) throw new Error('Invalid Fibonacci color advance');
         result.fibonacciColorAdvance = colorAdvance;
     }
+    if (Object.hasOwn(value,'polyrhythmRatio')) result.polyrhythmRatio=validatePolyrhythmRatio(value.polyrhythmRatio);
+    if (Object.hasOwn(value,'polyrhythmRotation')) {
+        const {size,skipPercent,steps}=validatePolyrhythmRotation(value.polyrhythmRotation);
+        result.polyrhythmRotation={size,skipPercent,steps};
+    }
+    if (Object.hasOwn(value,'polyrhythmBlendSharedBeat')) {
+        if (typeof value.polyrhythmBlendSharedBeat !== 'boolean') throw new Error('Invalid Polyrhythm display setting');
+        result.polyrhythmBlendSharedBeat=value.polyrhythmBlendSharedBeat;
+    }
     if (Object.hasOwn(value, 'fibonacciCornerRoundness')) {
         if (!isCornerRoundness(value.fibonacciCornerRoundness)) throw new Error('Invalid Fibonacci corner roundness');
         result.fibonacciCornerRoundness = value.fibonacciCornerRoundness;
@@ -128,7 +138,7 @@ function validateSimulationPreferences(value) {
         result[key] = value[key];
     }
     let retiredCount = 0;
-    for (const key of ['fibonacciEightNeighbors', 'fibonacciWrapEdges']) {
+    for (const key of ['fibonacciEightNeighbors', 'fibonacciWrapEdges', 'polyrhythmCoordinated', 'polyrhythmAnimateTiles']) {
         if (!Object.hasOwn(value, key)) continue;
         if (typeof value[key] !== 'boolean') throw new Error('Invalid retired simulation preference: ' + key);
         retiredCount++;
@@ -185,6 +195,7 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === '' && key === 'evolutionSlots') { result[key] = validateEvolutionSlots(value); continue; }
         if (path === '' && key === 'evolutionTessellationHomes') { result[key] = validateTessellationHomes(value); continue; }
         if (path === '' && key === 'pulseControlPresets') { result[key]=validatePulseControlPresets(value); continue; }
+        if (path === 'cycles' && key === 'polyrhythm') { result[key]=validatePolyrhythmCycle(value); continue; }
         if (path === 'cycles' && key === 'pulseSparks') { result[key]=validatePulseCycle(value); continue; }
         if (path === 'rules' && key === 'pulseSparks') { result[key]=validatePulsePreferences(value); continue; }
         if (path === 'rules' && key === 'network') { result[key]=validateNetworkRules(value); continue; }
@@ -262,6 +273,19 @@ export function validateWorkspaceSettings(value) {
     settings.brush.size = normalizeBrushSize(settings.brush.size);
     settings.startup.brushSize = normalizeBrushSize(settings.startup.brushSize);
     settings.simulationInit.brushSize = normalizeBrushSize(settings.simulationInit.brushSize);
+    const preferences = settings.simulationPreferences;
+    if (preferences && ['polyrhythmRatio','polyrhythmRotation','polyrhythmBlendSharedBeat'].some(key=>Object.hasOwn(preferences,key))) {
+        const [first, ...others] = POLYRHYTHM_PRESETS;
+        settings.cycles.polyrhythm ??= validatePolyrhythmCycle([{
+            ratio:preferences.polyrhythmRatio ?? first.ratio,
+            rotation:preferences.polyrhythmRotation ?? first.rotation,
+            blendSharedBeat:value.simulationPreferences?.polyrhythmAnimateTiles === true ? first.blendSharedBeat :
+                preferences.polyrhythmBlendSharedBeat ?? first.blendSharedBeat
+        },...others]);
+        delete preferences.polyrhythmRatio;
+        delete preferences.polyrhythmRotation;
+        delete preferences.polyrhythmBlendSharedBeat;
+    }
     const r = settings.rules;
     const importedPulseCycle = value?.cycles?.pulseSparks;
     if (importedPulseCycle) {

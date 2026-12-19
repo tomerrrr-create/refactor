@@ -9,10 +9,11 @@ const FORMER_STANDARD = Object.freeze({
 });
 const previousFirst = pulsePresetControls(FORMER_PULSE_CONTROL_DEFAULTS);
 const formerSecond = {...previousFirst,collisionSpread:true,advanceOnEmission:true};
-const currentSecond = {...previousFirst,fibonacciImpact:true};
+const formerLotus = {...previousFirst,fibonacciImpact:true};
 const formerFirst = {...previousFirst,advanceOnEmission:true,colorRecovery:true};
 const formerThird = {...formerSecond,colorRecovery:true,singlePointCollisions:false};
-const PULSE_CONTROL_PRESET_VERSION = 8;
+const formerFourth = {...formerLotus,limitEmissions:true,emissionLimit:20,collisionSpread:true,advanceOnEmission:true};
+const PULSE_CONTROL_PRESET_VERSION = 10;
 
 export function pulsePresetControls(rules) {
     return {...Object.fromEntries(KEYS.map(key => [key, rules[key]])),fibonacciImpact:rules.fibonacciImpact ?? false};
@@ -20,7 +21,9 @@ export function pulsePresetControls(rules) {
 
 function formerSlots(version) {
     const standard = FORMER_STANDARD;
-    if (version === 6 || version === 7) return [{...formerFirst,collisionNeighborMode:'all'},null,formerThird];
+    if (version === 9) return [null,null,formerFirst,formerFourth];
+    if (version === 8) return [null,formerLotus,formerFirst,formerFourth];
+    if (version === 6 || version === 7) return [{...formerFirst,collisionNeighborMode:'all'},formerLotus,formerThird,formerFourth];
     if (version === 5) return [
         {...pulsePresetControls(FORMER_INTERACTIONS_CONTROLS),collisionNeighborMode:'all'},formerSecond,formerThird
     ];
@@ -48,16 +51,16 @@ export function createPulseControlPresets(rules = INITIAL_PULSE_RULES) {
     const index = sameControls(current,standard) ? 0 : null;
     return {version:PULSE_CONTROL_PRESET_VERSION,index,slots:[
         {...standard,collisionNeighborMode:INITIAL_PULSE_RULES.collisionNeighborMode},
-        {...currentSecond},
-        {...formerFirst},
-        {...currentSecond,limitEmissions:true,emissionLimit:20,collisionSpread:true,advanceOnEmission:true}
+        {...previousFirst,advanceOnEmission:true},
+        {...formerFirst,collisionSpread:true,limitEmissions:true,emissionLimit:50},
+        {...formerFirst}
     ]};
 }
 
 export function validatePulseControlPresets(value) {
     const {version,index,slots} = value ?? {};
-    if (![undefined,2,3,4,5,6,7,PULSE_CONTROL_PRESET_VERSION].includes(version) || !Array.isArray(slots) ||
-        slots.length !== ([7,PULSE_CONTROL_PRESET_VERSION].includes(version) ? 4 : 3) ||
+    if (![undefined,2,3,4,5,6,7,8,9,PULSE_CONTROL_PRESET_VERSION].includes(version) || !Array.isArray(slots) ||
+        slots.length !== ([7,8,9,PULSE_CONTROL_PRESET_VERSION].includes(version) ? 4 : 3) ||
         (index !== null && (!Number.isInteger(index) || index < 0 || index >= slots.length))) {
         throw Error('Invalid Pulse Sparks control presets');
     }
@@ -70,12 +73,16 @@ export function validatePulseControlPresets(value) {
             slot.emissionCooldown > PULSE_MAX_EMISSION_COOLDOWN || Object.keys(slot).some(key=>
                 key!=='fibonacciImpact' && !KEYS.includes(key) &&
                 !(position===0 && key==='collisionNeighborMode' && PULSE_NEIGHBOR_OPTIONS.includes(slot[key])) &&
-                !(position===3 && key==='emissionLimit' && (slot[key]===null || Number.isSafeInteger(slot[key]) && slot[key]>0)))) {
+                !([2,3].includes(position) && key==='emissionLimit' && (slot[key]===null || Number.isSafeInteger(slot[key]) && slot[key]>0)))) {
             throw Error('Invalid Pulse Sparks control preset');
         }
         const controls = pulsePresetControls(slot);
         if (position === 0) controls.collisionNeighborMode = slot.collisionNeighborMode ?? INITIAL_PULSE_RULES.collisionNeighborMode;
-        if (position === 3) controls.emissionLimit = Object.hasOwn(slot,'emissionLimit') ? slot.emissionLimit : defaults.slots[3].emissionLimit;
+        if (position === 2 || position === 3) {
+            if (Object.hasOwn(slot,'emissionLimit')) controls.emissionLimit = slot.emissionLimit;
+            else if (position === 2) controls.emissionLimit = defaults.slots[position].emissionLimit;
+            else if (priorDefaults) controls.emissionLimit = formerFourth.emissionLimit;
+        }
         const prior = priorDefaults?.[position];
         if (prior && sameControls(controls,prior)) return defaults.slots[position];
         return controls;

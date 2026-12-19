@@ -1,4 +1,5 @@
 // Native controls/painting plus Network checkpoints, settings, history and recipe replay.
+import { LUMINANCE_SORT_ICON, SORT_MODES } from '../js/colors.js';
 import {readFile,mkdir} from 'node:fs/promises';import {createServer} from 'node:http';import path from 'node:path';import {fileURLToPath} from 'node:url';import assert from 'node:assert/strict';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright'),root=fileURLToPath(new URL('../dist/',import.meta.url));
 const artifacts='/tmp/network-check';await mkdir(artifacts,{recursive:true});
@@ -35,6 +36,15 @@ try{for(const touch of [false,true]){
  const boot=async reload=>{await(reload?page.reload():page.goto(base));await page.waitForFunction(()=>window.networkTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));};
  const state=()=>page.evaluate(()=>networkTest.state()),tap=async s=>touch?page.locator(s).tap():page.locator(s).click();
  const open=async()=>{await page.evaluate(()=>networkTest.open());await page.locator('#networkSettingsDialog').waitFor({state:'visible'});await page.waitForTimeout(240);};
+ const setPercent=async (key,target)=>{
+  const value=page.locator('#network-'+key);
+  await value.evaluate((output,{key,target})=>{
+   const current=parseInt(output.value,10);
+   const button=document.getElementById('network-'+key+(current<target?'-increase':'-decrease'));
+   for(let i=0;i<Math.abs(target-current);i++) button.click();
+  },{key,target:Number(target)});
+  assert.equal(await value.textContent(),Number(target)+'%');
+ };
  const replay=async text=>{await page.evaluate(text=>networkTest.replay(text),text);await page.waitForFunction(()=>networkTest.done(),null,{timeout:20000});return state();};
  await boot(false);
  if(process.env.NETWORK_HISTORY_SETTINGS_ONLY){
@@ -52,7 +62,7 @@ try{for(const touch of [false,true]){
   await tap('[data-network-mode="palette"]');
   await tap('[data-network-background="first"]');
   for(const [key,value] of [['growth','85'],['branching','37'],['persistence','25']]){
-   await dialog.locator('#network-'+key).fill(value);
+   await setPercent(key,value);
   }
   await tap('#networkSettingsDialog [type=submit]');
   const chosen={growth:85,branching:37,persistence:25,backgroundMode:'first'};
@@ -84,7 +94,7 @@ try{for(const touch of [false,true]){
   await open();
   assert.equal(await dialog.locator('[data-network-mode="palette"]').getAttribute('aria-pressed'),'true');
   assert.equal(await dialog.locator('[data-network-background="first"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await dialog.locator('#network-growth').inputValue(),'85');
+  assert.equal(await dialog.locator('#network-growth').textContent(),'85%');
   await tap('#networkSettingsDialog [data-cancel]');
   await tap('#btnRedo');
   await tap('#btnStepForward');
@@ -104,7 +114,7 @@ try{for(const touch of [false,true]){
  }
  if(process.env.NETWORK_SPATIAL_ONLY){
   await page.evaluate(()=>networkTest.setup());await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);await tap('#btnNetwork');
-  const before=await state();assert.equal(before.rules.mode,'spatial');assert.equal(before.rules.backgroundMode,'luminance');
+  const before=await state();assert.equal(before.rules.mode,'spatial');assert.equal(before.rules.backgroundMode,undefined);
   assert(await page.locator('#btnNetwork .network-spatial-icon').isVisible());
   assert.equal(await page.locator('#btnNetwork .network-spatial-icon > *').count(),2);
   await page.locator('#btnNetwork').screenshot({path:path.join(artifacts,touch?'spatial-icon-he.png':'spatial-icon-en.png')});
@@ -114,11 +124,11 @@ try{for(const touch of [false,true]){
   await tap('#btnNetwork');assert.equal((await state()).armed,null);await tap('#btnNetwork');assert.equal((await state()).rules.mode,'spatial');
   await open();assert.deepEqual(await page.locator('[data-network-mode]').evaluateAll(buttons=>buttons.map(b=>b.dataset.networkMode)),['spatial','palette']);
   assert.equal(await page.locator('[data-network-background="first"]').isDisabled(),true);
-  assert.equal(await page.locator('[data-network-background="luminance"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-network-background="auto"]').getAttribute('aria-pressed'),'true');
   await page.locator('[data-network-mode="palette"]').click();await page.locator('#networkSettingsDialog [data-cancel]').click();assert.equal((await state()).rules.mode,'spatial');
-  await open();await page.locator('[data-network-background="auto"]').click();await page.locator('#networkSettingsDialog [data-reset]').click();assert.equal(await page.locator('[data-network-mode="spatial"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-network-background="luminance"]').getAttribute('aria-pressed'),'true');await page.locator('#networkSettingsDialog [data-cancel]').click();
-  // Reset retains Palette order too, while restoring its new luminance default.
-  await tap('#btnNetwork');await open();await page.locator('[data-network-background="auto"]').click();await page.locator('#networkSettingsDialog [data-reset]').click();assert.equal(await page.locator('[data-network-mode="palette"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-network-background="luminance"]').getAttribute('aria-pressed'),'true');await page.locator('#networkSettingsDialog [type=submit]').click();
+  await open();await page.locator('[data-network-background="auto"]').click();await page.locator('#networkSettingsDialog [data-reset]').click();assert.equal(await page.locator('[data-network-mode="spatial"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-network-background="auto"]').getAttribute('aria-pressed'),'true');await page.locator('#networkSettingsDialog [data-cancel]').click();
+  // Reset retains Palette order too, while restoring its new calculated default.
+  await tap('#btnNetwork');await open();await page.locator('[data-network-background="auto"]').click();await page.locator('#networkSettingsDialog [data-reset]').click();assert.equal(await page.locator('[data-network-mode="palette"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-network-background="auto"]').getAttribute('aria-pressed'),'true');await page.locator('#networkSettingsDialog [type=submit]').click();
   await tap('#btnNetwork');await tap('#btnNetwork');await tap('#btnStepForward');assert.equal((await state()).runtime.frame,1);assert.equal((await state()).runtime.mode,'spatial');
   await tap('#btnPlayPauseLife');await page.waitForFunction(()=>networkTest.state().gen>=8);
   const gen=(await state()).gen;await tap('#btnNetwork');assert.equal((await state()).rules.mode,undefined);assert((await state()).playing);assert((await state()).gen>=gen);
@@ -127,7 +137,7 @@ try{for(const touch of [false,true]){
   const played=await replay(live.logs.join('\n'));assert.deepEqual(played.tiles,live.tiles);assert.deepEqual(played.runtime,live.runtime);
   const audit=await page.evaluate(()=>networkTest.transitionAudit());assert.equal(audit.modes.length,40);assert(audit.modes.includes('spatial'));assert(audit.modes.includes('palette'));
   await page.evaluate(()=>networkTest.setup());await tap('#btnNetwork');assert.equal((await state()).rules.mode,'spatial');
-  await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.mode,'spatial');assert.equal((await state()).personal.backgroundMode,'luminance');
+  await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.mode,'spatial');assert.equal((await state()).personal.backgroundMode,undefined);
   assert.deepEqual(errors,[]);console.log('PASS spatial-first defaults',JSON.stringify({touch,icons:true,live:true,replay:true,profile:true}));await context.close();continue;
  }
  if(process.env.NETWORK_BACKGROUND_ONLY){
@@ -135,34 +145,78 @@ try{for(const touch of [false,true]){
   const dialog=page.locator('#networkSettingsDialog'),choice=mode=>dialog.locator('[data-network-background="'+mode+'"]');
   const save=async mode=>{await open();await choice(mode).click();await dialog.locator('[type=submit]').click();};
   const pressed=mode=>choice(mode).getAttribute('aria-pressed');
-  await open();assert.equal(await pressed('luminance'),'true');assert.equal(await dialog.locator('[data-network-background]').count(),3);await choice('first').click();await dialog.locator('[data-cancel]').click();assert.equal((await state()).personal.backgroundMode,'luminance');
+  await open();assert.equal(await pressed('auto'),'true');assert.equal(await dialog.locator('[data-network-background]').count(),3);await choice('first').click();await dialog.locator('[data-cancel]').click();assert.equal((await state()).personal.backgroundMode,undefined);
   await save('first');await tap('#btnStepForward');let first=await state();assert.equal(first.runtime.background,0);assert.equal(first.personal.backgroundMode,'first');
   await page.evaluate(()=>networkTest.sort('reversed'));await tap('#btnStepForward');let reversed=await state();assert.equal(reversed.runtime.background,0);assert.notEqual(first.palette[0],reversed.palette[0]);
   await save('luminance');await tap('#btnStepForward');let darkest=await state();assert.equal(darkest.palette[darkest.runtime.background],darkest.darkest);
   await page.evaluate(()=>networkTest.sort('luminance'));await tap('#btnStepForward');darkest=await state();assert.equal(darkest.palette[darkest.runtime.background],darkest.darkest);
   await save('auto');const beforeVote=await state(),counts=Array(beforeVote.palette.length).fill(0);for(const tile of beforeVote.tiles)if(!tile.isGold)counts[tile.k]++;const majority=counts.indexOf(Math.max(...counts));await tap('#btnStepForward');assert.equal((await state()).runtime.background,majority);
-  await open();await choice('auto').click();await dialog.locator('[data-reset]').click();assert.equal(await pressed('luminance'),'true');await dialog.locator('[type=submit]').click();assert.equal((await state()).personal.backgroundMode,'luminance');
+  await open();await choice('auto').click();await dialog.locator('[data-reset]').click();assert.equal(await pressed('auto'),'true');await dialog.locator('[type=submit]').click();assert.equal((await state()).personal.backgroundMode,undefined);
   await tap('#btnPlayPauseLife');await page.waitForFunction(()=>networkTest.state().gen>=8);await save('first');await page.waitForTimeout(100);await tap('#btnPlayPauseLife');const live=await state();assert(live.logs.some(l=>l.includes('SIMULATION_RULES')&&l.includes('"backgroundMode":"first"')));
   await tap('#btnUndo');await tap('#btnRedo');assert.deepEqual((await state()).runtime,live.runtime);assert.deepEqual((await state()).tiles,live.tiles);
   const played=await replay((await state()).logs.join('\n'));assert.deepEqual(played.runtime,live.runtime);assert.deepEqual(played.tiles,live.tiles);
   await open();assert.equal(await pressed('first'),'true');await page.screenshot({path:path.join(artifacts,touch?'background-he.png':'background-en.png')});await dialog.locator('[data-cancel]').click();
-  await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.backgroundMode,'first');
+  await save('luminance');
+  await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.backgroundMode,'luminance');
   assert.deepEqual(errors,[]);console.log('PASS background choices',touch);await context.close();continue;
  }
  if(process.env.NETWORK_SETTINGS_ONLY){
   await page.evaluate(()=>networkTest.setup());await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);await tap('#btnNetwork');
   if(touch){const rect=await page.locator('#btnNetwork').boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2,cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-65}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{const rect=await page.locator('#btnNetwork').boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-65,{steps:5});await page.mouse.up();}
-  await page.locator('#networkSettingsDialog').waitFor({state:'visible'});await page.waitForTimeout(250);assert.equal(await page.locator('.network-setting-row').first().evaluate(e=>getComputedStyle(e).display),'grid');await page.screenshot({path:path.join(artifacts,touch?'touch-settings.png':'desktop-settings.png')});await page.locator('#network-growth').fill('25');await page.locator('#networkSettingsDialog [data-reset]').click();assert.equal(await page.locator('#network-growth').inputValue(),'65');await page.locator('#networkSettingsDialog [data-cancel]').click();console.log('PASS native settings',touch);assert.deepEqual(errors,[]);await context.close();continue;
+  const dialog=page.locator('#networkSettingsDialog');
+  await dialog.waitFor({state:'visible'});
+  await page.waitForTimeout(250);
+  const background=mode=>dialog.locator('[data-network-background="'+mode+'"]');
+  assert.equal(await background('auto').getAttribute('aria-pressed'),'true');
+  assert.equal(await background('auto').textContent(),'ƒ');
+  assert.equal(await background('first').isDisabled(),true);
+  assert.equal(await background('first').locator('.network-first-badge').textContent(),'1');
+  const expectedLuminance=await page.evaluate(markup=>{
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.innerHTML=markup;return svg.innerHTML;
+  },LUMINANCE_SORT_ICON);
+  assert.equal(await background('first').locator('svg').innerHTML(),expectedLuminance);
+  assert.equal(await background('luminance').locator('svg').innerHTML(),expectedLuminance);
+  assert.equal(await dialog.locator('input[type="range"]').count(),0);
+  for(const [key,initial] of [['growth',65],['branching',40],['persistence',75]]){
+   const read=()=>dialog.locator('#network-'+key).textContent();
+   await tap('#network-'+key+'-increase');
+   assert.equal(await read(),(initial+1)+'%');
+   await tap('#network-'+key+'-decrease');
+   assert.equal(await read(),initial+'%');
+  }
+  await setPercent('growth',0);
+  assert(await dialog.locator('#network-growth-decrease').isDisabled());
+  await setPercent('growth',100);
+  assert(await dialog.locator('#network-growth-increase').isDisabled());
+  await tap('#networkSettingsDialog [data-reset]');
+  assert.equal(await dialog.locator('#network-growth').textContent(),'65%');
+  await page.screenshot({path:path.join(artifacts,touch?'touch-settings.png':'desktop-settings.png')});
+  await tap('#networkSettingsDialog [data-cancel]');
+  await page.evaluate(()=>networkTest.sort('temperature'));
+  await open();
+  const temperaturePath=await page.evaluate(markup=>{
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.innerHTML=markup;return svg.querySelector('path').getAttribute('d');
+  },SORT_MODES.find(mode=>mode.method==='temperature').icon);
+  assert.equal(await background('first').locator('path').getAttribute('d'),temperaturePath);
+  assert.equal(await background('luminance').locator('svg').innerHTML(),expectedLuminance);
+  await tap('[data-network-mode="palette"]');
+  assert.equal(await background('first').isEnabled(),true);
+  await tap('[data-network-background="first"]');
+  await tap('#networkSettingsDialog [type=submit]');
+  assert.equal((await state()).personal.backgroundMode,'first');
+  assert.deepEqual(errors,[]);
+  console.log('PASS native settings',touch);
+  await context.close();continue;
  }
  if(process.env.NETWORK_VISUAL_ONLY){await page.evaluate(()=>networkTest.visual());await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);await tap('#btnNetwork');await page.waitForTimeout(350);await page.screenshot({path:path.join(artifacts,touch?'touch-before.png':'desktop-before.png')});await page.evaluate(()=>networkTest.stepMany(500));await page.waitForTimeout(400);await page.locator('#boardCanvas').screenshot({path:path.join(artifacts,touch?'touch-canvas.png':'desktop-canvas.png')});await page.screenshot({path:path.join(artifacts,touch?'touch-after.png':'desktop-after.png')});console.log('PASS visual',touch);await context.close();continue;}
  await page.evaluate(()=>networkTest.setup());assert.equal(await page.locator('#btnNetwork').getAttribute('data-evolution-slot'),'13');await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);assert(await page.locator('#btnNetwork').isVisible());await tap('#btnNetwork');assert.equal((await state()).armed,'network');assert.equal(await page.locator('#btnNetwork').getAttribute('aria-pressed'),'true');
  const before=await state();await tap('#btnStepForward');const stepped=await state();assert.equal(stepped.runtime.frame,1);await tap('#btnUndo');assert.deepEqual((await state()).tiles,before.tiles);assert.equal((await state()).runtime.frame,0);await tap('#btnRedo');assert.deepEqual((await state()).runtime,stepped.runtime);
  const firstRecipe=(await state()).logs.join('\n');const firstPlayed=await replay(firstRecipe);assert.deepEqual(firstPlayed.tiles,stepped.tiles);assert.deepEqual(firstPlayed.runtime,stepped.runtime);
- await open();await page.locator('#network-growth').fill('90');await page.locator('#networkSettingsDialog [data-cancel]').click();assert.equal((await state()).personal.growth,65);
+ await open();await setPercent('growth',90);await page.locator('#networkSettingsDialog [data-cancel]').click();assert.equal((await state()).personal.growth,65);
  await tap('#btnPlayPauseLife');await page.waitForFunction(()=>networkTest.state().gen>=15);
  const rect=await page.locator('#boardCanvas').boundingBox(),a={x:rect.x+rect.width*.3,y:rect.y+rect.height*.4},b={x:rect.x+rect.width*.65,y:rect.y+rect.height*.55};
  if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:a.x+(b.x-a.x)*i/6,y:a.y+(b.y-a.y)*i/6}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:6});await page.mouse.up();}
- await tap('#btnCycleSort');await open();await page.locator('#network-growth').fill('90');await page.locator('#network-branching').fill('35');await page.locator('#networkSettingsDialog [type=submit]').click();assert((await state()).playing);assert.equal((await state()).personal.growth,90);await page.waitForTimeout(120);await tap('#btnPlayPauseLife');const live=await state();assert(live.logs.some(line=>line.includes('DRAW_STROKE')));assert(live.logs.some(line=>line.includes('SIMULATION_RULES')&&line.includes('"growth":90')));
+ await tap('#btnCycleSort');await open();await setPercent('growth',90);await setPercent('branching',35);await page.locator('#networkSettingsDialog [type=submit]').click();assert((await state()).playing);assert.equal((await state()).personal.growth,90);await page.waitForTimeout(120);await tap('#btnPlayPauseLife');const live=await state();assert(live.logs.some(line=>line.includes('DRAW_STROKE')));assert(live.logs.some(line=>line.includes('SIMULATION_RULES')&&line.includes('"growth":90')));
  const liveRecipe=live.logs.join('\n');await tap('#btnUndo');await tap('#btnRedo');assert.deepEqual((await state()).tiles,live.tiles);assert.deepEqual((await state()).runtime,live.runtime);const recipe=(await state()).logs.join('\n');const played=await replay(recipe);assert.deepEqual(played.tiles,live.tiles);assert.deepEqual(played.runtime,live.runtime);
  assert.deepEqual((await replay(liveRecipe)).tiles,live.tiles,'unresolved live replay is exact too');
  const project=await page.evaluate(()=>networkTest.project());await tap('#btnStepForward');await page.evaluate(p=>networkTest.restore(p),JSON.parse(JSON.stringify(project)));assert.deepEqual((await state()).runtime,project.networkState.state);assert.deepEqual((await state()).tiles,live.tiles);
@@ -172,6 +226,6 @@ try{for(const touch of [false,true]){
  // Visual sample begins with the user's existing pigments, rather than a generated object.
  await page.evaluate(()=>{networkTest.visual();});await tap('#btnNetwork');await page.screenshot({path:path.join(artifacts,touch?'touch-before.png':'desktop-before.png')});await page.evaluate(()=>networkTest.stepMany(500));await page.waitForTimeout(400);await page.locator('#boardCanvas').screenshot({path:path.join(artifacts,touch?'touch-canvas.png':'desktop-canvas.png')});await page.screenshot({path:path.join(artifacts,touch?'touch-after.png':'desktop-after.png')});
  await page.evaluate(()=>{networkTest.setup();});await tap('#btnNetwork');await page.evaluate(()=>networkTest.resize(59));await tap('#btnStepForward');assert.equal((await state()).runtime.n,59);const resized=await state();const resizedPlayed=await replay(resized.logs.join('\n'));assert.deepEqual(resizedPlayed.tiles,resized.tiles);assert.deepEqual(resizedPlayed.runtime,resized.runtime);
- await open();await page.locator('#network-growth').fill('90');await page.locator('#networkSettingsDialog [type=submit]').click();await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.growth,90);
+ await open();await setPercent('growth',90);await page.locator('#networkSettingsDialog [type=submit]').click();await page.evaluate(()=>networkTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.growth,90);
  assert.deepEqual(errors,[]);console.log('PASS',JSON.stringify({touch,button:true,settings:true,nativePainting:true,sorting:true,undoRedo:true,macro:true,project:true,profile:true}));await context.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

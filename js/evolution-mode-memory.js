@@ -1,5 +1,5 @@
 import { PULSE_PRESET_CYCLE } from './simulations/pulse-sparks.js';
-import { TREE_MODES } from './tree-settings.js';
+import { DEFAULT_TREE_CYCLE_MODE } from './tree-settings.js';
 import { DEFAULT_WIND_SETTINGS } from './wind-settings.js';
 import { INITIAL_CYMATICS_RULES } from './cymatics-settings.js';
 import { MAGNET_CYCLE } from './magnet-modes.js';
@@ -12,9 +12,9 @@ export const DEFAULT_REMEMBER_SIMULATION_MODES = true;
 export const evolutionModeKey = simulation => ['nudgeBrighter','nudgeDarker'].includes(simulation) ? 'nudge' : simulation;
 // First human-cycle choices. Turing and one-shot utilities have no cycle.
 export const DEFAULT_EVOLUTION_CYCLE_MODES = Object.freeze({
-    gameOfLife:'personal',sandpile:'personal',pulseSparks:PULSE_PRESET_CYCLE[0],gravitationalSort:'up',spiral:DEFAULT_GEOMETRIC_FLOW_CYCLE[0],
+    gameOfLife:'personal',polyrhythm:0,sandpile:'personal',pulseSparks:PULSE_PRESET_CYCLE[0],gravitationalSort:'up',spiral:DEFAULT_GEOMETRIC_FLOW_CYCLE[0],
     magnet:MAGNET_CYCLE[1],brightnessEvo:'brightness',dla:'genetics',breathe:'solo',
-    ink:'turbine2',network:'spatial',fibonacci:FIBONACCI_MODES[0],erosion:'channels',islands:'classic',tree:TREE_MODES[0],contour:'all',cymatics:INITIAL_CYMATICS_RULES.resonanceVersion,nudge:'nudgeBrighter',wind:DEFAULT_WIND_SETTINGS.mode
+    ink:'turbine2',network:'spatial',fibonacci:FIBONACCI_MODES[0],erosion:'channels',islands:'classic',tree:DEFAULT_TREE_CYCLE_MODE,contour:'all',cymatics:INITIAL_CYMATICS_RULES.resonanceVersion,nudge:'nudgeBrighter',wind:DEFAULT_WIND_SETTINGS.mode
 });
 export const defaultEvolutionCycleMode = simulation => DEFAULT_EVOLUTION_CYCLE_MODES[evolutionModeKey(simulation)];
 export function createEvolutionModeMemory({storage, blocked = () => false} = {}) {

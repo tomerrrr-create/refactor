@@ -12,9 +12,10 @@ const palette=['#101815','#9b6a45','#426b35','#86d669','#ce3b55','#edce64','#aa6
 const {agingEnabled,...rules}=hDefaults;
 const fresh=(seed=1234)=>({n:81,state:createTreeState(81,seed),board:Array.from({length:81*81},()=>({k:0,v:0,isGold:false}))});
 function advance(scene,count,tuning=rules,colors=palette){let {n,state,board}=scene;for(let i=0;i<count;i++){const r=runTreeGeneration({n,currentBoardState:board,currentPalette:colors},state,tuning,brush);state=r.nextTreeState;board=r.nextBoardState;}return {n,state,board};}
-test('H shares G growth defaults, adds enabled aging and retains independent profile preferences',()=>{
+test('H has a 4% trunk, enabled aging and independent profile preferences',()=>{
  assert.equal(hDefaults.agingEnabled,true);
- assert.deepEqual({...rules,mode:'living-g'},gRules);
+ assert.equal(rules.trunkWidth,4);
+ assert.deepEqual({...rules,mode:'living-g',trunkWidth:gRules.trunkWidth},gRules);
  let prefs=updateTreePreferences(DEFAULT_TREE_RULES,{...gRules,leafSize:180,fruitDensity:77});const g=treeModeRules(prefs,'living-g');prefs=updateTreePreferences(prefs,{...rules,leafDensity:65,fruitDensity:20});assert.deepEqual(treeModeRules(prefs,'living-g'),g);assert.equal(treeModeRules(prefs).mode,'living-h');assert.equal(treeModeRules(prefs).fruitDensity,20);assert(!Object.hasOwn(prefs.lushH,'mode'));
  const settings=defaultWorkspaceSettings();settings.rules.tree=prefs;assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.tree,prefs);
 });
@@ -37,7 +38,7 @@ test('H staggers individual blades and never evicts visible air or ground leaves
  assert(emitted>500);assert(groundPeak>162,'overflow is allowed to fade instead of being sliced');assert([...clusterTimes.values()].filter(times=>times.size>2).length>50);assert(spring>resting);restoreTreeState(JSON.parse(JSON.stringify(scene.state)));
 });
 test('H checkpoints deeply clone individual clocks and resume exactly mid-fall with sorting/protection',()=>{
- const grown=advance(fresh(),2800),copy=restoreTreeState(JSON.parse(JSON.stringify(grown.state)));const comparison=advance(fresh(),2800,gRules);assert.deepEqual(grown.state.living.nodes,comparison.state.living.nodes);assert.deepEqual(grown.state.living.fruits,comparison.state.living.fruits);assert.equal(grown.state.random,comparison.state.random);assert(grown.state.living.fallingLeaves.length>0);assert.notEqual(copy.living.leaves[0].blades[0],grown.state.living.leaves[0].blades[0]);assert.deepEqual(advance({...structuredClone(grown),state:copy},80),advance(grown,80));
+ const grown=advance(fresh(),2800),copy=restoreTreeState(JSON.parse(JSON.stringify(grown.state)));const comparison=advance(fresh(),2800,{...gRules,trunkWidth:rules.trunkWidth});assert.deepEqual(grown.state.living.nodes,comparison.state.living.nodes);assert.deepEqual(grown.state.living.fruits,comparison.state.living.fruits);assert.equal(grown.state.random,comparison.state.random);assert(grown.state.living.fallingLeaves.length>0);assert.notEqual(copy.living.leaves[0].blades[0],grown.state.living.leaves[0].blades[0]);assert.deepEqual(advance({...structuredClone(grown),state:copy},80),advance(grown,80));
  const reversed=[...palette].reverse(),sorted={...structuredClone(grown),board:grown.board.map(t=>({...t,k:palette.length-1-t.k,v:palette.length-1-t.v}))};assert.deepEqual(advance(grown,1).board.map(t=>palette[t.k]),advance(sorted,1,rules,reversed).board.map(t=>reversed[t.k]));
  const marked=structuredClone(grown),at=marked.board.findIndex(t=>t.k!==0);marked.board[at]={k:4,v:4,isGold:true};marked.state.living.pinned.push(at);assert.deepEqual(advance(marked,20).board[at],marked.board[at]);
  for(const mutate of [s=>s.living.leaves[0].blades.pop(),s=>s.living.leaves[0].blades[0].age=Infinity,s=>s.living.leaves[0].blades[0].cycle=-1,s=>s.living.sheddingCursor=999999]){const bad=structuredClone(grown.state);mutate(bad);assert.throws(()=>restoreTreeState(bad));}

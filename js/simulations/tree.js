@@ -20,7 +20,11 @@ export function restoreTreeState(value){
 }
 export function validateTreeSnapshot(value){
     if(!value||value.treeVersion!==1)throw Error('Invalid Tree snapshot');
-    return {treeVersion:1,rules:validateTreeRules(value.rules),state:restoreTreeState(value.state),brush:validateTreeBrush(value.brush)};
+    const recorded=value.rules;
+    // Older partial F/H snapshots defaulted to the original trunk width.
+    const rules=recorded?.trunkWidth===undefined && (recorded?.mode==='living-f'||recorded?.mode==='living-h')
+        ? {...recorded,trunkWidth:4.5} : recorded;
+    return {treeVersion:1,rules:validateTreeRules(rules),state:restoreTreeState(value.state),brush:validateTreeBrush(value.brush)};
 }
 export function runTreeGeneration(context,previous,rules,brush){
     const state=restoreTreeState(previous?.n===context.n?previous:createTreeState(context.n));

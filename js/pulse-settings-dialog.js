@@ -119,7 +119,8 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   initialValue:currentEmissionLimit,
   apply:input=>{
    slotControls.emissionLimit=input.valueAsNumber;
-   if (controlPresets.index===3) controlPresets.slots[3].emissionLimit=input.valueAsNumber;
+   const {index,slots}=controlPresets;
+   if (index===2 || index===3) slots[index].emissionLimit=slotControls.emissionLimit;
   }
  });
  bindSwitchDialog({
@@ -146,7 +147,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   <output for="pulse-emission-cooldown" aria-live="off"></output>`;
  const controlPresetRow=document.createElement('div');
  controlPresetRow.className='pulse-presets pulse-control-presets';
- const controlPresetButtons=['I','II','III','IV'].map((label,index)=>{
+ const controlPresetButtons=['264','64','23','IV'].map((label,index)=>{
   const button=document.createElement('button');
   button.type='button';
   button.textContent=label;

@@ -21,6 +21,7 @@ const simulations = {
     ...Object.fromEntries(PATTERN_EVOLUTIONS.map(({ id, key, button }) => [id, [key, button]])),
     pulseSparks: ['help_pulseSparks','btnPulseSparks'],
     network: ['help_network','btnNetwork'],
+    polyrhythm: ['help_polyrhythm','btnPolyrhythm'],
     tree: ['help_tree','btnTree'],
     oil: ['help_oil','iconIslandsOil'],
     ink: ['help_ink','btnInk'],

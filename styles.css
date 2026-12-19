@@ -1069,6 +1069,7 @@ body {
 #btnSandpile.simulation-active svg,
 #btnNudgeBrighter.simulation-active svg,
 #btnTuring.simulation-active svg,
+#btnPolyrhythm.simulation-active svg,
 #btnPulseSparks.simulation-active svg {
   stroke: var(--gold);
   stroke-width: 2.5; /* Make the icon lines thicker */
@@ -1081,7 +1082,7 @@ body {
 :root[data-simulation-running][data-simulation-effective-theme="gold"] .sim-mode-active :is(
   #btnGameOfLife, #btnMagnetModes, #btnBrightnessEvo, #btnShowBreatheMenu,
   #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour, #btnTree,
-  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnPulseSparks, #btnNudgeBrighter
+  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnPulseSparks, #btnPolyrhythm, #btnNudgeBrighter
 ):not(.simulation-active):not(:disabled) > svg {
   stroke: var(--sim-color);
 }
@@ -1211,6 +1212,7 @@ body {
 #btnSpiral svg,
 #btnSandpile svg,
 #btnTuring svg,
+#btnPolyrhythm svg,
 #btnPulseSparks svg,
 #btnShowBreatheMenu svg,
 #btnNudgeBrighter svg,
@@ -3238,6 +3240,32 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog button[type=submit] { background:#d5b45d; color:#17160f; border-color:#d5b45d; font-weight:600; }
 .ink-settings-dialog button[data-reset] { margin-inline-end:auto; border-color:transparent; background:transparent; color:#b5b5aa; }
 .ink-settings-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+.polyrhythm-settings-fields { display:grid; gap:10px; margin-block-start:16px; }
+.polyrhythm-settings-fields label { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.polyrhythm-number-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.polyrhythm-number-row + .polyrhythm-number-row { border-block-start:1px solid #b28b3626; }
+.polyrhythm-number-row > label { text-align:start; }
+.polyrhythm-stepper button { touch-action:manipulation; }
+.polyrhythm-stepper input[type=number] {
+  inline-size:6ch; min-block-size:44px; padding:0 2px; border:0;
+  border-radius:6px; background:transparent; color:var(--gold); font:inherit; text-align:center;
+  font-variant-numeric:tabular-nums; appearance:textfield;
+}
+.polyrhythm-stepper input[type=number]:hover { background:#d5aa4810; }
+.polyrhythm-stepper input[type=number]:focus { outline:1px solid var(--gold); outline-offset:-3px; }
+.polyrhythm-settings-fields input[type=number]::-webkit-inner-spin-button { appearance:none; }
+.polyrhythm-cycle-toolbar { margin-block-start:16px; }
+.polyrhythm-cycle-item { display:grid; justify-items:center; }
+.polyrhythm-cycle-item label { display:grid; place-items:center; width:40px; min-height:32px; cursor:pointer; }
+.polyrhythm-cycle-item input { margin:0; width:17px; height:17px; accent-color:var(--gold); }
+.polyrhythm-cycle-item input:disabled { opacity:.55; }
+#polyrhythmSettingsDialog .polyrhythm-cycle-label { margin:0; text-align:center; }
+.polyrhythm-settings-fields input[type=checkbox] { width:20px; height:20px; accent-color:var(--gold); }
+.polyrhythm-sort-slider:not([hidden]) { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; }
+.polyrhythm-sort-slider output { color:var(--gold); font-variant-numeric:tabular-nums; }
+.polyrhythm-sort-slider input { grid-column:1 / -1; width:100%; margin:0; min-height:28px; accent-color:var(--gold); }
+.polyrhythm-settings-fields:where(fieldset) { min-inline-size:0; padding:10px; border:1px solid #b28b3645; border-radius:9px; }
+.polyrhythm-settings-fields legend { padding-inline:5px; color:var(--gold); }
 .vortices-cycle-dialog .vortices-cycle-options {
   display: grid;
   gap: 4px;
@@ -3344,15 +3372,20 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnNetwork svg { stroke:var(--sim-color); }
 #btnNetwork.simulation-active svg { stroke:var(--gold); stroke-width:2.5; }
 
-.network-background-options { display:grid; gap:8px; margin:20px 0 24px; padding:0; border:0; min-width:0; }
-.network-background-options legend { margin-bottom:10px; font-size:13px; color:#ddd9c9; font-weight:600; }
-.network-settings-dialog .network-background-options button { display:grid; grid-template-columns:1fr 16px; column-gap:12px; row-gap:3px; text-align:start; padding:10px 12px; background:#252720; border-color:#454938; }
-.network-background-options button strong { font-size:12px; font-weight:600; line-height:1.4; }
-.network-background-options button span { grid-column:1; font-size:11px; line-height:1.5; color:#adb2a4; }
-.network-background-options button::after { content:''; grid-column:2; grid-row:1 / 3; align-self:center; width:12px; height:12px; border-radius:50%; border:1px solid #858c77; }
-.network-settings-dialog .network-background-options button[aria-pressed="true"] { border-color:#d5b45d; background:#39331f; }
-.network-background-options button[aria-pressed="true"] strong { color:#f1d582; }
-.network-background-options button[aria-pressed="true"]::after { background:#d5b45d; border-color:#d5b45d; box-shadow:inset 0 0 0 3px #39331f; }
+:is(.network-mode-options,.network-background-options) { display:grid; gap:8px; margin:14px 0; padding:0; border:0; min-width:0; }
+:is(.network-mode-options,.network-background-options) legend { margin-bottom:8px; font-size:13px; color:#ddd9c9; font-weight:600; }
+.network-settings-dialog .network-mode-options button { display:grid; grid-template-columns:1fr 16px; gap:12px; text-align:start; padding:8px 12px; background:#252720; border-color:#454938; }
+.network-mode-options button::after { content:''; grid-column:2; align-self:center; width:12px; height:12px; border-radius:50%; border:1px solid #858c77; }
+.network-mode-options button[aria-pressed="true"]::after { background:#d5b45d; border-color:#d5b45d; box-shadow:inset 0 0 0 3px #39331f; }
+.network-background-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.network-settings-dialog .network-background-options button { position:relative; display:grid; place-items:center; min-height:44px; padding:4px; color:#c3b99e; background:#252720; border-color:#454938; }
+.network-background-options button svg { display:block; width:24px; height:24px; }
+.network-background-options button:disabled { opacity:.38; cursor:default; }
+.network-settings-dialog :is(.network-mode-options,.network-background-options) button[aria-pressed="true"] { color:#f1d582; border-color:#d5b45d; background:#39331f; }
+.network-calculated-icon { font:italic 23px/1 Georgia,serif; }
+.network-first-badge { position:absolute; inset-block-start:5px; inset-inline-end:8px; font-size:10px; font-variant-numeric:tabular-nums; }
+.network-setting-row { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#d6d1c5; font-size:14px; }
+.network-setting-row + .network-setting-row { border-block-start:1px solid #b28b3626; }
 
 #btnInk svg { color:var(--sim-color); }
 #btnInk.simulation-active svg { color:var(--gold); }
@@ -3866,14 +3899,14 @@ p.simulation-settings-help {
 }
 .pulse-step-row + .pulse-step-row { border-block-start:1px solid #b28b3626; }
 .pulse-step-row > span { font-size:14px; }
-:is(.pulse-range-value,.oil-range-value) { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
-:is(.pulse-range-value,.oil-range-value) output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
+:is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value) { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
+:is(.pulse-range-value,.oil-range-value,.network-range-value) output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
 .pulse-range-value output.is-negative { color:#fff; }
-:is(.pulse-range-value,.oil-range-value) button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
+:is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value) button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
 .pulse-range-value [data-flip] { touch-action:manipulation; user-select:none; -webkit-touch-callout:none; border-radius:6px; }
-:is(.pulse-range-value,.oil-range-value) button:enabled:hover { color:var(--gold); }
-:is(.pulse-range-value,.oil-range-value) button:focus-visible { outline:1px solid var(--gold); outline-offset:-3px; }
-:is(.pulse-range-value,.oil-range-value) button:disabled { opacity:.45; cursor:default; }
+:is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value) button:enabled:hover { color:var(--gold); }
+:is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value) button:focus-visible { outline:1px solid var(--gold); outline-offset:-3px; }
+:is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value) button:disabled { opacity:.45; cursor:default; }
 .pulse-range-track { position:relative; }
 .pulse-range-track input { display:block; width:100%; height:28px; margin:0; accent-color:var(--gold); }
 .pulse-range-track input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
