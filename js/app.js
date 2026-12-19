@@ -33,7 +33,7 @@ import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,DEFAULT_POLYRHYTHM_ROTATION,createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,
     polyrhythmStateRatio,samePolyrhythmRatio,samePolyrhythmRotation,validatePolyrhythmCycle,validatePolyrhythmRotation} from './simulations/polyrhythm.js';
-import {createPolyrhythmSettingsDialog,showPolyrhythmCycleDots} from './polyrhythm-settings-dialog.js';
+import {createPolyrhythmSettingsDialog,showPolyrhythmCycleIcon} from './polyrhythm-settings-dialog.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
 import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution,restoreTessellationModes} from './evolution-drawer-settings.js';
@@ -747,7 +747,7 @@ k: tileState.k,
             if (armedSimulation!=='polyrhythm') armSimulation('polyrhythm');
             polyrhythmState=currentPolyrhythm && (!restoredPolyrhythm || !matchesPolyrhythmSettings(restoredPolyrhythm,
                 polyrhythmStateRatio(currentPolyrhythm),currentPolyrhythm.coordinated===true,
-                currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION))
+                currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION,currentPolyrhythm.sortAware??false))
                 ? renewPolyrhythmState(currentPolyrhythm) : restoredPolyrhythm;
         }
         applySeparator();
@@ -5052,22 +5052,23 @@ function saveInkSettings(value){
 }
 
 // Running evolutions cycle through active modes; paused cycles retain Off.
-function matchesPolyrhythmSettings(state,ratio,coordinated,rotation){
-    return (state.coordinated===true)===coordinated && samePolyrhythmRatio(polyrhythmStateRatio(state),ratio) &&
+function matchesPolyrhythmSettings(state,ratio,coordinated,rotation,sortAware){
+    return (state.coordinated===true)===coordinated && (state.sortAware===true)===sortAware &&
+        samePolyrhythmRatio(polyrhythmStateRatio(state),ratio) &&
         samePolyrhythmRotation(state.rotation??DEFAULT_POLYRHYTHM_ROTATION,rotation);
 }
-function startPolyrhythmState(ratio,rotation){
+function startPolyrhythmState(ratio,rotation,sortAware){
     const seed=rotation.skipPercent ? Math.floor(Math.random()*2**32) : 0;
-    return createPolyrhythmState(n,ratio,false,rotation,seed);
+    return createPolyrhythmState(n,ratio,false,rotation,seed,sortAware);
 }
 function renewPolyrhythmState(state){
     return createPolyrhythmState(n,polyrhythmStateRatio(state),state.coordinated===true,
-        state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom);
+        state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom,state.sortAware);
 }
 function currentPolyrhythmState(){
     if (!polyrhythmState) {
-        const {ratio,rotation} = polyrhythmSlots[polyrhythmIndex];
-        polyrhythmState=startPolyrhythmState(ratio,validatePolyrhythmRotation(rotation));
+        const {ratio,rotation,sortAware} = polyrhythmSlots[polyrhythmIndex];
+        polyrhythmState=startPolyrhythmState(ratio,validatePolyrhythmRotation(rotation),sortAware);
     }
     else if (polyrhythmState.n!==n) polyrhythmState=renewPolyrhythmState(polyrhythmState);
     return polyrhythmState;
@@ -5085,21 +5086,24 @@ function runPolyrhythmEvolution(){
     return previousColors && blendBeat ? {previousColors} : null;
 }
 function selectPolyrhythmSlot(index) {
-    const {ratio,rotation:value}=polyrhythmSlots[index];
+    const {ratio,rotation:value,sortAware}=polyrhythmSlots[index];
     const rotation=validatePolyrhythmRotation(value);
     polyrhythmIndex=index;
-    if (polyrhythmState && !matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation)) {
-        polyrhythmState=startPolyrhythmState(ratio,rotation);
-        return true;
-    }
-    return false;
+    if (!polyrhythmState) return false;
+    if (!matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation,polyrhythmState.sortAware??false)) {
+        polyrhythmState=startPolyrhythmState(ratio,rotation,sortAware);
+    } else if ((polyrhythmState.sortAware===true)!==sortAware) {
+        if (sortAware) polyrhythmState.sortAware=true;
+        else delete polyrhythmState.sortAware;
+    } else return false;
+    return true;
 }
 function updatePolyrhythmButtonUI() {
     const button=dom.btnPolyrhythm;
     if (!button) return;
     const active=armedSimulation==='polyrhythm';
     const index=active ? polyrhythmIndex : cycleMemory.entry('polyrhythm') ?? 0;
-    showPolyrhythmCycleDots(button.querySelector('svg'),index);
+    showPolyrhythmCycleIcon(button.querySelector('svg'),index);
     button.setAttribute('aria-pressed',String(active));
     button.title=getText('help_polyrhythm')+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[index].name);
     button.setAttribute('aria-label',button.title);

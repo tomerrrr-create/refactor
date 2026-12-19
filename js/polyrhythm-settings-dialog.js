@@ -2,9 +2,9 @@ import { focusSettingsHeading } from './dialog-focus.js';
 import { POLYRHYTHM_PRESETS, POLYRHYTHM_MAX_BEATS,
     POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS } from './simulations/polyrhythm.js';
 
-export function showPolyrhythmCycleDots(svg,index) {
-    svg.querySelectorAll('[data-polyrhythm-dot]').forEach((dot,position)=>{
-        dot.setAttribute('opacity',position<index?'1':'0');
+export function showPolyrhythmCycleIcon(svg,index) {
+    svg.querySelectorAll('[data-polyrhythm-icon]').forEach((icon,position)=>{
+        icon.setAttribute('display',position===index?'inline':'none');
     });
 }
 
@@ -35,6 +35,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         </div>
         <fieldset class="polyrhythm-settings-fields">
             <legend></legend>
+            <label><span></span><input type="checkbox" name="sortAware" role="switch"></label>
             ${numberField('size',2,POLYRHYTHM_MAX_BLOCK_SIZE)}
             ${numberField('skipPercent',0,100)}
             ${numberField('steps',1,POLYRHYTHM_MAX_ROTATION_STEPS)}
@@ -43,7 +44,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, blendSharedBeat, size, skipPercent, steps } = form.elements;
+    const { horizontal, vertical, blendSharedBeat, sortAware, size, skipPercent, steps } = form.elements;
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
     let slots, index;
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
@@ -52,7 +53,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         button.className='cycle-slot-button';
         button.dataset.cycleSlot=String(position);
         const svg=iconButton.querySelector('svg').cloneNode(true);
-        showPolyrhythmCycleDots(svg,position);
+        showPolyrhythmCycleIcon(svg,position);
         button.append(svg);
         button.onclick=()=>{
             if (position===index || !form.reportValidity()) return;
@@ -86,13 +87,15 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         return {
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
-            blendSharedBeat:blendSharedBeat.checked
+            blendSharedBeat:blendSharedBeat.checked,
+            sortAware:sortAware.checked
         };
     }
-    function setValues({ratio,rotation,blendSharedBeat:blend}) {
+    function setValues({ratio,rotation,blendSharedBeat:blend,sortAware:followSort}) {
         horizontal.value = ratio.horizontal;
         vertical.value = ratio.vertical;
         blendSharedBeat.checked = blend;
+        sortAware.checked = followSort;
         for (const key of rotationKeys) form.elements[key].value = rotation[key];
         steppers.forEach(({update})=>update());
         slotButtons.forEach((button,position)=>button.setAttribute('aria-pressed',String(index===position)));
@@ -107,6 +110,9 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             button.setAttribute('aria-label',button.title);
         });
         blendSharedBeat.closest('label').querySelector('span').textContent=getText('polyrhythm_display_blend');
+        const sortLabel = sortAware.closest('label');
+        sortLabel.querySelector('span').textContent=getText('polyrhythm_sort_aware');
+        sortLabel.title=getText('polyrhythm_sort_aware_help');
         rotationFields.querySelector('legend').textContent = getText('polyrhythm_rotation');
         for (const {input,minus,plus} of steppers) {
             const key=input.name;

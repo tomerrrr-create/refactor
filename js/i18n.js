@@ -219,6 +219,8 @@ export const translations = {
   polyrhythm_horizontal: {en:'Horizontal beats',he:'פעימות לרוחב',ru:'Горизонтальные удары',nl:'Horizontale slagen'},
   polyrhythm_vertical: {en:'Vertical beats',he:'פעימות לאורך',ru:'Вертикальные удары',nl:'Verticale slagen'},
   polyrhythm_display_blend: {en:'In-between frame',he:'פריים ביניים',ru:'Промежуточный кадр',nl:'Tussenbeeld'},
+  polyrhythm_sort_aware: {en:'Follow palette order',he:'התחשבות בסדר הצבעים',ru:'Учитывать порядок цветов',nl:'Paletvolgorde volgen'},
+  polyrhythm_sort_aware_help: {en:'Skip block turns that would put more distant palette colors next to each other.',he:'מדלג על סיבובי בלוק שמגדילים את המרחק בפלטה בין צבעים שכנים.',ru:'Пропускать повороты блока, которые увеличивают расстояние между соседними цветами в палитре.',nl:'Bloksprongen overslaan als naburige kleuren verder uit elkaar komen te liggen in het palet.'},
   polyrhythm_presets: {en:'Presets',he:'פריסטים',ru:'Предустановки',nl:'Voorinstellingen'},
   polyrhythm_preset_standard: {en:'Default',he:'ברירת מחדל',ru:'По умолчанию',nl:'Standaard'},
   polyrhythm_preset_echoes: {en:'Echoes',he:'הדים',ru:'Эхо',nl:'Echo’s'},

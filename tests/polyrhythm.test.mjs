@@ -54,7 +54,7 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  const rotation={size:5,skipPercent:30,steps:2,direction:'counterclockwise'};
  settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation,polyrhythmAnimateTiles:true};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:true});
+ assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:true,sortAware:false});
  assert.equal(restored.simulationPreferences?.polyrhythmCoordinated,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmAnimateTiles,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmRatio,undefined);
@@ -78,13 +78,40 @@ test('2:4 and 4:8 produce the same steps with the same seeded block rotation',()
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,2,0,1],[4,8,3,1,1],[5,8,2,0,2]
+  [4,8,2,0,1],[4,8,4,0,2],[4,8,3,1,1]
  ]);
  const settings=defaultWorkspaceSettings();
- slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false};
+ slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,sortAware:true};
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
  assert.throws(()=>validatePolyrhythmCycle(slots.slice(1)),/Invalid Polyrhythm cycle/);
+});
+
+test('legacy slots move with their symbols and only the previous factory values change',()=>{
+ const [first,weave,echoes]=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ const formerWeave={ratio:{horizontal:5,vertical:8},rotation:{size:2,skipPercent:0,steps:2},blendSharedBeat:true};
+ const legacy=[{...first},{...echoes},formerWeave];
+ for(const slot of legacy) delete slot.sortAware;
+ assert.deepEqual(validatePolyrhythmCycle(legacy),[first,weave,echoes]);
+ formerWeave.rotation.steps=3;
+ assert.equal(validatePolyrhythmCycle(legacy)[1].ratio.horizontal,5);
+ weave.ratio.horizontal=5;
+ assert.equal(validatePolyrhythmCycle([first,weave,echoes])[1].ratio.horizontal,5);
+});
+
+test('following palette order checks a proposed turn against its neighbors and round-trips in the engine',()=>{
+ const ranks=[0,0,0, 0,1,0, 2,1,0];
+ const run=(sortAware,remap)=> {
+  const board=ranks.map(k=>({k:remap[k],v:remap[k],isGold:false}));
+  const state=restorePolyrhythmState({...createPolyrhythmState(3,undefined,false,undefined,0,sortAware),phase:1});
+  runPolyrhythmGeneration(3,board,state);
+  assert.equal(state.sortAware??false,sortAware);
+  return colors(board);
+ };
+ assert.deepEqual(run(true,[0,1,2]),run(false,[0,1,2]));
+ const original=ranks.map(k=>[1,0,2][k]);
+ assert.notDeepEqual(run(false,[1,0,2]),original);
+ assert.deepEqual(run(true,[1,0,2]),original);
 });
 
 test('a 3×3 block advances two steps around its perimeter and keeps its center and protected neighbors',()=>{

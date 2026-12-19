@@ -193,9 +193,18 @@
  </button>
  <button id="btnPolyrhythm" class="ctrl" type="button" data-i18n-title="help_polyrhythm" title="Polyrhythm" aria-pressed="false">
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-     <path d="M13.38 16.36a6.4 6.4 0 1 1 0-8.72M10.62 7.64a6.4 6.4 0 1 1 0 8.72M14.55 9.40a6.4 6.4 0 0 1 0 5.20M9.45 14.60a6.4 6.4 0 0 1 0-5.20"/>
-     <circle data-polyrhythm-dot cx="9.5" cy="21.5" r="0.85" fill="currentColor" stroke="none" opacity="0"/>
-     <circle data-polyrhythm-dot cx="14.5" cy="21.5" r="0.85" fill="currentColor" stroke="none" opacity="0"/>
+     <g data-polyrhythm-icon="0">
+       <circle cx="6.2" cy="12" r="4.9" opacity=".55" stroke-dasharray="2.3 2"/>
+       <circle cx="17.8" cy="12" r="4.9" opacity=".55" stroke-dasharray="2.3 2"/>
+       <circle cx="12" cy="12" r="5.9"/>
+     </g>
+     <g data-polyrhythm-icon="1" display="none">
+       <path d="M3 7c2.6-1.8 4.6-1.3 6.4.5m3.7 4.7c2.1 2.6 4.6 3.9 7.9 1.8M3 12c3.7 2.9 6.8.3 9-3s5.3-5.9 9-3M3 17c3.7 2.9 6.8.3 9-3m3.6-3.9c1.6-.8 3.4-.7 5.4.9"/>
+     </g>
+     <g data-polyrhythm-icon="2" display="none">
+       <path d="M6 10.5 13.5 4l7.5 6.5v8h-5" opacity=".5" stroke-dasharray="3 1.7"/>
+       <path d="M3.5 12 11 5.5l7.5 6.5v8h-15zM9.3 20v-4.8h3.4V20" stroke-linejoin="round"/>
+     </g>
    </svg>
  </button>
  <button id="btnCymatics" class="ctrl" type="button" data-cymatics-map="circular" aria-label="Resonance" title="Resonance">
