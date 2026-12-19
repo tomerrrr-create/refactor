@@ -28,8 +28,8 @@ export function validatePolyrhythmCycle(slots) {
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
     const normalized = POLYRHYTHM_CYCLE.map(index=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
-            paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=true} = ordered[index] ?? {};
-        const savedEffects=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker];
+            paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=true,noIntermediateColors} = ordered[index] ?? {};
+        const savedEffects=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker,noIntermediateColors];
         if (!ratio || !rotation || typeof enabled !== 'boolean' ||
             savedEffects.some(value=>value!==undefined && typeof value!=='boolean') ||
             typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' || typeof rotationFramesOnly !== 'boolean' ||
@@ -40,7 +40,8 @@ export function validatePolyrhythmCycle(slots) {
             blendSharedBeat:blendSharedBeat??displayEffects??false,
             reduceFlicker:reduceFlicker??displayEffects??false,
             smoothTransition:smoothTransition??displayEffects??false,
-            rotationFramesOnly
+            rotationFramesOnly,
+            ...(noIntermediateColors ? {noIntermediateColors} : {})
         };
         const influence = {...(paletteInfluence ? {paletteInfluence} : {}), ...(circularMean ? {circularMean} : {}),
             ...(paletteTone!=='towardMean' ? {paletteTone} : {})};

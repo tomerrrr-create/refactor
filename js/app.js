@@ -126,6 +126,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       const defaultPolyrhythmCycle=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
       let polyrhythmSlots=defaultPolyrhythmCycle,polyrhythmIndex=0;
       let polyrhythmState=null,polyrhythmPreviousColors=null,polyrhythmDisplayHistory=null,polyrhythmTransition=null;
+      let polyrhythmPaletteFrameVisible=false;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
       
@@ -1147,13 +1148,14 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         softBloom?.draw();
       }
 
-      function renderToScreen(timestamp, previousBeatColors = null, polyrhythmBeat = false) {
+      function renderToScreen(timestamp, previousBeatColors = null, polyrhythmBeat = false, paletteFrame = false) {
         // Paint, resize and sort display their authoritative board immediately.
         // The next transition should begin from that board instead of an old image.
         if (polyrhythmTransition) {
             polyrhythmTransition.ready=false;
             polyrhythmTransition.hasFrom=false;
         }
+        polyrhythmPaletteFrameVisible=false;
         updateTreeGrowthDebug();
         if (!ctx || !canvas) return;
         const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -1161,10 +1163,12 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         const history = polyrhythmBeat && polyrhythmSlots[polyrhythmIndex].reduceFlicker
             ? getPolyrhythmDisplayHistory() : null;
         if (!history) polyrhythmDisplayHistory=null;
-        renderBoard(ctx, width, height, timestamp, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx), undefined, previousBeatColors, history);
+        renderBoard(ctx, width, height, timestamp, !paletteFrame && isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx), undefined, previousBeatColors, history);
+        polyrhythmPaletteFrameVisible=paletteFrame;
+        canvas.classList.toggle('polyrhythm-palette-frame',paletteFrame);
         if (history?.frames < 2) history.frames++;
         renderPulseSignals(ctx, width, height);
-        softBloom?.draw();
+        if (!paletteFrame) softBloom?.draw();
       }
 
       // --- startBreatheAnimation and stopBreatheAnimation are now removed. ---
@@ -1729,11 +1733,23 @@ dlaState.emptyIndices.push(index);
 }
 
 
+      function usesPolyrhythmPaletteFrames(slot) {
+        return slot?.noIntermediateColors && slot.rotationFramesOnly &&
+            !slot.blendSharedBeat && !slot.reduceFlicker && !slot.smoothTransition;
+      }
+
       function gameLoop(timestamp) {
         if (!isLifePlaying) return;
         let transition=null, now, captureBeat=false;
         const slot=armedSimulation==='polyrhythm' ? polyrhythmSlots[polyrhythmIndex] : null;
-        if ((slot?.smoothTransition || slot?.rotationFramesOnly) && !isMacroPlaying && !isExecutingMacroCommand) {
+        const paletteFrames=usesPolyrhythmPaletteFrames(slot) && !isMacroPlaying && !isExecutingMacroCommand;
+        if (paletteFrames) {
+            polyrhythmTransition=null;
+            const state=currentPolyrhythmState();
+            captureBeat=(state.phase+1)%polyrhythmRotationPeriod(state)===0;
+            // Keep the visible frame across Pause and Resume, including a hidden swap.
+            if (!captureBeat && !polyrhythmPaletteFrameVisible) renderToScreen(null,null,false,true);
+        } else if ((slot?.smoothTransition || slot?.rotationFramesOnly) && !isMacroPlaying && !isExecutingMacroCommand) {
             now=timestamp ?? performance.now();
             transition=polyrhythmTransition ??= {
                 from:makePolyrhythmFrame(),to:makePolyrhythmFrame(),hasFrom:false,ready:false,
@@ -1831,7 +1847,9 @@ break;
             case 'breathe': break; // This loop only handles discrete simulations. Breathe uses animationLoop.
 
         }
-        if (transition) {
+        if (paletteFrames) {
+            if (captureBeat) renderToScreen(null,null,false,true);
+        } else if (transition) {
             if (captureBeat) {
                 capturePolyrhythmFrame(transition.to,transition);
                 transition.ready=true;
@@ -1998,7 +2016,8 @@ function pauseLife() {
           setSimulationRunning(false);updateTreeGrowthDebug();
           cancelAnimationFrame(animationFrameId); // Stops gameLoop
           animationFrameId = null;
-          if (armedSimulation==='polyrhythm' && (polyrhythmSlots[polyrhythmIndex].blendSharedBeat || polyrhythmDisplayHistory || polyrhythmTransition)) {
+          if (armedSimulation==='polyrhythm' && !polyrhythmPaletteFrameVisible &&
+              (polyrhythmSlots[polyrhythmIndex].blendSharedBeat || polyrhythmDisplayHistory || polyrhythmTransition)) {
               polyrhythmTransition=null;
               renderToScreen(null);
           }
@@ -2757,6 +2776,7 @@ if (simulationName === 'magnet') {
     updatePolyrhythmButtonUI();
     showContourBrushAnchor = false;
     updateBrushAnchorIndicator();
+    if (polyrhythmPaletteFrameVisible) renderToScreen(null);
 }
 
       
@@ -4091,6 +4111,7 @@ function onPointerDown(e) {
 
     const index = getTileIndexFromCoords(e.clientX, e.clientY);
     if (index === -1) return;
+    if (!isLifePlaying && polyrhythmPaletteFrameVisible) renderToScreen(null);
     e.target.setPointerCapture(e.pointerId);
     Object.assign(pointerState, { id: e.pointerId, downIndex: index, downX: e.clientX, downY: e.clientY, suppressClick: false, isDragging: false, dragSourceIndex: null, lastPaintedIndex: -1, lineAnchorIndex: -1, lineRestartPending: false,
         beforeState: isLifePlaying && simulationStartState ? null : getCurrentState({ forHistory: true }),
@@ -5225,6 +5246,7 @@ function selectPolyrhythmSlot(index) {
     polyrhythmIndex=index;
     polyrhythmDisplayHistory=null;
     polyrhythmTransition=null;
+    if (polyrhythmPaletteFrameVisible && !usesPolyrhythmPaletteFrames(slot)) renderToScreen(null);
     if (!polyrhythmState) return false;
     const mean=configuredPolyrhythmMean(slot);
     const tone=mean ? slot.paletteTone : undefined;

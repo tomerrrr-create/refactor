@@ -2012,6 +2012,7 @@ button, .ctrl {
 /* Soft Bloom is composited on screen only; image export uses the original canvas. */
 .soft-bloom { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; pointer-events: none; mix-blend-mode: screen; filter: blur(6px); opacity: .22; }
 .soft-bloom[hidden] { display: none; }
+.polyrhythm-palette-frame + .soft-bloom { visibility: hidden; }
 .bloom-rendering-option { margin-bottom: 12px; }
 
 .bloom-intensity-control { margin: 0 0 20px; padding: 4px 8px 0; text-align: start; }

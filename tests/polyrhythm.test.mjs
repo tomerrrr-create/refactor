@@ -294,8 +294,12 @@ test('rotation-only display follows the shared-turn period and is a per-slot opt
  const settings=defaultWorkspaceSettings();
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert(slots.every(slot=>slot.rotationFramesOnly));
+ assert(slots.every(slot=>slot.noIntermediateColors===undefined));
+ slots[0].noIntermediateColors=true;
  slots[1].rotationFramesOnly=false;
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
  assert.equal(createPolyrhythmState(249).rotationFramesOnly,undefined);
+ assert.equal(createPolyrhythmState(249).noIntermediateColors,undefined);
+ assert.throws(()=>validatePolyrhythmCycle(slots.map(slot=>({...slot,noIntermediateColors:'true'}))),/cycle slot/);
 });
