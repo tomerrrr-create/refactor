@@ -1,9 +1,9 @@
 export const simulationSettingsHelpCopy = {
     polyrhythm: {
-        en: 'Two rhythms move your colors sideways and vertically. Coordinated motion moves colors together and turns them around the center when the beats meet.',
-        he: 'שני מקצבים מזיזים את הצבעים לרוחב ולאורך. בתנועה מתואמת הצבעים נעים יחד, ובפעימה המשותפת הם זזים סביב מרכז הלוח.',
-        ru: 'Два ритма двигают цвета по горизонтали и вертикали. В согласованном режиме цвета движутся вместе, а при совпадении ударов поворачиваются вокруг центра.',
-        nl: 'Twee ritmes bewegen kleuren horizontaal en verticaal. Bij gecoördineerde beweging schuiven kleuren samen en draaien ze bij een gezamenlijke slag om het midden.'
+        en: 'Two rhythms swap neighboring colors horizontally and vertically. On a shared beat, colors turn clockwise within square blocks.',
+        he: 'שני מקצבים מחליפים צבעים בין תאים סמוכים לרוחב ולאורך. בפעימה המשותפת הצבעים מסתובבים עם כיוון השעון בתוך בלוקים ריבועיים.',
+        ru: 'Два ритма меняют местами соседние цвета по горизонтали и вертикали. При совпадении ударов цвета в квадратных блоках поворачиваются по часовой стрелке.',
+        nl: 'Twee ritmes verwisselen naburige kleuren horizontaal en verticaal. Bij een gezamenlijke slag draaien de kleuren in vierkante blokken met de klok mee.'
     },
     "dla": {
         en: "Particles wander until they stick to your drawing. Over time, fine branches build up around it like a crystal growing from a seed.",

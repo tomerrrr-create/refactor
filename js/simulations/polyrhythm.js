@@ -6,7 +6,7 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export function validatePolyrhythmRotation(value = DEFAULT_POLYRHYTHM_ROTATION) {
-    const {size,skipPercent,direction,steps} = value ?? {};
+    const {size,skipPercent,direction = 'clockwise',steps} = value ?? {};
     if (!Number.isInteger(size) || size < 2 || size > POLYRHYTHM_MAX_BLOCK_SIZE ||
         !Number.isInteger(skipPercent) || skipPercent < 0 || skipPercent > 100 ||
         !['clockwise','counterclockwise'].includes(direction) ||

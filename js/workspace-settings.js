@@ -92,10 +92,9 @@ function validateSimulationPreferences(value) {
         result.fibonacciColorAdvance = colorAdvance;
     }
     if (Object.hasOwn(value,'polyrhythmRatio')) result.polyrhythmRatio=validatePolyrhythmRatio(value.polyrhythmRatio);
-    if (Object.hasOwn(value,'polyrhythmRotation')) result.polyrhythmRotation=validatePolyrhythmRotation(value.polyrhythmRotation);
-    if (Object.hasOwn(value,'polyrhythmCoordinated')) {
-        if (typeof value.polyrhythmCoordinated !== 'boolean') throw new Error('Invalid Polyrhythm motion setting');
-        result.polyrhythmCoordinated=value.polyrhythmCoordinated;
+    if (Object.hasOwn(value,'polyrhythmRotation')) {
+        const {size,skipPercent,steps}=validatePolyrhythmRotation(value.polyrhythmRotation);
+        result.polyrhythmRotation={size,skipPercent,steps};
     }
     if (Object.hasOwn(value,'polyrhythmBlendSharedBeat')) {
         if (typeof value.polyrhythmBlendSharedBeat !== 'boolean') throw new Error('Invalid Polyrhythm display setting');
@@ -143,7 +142,7 @@ function validateSimulationPreferences(value) {
         result[key] = value[key];
     }
     let retiredCount = 0;
-    for (const key of ['fibonacciEightNeighbors', 'fibonacciWrapEdges']) {
+    for (const key of ['fibonacciEightNeighbors', 'fibonacciWrapEdges', 'polyrhythmCoordinated']) {
         if (!Object.hasOwn(value, key)) continue;
         if (typeof value[key] !== 'boolean') throw new Error('Invalid retired simulation preference: ' + key);
         retiredCount++;

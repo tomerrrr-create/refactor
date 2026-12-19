@@ -124,7 +124,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let pulseCycle=createPulseCycle(),replayPulseCycleIndex=0;
       let pulseControlPresets=createPulseControlPresets();
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
-      let polyrhythmState=null,polyrhythmRatio=DEFAULT_POLYRHYTHM_RATIO,polyrhythmCoordinated=false;
+      let polyrhythmState=null,polyrhythmRatio=DEFAULT_POLYRHYTHM_RATIO;
       let polyrhythmRotation=DEFAULT_POLYRHYTHM_ROTATION;
       let polyrhythmBlendSharedBeat=DEFAULT_POLYRHYTHM_BLEND,polyrhythmAnimateTiles=false,polyrhythmPreviousColors=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
@@ -2842,8 +2842,8 @@ if (simulationName === 'magnet') {
                 fibonacciCrystal: { ...fibonacciCrystalSettings },
                 fibonacciMaps: structuredClone(fibonacciMapSettings),
                 ...(!samePolyrhythmRatio(polyrhythmRatio,DEFAULT_POLYRHYTHM_RATIO)?{polyrhythmRatio:{...polyrhythmRatio}}:{}),
-                ...(!samePolyrhythmRotation(polyrhythmRotation,DEFAULT_POLYRHYTHM_ROTATION)?{polyrhythmRotation:{...polyrhythmRotation}}:{}),
-                ...(polyrhythmCoordinated?{polyrhythmCoordinated:true}:{}),
+                ...(!samePolyrhythmRotation(polyrhythmRotation,DEFAULT_POLYRHYTHM_ROTATION)?{polyrhythmRotation:{
+                    size:polyrhythmRotation.size,skipPercent:polyrhythmRotation.skipPercent,steps:polyrhythmRotation.steps}}:{}),
                 ...(polyrhythmBlendSharedBeat!==DEFAULT_POLYRHYTHM_BLEND?{polyrhythmBlendSharedBeat}:{}),
                 ...(polyrhythmAnimateTiles?{polyrhythmAnimateTiles:true}:{}),
                 rememberSimulationModes: cycleMemory.enabled()
@@ -2974,11 +2974,10 @@ if (simulationName === 'magnet') {
         oilRules=validateOilRules(settings.rules.oil);
         polyrhythmRatio=validatePolyrhythmRatio(settings.simulationPreferences?.polyrhythmRatio);
         polyrhythmRotation=validatePolyrhythmRotation(settings.simulationPreferences?.polyrhythmRotation);
-        polyrhythmCoordinated=settings.simulationPreferences?.polyrhythmCoordinated??false;
         polyrhythmBlendSharedBeat=settings.simulationPreferences?.polyrhythmBlendSharedBeat??DEFAULT_POLYRHYTHM_BLEND;
         polyrhythmAnimateTiles=settings.simulationPreferences?.polyrhythmAnimateTiles??false;
-        if (polyrhythmState && !matchesPolyrhythmSettings(polyrhythmState,polyrhythmRatio,polyrhythmCoordinated,polyrhythmRotation)) {
-            polyrhythmState=startPolyrhythmState(polyrhythmRatio,polyrhythmCoordinated,polyrhythmRotation);
+        if (polyrhythmState && !matchesPolyrhythmSettings(polyrhythmState,polyrhythmRatio,false,polyrhythmRotation)) {
+            polyrhythmState=startPolyrhythmState(polyrhythmRatio,polyrhythmRotation);
         }
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
         const importedPulseRules = validatePulsePreferences(settings.rules.pulseSparks);
@@ -5067,16 +5066,16 @@ function matchesPolyrhythmSettings(state,ratio,coordinated,rotation){
     return (state.coordinated===true)===coordinated && samePolyrhythmRatio(polyrhythmStateRatio(state),ratio) &&
         samePolyrhythmRotation(state.rotation??DEFAULT_POLYRHYTHM_ROTATION,rotation);
 }
-function startPolyrhythmState(ratio,coordinated,rotation){
+function startPolyrhythmState(ratio,rotation){
     const seed=rotation.skipPercent ? Math.floor(Math.random()*2**32) : 0;
-    return createPolyrhythmState(n,ratio,coordinated,rotation,seed);
+    return createPolyrhythmState(n,ratio,false,rotation,seed);
 }
 function renewPolyrhythmState(state){
     return createPolyrhythmState(n,polyrhythmStateRatio(state),state.coordinated===true,
         state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom);
 }
 function currentPolyrhythmState(){
-    if (!polyrhythmState) polyrhythmState=startPolyrhythmState(polyrhythmRatio,polyrhythmCoordinated,polyrhythmRotation);
+    if (!polyrhythmState) polyrhythmState=startPolyrhythmState(polyrhythmRatio,polyrhythmRotation);
     else if (polyrhythmState.n!==n) polyrhythmState=renewPolyrhythmState(polyrhythmState);
     return polyrhythmState;
 }
@@ -5094,17 +5093,16 @@ function runPolyrhythmEvolution(){
     if (motion?.swaps.length || motion?.rings.length) return {motion};
     return previousColors && blendBeat ? {previousColors} : null;
 }
-function savePolyrhythmSettings({ratio:value,rotation:blockRotation,coordinated,blendSharedBeat,animateTiles}){
+function savePolyrhythmSettings({ratio:value,rotation:blockRotation,blendSharedBeat,animateTiles}){
     if (armedSimulation!=='polyrhythm' || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
     const ratio=validatePolyrhythmRatio(value);
     const rotation=validatePolyrhythmRotation(blockRotation);
-    if (!matchesPolyrhythmSettings(currentPolyrhythmState(),ratio,coordinated,rotation)) {
-        polyrhythmState=startPolyrhythmState(ratio,coordinated,rotation);
+    if (!matchesPolyrhythmSettings(currentPolyrhythmState(),ratio,false,rotation)) {
+        polyrhythmState=startPolyrhythmState(ratio,rotation);
         recordLiveSimulationRules('polyrhythm');
     }
     polyrhythmRatio=ratio;
     polyrhythmRotation=rotation;
-    polyrhythmCoordinated=coordinated;
     polyrhythmBlendSharedBeat=blendSharedBeat;
     polyrhythmAnimateTiles=animateTiles;
     persistWorkspaceSettings(getWorkspaceSettings());
@@ -7764,7 +7762,6 @@ updateBrightnessEvoButtonUI();
             applyWorkspacePreferences(workspacePreferences, { startup: true });
             polyrhythmRatio=validatePolyrhythmRatio(simulationPreferences?.polyrhythmRatio);
             polyrhythmRotation=validatePolyrhythmRotation(simulationPreferences?.polyrhythmRotation);
-            polyrhythmCoordinated=simulationPreferences?.polyrhythmCoordinated??false;
             polyrhythmBlendSharedBeat=simulationPreferences?.polyrhythmBlendSharedBeat??DEFAULT_POLYRHYTHM_BLEND;
             polyrhythmAnimateTiles=simulationPreferences?.polyrhythmAnimateTiles??false;
         }
@@ -7816,7 +7813,7 @@ updateBrightnessEvoButtonUI();
             getSettings:()=>{
                 const state=currentPolyrhythmState();
                 return {ratio:polyrhythmStateRatio(state),rotation:state.rotation??DEFAULT_POLYRHYTHM_ROTATION,
-                    coordinated:state.coordinated===true,blendSharedBeat:polyrhythmBlendSharedBeat,animateTiles:polyrhythmAnimateTiles};
+                    blendSharedBeat:polyrhythmBlendSharedBeat,animateTiles:polyrhythmAnimateTiles};
             },saveSettings:savePolyrhythmSettings,getText,getLang:getCurrentLang,onLanguageChange
         });
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});

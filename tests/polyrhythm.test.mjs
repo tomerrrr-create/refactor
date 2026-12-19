@@ -56,10 +56,25 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation,polyrhythmAnimateTiles:true};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).simulationPreferences;
  assert.deepEqual(restored.polyrhythmRatio,ratio);
- assert.equal(restored.polyrhythmCoordinated,true);
  assert.equal(restored.polyrhythmBlendSharedBeat,false);
- assert.deepEqual(restored.polyrhythmRotation,rotation);
+ assert.deepEqual(restored.polyrhythmRotation,{size:5,skipPercent:30,steps:2});
+ assert.equal(validatePolyrhythmRotation(restored.polyrhythmRotation).direction,'clockwise');
+ assert.equal(restored.polyrhythmCoordinated,undefined);
  assert.equal(restored.polyrhythmAnimateTiles,true);
+});
+
+test('2:4 and 4:8 produce the same steps with the same seeded block rotation',()=>{
+ const n=9, rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:4,skipPercent:25};
+ const first=makeBoard(n), second=structuredClone(first);
+ const firstState=createPolyrhythmState(n,{horizontal:2,vertical:4},false,rotation,817);
+ const secondState=createPolyrhythmState(n,{horizontal:4,vertical:8},false,rotation,817);
+ for(let generation=0;generation<16;generation++){
+  runPolyrhythmGeneration(n,first,firstState);
+  runPolyrhythmGeneration(n,second,secondState);
+  assert.deepEqual(first,second);
+  assert.equal(firstState.phase,secondState.phase);
+  assert.equal(firstState.rotationRandom,secondState.rotationRandom);
+ }
 });
 
 test('tile motion captures a vertical crossing and a block midpoint without affecting final pigments',()=>{

@@ -3255,11 +3255,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-settings-fields input[type=checkbox] { inline-size:20px; block-size:20px; accent-color:var(--gold); }
 .polyrhythm-settings-fields:where(fieldset) { min-inline-size:0; padding:10px; border:1px solid #b28b3645; border-radius:9px; }
 .polyrhythm-settings-fields legend { padding-inline:5px; color:var(--gold); }
-.polyrhythm-settings-fields [data-rotation-note] { margin:0; font-size:12px; color:#b5b5aa; }
-.polyrhythm-settings-fields select {
-  min-block-size:40px; max-inline-size:72%; padding:6px 8px; border:1px solid #b28b3660;
-  border-radius:8px; background:#282925; color:var(--gold); font:inherit;
-}
 .vortices-cycle-dialog .vortices-cycle-options {
   display: grid;
   gap: 4px;
