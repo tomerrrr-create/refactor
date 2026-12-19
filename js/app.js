@@ -5908,8 +5908,11 @@ function selectSortMethod(nextMethod) {
     
     applySortMethod(nextMode.method);
     
-    // 3. כופה על הלוח להתרנדר מיד מחדש עם הצבעים החדשים
-    renderToScreen(null);
+    // The remap keeps RGB colors unchanged. Preserve the live Polyrhythm
+    // transition when the new rank order does not affect its motion.
+    if (!(isLifePlaying && armedSimulation==='polyrhythm' && !polyrhythmState?.paletteMean)) {
+        renderToScreen(null);
+    }
 }
 // --- Art Logger: Export Functionality ---
 
