@@ -126,6 +126,9 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     if ([FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT].some(layout => equal(first.settings.evolutionSlots, layout))) {
         delete first.settings.evolutionSlots;
         delete first.settings.evolutionTessellationHomes;
+        if (equal(first.settings.simulationPreferences?.circularCycle, PROFILE_CIRCLE_CYCLE)) {
+            first.settings.simulationPreferences.circularCycle = [...DEFAULT_VORTICES_CYCLE];
+        }
     }
     first.settings.simulationTheme = 'gold';
     const profiles = [first, clone(first), clone(first)];
