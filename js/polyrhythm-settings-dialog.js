@@ -29,11 +29,10 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         <header><h2 id="polyrhythmSettingsTitle"></h2><button type="button" data-close>×</button></header>
         <div class="polyrhythm-toolbar" dir="ltr">
             <button type="button" class="cycle-slot-button polyrhythm-display-button" aria-pressed="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m8 2 4 4 4-4M6 20l-1 2m13-2 1 2"/>
-                    <rect x="2.5" y="6" width="19" height="14" rx="2.5"/>
-                    <rect x="5" y="8.5" width="11" height="9" rx="2"/>
-                    <path d="M18.8 10.5h.1m-.1 3h.1m-.1 3h.1"/>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m8.7 3.25 3.3 3.5 3.3-3.5M7.5 19.5v1.25m9-1.25v1.25"/>
+                    <rect x="3" y="7" width="18" height="12.5" rx="3"/>
+                    <circle cx="17.5" cy="13.25" r=".9" fill="currentColor" stroke="none"/>
                 </svg>
             </button>
             <div class="preset-cycle-toolbar polyrhythm-cycle-toolbar" role="group"></div>
@@ -51,15 +50,19 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             ${numberField('steps',1,POLYRHYTHM_MAX_ROTATION_STEPS)}
             <label><span></span><input type="checkbox" name="paletteInfluence" role="switch"></label>
             <label><span></span><input type="checkbox" name="circularMean" role="switch"></label>
-            <label class="polyrhythm-palette-tone"><span></span><select name="paletteTone">
-                ${POLYRHYTHM_PALETTE_TONES.map(tone=>`<option value="${tone}"></option>`).join('')}
-            </select></label>
+            <div class="polyrhythm-palette-tone">
+                <span id="polyrhythm-palette-tone-label"></span>
+                <div class="polyrhythm-tone-options" role="radiogroup" aria-labelledby="polyrhythm-palette-tone-label">
+                    ${POLYRHYTHM_PALETTE_TONES.map(tone=>`<label><input type="radio" name="paletteTone" value="${tone}"><span></span></label>`).join('')}
+                </div>
+            </div>
         </fieldset>
         <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, size, skipPercent, steps, paletteInfluence, circularMean, paletteTone } = form.elements;
+    const { horizontal, vertical, size, skipPercent, steps, paletteInfluence, circularMean } = form.elements;
+    const toneButtons=[...form.querySelectorAll('input[name="paletteTone"]')];
     const displayButton=dialog.querySelector('.polyrhythm-display-button');
     displayButton.onclick=()=>displayButton.setAttribute('aria-pressed',String(displayButton.getAttribute('aria-pressed')!=='true'));
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
@@ -118,7 +121,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         return {input,minus,plus,update};
     });
     const updatePaletteVisibility=()=>{
-        circularMean.disabled=paletteTone.disabled=!paletteInfluence.checked;
+        circularMean.disabled=!paletteInfluence.checked;
+        toneButtons.forEach(button=>{button.disabled=!paletteInfluence.checked;});
     };
     paletteInfluence.addEventListener('change',updatePaletteVisibility);
     function readValues() {
@@ -128,7 +132,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             displayEffects:displayButton.getAttribute('aria-pressed')==='true',
             paletteInfluence:paletteInfluence.checked,
             circularMean:circularMean.checked,
-            paletteTone:paletteTone.value
+            paletteTone:form.elements.paletteTone.value
         };
     }
     function setValues({ratio,rotation,displayEffects=true,paletteInfluence:influence=false,circularMean:circular=false,paletteTone:tone='towardMean'}) {
@@ -137,7 +141,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         displayButton.setAttribute('aria-pressed',String(displayEffects));
         paletteInfluence.checked = influence;
         circularMean.checked = circular;
-        paletteTone.value = tone;
+        form.elements.paletteTone.value = tone;
         updatePaletteVisibility();
         for (const key of rotationKeys) form.elements[key].value = rotation[key];
         steppers.forEach(({update})=>update());
@@ -157,8 +161,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         displayButton.title=getText('polyrhythm_display_effects');
         displayButton.setAttribute('aria-label',displayButton.title);
         beatsFields.querySelector('legend').textContent=getText('polyrhythm_beats');
-        paletteTone.closest('label').querySelector('span').textContent=getText('polyrhythm_palette_tone');
-        for (const option of paletteTone.options) option.textContent=getText('polyrhythm_palette_tone_'+option.value);
+        dialog.querySelector('#polyrhythm-palette-tone-label').textContent=getText('polyrhythm_palette_tone');
+        for (const button of toneButtons) button.nextElementSibling.textContent=getText('polyrhythm_palette_tone_'+button.value);
         for (const [input, key] of [[paletteInfluence,'polyrhythm_palette_influence'], [circularMean,'polyrhythm_circular_mean']]) {
             const label = input.closest('label');
             label.querySelector('span').textContent = getText(key);
