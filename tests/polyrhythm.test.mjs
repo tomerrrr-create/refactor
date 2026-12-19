@@ -54,7 +54,7 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  const rotation={size:5,skipPercent:30,steps:2,direction:'counterclockwise'};
  settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation,polyrhythmAnimateTiles:true};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:true,sortAware:false});
+ assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:true,sortAware:false,sortAllowance:25});
  assert.equal(restored.simulationPreferences?.polyrhythmCoordinated,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmAnimateTiles,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmRatio,undefined);
@@ -81,7 +81,7 @@ test('each Polyrhythm slot round-trips its own controls and display preference',
   [4,8,2,0,1],[4,8,4,0,2],[4,8,3,1,1]
  ]);
  const settings=defaultWorkspaceSettings();
- slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,sortAware:true};
+ slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,sortAware:true,sortAllowance:43};
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
  assert.throws(()=>validatePolyrhythmCycle(slots.slice(1)),/Invalid Polyrhythm cycle/);
@@ -112,6 +112,36 @@ test('following palette order checks a proposed turn against its neighbors and r
  const original=ranks.map(k=>[1,0,2][k]);
  assert.notDeepEqual(run(false,[1,0,2]),original);
  assert.deepEqual(run(true,[1,0,2]),original);
+});
+
+test('soft palette preference restores motion on the banded gradient and saves the random cursor',()=>{
+ const n=31;
+ const rotation=POLYRHYTHM_PRESETS[1].rotation;
+ const initial=Array.from({length:n*n},(_,i)=>({k:i%n,v:i%n,isGold:false,prevK:null}));
+ const strict=structuredClone(initial), soft=structuredClone(initial), regular=structuredClone(initial), all=structuredClone(initial);
+ const strictState=createPolyrhythmState(n,undefined,false,rotation,0,true);
+ const softState=createPolyrhythmState(n,undefined,false,rotation,0,true,{allowance:25,seed:817});
+ const regularState=createPolyrhythmState(n,undefined,false,rotation);
+ const allState=createPolyrhythmState(n,undefined,false,rotation,0,true,{allowance:100,seed:817});
+ for (let turn=0;turn<8;turn++) {
+  runPolyrhythmGeneration(n,strict,strictState);
+  runPolyrhythmGeneration(n,soft,softState);
+  runPolyrhythmGeneration(n,regular,regularState);
+  runPolyrhythmGeneration(n,all,allState);
+ }
+ assert.deepEqual(strict,initial);
+ assert.notDeepEqual(soft,initial);
+ assert.deepEqual(all,regular);
+ assert.notEqual(softState.sortRandom,817);
+ const checkpoint=restorePolyrhythmState(JSON.parse(JSON.stringify(softState)));
+ const resumed=structuredClone(soft);
+ for (let turn=0;turn<13;turn++) {
+  runPolyrhythmGeneration(n,soft,softState);
+  runPolyrhythmGeneration(n,resumed,checkpoint);
+ }
+ assert.deepEqual(soft,resumed);
+ assert.deepEqual(softState,checkpoint);
+ assert.throws(()=>restorePolyrhythmState({...checkpoint,sortRandom:-1}),/Invalid Polyrhythm sort chance/);
 });
 
 test('a 3×3 block advances two steps around its perimeter and keeps its center and protected neighbors',()=>{

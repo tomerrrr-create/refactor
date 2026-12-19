@@ -747,7 +747,7 @@ k: tileState.k,
             if (armedSimulation!=='polyrhythm') armSimulation('polyrhythm');
             polyrhythmState=currentPolyrhythm && (!restoredPolyrhythm || !matchesPolyrhythmSettings(restoredPolyrhythm,
                 polyrhythmStateRatio(currentPolyrhythm),currentPolyrhythm.coordinated===true,
-                currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION,currentPolyrhythm.sortAware??false))
+                currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION) || !matchesPolyrhythmSort(restoredPolyrhythm,currentPolyrhythm))
                 ? renewPolyrhythmState(currentPolyrhythm) : restoredPolyrhythm;
         }
         applySeparator();
@@ -5052,23 +5052,29 @@ function saveInkSettings(value){
 }
 
 // Running evolutions cycle through active modes; paused cycles retain Off.
-function matchesPolyrhythmSettings(state,ratio,coordinated,rotation,sortAware){
-    return (state.coordinated===true)===coordinated && (state.sortAware===true)===sortAware &&
+function matchesPolyrhythmSettings(state,ratio,coordinated,rotation){
+    return (state.coordinated===true)===coordinated &&
         samePolyrhythmRatio(polyrhythmStateRatio(state),ratio) &&
         samePolyrhythmRotation(state.rotation??DEFAULT_POLYRHYTHM_ROTATION,rotation);
 }
-function startPolyrhythmState(ratio,rotation,sortAware){
+function matchesPolyrhythmSort(first,second) {
+    return Boolean(first.sortAware)===Boolean(second.sortAware) &&
+        (!first.sortAware || (first.sortAllowance??0)===(second.sortAllowance??0));
+}
+function startPolyrhythmState(ratio,rotation,{sortAware,sortAllowance}){
     const seed=rotation.skipPercent ? Math.floor(Math.random()*2**32) : 0;
-    return createPolyrhythmState(n,ratio,false,rotation,seed,sortAware);
+    const sortSeed=sortAware && sortAllowance ? Math.floor(Math.random()*2**32) : 0;
+    return createPolyrhythmState(n,ratio,false,rotation,seed,sortAware,{allowance:sortAllowance,seed:sortSeed});
 }
 function renewPolyrhythmState(state){
     return createPolyrhythmState(n,polyrhythmStateRatio(state),state.coordinated===true,
-        state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom,state.sortAware);
+        state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom,state.sortAware,
+        {allowance:state.sortAllowance,seed:state.sortRandom});
 }
 function currentPolyrhythmState(){
     if (!polyrhythmState) {
-        const {ratio,rotation,sortAware} = polyrhythmSlots[polyrhythmIndex];
-        polyrhythmState=startPolyrhythmState(ratio,validatePolyrhythmRotation(rotation),sortAware);
+        const slot = polyrhythmSlots[polyrhythmIndex];
+        polyrhythmState=startPolyrhythmState(slot.ratio,validatePolyrhythmRotation(slot.rotation),slot);
     }
     else if (polyrhythmState.n!==n) polyrhythmState=renewPolyrhythmState(polyrhythmState);
     return polyrhythmState;
@@ -5086,15 +5092,23 @@ function runPolyrhythmEvolution(){
     return previousColors && blendBeat ? {previousColors} : null;
 }
 function selectPolyrhythmSlot(index) {
-    const {ratio,rotation:value,sortAware}=polyrhythmSlots[index];
-    const rotation=validatePolyrhythmRotation(value);
+    const slot=polyrhythmSlots[index];
+    const {ratio,sortAware,sortAllowance}=slot;
+    const rotation=validatePolyrhythmRotation(slot.rotation);
     polyrhythmIndex=index;
     if (!polyrhythmState) return false;
-    if (!matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation,polyrhythmState.sortAware??false)) {
-        polyrhythmState=startPolyrhythmState(ratio,rotation,sortAware);
-    } else if ((polyrhythmState.sortAware===true)!==sortAware) {
+    if (!matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation)) {
+        polyrhythmState=startPolyrhythmState(ratio,rotation,slot);
+    } else if (!matchesPolyrhythmSort(polyrhythmState,slot)) {
         if (sortAware) polyrhythmState.sortAware=true;
         else delete polyrhythmState.sortAware;
+        if (sortAware && sortAllowance>0) {
+            polyrhythmState.sortAllowance=sortAllowance;
+            polyrhythmState.sortRandom??=Math.floor(Math.random()*2**32);
+        } else {
+            delete polyrhythmState.sortAllowance;
+            delete polyrhythmState.sortRandom;
+        }
     } else return false;
     return true;
 }

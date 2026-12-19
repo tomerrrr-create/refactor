@@ -1,41 +1,52 @@
 const IMPLICIT_RECORDED_RATIO = Object.freeze({ horizontal: 3, vertical: 4 });
 export const DEFAULT_POLYRHYTHM_RATIO = Object.freeze({ horizontal: 4, vertical: 8 });
 export const POLYRHYTHM_MAX_BEATS = 12;
+export const DEFAULT_POLYRHYTHM_SORT_ALLOWANCE = 25;
 export const POLYRHYTHM_MAX_BLOCK_SIZE = 327;
 export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1);
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
-    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, sortAware:false },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, blendSharedBeat:true, sortAware:false },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, blendSharedBeat:true, sortAware:false }
+    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE },
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE }
 ]);
 export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
+
+function validPercent(value) {
+    return Number.isInteger(value) && value>=0 && value<=100;
+}
+
+function validSeed(value) {
+    return Number.isInteger(value) && value>=0 && value<=0xffffffff;
+}
 
 export function validatePolyrhythmCycle(slots) {
     if (!Array.isArray(slots) || slots.length !== POLYRHYTHM_PRESETS.length) throw new Error('Invalid Polyrhythm cycle');
     const legacyOrder = slots.every(slot=>slot?.sortAware===undefined);
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
     return POLYRHYTHM_CYCLE.map(index=>{
-        const {ratio,rotation,blendSharedBeat,sortAware} = ordered[index] ?? {};
+        const {ratio,rotation,blendSharedBeat,sortAware,sortAllowance = DEFAULT_POLYRHYTHM_SORT_ALLOWANCE} = ordered[index] ?? {};
         if (!ratio || !rotation || typeof blendSharedBeat !== 'boolean') throw new Error('Invalid Polyrhythm cycle slot');
-        if (sortAware !== undefined && typeof sortAware !== 'boolean') throw new Error('Invalid Polyrhythm sort setting');
+        if ((sortAware !== undefined && typeof sortAware !== 'boolean') || !validPercent(sortAllowance)) {
+            throw new Error('Invalid Polyrhythm sort setting');
+        }
         const {size,skipPercent,steps} = validatePolyrhythmRotation(rotation);
         const beats = validatePolyrhythmRatio(ratio);
         // The previous factory slot was 5:8. Preserve edited legacy slots and new explicit 5:8 choices.
         if (legacyOrder && index===1 && beats.horizontal===5 && beats.vertical===8 &&
             size===2 && skipPercent===0 && steps===2 && blendSharedBeat) {
             const preset=POLYRHYTHM_PRESETS[index];
-            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},blendSharedBeat,sortAware:false};
+            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},blendSharedBeat,sortAware:false,sortAllowance};
         }
-        return {ratio:beats,rotation:{size,skipPercent,steps},blendSharedBeat,sortAware:sortAware??false};
+        return {ratio:beats,rotation:{size,skipPercent,steps},blendSharedBeat,sortAware:sortAware??false,sortAllowance};
     });
 }
 
 export function validatePolyrhythmRotation(value = DEFAULT_POLYRHYTHM_ROTATION) {
     const {size,skipPercent,direction = 'clockwise',steps} = value ?? {};
     if (!Number.isInteger(size) || size < 2 || size > POLYRHYTHM_MAX_BLOCK_SIZE ||
-        !Number.isInteger(skipPercent) || skipPercent < 0 || skipPercent > 100 ||
+        !validPercent(skipPercent) ||
         !['clockwise','counterclockwise'].includes(direction) ||
         !Number.isInteger(steps) || steps < 1 || steps > POLYRHYTHM_MAX_ROTATION_STEPS) {
         throw new Error('Invalid Polyrhythm block rotation');
@@ -77,11 +88,12 @@ function timing({horizontal,vertical}) {
 }
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
-    rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, sortAware = false) {
+    rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, sortAware = false, {allowance=0,seed=0} = {}) {
     return { version: 1, n, phase: 0,
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}),
         ...(sortAware ? {sortAware:true} : {}),
+        ...(sortAware && allowance>0 ? {sortAllowance:allowance,sortRandom:seed} : {}),
         ...(samePolyrhythmRotation(rotation,DEFAULT_POLYRHYTHM_ROTATION) ? {} : {rotation:{...rotation}}),
         ...(rotation.skipPercent ? {rotationRandom} : {}) };
 }
@@ -96,9 +108,13 @@ export function restorePolyrhythmState(state) {
     const ratio = validatePolyrhythmRatio(polyrhythmStateRatio(state));
     const rotation = validatePolyrhythmRotation(state.rotation);
     if (state.phase >= 2 * timing(ratio).meetingPeriod) throw new Error('Invalid Polyrhythm state');
-    if (rotation.skipPercent && (!Number.isInteger(state.rotationRandom) || state.rotationRandom<0 ||
-        state.rotationRandom>0xffffffff)) throw new Error('Invalid Polyrhythm rotation seed');
-    return {...createPolyrhythmState(state.n,ratio,state.coordinated??false,rotation,state.rotationRandom,state.sortAware),phase:state.phase};
+    if (rotation.skipPercent && !validSeed(state.rotationRandom)) throw new Error('Invalid Polyrhythm rotation seed');
+    const allowance=state.sortAllowance===undefined ? 0 : state.sortAllowance;
+    if (!validPercent(allowance) || (allowance>0 && (!state.sortAware || !validSeed(state.sortRandom)))) {
+        throw new Error('Invalid Polyrhythm sort chance');
+    }
+    return {...createPolyrhythmState(state.n,ratio,state.coordinated??false,rotation,state.rotationRandom,
+        state.sortAware,{allowance,seed:state.sortRandom}),phase:state.phase};
 }
 
 function exchange(first, second) {
@@ -211,6 +227,14 @@ function preservesPaletteContinuity(n, board, x, y, size, steps) {
     return delta<=0;
 }
 
+function allowPaletteTurn(state) {
+    const chance=state.sortAllowance??0;
+    if (!chance) return false;
+    // Keep this stream separate from the regular block skip chance.
+    state.sortRandom=(Math.imul(state.sortRandom,1664525)+1013904223)>>>0;
+    return state.sortRandom < chance * 0x100000000 / 100;
+}
+
 function rotateConfiguredBlocks(n, board, state, shifted) {
     const {size,skipPercent,direction,steps} = state.rotation??DEFAULT_POLYRHYTHM_ROTATION;
     const offset = shifted && (size === 2 || size < n) ? n % size || 1 : 0;
@@ -223,7 +247,8 @@ function rotateConfiguredBlocks(n, board, state, shifted) {
                 state.rotationRandom = (Math.imul(state.rotationRandom,1664525)+1013904223)>>>0;
                 if (state.rotationRandom < skipPercent * 0x100000000 / 100) continue;
             }
-            if (state.sortAware && !preservesPaletteContinuity(n,board,x,y,size,signedSteps)) continue;
+            if (state.sortAware && state.sortAllowance!==100 &&
+                !preservesPaletteContinuity(n,board,x,y,size,signedSteps) && !allowPaletteTurn(state)) continue;
             for (let inset = 0, side = size - 1; side > 0; inset++, side -= 2) {
                 const topLeft = (y+inset)*n+x+inset;
                 rotateRing(n,board,topLeft,side,signedSteps);

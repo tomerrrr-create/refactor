@@ -1,5 +1,5 @@
 import { focusSettingsHeading } from './dialog-focus.js';
-import { POLYRHYTHM_PRESETS, POLYRHYTHM_MAX_BEATS,
+import { POLYRHYTHM_PRESETS, POLYRHYTHM_MAX_BEATS, DEFAULT_POLYRHYTHM_SORT_ALLOWANCE,
     POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS } from './simulations/polyrhythm.js';
 
 export function showPolyrhythmCycleIcon(svg,index) {
@@ -36,6 +36,11 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         <fieldset class="polyrhythm-settings-fields">
             <legend></legend>
             <label><span></span><input type="checkbox" name="sortAware" role="switch"></label>
+            <div class="polyrhythm-sort-slider" hidden>
+                <label for="polyrhythm-sort-allowance"></label>
+                <output for="polyrhythm-sort-allowance" dir="ltr"></output>
+                <input id="polyrhythm-sort-allowance" name="sortAllowance" type="range" min="0" max="100" step="1" value="${DEFAULT_POLYRHYTHM_SORT_ALLOWANCE}">
+            </div>
             ${numberField('size',2,POLYRHYTHM_MAX_BLOCK_SIZE)}
             ${numberField('skipPercent',0,100)}
             ${numberField('steps',1,POLYRHYTHM_MAX_ROTATION_STEPS)}
@@ -44,8 +49,10 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, blendSharedBeat, sortAware, size, skipPercent, steps } = form.elements;
+    const { horizontal, vertical, blendSharedBeat, sortAware, sortAllowance, size, skipPercent, steps } = form.elements;
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
+    const sortSlider = sortAllowance.parentElement;
+    const sortPercentage = sortSlider.querySelector('output');
     let slots, index;
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
         const button=document.createElement('button');
@@ -83,19 +90,29 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         input.addEventListener('input',update);
         return {input,minus,plus,update};
     });
+    function updateSortSlider() {
+        sortSlider.hidden = !sortAware.checked;
+        sortPercentage.value = sortAllowance.value+'%';
+        sortAllowance.setAttribute('aria-valuetext',sortPercentage.value);
+    }
+    sortAware.addEventListener('change',updateSortSlider);
+    sortAllowance.addEventListener('input',updateSortSlider);
     function readValues() {
         return {
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
             blendSharedBeat:blendSharedBeat.checked,
-            sortAware:sortAware.checked
+            sortAware:sortAware.checked,
+            sortAllowance:sortAllowance.valueAsNumber
         };
     }
-    function setValues({ratio,rotation,blendSharedBeat:blend,sortAware:followSort}) {
+    function setValues({ratio,rotation,blendSharedBeat:blend,sortAware:followSort,sortAllowance:allowance}) {
         horizontal.value = ratio.horizontal;
         vertical.value = ratio.vertical;
         blendSharedBeat.checked = blend;
         sortAware.checked = followSort;
+        sortAllowance.value = allowance;
+        updateSortSlider();
         for (const key of rotationKeys) form.elements[key].value = rotation[key];
         steppers.forEach(({update})=>update());
         slotButtons.forEach((button,position)=>button.setAttribute('aria-pressed',String(index===position)));
@@ -113,6 +130,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         const sortLabel = sortAware.closest('label');
         sortLabel.querySelector('span').textContent=getText('polyrhythm_sort_aware');
         sortLabel.title=getText('polyrhythm_sort_aware_help');
+        sortSlider.querySelector('label').textContent=getText('polyrhythm_sort_allowance');
         rotationFields.querySelector('legend').textContent = getText('polyrhythm_rotation');
         for (const {input,minus,plus} of steppers) {
             const key=input.name;
