@@ -41,12 +41,14 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             ${numberField('size',2,POLYRHYTHM_MAX_BLOCK_SIZE)}
             ${numberField('skipPercent',0,100)}
             ${numberField('steps',1,POLYRHYTHM_MAX_ROTATION_STEPS)}
+            <label><span></span><input type="checkbox" name="paletteInfluence" role="switch"></label>
+            <label><span></span><input type="checkbox" name="circularMean" role="switch"></label>
         </fieldset>
         <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, blendSharedBeat, reduceFlicker, smoothTransition, size, skipPercent, steps } = form.elements;
+    const { horizontal, vertical, blendSharedBeat, reduceFlicker, smoothTransition, size, skipPercent, steps, paletteInfluence, circularMean } = form.elements;
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
     const cycleLabel = dialog.querySelector('.polyrhythm-cycle-label');
     let slots, index;
@@ -101,21 +103,27 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         input.addEventListener('input',update);
         return {input,minus,plus,update};
     });
+    paletteInfluence.addEventListener('change',()=>{circularMean.disabled=!paletteInfluence.checked;});
     function readValues() {
         return {
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
             blendSharedBeat:blendSharedBeat.checked,
             reduceFlicker:reduceFlicker.checked,
-            smoothTransition:smoothTransition.checked
+            smoothTransition:smoothTransition.checked,
+            paletteInfluence:paletteInfluence.checked,
+            circularMean:circularMean.checked
         };
     }
-    function setValues({ratio,rotation,blendSharedBeat:blend,reduceFlicker:reduce=false,smoothTransition:smooth=false}) {
+    function setValues({ratio,rotation,blendSharedBeat:blend,reduceFlicker:reduce=false,smoothTransition:smooth=false,paletteInfluence:influence=false,circularMean:circular=false}) {
         horizontal.value = ratio.horizontal;
         vertical.value = ratio.vertical;
         blendSharedBeat.checked = blend;
         reduceFlicker.checked = reduce;
         smoothTransition.checked = smooth;
+        paletteInfluence.checked = influence;
+        circularMean.checked = circular;
+        circularMean.disabled = !influence;
         for (const key of rotationKeys) form.elements[key].value = rotation[key];
         steppers.forEach(({update})=>update());
         slotButtons.forEach((button,position)=>button.setAttribute('aria-pressed',String(index===position)));
@@ -132,7 +140,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             cycleChecks[position].setAttribute('aria-label',cycleLabel.textContent+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name));
         });
         blendSharedBeat.closest('label').querySelector('span').textContent=getText('polyrhythm_display_blend');
-        for (const [input, key] of [[reduceFlicker,'polyrhythm_reduce_flicker'], [smoothTransition,'polyrhythm_smooth_transition']]) {
+        for (const [input, key] of [[reduceFlicker,'polyrhythm_reduce_flicker'], [smoothTransition,'polyrhythm_smooth_transition'],
+            [paletteInfluence,'polyrhythm_palette_influence'], [circularMean,'polyrhythm_circular_mean']]) {
             const label = input.closest('label');
             label.querySelector('span').textContent = getText(key);
             label.title = getText(key+'_help');

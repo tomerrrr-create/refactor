@@ -210,3 +210,43 @@ test('optional display settings round-trip independently and ignore retired sett
  assert.deepEqual(validatePolyrhythmCycle(old),slots.map(slot=>({...slot,smoothTransition:false})));
  assert.throws(()=>validatePolyrhythmCycle(slots.map(slot=>({...slot,smoothTransition:1}))),/cycle slot/);
 });
+
+function paletteTurn(ranks, mode, paletteLength=8) {
+ const n=Math.sqrt(ranks.length);
+ const board=ranks.map(k=>({k,v:k,isGold:false,prevK:null}));
+ const state=restorePolyrhythmState({...createPolyrhythmState(n,undefined,false,undefined,0,mode),phase:1});
+ runPolyrhythmGeneration(n,board,state,null,paletteLength);
+ return colors(board);
+}
+
+test('palette influence compares the external ring and moves only the chosen region toward the mean',()=>{
+ const higherEdge=[0,7,4, 0,1,4, 4,4,4];
+ assert.deepEqual(paletteTurn(higherEdge,'linear'),[1,1,4, 2,6,4, 4,4,4]);
+ const lowerEdge=[5,6,1, 7,4,2, 0,1,3];
+ assert.deepEqual(paletteTurn(lowerEdge,'linear'),[7,5,2, 4,6,3, 1,2,4]);
+ const equal=[1,7,4, 3,5,4, 4,4,4];
+ assert.deepEqual(paletteTurn(equal,'linear'),paletteTurn(equal));
+});
+
+test('circular mode joins the ends of the palette and ignores an undefined mean',()=>{
+ const seam=[2,2,7, 2,2,0, 7,0,7];
+ assert.deepEqual(paletteTurn(seam,'linear'),[3,3,7, 3,3,0, 7,0,7]);
+ assert.deepEqual(paletteTurn(seam,'circular'),[2,2,0, 2,2,1, 0,1,0]);
+ const opposing=[0,4,1, 0,4,1, 1,1,1];
+ assert.deepEqual(paletteTurn(opposing,'circular'),paletteTurn(opposing));
+});
+
+test('rendering and checkpoints retain active palette mean mode, with one color step per cell',()=>{
+ const ranks=Array.from({length:49},(_,i)=>(i*13)%23);
+ const standard=paletteTurn(ranks,undefined,23), influenced=paletteTurn(ranks,'linear',23);
+ assert.notDeepEqual(influenced,standard);
+ assert(influenced.every((rank,index)=>Math.abs(rank-standard[index])<=1));
+ const state=createPolyrhythmState(7,undefined,false,undefined,0,'circular');
+ assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(state))),state);
+ assert.throws(()=>restorePolyrhythmState({...state,paletteMean:'unknown'}),/Polyrhythm state/);
+ const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ assert(defaults.every(slot=>!slot.paletteInfluence&&!slot.circularMean));
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true}:slot);
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,settings.cycles.polyrhythm);
+});

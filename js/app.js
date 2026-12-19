@@ -744,7 +744,8 @@ k: tileState.k,
         }
         if (keepPolyrhythm || (restoredPolyrhythm && !preservePolyrhythmSelection)) {
             if (armedSimulation!=='polyrhythm') armSimulation('polyrhythm');
-            polyrhythmState=currentPolyrhythm && (!restoredPolyrhythm || !matchesPolyrhythmSettings(restoredPolyrhythm,
+            polyrhythmState=currentPolyrhythm && (!restoredPolyrhythm ||
+                restoredPolyrhythm.paletteMean!==currentPolyrhythm.paletteMean || !matchesPolyrhythmSettings(restoredPolyrhythm,
                 polyrhythmStateRatio(currentPolyrhythm),currentPolyrhythm.coordinated===true,
                 currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION))
                 ? renewPolyrhythmState(currentPolyrhythm) : restoredPolyrhythm;
@@ -5160,18 +5161,21 @@ function matchesPolyrhythmSettings(state,ratio,coordinated,rotation){
         samePolyrhythmRatio(polyrhythmStateRatio(state),ratio) &&
         samePolyrhythmRotation(state.rotation??DEFAULT_POLYRHYTHM_ROTATION,rotation);
 }
-function startPolyrhythmState(ratio,rotation){
+function configuredPolyrhythmMean(slot) {
+    return slot.paletteInfluence ? (slot.circularMean ? 'circular' : 'linear') : undefined;
+}
+function startPolyrhythmState(ratio,rotation,paletteMean){
     const seed=rotation.skipPercent ? Math.floor(Math.random()*2**32) : 0;
-    return createPolyrhythmState(n,ratio,false,rotation,seed);
+    return createPolyrhythmState(n,ratio,false,rotation,seed,paletteMean);
 }
 function renewPolyrhythmState(state){
     return createPolyrhythmState(n,polyrhythmStateRatio(state),state.coordinated===true,
-        state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom);
+        state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom,state.paletteMean);
 }
 function currentPolyrhythmState(){
     if (!polyrhythmState) {
         const slot = polyrhythmSlots[polyrhythmIndex];
-        polyrhythmState=startPolyrhythmState(slot.ratio,validatePolyrhythmRotation(slot.rotation));
+        polyrhythmState=startPolyrhythmState(slot.ratio,validatePolyrhythmRotation(slot.rotation),configuredPolyrhythmMean(slot));
     }
     else if (polyrhythmState.n!==n) polyrhythmState=renewPolyrhythmState(polyrhythmState);
     return polyrhythmState;
@@ -5185,7 +5189,8 @@ function runPolyrhythmEvolution(useBlend=true){
         polyrhythmPreviousColors=new Int32Array(boardState.length);
     }
     const previousColors=blend ? polyrhythmPreviousColors : null;
-    const blendBeat=runPolyrhythmGeneration(n,boardState,currentPolyrhythmState(),previousColors);
+    const state=currentPolyrhythmState();
+    const blendBeat=runPolyrhythmGeneration(n,boardState,state,previousColors,state.paletteMean ? paletteLen() : undefined);
     return previousColors && blendBeat ? {previousColors} : null;
 }
 function selectPolyrhythmSlot(index) {
@@ -5195,8 +5200,16 @@ function selectPolyrhythmSlot(index) {
     polyrhythmIndex=index;
     polyrhythmDisplayHistory=null;
     polyrhythmTransition=null;
-    if (!polyrhythmState || matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation)) return false;
-    polyrhythmState=startPolyrhythmState(ratio,rotation);
+    if (!polyrhythmState) return false;
+    const mean=configuredPolyrhythmMean(slot);
+    // A color rule change takes effect on the next shared beat without shifting the rhythm.
+    if (!matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation)) {
+        polyrhythmState=startPolyrhythmState(ratio,rotation,mean);
+        return true;
+    }
+    if (polyrhythmState.paletteMean===mean) return false;
+    if (mean) polyrhythmState.paletteMean=mean;
+    else delete polyrhythmState.paletteMean;
     return true;
 }
 function enabledPolyrhythmCycle() {
