@@ -78,7 +78,7 @@ test('2:4 and 4:8 produce the same steps with the same seeded block rotation',()
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,2,0,1],[4,8,2,0,2],[4,8,2,0,2]
+  [4,8,2,0,1],[4,8,2,0,2],[4,8,2,50,2]
  ]);
  const settings=defaultWorkspaceSettings();
  slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,enabled:true};
@@ -253,7 +253,9 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  assert.throws(()=>restorePolyrhythmState({...state,paletteMean:'unknown'}),/Polyrhythm state/);
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[false,false,true]);
- assert(defaults.every(slot=>!slot.circularMean&&slot.paletteTone==='single'));
+ assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean']),[
+  [false,'single'],[false,'single'],[true,'towardMean']
+ ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,settings.cycles.polyrhythm);

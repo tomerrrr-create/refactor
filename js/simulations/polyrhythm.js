@@ -8,7 +8,7 @@ export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,d
 export const POLYRHYTHM_PRESETS = Object.freeze([
     { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteTone:'single', enabled:true },
     { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteTone:'single', enabled:true },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteInfluence:true, paletteTone:'single', enabled:true }
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,skipPercent:50,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteInfluence:true, circularMean:true, paletteTone:'towardMean', enabled:true }
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single']);
 export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
