@@ -92,6 +92,10 @@ function validateSimulationPreferences(value) {
         result.fibonacciColorAdvance = colorAdvance;
     }
     if (Object.hasOwn(value,'polyrhythmRatio')) result.polyrhythmRatio=validatePolyrhythmRatio(value.polyrhythmRatio);
+    if (Object.hasOwn(value,'polyrhythmCoordinated')) {
+        if (typeof value.polyrhythmCoordinated !== 'boolean') throw new Error('Invalid Polyrhythm motion setting');
+        result.polyrhythmCoordinated=value.polyrhythmCoordinated;
+    }
     if (Object.hasOwn(value, 'fibonacciCornerRoundness')) {
         if (!isCornerRoundness(value.fibonacciCornerRoundness)) throw new Error('Invalid Fibonacci corner roundness');
         result.fibonacciCornerRoundness = value.fibonacciCornerRoundness;

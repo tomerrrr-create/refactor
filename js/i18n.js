@@ -218,6 +218,7 @@ export const translations = {
   help_polyrhythm: {en:'Polyrhythm',he:'פוליריתמוס',ru:'Полиритмия',nl:'Polyritme'},
   polyrhythm_horizontal: {en:'Horizontal beats',he:'פעימות לרוחב',ru:'Горизонтальные удары',nl:'Horizontale slagen'},
   polyrhythm_vertical: {en:'Vertical beats',he:'פעימות לאורך',ru:'Вертикальные удары',nl:'Verticale slagen'},
+  polyrhythm_coordinated: {en:'Coordinated motion',he:'תנועה מתואמת',ru:'Согласованное движение',nl:'Gecoördineerde beweging'},
   help_cymatics: {"en":"Resonance\nExplore patterns of interference.\n","he":"תהודה\nגלו דפוסי התאבכות.","ru":"Резонанс\nИсследуйте узоры интерференции.","nl":"Resonantie\nOntdek interferentiepatronen."},
   cymatics_map_heart: {en:"Heart",he:"לב",ru:"Сердце",nl:"Hart"},
   cymatics_map_clouds: {"en":"Clouds","he":"עננים","ru":"Облака","nl":"Wolken"},

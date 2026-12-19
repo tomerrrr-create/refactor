@@ -40,7 +40,7 @@ test('painted colors enter the rhythm, gold stays fixed and a saved phase contin
 
 test('custom ratios control the spacing of beats and round-trip in snapshots and profiles',()=>{
  const ratio=validatePolyrhythmRatio({horizontal:2,vertical:5});
- const original=createPolyrhythmState(2,ratio);
+ const original=createPolyrhythmState(2,ratio,false);
  for(const [phase,expected] of [[0,[0,1,2,3]],[1,[2,3,0,1]],[4,[1,0,3,2]],[9,[2,0,3,1]]]){
   const board=makeBoard(2), state=restorePolyrhythmState(JSON.parse(JSON.stringify({...original,phase})));
   runPolyrhythmGeneration(2,board,state);
@@ -50,6 +50,35 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  assert.throws(()=>restorePolyrhythmState({...original,phase:20}),/Invalid Polyrhythm state/);
  for (const horizontal of [0,13,2.5,'2']) assert.throws(()=>validatePolyrhythmRatio({horizontal,vertical:5}),/Invalid Polyrhythm ratio/);
  const settings=defaultWorkspaceSettings();
- settings.simulationPreferences={polyrhythmRatio:ratio};
- assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).simulationPreferences.polyrhythmRatio,ratio);
+ settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:false};
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).simulationPreferences;
+ assert.deepEqual(restored.polyrhythmRatio,ratio);
+ assert.equal(restored.polyrhythmCoordinated,false);
+});
+
+test('default coordinated motion preserves a circular gradient across repeated shared beats',()=>{
+ const n=249, center=(n-1)/2, ratio={horizontal:4,vertical:8};
+ const initial=Array.from({length:n*n},(_,i)=>{
+  const rank=Math.max(0,263-Math.floor(3*Math.hypot(i%n-center,Math.floor(i/n)-center)));
+  return {k:rank,v:rank,isGold:false,prevK:null};
+ });
+ function variation(board){
+  let total=0;
+  for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){
+   const i=y*n+x;
+   total+=Math.abs(board[i].k-board[i+1].k)+Math.abs(board[i].k-board[i+n].k);
+  }
+  return total;
+ }
+ const coordinated=structuredClone(initial), original=structuredClone(initial);
+ const coordinatedState=createPolyrhythmState(n,ratio);
+ const originalState=restorePolyrhythmState({version:1,n,ratio,phase:0});
+ assert.equal(coordinatedState.coordinated,true);
+ for(let i=0;i<60;i++){
+  runPolyrhythmGeneration(n,coordinated,coordinatedState);
+  runPolyrhythmGeneration(n,original,originalState);
+ }
+ assert.notDeepEqual(colors(coordinated),colors(initial));
+ assert(variation(coordinated)<2*variation(initial));
+ assert(variation(coordinated)<variation(original));
 });

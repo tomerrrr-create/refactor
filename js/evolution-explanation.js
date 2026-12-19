@@ -75,10 +75,10 @@ export const evolutionExplanations = {
         ['Eilanden','Het blad kopieert buurkleuren. De druppel groepeert pigmenten. Veeg omhoog op de druppel voor presets en instellingen.']
     ],
     polyrhythm: [
-        ['Polyrhythm', 'Three beats move colors sideways and four move them vertically. Squares turn where the beats meet. Paint to join the rhythm.'],
-        ['פוליריתמוס', 'שלוש פעימות מזיזות צבעים לרוחב וארבע מזיזות אותם לאורך. כשהן נפגשות, ריבועי צבע עושים רבע סיבוב. אפשר לצייר בזמן ההרצה.'],
-        ['Полиритмия', 'Три удара двигают цвета по горизонтали, четыре — по вертикали. При совпадении квадрат поворачивается. Рисовать можно и на ходу.'],
-        ['Polyritme', 'Drie slagen bewegen kleuren horizontaal en vier verticaal. Waar ze samenvallen, draaien vierkanten. Teken gerust tijdens het afspelen.']
+        ['Polyrhythm', 'Two rhythms move colors sideways and vertically. When the beats meet, the colors turn. Paint to join the rhythm.'],
+        ['פוליריתמוס', 'שני מקצבים מזיזים צבעים לרוחב ולאורך. בפעימה המשותפת הצבעים מסתובבים. אפשר לצייר בזמן ההרצה.'],
+        ['Полиритмия', 'Два ритма двигают цвета по горизонтали и вертикали. При совпадении ударов цвета поворачиваются. Рисовать можно на ходу.'],
+        ['Polyritme', 'Twee ritmes bewegen kleuren horizontaal en verticaal. Als de slagen samenvallen, draaien de kleuren. Teken mee tijdens het afspelen.']
     ],
     cymatics: [
         ['Cymatics', 'Existing colors gather along the quiet lines of standing waves, forming Chladni-inspired patterns.'],

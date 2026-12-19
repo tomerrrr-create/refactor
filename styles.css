@@ -3242,10 +3242,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
 .polyrhythm-settings-fields { display:grid; gap:10px; margin-block-start:16px; }
 .polyrhythm-settings-fields label { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.polyrhythm-settings-fields input {
+.polyrhythm-settings-fields input[type=number] {
   inline-size:4.5em; min-block-size:40px; padding:6px 8px; border:1px solid #b28b3660;
   border-radius:8px; background:#282925; color:var(--gold); font:inherit; text-align:center;
 }
+.polyrhythm-settings-fields input[type=checkbox] { inline-size:20px; block-size:20px; accent-color:var(--gold); }
 .vortices-cycle-dialog .vortices-cycle-options {
   display: grid;
   gap: 4px;
