@@ -68,7 +68,7 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 21;
+const PROFILE_DEFAULTS_VERSION = 22;
 const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'gameOfLife', null, 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
@@ -78,6 +78,16 @@ const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'cymatics', 'polyrhythm', null, null, 'turing',
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map'
+]);
+const PROFILE_THREE_DRAWER_LAYOUT = Object.freeze([
+    'sandpile', 'dla', 'gameOfLife', 'brightnessEvo', 'islands',
+    'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
+    null, 'tree', 'network', 'contour', null,
+    'spiral', 'pulseSparks', null, 'polyrhythm', 'ink',
+    null, null, 'apollonian', null, null,
+    'cymatics', 'crystal', null, 'voronoi', 'turing',
+    // Stockpile, in display order.
+    'breathe', 'octagonal', 'pinwheel-map', 'fibonacci'
 ]);
 // Independent of incremental defaults upgrades: this release deliberately resets only profile 1.
 export const PROFILE_ONE_STARTUP_VERSION = 1;
@@ -174,6 +184,8 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
         profiles[0].settings.evolutionOrientedLayout = true;
         profiles[0].settings.evolutionSlots = [...PROFILE_ONE_DRAWER_LAYOUT];
         delete profiles[0].settings.evolutionTessellationHomes;
+        profiles[2].settings.evolutionSlots = [...PROFILE_THREE_DRAWER_LAYOUT];
+        delete profiles[2].settings.evolutionTessellationHomes;
         for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
     }
     return profiles.map(validateProfileSnapshot);
@@ -591,6 +603,21 @@ export function createProfileState(initial, storage) {
             upgradeSortCycleDefaults(settings);
         }
     }
+    const upgradeProfileThreeLayout = restored && previousDefaultsVersion < 22;
+    if (upgradeProfileThreeLayout) {
+        const combined = parkTessellationModes(DEFAULT_EVOLUTION_LAYOUT);
+        const profile = state.profiles[2];
+        for (const { settings } of [profile.saved, profile.draft]) {
+            const { evolutionSlots, evolutionTessellationHomes } = settings;
+            const usedDefault = (evolutionSlots === undefined || equal(evolutionSlots, DEFAULT_EVOLUTION_LAYOUT)) &&
+                !Object.keys(evolutionTessellationHomes ?? {}).length;
+            const usedCombinedDefault = equal(evolutionSlots, combined.slots) && equal(evolutionTessellationHomes, combined.homes);
+            if (usedDefault || usedCombinedDefault) {
+                settings.evolutionSlots = [...PROFILE_THREE_DRAWER_LAYOUT];
+                delete settings.evolutionTessellationHomes;
+            }
+        }
+    }
     if (needsStartupReset) {
         // Run before Startup draws the board. Never copy current browser preferences
         // into the new profile 1, and never apply this reset to existing profiles 2/3.
@@ -610,7 +637,7 @@ export function createProfileState(initial, storage) {
         // Never persist over an unfinished Startup reset. Failed writes retry
         // from the old on-disk marker on the next opening.
         if (state.profileOneStartupVersion >= PROFILE_ONE_STARTUP_VERSION) persist();
-    } else if (upgradeSortDefaults && !needsStartupReset) persist();
+    } else if ((upgradeSortDefaults || upgradeProfileThreeLayout) && !needsStartupReset) persist();
     function checkIndex(index) {
         if (!Number.isInteger(index) || index < 0 || index > 2) throw Error('Invalid profile');
     }
