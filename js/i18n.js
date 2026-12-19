@@ -222,6 +222,7 @@ export const translations = {
   polyrhythm_sort_aware: {en:'Follow palette order',he:'התחשבות בסדר הצבעים',ru:'Учитывать порядок цветов',nl:'Paletvolgorde volgen'},
   polyrhythm_sort_aware_help: {en:'Prefer block turns that keep nearby colors close in the palette.',he:'נותן עדיפות לסיבובים ששומרים על קרבה בין צבעים שכנים לפי סדר הפלטה.',ru:'Предпочитать повороты блока, сохраняющие близость соседних цветов в палитре.',nl:'Geef voorrang aan blokrotaties die naburige kleuren dicht bij elkaar houden in het palet.'},
   polyrhythm_sort_allowance: {en:'Chance to turn anyway',he:'סיכוי לסיבוב בכל זאת',ru:'Шанс всё же повернуть блок',nl:'Kans om toch te draaien'},
+  polyrhythm_cycle_enabled: {en:'Include in cycle',he:'כלול בסייקל',ru:'Включить в цикл',nl:'Opnemen in cyclus'},
   polyrhythm_presets: {en:'Presets',he:'פריסטים',ru:'Предустановки',nl:'Voorinstellingen'},
   polyrhythm_preset_standard: {en:'Default',he:'ברירת מחדל',ru:'По умолчанию',nl:'Standaard'},
   polyrhythm_preset_echoes: {en:'Echoes',he:'הדים',ru:'Эхо',nl:'Echo’s'},

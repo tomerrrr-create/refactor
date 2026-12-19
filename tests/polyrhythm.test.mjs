@@ -54,7 +54,7 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  const rotation={size:5,skipPercent:30,steps:2,direction:'counterclockwise'};
  settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation,polyrhythmAnimateTiles:true};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:true,sortAware:false,sortAllowance:25});
+ assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:true,sortAware:false,sortAllowance:25,enabled:true});
  assert.equal(restored.simulationPreferences?.polyrhythmCoordinated,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmAnimateTiles,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmRatio,undefined);
@@ -81,10 +81,26 @@ test('each Polyrhythm slot round-trips its own controls and display preference',
   [4,8,2,0,1],[4,8,4,0,2],[4,8,3,1,1]
  ]);
  const settings=defaultWorkspaceSettings();
- slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,sortAware:true,sortAllowance:43};
+ slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,sortAware:true,sortAllowance:43,enabled:true};
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
  assert.throws(()=>validatePolyrhythmCycle(slots.slice(1)),/Invalid Polyrhythm cycle/);
+});
+
+test('cycle membership is independent of editable slots and requires one enabled slot',()=>{
+ const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.polyrhythm=slots;
+ slots[0].enabled=false;
+ slots[2].enabled=false;
+ slots[0].rotation.size=7;
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm;
+ assert.deepEqual(restored.map(slot=>slot.enabled),[false,true,false]);
+ assert.equal(restored[0].rotation.size,7);
+ slots[1].enabled=false;
+ assert.throws(()=>validatePolyrhythmCycle(slots),/needs an enabled slot/);
+ for(const slot of slots) delete slot.enabled;
+ assert.deepEqual(validatePolyrhythmCycle(slots).map(slot=>slot.enabled),[true,true,true]);
 });
 
 test('legacy slots move with their symbols and only the previous factory values change',()=>{

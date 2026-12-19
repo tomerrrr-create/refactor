@@ -28,6 +28,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     dialog.innerHTML = `<form>
         <header><h2 id="polyrhythmSettingsTitle"></h2><button type="button" data-close>×</button></header>
         <div class="preset-cycle-toolbar polyrhythm-cycle-toolbar" role="group" dir="ltr"></div>
+        <p class="polyrhythm-cycle-label"></p>
         <div class="polyrhythm-settings-fields">
             ${numberField('horizontal',1,POLYRHYTHM_MAX_BEATS)}
             ${numberField('vertical',1,POLYRHYTHM_MAX_BEATS)}
@@ -51,9 +52,11 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     const form = dialog.querySelector('form');
     const { horizontal, vertical, blendSharedBeat, sortAware, sortAllowance, size, skipPercent, steps } = form.elements;
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
+    const cycleLabel = dialog.querySelector('.polyrhythm-cycle-label');
     const sortSlider = sortAllowance.parentElement;
     const sortPercentage = sortSlider.querySelector('output');
     let slots, index;
+    const cycleChecks=[];
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
         const button=document.createElement('button');
         button.type='button';
@@ -68,9 +71,23 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             index=position;
             setValues(slots[index]);
         };
-        toolbar.append(button);
+        const item=document.createElement('div');
+        item.className='polyrhythm-cycle-item';
+        const label=document.createElement('label');
+        const checkbox=document.createElement('input');
+        checkbox.type='checkbox';
+        checkbox.dataset.cycleEnabled=String(position);
+        checkbox.addEventListener('change',updateCycleMembership);
+        label.append(checkbox);
+        item.append(button,label);
+        toolbar.append(item);
+        cycleChecks.push(checkbox);
         return button;
     });
+    function updateCycleMembership() {
+        const count=cycleChecks.filter(checkbox=>checkbox.checked).length;
+        cycleChecks.forEach(checkbox=>{checkbox.disabled=count===1 && checkbox.checked;});
+    }
     const rotationFields = dialog.querySelector('fieldset');
     const rotationKeys = ['size','skipPercent','steps'];
     const steppers = Array.from(form.querySelectorAll('input[type=number]'),input=>{
@@ -122,9 +139,11 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         dialog.querySelector('h2').textContent = getText('help_polyrhythm');
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
         toolbar.setAttribute('aria-label',getText('polyrhythm_presets'));
+        cycleLabel.textContent=getText('polyrhythm_cycle_enabled');
         slotButtons.forEach((button,position)=>{
             button.title=getText('cycle_position')+' '+(position+1)+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name);
             button.setAttribute('aria-label',button.title);
+            cycleChecks[position].setAttribute('aria-label',cycleLabel.textContent+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name));
         });
         blendSharedBeat.closest('label').querySelector('span').textContent=getText('polyrhythm_display_blend');
         const sortLabel = sortAware.closest('label');
@@ -149,13 +168,16 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     form.addEventListener('submit',event => {
         event.preventDefault();
         slots[index]=readValues();
-        if (saveCycle(slots,index)) dialog.close();
+        const configured=slots.map((slot,position)=>({...slot,enabled:cycleChecks[position].checked}));
+        if (saveCycle(configured,index)) dialog.close();
     });
     onLanguageChange(() => { if (dialog.open) renderLabels(); });
     return {
         open() {
             ({slots,index}=getCycle());
             slots=[...slots];
+            cycleChecks.forEach((checkbox,position)=>{checkbox.checked=slots[position].enabled;});
+            updateCycleMembership();
             setValues(slots[index]);
             renderLabels();
             dialog.showModal();

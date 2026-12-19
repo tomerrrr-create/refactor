@@ -3255,6 +3255,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-stepper input[type=number]:focus { outline:1px solid var(--gold); outline-offset:-3px; }
 .polyrhythm-settings-fields input[type=number]::-webkit-inner-spin-button { appearance:none; }
 .polyrhythm-cycle-toolbar { margin-block-start:16px; }
+.polyrhythm-cycle-item { display:grid; justify-items:center; }
+.polyrhythm-cycle-item label { display:grid; place-items:center; width:40px; min-height:32px; cursor:pointer; }
+.polyrhythm-cycle-item input { margin:0; width:17px; height:17px; accent-color:var(--gold); }
+.polyrhythm-cycle-item input:disabled { opacity:.55; }
+#polyrhythmSettingsDialog .polyrhythm-cycle-label { margin:0; text-align:center; }
 .polyrhythm-settings-fields input[type=checkbox] { width:20px; height:20px; accent-color:var(--gold); }
 .polyrhythm-sort-slider:not([hidden]) { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; }
 .polyrhythm-sort-slider output { color:var(--gold); font-variant-numeric:tabular-nums; }

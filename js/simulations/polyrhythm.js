@@ -7,9 +7,9 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
-    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE }
+    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE, enabled:true },
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE, enabled:true },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, blendSharedBeat:true, sortAware:false, sortAllowance:DEFAULT_POLYRHYTHM_SORT_ALLOWANCE, enabled:true }
 ]);
 export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
 
@@ -25,9 +25,9 @@ export function validatePolyrhythmCycle(slots) {
     if (!Array.isArray(slots) || slots.length !== POLYRHYTHM_PRESETS.length) throw new Error('Invalid Polyrhythm cycle');
     const legacyOrder = slots.every(slot=>slot?.sortAware===undefined);
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
-    return POLYRHYTHM_CYCLE.map(index=>{
-        const {ratio,rotation,blendSharedBeat,sortAware,sortAllowance = DEFAULT_POLYRHYTHM_SORT_ALLOWANCE} = ordered[index] ?? {};
-        if (!ratio || !rotation || typeof blendSharedBeat !== 'boolean') throw new Error('Invalid Polyrhythm cycle slot');
+    const normalized = POLYRHYTHM_CYCLE.map(index=>{
+        const {ratio,rotation,blendSharedBeat,sortAware,sortAllowance = DEFAULT_POLYRHYTHM_SORT_ALLOWANCE,enabled=true} = ordered[index] ?? {};
+        if (!ratio || !rotation || typeof blendSharedBeat !== 'boolean' || typeof enabled !== 'boolean') throw new Error('Invalid Polyrhythm cycle slot');
         if ((sortAware !== undefined && typeof sortAware !== 'boolean') || !validPercent(sortAllowance)) {
             throw new Error('Invalid Polyrhythm sort setting');
         }
@@ -37,10 +37,12 @@ export function validatePolyrhythmCycle(slots) {
         if (legacyOrder && index===1 && beats.horizontal===5 && beats.vertical===8 &&
             size===2 && skipPercent===0 && steps===2 && blendSharedBeat) {
             const preset=POLYRHYTHM_PRESETS[index];
-            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},blendSharedBeat,sortAware:false,sortAllowance};
+            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},blendSharedBeat,sortAware:false,sortAllowance,enabled};
         }
-        return {ratio:beats,rotation:{size,skipPercent,steps},blendSharedBeat,sortAware:sortAware??false,sortAllowance};
+        return {ratio:beats,rotation:{size,skipPercent,steps},blendSharedBeat,sortAware:sortAware??false,sortAllowance,enabled};
     });
+    if (!normalized.some(slot=>slot.enabled)) throw new Error('Polyrhythm cycle needs an enabled slot');
+    return normalized;
 }
 
 export function validatePolyrhythmRotation(value = DEFAULT_POLYRHYTHM_ROTATION) {

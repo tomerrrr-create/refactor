@@ -448,7 +448,6 @@ const previewCycleModes = {
     gameOfLife: ['personal', 'shuffle', 'coral'],
     sandpile: ['personal', 'ripples', 'nova'],
     pulseSparks: PULSE_PRESET_CYCLE,
-    polyrhythm: POLYRHYTHM_CYCLE,
     brightnessEvo: ['brightness', 'contrast'],
     dla: ['genetics', 'no-genetics'],
     erosion: ['channels', 'channels-solid', 'legacy'],
@@ -2236,6 +2235,7 @@ function rememberCurrentCycle() {
 function evolutionPreviewCycle(simulation) {
     switch (simulation) {
         case 'gravitationalSort': return gravityCycle;
+        case 'polyrhythm': return enabledPolyrhythmCycle();
         case 'spiral': return geometricFlowCycle;
         case 'ink': return vorticesEnabledModes;
         case 'cymatics': return resonanceCycle;
@@ -2350,6 +2350,7 @@ function resetEvolutionCycle(simulation, {refresh=true} = {}) {
     const mode=simulation==='ink'?vorticesEnabledModes[0]:simulation==='spiral'?geometricFlowCycle[0]:
         simulation==='gravitationalSort'?gravityCycle[0]:
         simulation==='cymatics'?resonanceCycle[0]:
+        simulation==='polyrhythm'?enabledPolyrhythmCycle()[0]:
         simulation==='crystal'?evolutionPreviewCycle(simulation)[0]:defaultEvolutionCycleMode(simulation);
     if(mode===undefined)return false;
     const selected=matchesEvolutionControl(simulation);
@@ -2390,6 +2391,7 @@ function resetAllEvolutionCycles() {
 function cycleMemoryTap(simulation, onTap) {
     rememberCurrentCycle();
     const firstMode=simulation==='gravitationalSort'?gravityCycle[0]:simulation==='cymatics'?resonanceCycle[0]:
+        simulation==='polyrhythm'?enabledPolyrhythmCycle()[0]:
         simulation==='spiral'?geometricFlowCycle[0]:simulation==='crystal'?evolutionPreviewCycle(simulation)[0]:undefined;
     const preview = cycleMemory.previewFor(simulation);
     const remembered = preview !== undefined && !evolutionPreviewCycle(simulation).includes(preview)
@@ -2403,7 +2405,8 @@ function cycleMemoryTap(simulation, onTap) {
                 (simulation!=='spiral'||geometricFlowCycle.includes(remembered))&&
                 (simulation!=='gravitationalSort'||gravityCycle.includes(remembered))&&
                 (simulation!=='cymatics'||resonanceCycle.includes(remembered))&&
-                (simulation!=='tree'||evolutionPreviewCycle('tree').includes(remembered))){
+                (simulation!=='tree'||evolutionPreviewCycle('tree').includes(remembered))&&
+                (simulation!=='polyrhythm'||enabledPolyrhythmCycle().includes(remembered))){
                 if (simulation === 'ink') selectVorticesMode(remembered);
                 else if (simulation === 'spiral' && (preview !== undefined || remembered === 'left' || remembered === 'pinwheel')) {
                     selectGeometricFlowMode(remembered);
@@ -2967,7 +2970,7 @@ if (simulationName === 'magnet') {
         inkRules=validateInkRules(settings.rules.ink ?? DEFAULT_INK_PREFERENCES);
         oilRules=validateOilRules(settings.rules.oil);
         polyrhythmSlots=settings.cycles.polyrhythm??defaultPolyrhythmCycle;
-        selectPolyrhythmSlot(0);
+        selectPolyrhythmSlot(enabledPolyrhythmCycle()[0]);
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
         const importedPulseRules = validatePulsePreferences(settings.rules.pulseSparks);
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
@@ -5112,11 +5115,16 @@ function selectPolyrhythmSlot(index) {
     } else return false;
     return true;
 }
+function enabledPolyrhythmCycle() {
+    return POLYRHYTHM_CYCLE.filter(index=>polyrhythmSlots[index].enabled);
+}
 function updatePolyrhythmButtonUI() {
     const button=dom.btnPolyrhythm;
     if (!button) return;
     const active=armedSimulation==='polyrhythm';
-    const index=active ? polyrhythmIndex : cycleMemory.entry('polyrhythm') ?? 0;
+    const enabled=enabledPolyrhythmCycle();
+    const remembered=cycleMemory.entry('polyrhythm',enabled[0]);
+    const index=active ? polyrhythmIndex : enabled.includes(remembered) ? remembered : enabled[0];
     showPolyrhythmCycleIcon(button.querySelector('svg'),index);
     button.setAttribute('aria-pressed',String(active));
     button.title=getText('help_polyrhythm')+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[index].name);
@@ -5124,7 +5132,9 @@ function updatePolyrhythmButtonUI() {
 }
 function cyclePolyrhythmPreset() {
     const active=armedSimulation==='polyrhythm';
-    const index=active ? nextEvolutionMode(polyrhythmIndex,['off',...POLYRHYTHM_CYCLE]) : 0;
+    const enabled=enabledPolyrhythmCycle();
+    const index=active ? nextEvolutionMode(polyrhythmIndex,['off',...enabled]) : enabled[0];
+    if (active && index===polyrhythmIndex) return;
     if (index==='off') {
         armSimulation(null);
         window.logArtEvent('Polyrhythm Off','---');
@@ -5138,7 +5148,10 @@ function cyclePolyrhythmPreset() {
 function savePolyrhythmSettings(slots,index) {
     if (armedSimulation!=='polyrhythm' || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
     polyrhythmSlots=validatePolyrhythmCycle(slots);
-    const changed=selectPolyrhythmSlot(index);
+    const enabled=enabledPolyrhythmCycle();
+    const next=enabled.includes(index) ? index : enabled.includes(polyrhythmIndex) ? polyrhythmIndex : enabled[0];
+    cycleMemory.clearPreview('polyrhythm');
+    const changed=selectPolyrhythmSlot(next);
     updatePolyrhythmButtonUI();
     rememberCurrentCycle();
     if (changed) window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());
