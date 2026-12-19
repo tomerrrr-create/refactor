@@ -202,10 +202,10 @@ test('coordinated motion preserves a circular gradient across repeated shared be
  assert(variation(coordinated)<variation(original));
 });
 
-test('only Echoes enables an in-between frame by default and old display preferences are preserved',()=>{
+test('all slots enable an in-between frame by default and old display preferences are preserved',()=>{
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>[slot.blendSharedBeat,slot.reduceFlicker,slot.smoothTransition]),[
-  [false,false,false],[false,false,false],[true,false,false]
+  [true,false,false],[true,false,false],[true,false,false]
  ]);
  const slots=defaults.map((slot,i)=>({...slot,blendSharedBeat:i!==0,smoothTransition:i===0,reduceFlicker:i===2}));
  const settings=defaultWorkspaceSettings();
@@ -253,8 +253,8 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  assert.throws(()=>restorePolyrhythmState({...state,paletteMean:'unknown'}),/Polyrhythm state/);
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[false,false,true]);
- assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean']),[
-  [false,'single'],[false,'single'],[true,'single']
+ assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean',!!slot.paletteAlternate]),[
+  [false,'single',false],[false,'single',false],[true,'blockFarthest',true]
  ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
@@ -323,7 +323,7 @@ test('alternate color beats apply to every mode and keep rotations and replay de
  }
  const settings=defaultWorkspaceSettings();
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- Object.assign(slots[2],{paletteTone:'blockFarthest',paletteAlternate:true});
+ Object.assign(slots[0],{paletteInfluence:true,paletteTone:'blockFarthest',paletteAlternate:true});
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
 });

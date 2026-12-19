@@ -6,9 +6,9 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
-    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, circularMean:true, paletteTone:'single', enabled:true }
+    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, circularMean:true, paletteTone:'blockFarthest', paletteAlternate:true, enabled:true }
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single','blockSingle','blockFarthest']);
 export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
