@@ -14,7 +14,8 @@ function advance(scene,count,rules=enabled){let {n,state,board}=scene;for(let i=
 const digest=scene=>createHash('sha256').update(JSON.stringify({state:scene.state,board:scene.board})).digest('hex');
 
 test('disabled opt-in is pixel/runtime exact against the pre-feature engine',()=>{
- const absent=advance(fresh(),900,original),off=advance(fresh(),900,{...original,agingEnabled:false});
+ const legacy={...original,trunkWidth:4.5};
+ const absent=advance(fresh(),900,legacy),off=advance(fresh(),900,{...legacy,agingEnabled:false});
  assert.equal(digest(absent),'329fdebd4eb9c901614c4b488fe14d0a41ad4d352d3f994320ab6191bff0a1d2');assert.deepEqual(off,absent);assert.equal(absent.state.living.aging,undefined);
 });
 test('only H defaults aging on; saved Off and legacy recorded rules remain independent',()=>{

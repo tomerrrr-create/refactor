@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {DEFAULT_TREE_RULES,validateTreeRules} from '../js/tree-settings.js';
+import {DEFAULT_TREE_RULES,treeModeRules,updateTreePreferences,validateTreeRules} from '../js/tree-settings.js';
 import {createTreeState,restoreTreeState,runTreeGeneration,validateTreeSnapshot,queueTreeGrowth} from '../js/simulations/tree.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
 const brush={color:'#ffffff',rainbow:false};
@@ -19,6 +19,21 @@ const originalGrowth = [
  [true,31415,'c9a0ded6740af895bc927f4570cf1b7541c8dd2b54309a526c960f2bd9f3ccd1'],
  [true,53,'a997295e08b3e562c1fd1cab314b55ab99d00de73a01431a3d725cb41ca55d91']
 ];
+test('human Living and Lush trees default to 4% and retain explicit saved or recorded widths',()=>{
+ for (const mode of ['living-f','living-h']) {
+  const current=treeModeRules(DEFAULT_TREE_RULES,mode);
+  assert.equal(current.trunkWidth,4);
+  const settings=defaultWorkspaceSettings();
+  settings.rules.tree=updateTreePreferences(DEFAULT_TREE_RULES,{...current,trunkWidth:4.5});
+  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+  assert.equal(treeModeRules(restored.rules.tree,mode).trunkWidth,4.5);
+  const {trunkWidth,...withoutWidth}=current;
+  const snapshot={treeVersion:1,rules:withoutWidth,state:createTreeState(121),brush};
+  assert.equal(validateTreeSnapshot(snapshot).rules.trunkWidth,4.5);
+  assert.equal(validateTreeSnapshot({...snapshot,rules:current}).rules.trunkWidth,4);
+ }
+});
+
 test('default Tree reproduces the original solid and Rainbow trees',()=>{
  for(const [rainbow,seed,expected] of originalGrowth){
   let ctx=context(),state=createTreeState(ctx.n,seed);
