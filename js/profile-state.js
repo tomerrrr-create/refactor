@@ -69,9 +69,9 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 23;
-const PROFILE_THREE_CIRCULAR_CYCLE = Object.freeze(['turbine2', 'flow', 'black_hole']);
-const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
+const PROFILE_DEFAULTS_VERSION = 24;
+const PROFILE_CIRCLE_CYCLE = Object.freeze(['turbine2', 'flow', 'black_hole']);
+const FORMER_PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'gameOfLife', null, 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
     'network', 'dla', null, 'spiral', 'ink',
@@ -81,7 +81,7 @@ const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map'
 ]);
-const PROFILE_THREE_DRAWER_LAYOUT = Object.freeze([
+const FOCUS_264_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'dla', 'gameOfLife', 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
     null, 'tree', 'network', 'contour', null,
@@ -122,8 +122,8 @@ function applyProfileOneDefaults(snapshot) {
 export function defaultProfileSnapshots(initial, { legacySecond = false, legacyOrder = false } = {}) {
     const first = validateProfileSnapshot(initial);
     if (!legacySecond) upgradeSortCycleDefaults(first.settings);
-    // The profile 1 factory layout must not become the starting layout for other profiles.
-    if (equal(first.settings.evolutionSlots, PROFILE_ONE_DRAWER_LAYOUT)) {
+    // Keep profile-specific factory layouts out of the shared baseline.
+    if ([FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT].some(layout => equal(first.settings.evolutionSlots, layout))) {
         delete first.settings.evolutionSlots;
         delete first.settings.evolutionTessellationHomes;
     }
@@ -184,14 +184,16 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     if (!legacySecond && !legacyOrder) [profiles[0], profiles[1]] = [profiles[1], profiles[0]];
     if (!legacySecond && !legacyOrder) {
         profiles[0].settings.evolutionOrientedLayout = true;
-        profiles[0].settings.evolutionSlots = [...PROFILE_ONE_DRAWER_LAYOUT];
+        profiles[0].settings.evolutionSlots = [...FOCUS_264_DRAWER_LAYOUT];
         delete profiles[0].settings.evolutionTessellationHomes;
-        profiles[2].settings.evolutionSlots = [...PROFILE_THREE_DRAWER_LAYOUT];
+        profiles[2].settings.evolutionSlots = [...FORMER_PROFILE_ONE_DRAWER_LAYOUT];
         delete profiles[2].settings.evolutionTessellationHomes;
-        profiles[2].settings.simulationPreferences = {
-            ...profiles[2].settings.simulationPreferences,
-            circularCycle: [...PROFILE_THREE_CIRCULAR_CYCLE]
-        };
+        for (const index of [0, 2]) {
+            profiles[index].settings.simulationPreferences = {
+                ...profiles[index].settings.simulationPreferences,
+                circularCycle: [...PROFILE_CIRCLE_CYCLE]
+            };
+        }
         for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
     }
     return profiles.map(validateProfileSnapshot);
@@ -553,7 +555,7 @@ export function createProfileState(initial, storage) {
                     const formerCombinedDefault = equal(settings.evolutionSlots, formerCombined.slots) &&
                         equal(settings.evolutionTessellationHomes, formerCombined.homes);
                     if (formerDefault || formerCombinedDefault) {
-                        settings.evolutionSlots = [...PROFILE_ONE_DRAWER_LAYOUT];
+                        settings.evolutionSlots = [...FORMER_PROFILE_ONE_DRAWER_LAYOUT];
                         delete settings.evolutionTessellationHomes;
                     }
                 }
@@ -619,19 +621,42 @@ export function createProfileState(initial, storage) {
                 !Object.keys(evolutionTessellationHomes ?? {}).length;
             const usedCombinedDefault = equal(evolutionSlots, combined.slots) && equal(evolutionTessellationHomes, combined.homes);
             if (usedDefault || usedCombinedDefault) {
-                settings.evolutionSlots = [...PROFILE_THREE_DRAWER_LAYOUT];
+                settings.evolutionSlots = [...FOCUS_264_DRAWER_LAYOUT];
                 delete settings.evolutionTessellationHomes;
             }
         }
     }
     const upgradeProfileThreeCircularCycle = restored && previousDefaultsVersion < 23;
-    if (upgradeProfileThreeCircularCycle) {
-        const profile = state.profiles[2];
+    const upgradeProfileOneDefaults = restored && previousDefaultsVersion < 24;
+    for (const [index, shouldUpgrade] of [[0, upgradeProfileOneDefaults], [2, upgradeProfileThreeCircularCycle]]) {
+        if (!shouldUpgrade) continue;
+        const profile = state.profiles[index];
         for (const kind of ['saved','draft']) {
             const preferences = profile[kind].settings.simulationPreferences ??= {};
             if (!preferences.circularCycle || equal(preferences.circularCycle, DEFAULT_VORTICES_CYCLE)) {
-                preferences.circularCycle = [...PROFILE_THREE_CIRCULAR_CYCLE];
+                preferences.circularCycle = [...PROFILE_CIRCLE_CYCLE];
                 profile[kind] = validateProfileSnapshot(profile[kind]);
+            }
+        }
+    }
+    if (upgradeProfileOneDefaults) {
+        for (const [index, previous, next] of [
+            [0, FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT],
+            [2, FOCUS_264_DRAWER_LAYOUT, FORMER_PROFILE_ONE_DRAWER_LAYOUT]
+        ]) {
+            const { saved, draft } = state.profiles[index];
+            const formerCombined = parkTessellationModes(previous);
+            const nextCombined = parkTessellationModes(next);
+            for (const { settings } of [saved, draft]) {
+                const { evolutionSlots, evolutionTessellationHomes } = settings;
+                if (equal(evolutionSlots, previous) && !Object.keys(evolutionTessellationHomes ?? {}).length) {
+                    settings.evolutionSlots = [...next];
+                    delete settings.evolutionTessellationHomes;
+                } else if (equal(evolutionSlots, formerCombined.slots) && equal(evolutionTessellationHomes, formerCombined.homes)) {
+                    settings.evolutionSlots = [...nextCombined.slots];
+                    if (Object.keys(nextCombined.homes).length) settings.evolutionTessellationHomes = { ...nextCombined.homes };
+                    else delete settings.evolutionTessellationHomes;
+                }
             }
         }
     }
@@ -654,7 +679,7 @@ export function createProfileState(initial, storage) {
         // Never persist over an unfinished Startup reset. Failed writes retry
         // from the old on-disk marker on the next opening.
         if (state.profileOneStartupVersion >= PROFILE_ONE_STARTUP_VERSION) persist();
-    } else if ((upgradeSortDefaults || upgradeProfileThreeLayout || upgradeProfileThreeCircularCycle) && !needsStartupReset) persist();
+    } else if ((upgradeSortDefaults || upgradeProfileThreeLayout || upgradeProfileThreeCircularCycle || upgradeProfileOneDefaults) && !needsStartupReset) persist();
     function checkIndex(index) {
         if (!Number.isInteger(index) || index < 0 || index > 2) throw Error('Invalid profile');
     }
