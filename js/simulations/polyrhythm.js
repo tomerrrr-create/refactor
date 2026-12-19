@@ -1,19 +1,38 @@
-const HORIZONTAL_PERIOD = 4;
-const VERTICAL_PERIOD = 3;
-const MEETING_PERIOD = 12;
-// The partition also alternates on each meeting.
-const PHASE_COUNT = 2 * MEETING_PERIOD;
+export const DEFAULT_POLYRHYTHM_RATIO = Object.freeze({ horizontal: 3, vertical: 4 });
+export const POLYRHYTHM_MAX_BEATS = 12;
 
-export function createPolyrhythmState(n) {
-    return { version: 1, n, phase: 0 };
+export function validatePolyrhythmRatio(value = DEFAULT_POLYRHYTHM_RATIO) {
+    const {horizontal,vertical} = value ?? {};
+    if (![horizontal,vertical].every(beat => Number.isInteger(beat) && beat >= 1 && beat <= POLYRHYTHM_MAX_BEATS)) {
+        throw new Error('Invalid Polyrhythm ratio');
+    }
+    return {horizontal,vertical};
+}
+
+export function samePolyrhythmRatio(first, second) {
+    return first.horizontal === second.horizontal && first.vertical === second.vertical;
+}
+
+function timing({horizontal,vertical}) {
+    let a = horizontal, b = vertical;
+    while (b) [a,b] = [b,a % b];
+    const horizontalPeriod = vertical / a;
+    const verticalPeriod = horizontal / a;
+    return {horizontalPeriod,verticalPeriod,meetingPeriod:horizontalPeriod * verticalPeriod};
+}
+
+export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO) {
+    return { version: 1, n, phase: 0, ...(samePolyrhythmRatio(ratio,DEFAULT_POLYRHYTHM_RATIO) ? {} : {ratio:{...ratio}}) };
 }
 
 export function restorePolyrhythmState(state) {
     if (state?.version !== 1 || !Number.isInteger(state.n) || state.n < 1 || state.n > 327 ||
-        !Number.isInteger(state.phase) || state.phase < 0 || state.phase >= PHASE_COUNT) {
+        !Number.isInteger(state.phase) || state.phase < 0) {
         throw new Error('Invalid Polyrhythm state');
     }
-    return { version: 1, n: state.n, phase: state.phase };
+    const ratio = validatePolyrhythmRatio(state.ratio);
+    if (state.phase >= 2 * timing(ratio).meetingPeriod) throw new Error('Invalid Polyrhythm state');
+    return {...createPolyrhythmState(state.n,ratio),phase:state.phase};
 }
 
 function exchange(first, second) {
@@ -42,24 +61,25 @@ function rotateClockwise(topLeft, topRight, bottomRight, bottomLeft) {
 
 export function runPolyrhythmGeneration(n, board, state) {
     const beat = state.phase + 1;
-    if (beat % MEETING_PERIOD === 0) {
-        const offset = (beat / MEETING_PERIOD - 1) % 2;
+    const {horizontalPeriod,verticalPeriod,meetingPeriod} = timing(state.ratio ?? DEFAULT_POLYRHYTHM_RATIO);
+    if (beat % meetingPeriod === 0) {
+        const offset = (beat / meetingPeriod - 1) % 2;
         for (let y = offset; y + 1 < n; y += 2) {
             for (let x = offset; x + 1 < n; x += 2) {
                 const i = y * n + x;
                 rotateClockwise(board[i], board[i + 1], board[i + n + 1], board[i + n]);
             }
         }
-    } else if (beat % HORIZONTAL_PERIOD === 0) {
-        const offset = (beat / HORIZONTAL_PERIOD - 1) % 2;
+    } else if (beat % horizontalPeriod === 0) {
+        const offset = (beat / horizontalPeriod - 1) % 2;
         for (let y = 0; y < n; y++) {
             for (let x = offset; x + 1 < n; x += 2) {
                 const i = y * n + x;
                 exchange(board[i], board[i + 1]);
             }
         }
-    } else if (beat % VERTICAL_PERIOD === 0) {
-        const offset = (beat / VERTICAL_PERIOD - 1) % 2;
+    } else if (beat % verticalPeriod === 0) {
+        const offset = (beat / verticalPeriod - 1) % 2;
         for (let y = offset; y + 1 < n; y += 2) {
             for (let x = 0; x < n; x++) {
                 const i = y * n + x;
@@ -67,5 +87,5 @@ export function runPolyrhythmGeneration(n, board, state) {
             }
         }
     }
-    state.phase = beat % PHASE_COUNT;
+    state.phase = beat % (2 * meetingPeriod);
 }

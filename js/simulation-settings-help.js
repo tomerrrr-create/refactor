@@ -16,6 +16,7 @@ const TARGETS = {
     breatheTuningTitle: 'breathe',
     turingModalTitle: 'turing',
     cymaticsSettingsTitle: 'cymatics',
+    polyrhythmSettingsTitle: 'polyrhythm',
     nudgeSettingsTitle: 'nudgeBrighter',
     inkSettingsTitle: 'ink',
     networkSettingsTitle: 'network',

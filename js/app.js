@@ -31,7 +31,8 @@ import { createMacroActivity, captureMacroActivityIcon } from './macro-activity.
 import { createEvolutionPrepareStrip, createSortStripPreference } from './evolution-prepare-strip.js';
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
-import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration} from './simulations/polyrhythm.js';
+import {DEFAULT_POLYRHYTHM_RATIO,createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,samePolyrhythmRatio,validatePolyrhythmRatio} from './simulations/polyrhythm.js';
+import {createPolyrhythmSettingsDialog} from './polyrhythm-settings-dialog.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
 import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution,restoreTessellationModes} from './evolution-drawer-settings.js';
@@ -121,7 +122,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let pulseCycle=createPulseCycle(),replayPulseCycleIndex=0;
       let pulseControlPresets=createPulseControlPresets();
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
-      let polyrhythmState=null;
+      let polyrhythmState=null,polyrhythmRatio=DEFAULT_POLYRHYTHM_RATIO;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
       
@@ -573,7 +574,7 @@ currentSortMethod,
         if (stateA.polygonFlowPhase !== stateB.polygonFlowPhase) return false;
         if (JSON.stringify(stateA.pulseFlowState) !== JSON.stringify(stateB.pulseFlowState)) return false;
         if (JSON.stringify(stateA.gravityRules) !== JSON.stringify(stateB.gravityRules)) return false;
-        if(stateA.polyrhythmState?.phase!==stateB.polyrhythmState?.phase)return false;
+        if(JSON.stringify(stateA.polyrhythmState)!==JSON.stringify(stateB.polyrhythmState))return false;
         if(JSON.stringify(stateA.cymaticsState)!==JSON.stringify(stateB.cymaticsState))return false;
         if(JSON.stringify(stateA.inkState)!==JSON.stringify(stateB.inkState))return false;
         if(JSON.stringify(stateA.oilState)!==JSON.stringify(stateB.oilState))return false;
@@ -601,6 +602,7 @@ currentSortMethod,
 
       function applyState(state, { preserveCracksPreferences = false, preserveBrightnessPreferences = false, preserveCymaticsPreferences = false, preserveFibonacciPreferences = false, preserveDlaPreferences = false, preservePulsePreferences = false, preserveNetworkPreferences = false, preserveTreePreferences = false, preservePolyrhythmSelection = false } = {}) {
         const keepPolyrhythm=preservePolyrhythmSelection && armedSimulation==='polyrhythm';
+        const currentPolyrhythmRatio=keepPolyrhythm ? getPolyrhythmState().ratio ?? DEFAULT_POLYRHYTHM_RATIO : null;
         const restoredPolyrhythm=state.polyrhythmState ? validatePolyrhythmBoardState(state.polyrhythmState,state.n) : null;
         const brightnessPreferences = preserveBrightnessPreferences ? { rules:{...evolutionTuning.brightnessEvo}, mode:brightnessEvoMode } : null;
         const dlaPreferences = preserveDlaPreferences ? {
@@ -739,7 +741,9 @@ k: tileState.k,
         }
         if (keepPolyrhythm || (restoredPolyrhythm && !preservePolyrhythmSelection)) {
             if (armedSimulation!=='polyrhythm') armSimulation('polyrhythm');
-            polyrhythmState=restoredPolyrhythm;
+            polyrhythmState=keepPolyrhythm && (!restoredPolyrhythm ||
+                !samePolyrhythmRatio(currentPolyrhythmRatio,restoredPolyrhythm.ratio??DEFAULT_POLYRHYTHM_RATIO))
+                ? createPolyrhythmState(n,currentPolyrhythmRatio) : restoredPolyrhythm;
         }
         applySeparator();
       }
@@ -1239,7 +1243,8 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         });
 
         dlaState = null;
-        turingState = null; turingHistoryPreview = null; polyrhythmState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
+        turingState = null; turingHistoryPreview = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
+        if (polyrhythmState) polyrhythmState.phase=0;
         if (pulseEmissionSeed !== undefined) pulseState = createPulseState(n, pulseEmissionSeed);
         if (typeof spiralRules !== 'undefined') delete spiralRules.pulseState;
         if (armedSimulation === 'fibonacci') {
@@ -1562,7 +1567,7 @@ function handlePaletteSwitch(backwards = false) {
                 window.logArtEvent('GRID_RESIZE', newSize);
                 _performResize(newSize);
                 cracksState = null;
-                polyrhythmState = null; cymaticsState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
+                cymaticsState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
             });
             if (resume) togglePlayPauseLife();
         });
@@ -2810,6 +2815,7 @@ if (simulationName === 'magnet') {
                 fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources, fibonacciSourceCount,
                 fibonacciCrystal: { ...fibonacciCrystalSettings },
                 fibonacciMaps: structuredClone(fibonacciMapSettings),
+                ...(!samePolyrhythmRatio(polyrhythmRatio,DEFAULT_POLYRHYTHM_RATIO)?{polyrhythmRatio:{...polyrhythmRatio}}:{}),
                 rememberSimulationModes: cycleMemory.enabled()
             },
             ...(Object.entries(INITIAL_CYMATICS_FREQUENCIES).every(([name,value])=>cymaticsFrequencies[name]===value)?{}:{cymaticsFrequencies:{...cymaticsFrequencies}}),
@@ -2936,6 +2942,10 @@ if (simulationName === 'magnet') {
         turingRules = { ...settings.rules.turing };
         inkRules=validateInkRules(settings.rules.ink ?? DEFAULT_INK_PREFERENCES);
         oilRules=validateOilRules(settings.rules.oil);
+        polyrhythmRatio=validatePolyrhythmRatio(settings.simulationPreferences?.polyrhythmRatio);
+        if (polyrhythmState && !samePolyrhythmRatio(polyrhythmState.ratio??DEFAULT_POLYRHYTHM_RATIO,polyrhythmRatio)) {
+            polyrhythmState=createPolyrhythmState(n,polyrhythmRatio);
+        }
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
         const importedPulseRules = validatePulsePreferences(settings.rules.pulseSparks);
         const legacyDefault = !settings.cycles.pulseSparks && pulsePresetForRules(importedPulseRules) === 'rendezvous';
@@ -3260,7 +3270,8 @@ function updateMacroPaletteButtonUI(paletteIndex) {
                 else goDark();
                 // A new board starts a new fracture run, even at the same size.
                 cracksState = null;
-                polyrhythmState = null; cymaticsState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
+                if (polyrhythmState) polyrhythmState.phase=0;
+                cymaticsState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
                 const currentPalette = palette();
                 const colorChoice = randomize ? 'first' : simulationInitSettings.brushColor || 'last';
                 const firstColorIndex = useBrushAnchor ? brushHoldColorIndex(currentPalette) : 0;
@@ -5018,13 +5029,28 @@ function saveInkSettings(value){
 }
 
 // Running evolutions cycle through active modes; paused cycles retain Off.
+function currentPolyrhythmState(){
+    const ratio=polyrhythmState ? polyrhythmState.ratio??DEFAULT_POLYRHYTHM_RATIO : polyrhythmRatio;
+    if (polyrhythmState?.n!==n) polyrhythmState=createPolyrhythmState(n,ratio);
+    return polyrhythmState;
+}
 function getPolyrhythmState(){
-    if (polyrhythmState?.n!==n) polyrhythmState=createPolyrhythmState(n);
-    return {...polyrhythmState};
+    return restorePolyrhythmState(currentPolyrhythmState());
 }
 function runPolyrhythmEvolution(){
-    if (polyrhythmState?.n!==n) polyrhythmState=createPolyrhythmState(n);
-    runPolyrhythmGeneration(n,boardState,polyrhythmState);
+    runPolyrhythmGeneration(n,boardState,currentPolyrhythmState());
+}
+function savePolyrhythmRatio(value){
+    if (armedSimulation!=='polyrhythm' || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
+    const ratio=validatePolyrhythmRatio(value);
+    if (!samePolyrhythmRatio(currentPolyrhythmState().ratio??DEFAULT_POLYRHYTHM_RATIO,ratio)) {
+        polyrhythmState=createPolyrhythmState(n,ratio);
+        recordLiveSimulationRules('polyrhythm');
+    }
+    polyrhythmRatio=ratio;
+    persistWorkspaceSettings(getWorkspaceSettings());
+    settingsProfiles?.scheduleCapture();
+    return true;
 }
 function validatePolyrhythmBoardState(value, size){
     const state=restorePolyrhythmState(value);
@@ -7677,6 +7703,7 @@ updateBrightnessEvoButtonUI();
             // The selected profile or existing device settings own these preferences on opening.
             const { simulationPreferences, ...workspacePreferences } = importedPreferences;
             applyWorkspacePreferences(workspacePreferences, { startup: true });
+            polyrhythmRatio=validatePolyrhythmRatio(simulationPreferences?.polyrhythmRatio);
         }
         isSmoothRendering = loadSmoothRendering(importedPreferences?.smoothing.display ?? DEFAULT_SMOOTH_RENDERING);
         document.getElementById('smoothRenderingToggle').checked = isSmoothRendering;
@@ -7722,6 +7749,9 @@ updateBrightnessEvoButtonUI();
             getText,getLang:getCurrentLang,onLanguageChange
         });
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
+        const polyrhythmSettingsUI=createPolyrhythmSettingsDialog({
+            getRatio:()=>currentPolyrhythmState().ratio??DEFAULT_POLYRHYTHM_RATIO,saveRatio:savePolyrhythmRatio,getText,getLang:getCurrentLang,onLanguageChange
+        });
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
         pulseSettingsUI=createPulseSettingsDialog({getCycle:getPulseSettingsCycle,getBehavior:()=>pulseSlotControls(pulseRules),getControlPresets:()=>pulseControlPresets,getPaletteSize:paletteLen,
             saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
@@ -8081,7 +8111,8 @@ dom.btnWind.addEventListener('keydown', event => {
             [dom.btnNudgeBrighter, 'nudgeBrighter', cycleNudgeMode, modals.openNudgeSettingsModal],
             [dom.btnBrightnessEvo, 'brightnessEvo', cycleBrightnessEvoMode, modals.openBrightnessSettingsModal],
             [dom.btnShowBreatheMenu, 'breathe', cycleBreatheEvoMode, modals.openBreatheSettingsModal],
-            [dom.btnPolyrhythm,'polyrhythm',()=>{if (!isLifePlaying) armSimulation('polyrhythm');}],
+            [dom.btnPolyrhythm,'polyrhythm',()=>{if (!isLifePlaying) armSimulation('polyrhythm');},
+                ()=>{if (!isMacroLoaded && !isMacroPlaying) polyrhythmSettingsUI.open();}],
             [dom.btnCymatics,'cymatics',cycleCymaticsMode,()=>cymaticsSettingsUI.open()],
             [dom.btnIslands, 'islands', cycleIslandsMode, () => {
                 if (islandsSession?.mode !== 'oil') modals.openIslandsSettingsModal();

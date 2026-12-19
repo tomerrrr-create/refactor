@@ -3239,6 +3239,12 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog button[type=submit] { background:#d5b45d; color:#17160f; border-color:#d5b45d; font-weight:600; }
 .ink-settings-dialog button[data-reset] { margin-inline-end:auto; border-color:transparent; background:transparent; color:#b5b5aa; }
 .ink-settings-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+.polyrhythm-settings-fields { display:grid; gap:10px; margin-block-start:16px; }
+.polyrhythm-settings-fields label { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.polyrhythm-settings-fields input {
+  inline-size:4.5em; min-block-size:40px; padding:6px 8px; border:1px solid #b28b3660;
+  border-radius:8px; background:#282925; color:var(--gold); font:inherit; text-align:center;
+}
 .vortices-cycle-dialog .vortices-cycle-options {
   display: grid;
   gap: 4px;
