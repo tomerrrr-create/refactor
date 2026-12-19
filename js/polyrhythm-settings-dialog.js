@@ -62,12 +62,13 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
                     ${POLYRHYTHM_PALETTE_TONES.map(tone=>`<label><input type="radio" name="paletteTone" value="${tone}"><span></span></label>`).join('')}
                 </div>
             </div>
+            <label><span></span><input type="checkbox" name="paletteAlternate" role="switch"></label>
         </fieldset>
         <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, size, skipPercent, steps, paletteInfluence, circularMean, rotationFramesOnly, noIntermediateColors } = form.elements;
+    const { horizontal, vertical, size, skipPercent, steps, paletteInfluence, circularMean, rotationFramesOnly, noIntermediateColors, paletteAlternate } = form.elements;
     const toneButtons=[...form.querySelectorAll('input[name="paletteTone"]')];
     const displayControls=dialog.querySelector('.polyrhythm-display-options');
     const displayButtons=[...displayControls.querySelectorAll('button')];
@@ -131,6 +132,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     });
     const updatePaletteVisibility=()=>{
         circularMean.disabled=!paletteInfluence.checked;
+        paletteAlternate.disabled=!paletteInfluence.checked;
         toneButtons.forEach(button=>{button.disabled=!paletteInfluence.checked;});
     };
     paletteInfluence.addEventListener('change',updatePaletteVisibility);
@@ -143,6 +145,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             noIntermediateColors:noIntermediateColors.checked,
             paletteInfluence:paletteInfluence.checked,
             circularMean:circularMean.checked,
+            paletteAlternate:paletteAlternate.checked,
             paletteTone:form.elements.paletteTone.value
         };
     }
@@ -155,6 +158,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         noIntermediateColors.checked=slot.noIntermediateColors===true;
         paletteInfluence.checked = influence;
         circularMean.checked = circular;
+        paletteAlternate.checked=slot.paletteAlternate===true;
         form.elements.paletteTone.value = tone;
         updatePaletteVisibility();
         for (const key of rotationKeys) form.elements[key].value = rotation[key];
@@ -180,7 +184,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         beatsFields.querySelector('legend').textContent=getText('polyrhythm_beats');
         dialog.querySelector('#polyrhythm-palette-tone-label').textContent=getText('polyrhythm_palette_tone');
         for (const button of toneButtons) button.nextElementSibling.textContent=getText('polyrhythm_palette_tone_'+button.value);
-        for (const [input, key] of [[paletteInfluence,'polyrhythm_palette_influence'], [circularMean,'polyrhythm_circular_mean'], [rotationFramesOnly,'polyrhythm_rotation_frames_only'], [noIntermediateColors,'polyrhythm_no_intermediate_colors']]) {
+        for (const [input, key] of [[paletteInfluence,'polyrhythm_palette_influence'], [circularMean,'polyrhythm_circular_mean'], [rotationFramesOnly,'polyrhythm_rotation_frames_only'], [noIntermediateColors,'polyrhythm_no_intermediate_colors'], [paletteAlternate,'polyrhythm_palette_alternate']]) {
             const label = input.closest('label');
             label.querySelector('span').textContent = getText(key);
             label.title = getText(key+'_help');

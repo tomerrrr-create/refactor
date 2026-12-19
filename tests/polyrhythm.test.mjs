@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
- DEFAULT_POLYRHYTHM_ROTATION,POLYRHYTHM_PRESETS,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
+ DEFAULT_POLYRHYTHM_ROTATION,POLYRHYTHM_PRESETS,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
@@ -78,7 +78,7 @@ test('2:4 and 4:8 produce the same steps with the same seeded block rotation',()
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,2,0,1],[4,8,2,0,2],[4,8,2,50,2]
+  [4,8,2,0,1],[4,8,2,0,2],[4,8,2,0,2]
  ]);
  const settings=defaultWorkspaceSettings();
  slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,enabled:true};
@@ -254,7 +254,7 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[false,false,true]);
  assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean']),[
-  [false,'single'],[false,'single'],[true,'towardMean']
+  [false,'single'],[false,'single'],[true,'single']
  ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
@@ -286,6 +286,48 @@ test('single mode changes one eligible tile per turn and restores its determinis
  assert.deepEqual(resumed,state);
 });
 
+test('the two block-only modes change an interior tile toward a lower outer mean',()=>{
+ const ranks=[7,6,0, 5,4,0, 0,0,0];
+ const rotated=paletteTurn(ranks);
+ const random=paletteTurn(ranks,'linear',8,'blockSingle');
+ const farthest=paletteTurn(ranks,'linear',8,'blockFarthest');
+ const changes=random.map((rank,index)=>rank!==rotated[index]?index:-1).filter(index=>index!==-1);
+ assert.equal(changes.length,1);
+ assert([0,1,3,4].includes(changes[0]));
+ assert.equal(random[changes[0]],rotated[changes[0]]-1);
+ assert.deepEqual(farthest,rotated.map(rank=>rank===7?6:rank));
+ const wrapped=[7,7,0, 7,7,0, 0,0,0];
+ assert.equal(paletteTurn(wrapped,'circular',8,'blockFarthest').filter(rank=>rank===7).length,3);
+});
+
+test('alternate color beats apply to every mode and keep rotations and replay deterministic',()=>{
+ const ranks=[3,1,0, 0,6,7, 0,7,5];
+ for(const tone of POLYRHYTHM_PALETTE_TONES){
+  const board=ranks.map(k=>({k,v:k,isGold:false,prevK:null}));
+  const pure=structuredClone(board);
+  const state={...createPolyrhythmState(3,undefined,false,undefined,0,'linear',tone,{paletteAlternate:true}),phase:1};
+  const pureState={...createPolyrhythmState(3),phase:1};
+  runPolyrhythmGeneration(3,board,state,null,8);
+  runPolyrhythmGeneration(3,pure,pureState,null,8);
+  assert.deepEqual(board,pure,tone);
+  const resumed=restorePolyrhythmState(JSON.parse(JSON.stringify(state)));
+  const replay=structuredClone(board);
+  for(let i=0;i<2;i++){
+   runPolyrhythmGeneration(3,board,state,null,8);
+   runPolyrhythmGeneration(3,pure,pureState,null,8);
+   runPolyrhythmGeneration(3,replay,resumed,null,8);
+  }
+  assert.notDeepEqual(board,pure,tone);
+  assert.deepEqual(replay,board,tone);
+  assert.deepEqual(resumed,state,tone);
+ }
+ const settings=defaultWorkspaceSettings();
+ const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ Object.assign(slots[2],{paletteTone:'blockFarthest',paletteAlternate:true});
+ settings.cycles.polyrhythm=slots;
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
+});
+
 
 test('rotation-only display follows the shared-turn period and is a per-slot option',()=>{
  assert.equal(polyrhythmRotationPeriod(createPolyrhythmState(249)),2);
@@ -294,8 +336,8 @@ test('rotation-only display follows the shared-turn period and is a per-slot opt
  const settings=defaultWorkspaceSettings();
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert(slots.every(slot=>slot.rotationFramesOnly));
- assert(slots.every(slot=>slot.noIntermediateColors===undefined));
- slots[0].noIntermediateColors=true;
+ assert(slots.every(slot=>slot.noIntermediateColors));
+ delete slots[0].noIntermediateColors;
  slots[1].rotationFramesOnly=false;
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);

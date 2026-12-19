@@ -6,11 +6,11 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
-    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteTone:'single', enabled:true },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteTone:'single', enabled:true },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,skipPercent:50,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteInfluence:true, circularMean:true, paletteTone:'towardMean', enabled:true }
+    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, circularMean:true, paletteTone:'single', enabled:true }
 ]);
-export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single']);
+export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single','blockSingle','blockFarthest']);
 export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
 
 function validPercent(value) {
@@ -28,10 +28,11 @@ export function validatePolyrhythmCycle(slots) {
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
     const normalized = POLYRHYTHM_CYCLE.map(index=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
-            paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=true,noIntermediateColors} = ordered[index] ?? {};
-        const savedEffects=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker,noIntermediateColors];
+            paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=true,noIntermediateColors,
+            paletteAlternate} = ordered[index] ?? {};
+        const savedFlags=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker,noIntermediateColors,paletteAlternate];
         if (!ratio || !rotation || typeof enabled !== 'boolean' ||
-            savedEffects.some(value=>value!==undefined && typeof value!=='boolean') ||
+            savedFlags.some(value=>value!==undefined && typeof value!=='boolean') ||
             typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' || typeof rotationFramesOnly !== 'boolean' ||
             !POLYRHYTHM_PALETTE_TONES.includes(paletteTone)) throw new Error('Invalid Polyrhythm cycle slot');
         const {size,skipPercent,steps} = validatePolyrhythmRotation(rotation);
@@ -44,7 +45,8 @@ export function validatePolyrhythmCycle(slots) {
             ...(noIntermediateColors ? {noIntermediateColors} : {})
         };
         const influence = {...(paletteInfluence ? {paletteInfluence} : {}), ...(circularMean ? {circularMean} : {}),
-            ...(paletteTone!=='towardMean' ? {paletteTone} : {})};
+            ...(paletteTone!=='towardMean' ? {paletteTone} : {}),
+            ...(paletteAlternate ? {paletteAlternate} : {})};
         // Upgrade the legacy factory slot to the 4:8, 4×4 preset from that migration.
         if (legacyOrder && index===1 && beats.horizontal===5 && beats.vertical===8 &&
             size===2 && skipPercent===0 && steps===2 && display.blendSharedBeat) {
@@ -105,12 +107,14 @@ export function polyrhythmRotationPeriod(state) {
 }
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
-    rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean, paletteTone) {
+    rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean, paletteTone,
+    {paletteAlternate} = {}) {
     return { version: 1, n, phase: 0,
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}),
         ...(paletteMean ? {paletteMean} : {}),
         ...(paletteMean && paletteTone && paletteTone!=='towardMean' ? {paletteTone} : {}),
+        ...(paletteMean && paletteAlternate ? {paletteAlternate:true} : {}),
         ...(samePolyrhythmRotation(rotation,DEFAULT_POLYRHYTHM_ROTATION) ? {} : {rotation:{...rotation}}),
         ...(rotation.skipPercent ? {rotationRandom} : {}) };
 }
@@ -121,7 +125,8 @@ export function restorePolyrhythmState(state) {
         (state.coordinated !== undefined && typeof state.coordinated !== 'boolean') ||
         (state.paletteMean !== undefined && !['linear','circular'].includes(state.paletteMean)) ||
         (state.paletteTone !== undefined && (!state.paletteMean || !POLYRHYTHM_PALETTE_TONES.includes(state.paletteTone))) ||
-        (state.paletteTurn !== undefined && (state.paletteTone!=='single' || !validSeed(state.paletteTurn)))) {
+        (state.paletteTurn !== undefined && (!['single','blockSingle','blockFarthest'].includes(state.paletteTone) || !validSeed(state.paletteTurn))) ||
+        (state.paletteAlternate !== undefined && (!state.paletteMean || typeof state.paletteAlternate!=='boolean'))) {
         throw new Error('Invalid Polyrhythm state');
     }
     const ratio = validatePolyrhythmRatio(polyrhythmStateRatio(state));
@@ -129,7 +134,7 @@ export function restorePolyrhythmState(state) {
     const {meetingPeriod} = timing(ratio);
     if (state.phase >= (2 * meetingPeriod)) throw new Error('Invalid Polyrhythm state');
     if (rotation.skipPercent && !validSeed(state.rotationRandom)) throw new Error('Invalid Polyrhythm rotation seed');
-    return {...createPolyrhythmState(state.n,ratio,state.coordinated??false,rotation,state.rotationRandom,state.paletteMean,state.paletteTone),
+    return {...createPolyrhythmState(state.n,ratio,state.coordinated??false,rotation,state.rotationRandom,state.paletteMean,state.paletteTone,state),
         phase:state.phase,...(state.paletteTurn!==undefined ? {paletteTurn:state.paletteTurn} : {})};
 }
 
@@ -279,18 +284,27 @@ function paletteDistance(from, to, circle) {
 function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
     const votes=new Int8Array(board.length);
     const cycle=state.paletteTone==='cycle';
-    const single=state.paletteTone==='single';
+    const farthest=state.paletteTone==='blockFarthest';
+    const single=state.paletteTone==='single' || state.paletteTone==='blockSingle' || farthest;
     for (const {x,y,target,exterior} of turns) {
-        let pick=-1, pickStep=0, candidates=0;
+        let pick=-1, pickStep=0, candidates=0, farthestDistance=0;
         let random=(Math.imul(state.paletteTurn??0,0x45d9f3b)+Math.imul(y*n+x+1,0x27d4eb2d))>>>0;
         visitPaletteRegion(n,x,y,size,exterior,index=>{
             const tile=board[index];
             if (tile.isGold) return;
             const distance=cycle ? (exterior ? -1 : 1) : paletteDistance(tile.k,target,circle);
-            if (Math.abs(distance)<=.5+PALETTE_MEAN_EPSILON) return;
+            const magnitude=Math.abs(distance);
+            if (magnitude<=.5+PALETTE_MEAN_EPSILON) return;
             const step=Math.sign(distance);
             if (!single) votes[index]+=step;
             else {
+                if (farthest) {
+                    if (magnitude<farthestDistance-PALETTE_MEAN_EPSILON) return;
+                    if (magnitude>farthestDistance+PALETTE_MEAN_EPSILON) {
+                        farthestDistance=magnitude;
+                        candidates=0;
+                    }
+                }
                 // Reservoir sampling keeps the selection uniform without storing candidates.
                 random=(Math.imul(random,1664525)+1013904223)>>>0;
                 if (random/0x100000000 < 1/++candidates) {
@@ -316,7 +330,9 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
     const offset = shifted && (size === 2 || size < n) ? n % size || 1 : 0;
     const signedSteps = direction === 'clockwise' ? steps : -steps;
     if (skipPercent === 100) return;
-    const ranks=state.paletteMean && paletteLength>1 ? Int32Array.from(board,tile=>tile.isGold ? -1 : tile.k) : null;
+    const blockOnly=state.paletteTone==='blockSingle' || state.paletteTone==='blockFarthest';
+    const colorBeat=!state.paletteAlternate || shifted;
+    const ranks=state.paletteMean && paletteLength>1 && colorBeat ? Int32Array.from(board,tile=>tile.isGold ? -1 : tile.k) : null;
     const circle=ranks && state.paletteMean==='circular' ? circularRankVectors(paletteLength) : null;
     const turns=ranks ? [] : null;
     for (let y = offset; y + size <= n; y += size) {
@@ -332,7 +348,7 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
                 if (block!==null && edge!==null) {
                     const difference=paletteDistance(block,edge,circle);
                     if (Math.abs(difference)>PALETTE_MEAN_EPSILON) {
-                        const exterior=difference<0;
+                        const exterior=!blockOnly && difference<0;
                         turns.push({x,y,target:exterior ? block : edge,exterior});
                     }
                 }
@@ -345,7 +361,7 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
     }
     if (turns?.length) {
         applyPaletteMeanTurns(board,n,size,paletteLength,circle,turns,state);
-        if (state.paletteTone==='single') state.paletteTurn=((state.paletteTurn??0)+1)>>>0;
+        if (state.paletteTone==='single' || blockOnly) state.paletteTurn=((state.paletteTurn??0)+1)>>>0;
     }
 }
 
