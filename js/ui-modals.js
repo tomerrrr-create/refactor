@@ -23,7 +23,7 @@ import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { RELATIVE_SEPARATOR_LEVELS, relativeSeparatorLevel } from './relative-separators.js';
 import { DEFAULT_SIM_INIT } from './sim-init-settings.js';
 import { PATTERN_EVOLUTIONS, EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, EVOLUTION_PAGE_SIZE, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
-import { DEFAULT_SORT_CYCLE, moveSortMethod } from './sort-cycle-settings.js';
+import { DEFAULT_SORT_CYCLE, moveSortMethod, sortCycleWithInactive } from './sort-cycle-settings.js';
 // js/ui-modals.js
 
 let lastWheelTime = 0;
@@ -1537,7 +1537,8 @@ export function initializeModals(appContext) {
         sortOrderToggle.dataset.debugText = isOrderingSort ? 'sort_choose_methods' : 'sort_order';
         sortOrderToggle.textContent = app.getText(sortOrderToggle.dataset.debugText);
         sortOrderToggle.setAttribute('aria-pressed', String(isOrderingSort));
-        const modes = isOrderingSort ? draftSortMethods.map(method => app.SORT_MODES.find(mode => mode.method === method)) : app.SORT_MODES;
+        const methods = isOrderingSort ? draftSortMethods : sortCycleWithInactive(draftSortMethods);
+        const modes = methods.map(method => app.SORT_MODES.find(mode => mode.method === method));
         modes.forEach((mode, index) => {
             const row = document.createElement(isOrderingSort ? 'div' : 'label');
             row.className = 'sort-cycle-option' + (isOrderingSort ? ' is-reordering' : '');
@@ -1595,9 +1596,11 @@ export function initializeModals(appContext) {
     sortOptions.addEventListener('change', event => {
         const input = event.target;
         if (!input.matches('input[type=checkbox]')) return;
+        const wasFocused = document.activeElement === input;
         draftSortMethods = input.checked ? [...new Set([...draftSortMethods, input.value])] : draftSortMethods.filter(method => method !== input.value);
         sortStatus.textContent = '';
-        updateSortSelection();
+        renderSortOptions();
+        if (wasFocused) sortOptions.querySelector(`input[value="${CSS.escape(input.value)}"]`)?.focus();
     });
     sortOrderToggle.addEventListener('click', () => {
         isOrderingSort = !isOrderingSort;
