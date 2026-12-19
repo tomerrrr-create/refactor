@@ -31,7 +31,7 @@ import { createMacroActivity, captureMacroActivityIcon } from './macro-activity.
 import { createEvolutionPrepareStrip, createSortStripPreference } from './evolution-prepare-strip.js';
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
-import {DEFAULT_POLYRHYTHM_RATIO,createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,samePolyrhythmRatio,validatePolyrhythmRatio} from './simulations/polyrhythm.js';
+import {DEFAULT_POLYRHYTHM_RATIO,createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,polyrhythmStateRatio,samePolyrhythmRatio,validatePolyrhythmRatio} from './simulations/polyrhythm.js';
 import {createPolyrhythmSettingsDialog} from './polyrhythm-settings-dialog.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
@@ -603,7 +603,7 @@ currentSortMethod,
 
       function applyState(state, { preserveCracksPreferences = false, preserveBrightnessPreferences = false, preserveCymaticsPreferences = false, preserveFibonacciPreferences = false, preserveDlaPreferences = false, preservePulsePreferences = false, preserveNetworkPreferences = false, preserveTreePreferences = false, preservePolyrhythmSelection = false } = {}) {
         const keepPolyrhythm=preservePolyrhythmSelection && armedSimulation==='polyrhythm';
-        const currentPolyrhythmRatio=keepPolyrhythm ? getPolyrhythmState().ratio ?? DEFAULT_POLYRHYTHM_RATIO : null;
+        const currentPolyrhythmRatio=keepPolyrhythm ? polyrhythmStateRatio(currentPolyrhythmState()) : null;
         const currentPolyrhythmMotion=keepPolyrhythm && currentPolyrhythmState().coordinated===true;
         const restoredPolyrhythm=state.polyrhythmState ? validatePolyrhythmBoardState(state.polyrhythmState,state.n) : null;
         const brightnessPreferences = preserveBrightnessPreferences ? { rules:{...evolutionTuning.brightnessEvo}, mode:brightnessEvoMode } : null;
@@ -744,7 +744,7 @@ k: tileState.k,
         if (keepPolyrhythm || (restoredPolyrhythm && !preservePolyrhythmSelection)) {
             if (armedSimulation!=='polyrhythm') armSimulation('polyrhythm');
             polyrhythmState=keepPolyrhythm && (!restoredPolyrhythm || currentPolyrhythmMotion!==(restoredPolyrhythm.coordinated===true) ||
-                !samePolyrhythmRatio(currentPolyrhythmRatio,restoredPolyrhythm.ratio??DEFAULT_POLYRHYTHM_RATIO))
+                !samePolyrhythmRatio(currentPolyrhythmRatio,polyrhythmStateRatio(restoredPolyrhythm)))
                 ? createPolyrhythmState(n,currentPolyrhythmRatio,currentPolyrhythmMotion) : restoredPolyrhythm;
         }
         applySeparator();
@@ -2965,7 +2965,7 @@ if (simulationName === 'magnet') {
         polyrhythmCoordinated=settings.simulationPreferences?.polyrhythmCoordinated??false;
         polyrhythmBlendSharedBeat=settings.simulationPreferences?.polyrhythmBlendSharedBeat??false;
         if (polyrhythmState && (polyrhythmCoordinated!==(polyrhythmState.coordinated===true) ||
-            !samePolyrhythmRatio(polyrhythmState.ratio??DEFAULT_POLYRHYTHM_RATIO,polyrhythmRatio))) {
+            !samePolyrhythmRatio(polyrhythmStateRatio(polyrhythmState),polyrhythmRatio))) {
             polyrhythmState=createPolyrhythmState(n,polyrhythmRatio,polyrhythmCoordinated);
         }
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
@@ -5052,7 +5052,7 @@ function saveInkSettings(value){
 
 // Running evolutions cycle through active modes; paused cycles retain Off.
 function currentPolyrhythmState(){
-    const ratio=polyrhythmState ? polyrhythmState.ratio??DEFAULT_POLYRHYTHM_RATIO : polyrhythmRatio;
+    const ratio=polyrhythmState ? polyrhythmStateRatio(polyrhythmState) : polyrhythmRatio;
     const coordinated=polyrhythmState ? polyrhythmState.coordinated===true : polyrhythmCoordinated;
     if (polyrhythmState?.n!==n) polyrhythmState=createPolyrhythmState(n,ratio,coordinated);
     return polyrhythmState;
@@ -5067,14 +5067,14 @@ function runPolyrhythmEvolution(){
         return null;
     }
     if (polyrhythmPreviousColors?.length!==boardState.length) polyrhythmPreviousColors=new Int32Array(boardState.length);
-    const sharedBeat=runPolyrhythmGeneration(n,boardState,state,polyrhythmPreviousColors);
-    return sharedBeat ? polyrhythmPreviousColors : null;
+    const blendBeat=runPolyrhythmGeneration(n,boardState,state,polyrhythmPreviousColors);
+    return blendBeat ? polyrhythmPreviousColors : null;
 }
 function savePolyrhythmSettings({ratio:value,coordinated,blendSharedBeat}){
     if (armedSimulation!=='polyrhythm' || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
     const ratio=validatePolyrhythmRatio(value);
     const current=currentPolyrhythmState();
-    if ((current.coordinated===true)!==coordinated || !samePolyrhythmRatio(current.ratio??DEFAULT_POLYRHYTHM_RATIO,ratio)) {
+    if ((current.coordinated===true)!==coordinated || !samePolyrhythmRatio(polyrhythmStateRatio(current),ratio)) {
         polyrhythmState=createPolyrhythmState(n,ratio,coordinated);
         recordLiveSimulationRules('polyrhythm');
     }
@@ -7787,7 +7787,7 @@ updateBrightnessEvoButtonUI();
         const polyrhythmSettingsUI=createPolyrhythmSettingsDialog({
             getSettings:()=>{
                 const state=currentPolyrhythmState();
-                return {ratio:state.ratio??DEFAULT_POLYRHYTHM_RATIO,coordinated:state.coordinated===true,blendSharedBeat:polyrhythmBlendSharedBeat};
+                return {ratio:polyrhythmStateRatio(state),coordinated:state.coordinated===true,blendSharedBeat:polyrhythmBlendSharedBeat};
             },saveSettings:savePolyrhythmSettings,getText,getLang:getCurrentLang,onLanguageChange
         });
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});

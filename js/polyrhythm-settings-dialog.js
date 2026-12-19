@@ -33,6 +33,7 @@ export function createPolyrhythmSettingsDialog({getSettings,saveSettings,getText
         vertical.closest('label').querySelector('span').textContent = getText('polyrhythm_vertical');
         coordinated.closest('label').querySelector('span').textContent = getText('polyrhythm_coordinated');
         blendSharedBeat.closest('label').querySelector('span').textContent = getText('polyrhythm_blend_shared_beat');
+        blendSharedBeat.title = getText('polyrhythm_blend_frame_detail');
         dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');

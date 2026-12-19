@@ -1,4 +1,5 @@
-export const DEFAULT_POLYRHYTHM_RATIO = Object.freeze({ horizontal: 3, vertical: 4 });
+const IMPLICIT_RECORDED_RATIO = Object.freeze({ horizontal: 3, vertical: 4 });
+export const DEFAULT_POLYRHYTHM_RATIO = Object.freeze({ horizontal: 4, vertical: 8 });
 export const POLYRHYTHM_MAX_BEATS = 12;
 
 export function validatePolyrhythmRatio(value = DEFAULT_POLYRHYTHM_RATIO) {
@@ -13,6 +14,10 @@ export function samePolyrhythmRatio(first, second) {
     return first.horizontal === second.horizontal && first.vertical === second.vertical;
 }
 
+export function polyrhythmStateRatio(state) {
+    return state.ratio === undefined ? IMPLICIT_RECORDED_RATIO : state.ratio;
+}
+
 function timing({horizontal,vertical}) {
     let a = horizontal, b = vertical;
     while (b) [a,b] = [b,a % b];
@@ -23,7 +28,7 @@ function timing({horizontal,vertical}) {
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false) {
     return { version: 1, n, phase: 0,
-        ...(samePolyrhythmRatio(ratio,DEFAULT_POLYRHYTHM_RATIO) ? {} : {ratio:{...ratio}}),
+        ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}) };
 }
 
@@ -33,7 +38,7 @@ export function restorePolyrhythmState(state) {
         (state.coordinated !== undefined && typeof state.coordinated !== 'boolean')) {
         throw new Error('Invalid Polyrhythm state');
     }
-    const ratio = validatePolyrhythmRatio(state.ratio);
+    const ratio = validatePolyrhythmRatio(polyrhythmStateRatio(state));
     if (state.phase >= 2 * timing(ratio).meetingPeriod) throw new Error('Invalid Polyrhythm state');
     return {...createPolyrhythmState(state.n,ratio,state.coordinated??false),phase:state.phase};
 }
@@ -113,9 +118,10 @@ function advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, me
 
 export function runPolyrhythmGeneration(n, board, state, previousColors) {
     const beat = state.phase + 1;
-    const {horizontalPeriod,verticalPeriod,meetingPeriod} = timing(state.ratio ?? DEFAULT_POLYRHYTHM_RATIO);
+    const {horizontalPeriod,verticalPeriod,meetingPeriod} = timing(polyrhythmStateRatio(state));
     const sharedBeat = beat % meetingPeriod === 0;
-    if (sharedBeat && previousColors) {
+    const verticalBeat = beat % verticalPeriod === 0; // Includes every shared beat.
+    if (verticalBeat && previousColors) {
         for (let i = 0; i < board.length; i++) previousColors[i] = board[i].k;
     }
     if (state.coordinated) {
@@ -136,7 +142,7 @@ export function runPolyrhythmGeneration(n, board, state, previousColors) {
                 exchange(board[i], board[i + 1]);
             }
         }
-    } else if (beat % verticalPeriod === 0) {
+    } else if (verticalBeat) {
         const offset = (beat / verticalPeriod - 1) % 2;
         for (let y = offset; y + 1 < n; y += 2) {
             for (let x = 0; x < n; x++) {
@@ -146,5 +152,5 @@ export function runPolyrhythmGeneration(n, board, state, previousColors) {
         }
     }
     state.phase = beat % (2 * meetingPeriod);
-    return sharedBeat;
+    return verticalBeat;
 }

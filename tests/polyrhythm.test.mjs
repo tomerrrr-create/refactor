@@ -57,19 +57,22 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  assert.equal(restored.polyrhythmBlendSharedBeat,true);
 });
 
-test('shared-beat display capture copies prior colors without changing the board or phase',()=>{
- const n=5, ratio={horizontal:4,vertical:8};
- const baseline=makeBoard(n), rendering=structuredClone(baseline);
- const baselineState=createPolyrhythmState(n,ratio), displayState=restorePolyrhythmState(baselineState);
- const previous=new Int32Array(n*n).fill(-1);
- for(let beat=1;beat<=8;beat++){
-  const before=colors(rendering);
-  const expectedBuffer=beat%2===0?before:Array.from(previous);
-  assert.equal(runPolyrhythmGeneration(n,rendering,displayState,previous),beat%2===0);
-  runPolyrhythmGeneration(n,baseline,baselineState);
-  assert.deepEqual(Array.from(previous),expectedBuffer);
-  assert.deepEqual(rendering,baseline);
-  assert.deepEqual(displayState,baselineState);
+test('vertical and shared beats capture prior colors without changing the board or phase',()=>{
+ const n=5;
+ assert.deepEqual(createPolyrhythmState(n).ratio,{horizontal:4,vertical:8});
+ for(const [ratio,period] of [[undefined,1],[{horizontal:3,vertical:4},3]]){
+  const baseline=makeBoard(n), rendering=structuredClone(baseline);
+  const baselineState=createPolyrhythmState(n,ratio), displayState=restorePolyrhythmState(baselineState);
+  const previous=new Int32Array(n*n).fill(-1);
+  for(let beat=1;beat<=12;beat++){
+   const captures=beat%period===0;
+   const expectedBuffer=captures?colors(rendering):Array.from(previous);
+   assert.equal(runPolyrhythmGeneration(n,rendering,displayState,previous),captures);
+   runPolyrhythmGeneration(n,baseline,baselineState);
+   assert.deepEqual(Array.from(previous),expectedBuffer);
+   assert.deepEqual(rendering,baseline);
+   assert.deepEqual(displayState,baselineState);
+  }
  }
 });
 
