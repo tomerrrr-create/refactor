@@ -14,6 +14,7 @@ import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { validateWorkspaceSettings, readWorkspaceSettingsFile, serializeWorkspaceSettings, defaultWorkspaceSettings, defaultSimulationPreferences, migrateEvolutionSelections } from './workspace-settings.js';
 import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS, defaultGameOfLifeRules } from './constants.js';
 import { normalizeCycleSources, inferCycleSources } from './evolution-cycle-settings.js';
+import { DEFAULT_VORTICES_CYCLE } from './vortices-modes.js';
 
 import { DEFAULT_SMOOTH_RENDERING } from './smooth-rendering-settings.js';
 import { DEFAULT_SOFT_BLOOM, DEFAULT_BLOOM_INTENSITY } from './soft-bloom.js';
@@ -68,16 +69,27 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 21;
-const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
+const PROFILE_DEFAULTS_VERSION = 24;
+const PROFILE_CIRCLE_CYCLE = Object.freeze(['turbine2', 'flow', 'black_hole']);
+const FORMER_PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'gameOfLife', null, 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
     'network', 'dla', null, 'spiral', 'ink',
     'tree', null, null, null, 'contour',
     'crystal', 'fibonacci', 'pulseSparks', 'apollonian', 'voronoi',
-    'cymatics', null, null, null, 'turing',
+    'cymatics', 'polyrhythm', null, null, 'turing',
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map'
+]);
+const FOCUS_264_DRAWER_LAYOUT = Object.freeze([
+    'sandpile', 'dla', 'gameOfLife', 'brightnessEvo', 'islands',
+    'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
+    null, 'tree', 'network', 'contour', null,
+    'spiral', 'pulseSparks', null, 'polyrhythm', 'ink',
+    null, null, 'apollonian', null, null,
+    'cymatics', 'crystal', null, 'voronoi', 'turing',
+    // Stockpile, in display order.
+    'breathe', 'octagonal', 'pinwheel-map', 'fibonacci'
 ]);
 // Independent of incremental defaults upgrades: this release deliberately resets only profile 1.
 export const PROFILE_ONE_STARTUP_VERSION = 1;
@@ -110,10 +122,13 @@ function applyProfileOneDefaults(snapshot) {
 export function defaultProfileSnapshots(initial, { legacySecond = false, legacyOrder = false } = {}) {
     const first = validateProfileSnapshot(initial);
     if (!legacySecond) upgradeSortCycleDefaults(first.settings);
-    // The profile 1 factory layout must not become the starting layout for other profiles.
-    if (equal(first.settings.evolutionSlots, PROFILE_ONE_DRAWER_LAYOUT)) {
+    // Keep profile-specific factory layouts out of the shared baseline.
+    if ([FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT].some(layout => equal(first.settings.evolutionSlots, layout))) {
         delete first.settings.evolutionSlots;
         delete first.settings.evolutionTessellationHomes;
+        if (equal(first.settings.simulationPreferences?.circularCycle, PROFILE_CIRCLE_CYCLE)) {
+            first.settings.simulationPreferences.circularCycle = [...DEFAULT_VORTICES_CYCLE];
+        }
     }
     first.settings.simulationTheme = 'gold';
     const profiles = [first, clone(first), clone(first)];
@@ -172,8 +187,16 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     if (!legacySecond && !legacyOrder) [profiles[0], profiles[1]] = [profiles[1], profiles[0]];
     if (!legacySecond && !legacyOrder) {
         profiles[0].settings.evolutionOrientedLayout = true;
-        profiles[0].settings.evolutionSlots = [...PROFILE_ONE_DRAWER_LAYOUT];
+        profiles[0].settings.evolutionSlots = [...FOCUS_264_DRAWER_LAYOUT];
         delete profiles[0].settings.evolutionTessellationHomes;
+        profiles[2].settings.evolutionSlots = [...FORMER_PROFILE_ONE_DRAWER_LAYOUT];
+        delete profiles[2].settings.evolutionTessellationHomes;
+        for (const index of [0, 2]) {
+            profiles[index].settings.simulationPreferences = {
+                ...profiles[index].settings.simulationPreferences,
+                circularCycle: [...PROFILE_CIRCLE_CYCLE]
+            };
+        }
         for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
     }
     return profiles.map(validateProfileSnapshot);
@@ -277,6 +300,8 @@ function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = tru
         if (Object.hasOwn(saved.settings, key)) result.settings[key] = clone(saved.settings[key]);
         else delete result.settings[key];
     }
+    // The former Polyrhythm preferences autosaved in drafts. Keep their migrated slots.
+    if (draft.settings.cycles.polyrhythm) result.settings.cycles.polyrhythm = clone(draft.settings.cycles.polyrhythm);
     if (autosavePulseSwitches && !result.settings.cycles.pulseSparks) {
         const draftRules = draft.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
         const savedRules = result.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
@@ -533,7 +558,7 @@ export function createProfileState(initial, storage) {
                     const formerCombinedDefault = equal(settings.evolutionSlots, formerCombined.slots) &&
                         equal(settings.evolutionTessellationHomes, formerCombined.homes);
                     if (formerDefault || formerCombinedDefault) {
-                        settings.evolutionSlots = [...PROFILE_ONE_DRAWER_LAYOUT];
+                        settings.evolutionSlots = [...FORMER_PROFILE_ONE_DRAWER_LAYOUT];
                         delete settings.evolutionTessellationHomes;
                     }
                 }
@@ -589,6 +614,55 @@ export function createProfileState(initial, storage) {
             upgradeSortCycleDefaults(settings);
         }
     }
+    const upgradeProfileThreeLayout = restored && previousDefaultsVersion < 22;
+    if (upgradeProfileThreeLayout) {
+        const combined = parkTessellationModes(DEFAULT_EVOLUTION_LAYOUT);
+        const profile = state.profiles[2];
+        for (const { settings } of [profile.saved, profile.draft]) {
+            const { evolutionSlots, evolutionTessellationHomes } = settings;
+            const usedDefault = (evolutionSlots === undefined || equal(evolutionSlots, DEFAULT_EVOLUTION_LAYOUT)) &&
+                !Object.keys(evolutionTessellationHomes ?? {}).length;
+            const usedCombinedDefault = equal(evolutionSlots, combined.slots) && equal(evolutionTessellationHomes, combined.homes);
+            if (usedDefault || usedCombinedDefault) {
+                settings.evolutionSlots = [...FOCUS_264_DRAWER_LAYOUT];
+                delete settings.evolutionTessellationHomes;
+            }
+        }
+    }
+    const upgradeProfileThreeCircularCycle = restored && previousDefaultsVersion < 23;
+    const upgradeProfileOneDefaults = restored && previousDefaultsVersion < 24;
+    for (const [index, shouldUpgrade] of [[0, upgradeProfileOneDefaults], [2, upgradeProfileThreeCircularCycle]]) {
+        if (!shouldUpgrade) continue;
+        const profile = state.profiles[index];
+        for (const kind of ['saved','draft']) {
+            const preferences = profile[kind].settings.simulationPreferences ??= {};
+            if (!preferences.circularCycle || equal(preferences.circularCycle, DEFAULT_VORTICES_CYCLE)) {
+                preferences.circularCycle = [...PROFILE_CIRCLE_CYCLE];
+                profile[kind] = validateProfileSnapshot(profile[kind]);
+            }
+        }
+    }
+    if (upgradeProfileOneDefaults) {
+        for (const [index, previous, next] of [
+            [0, FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT],
+            [2, FOCUS_264_DRAWER_LAYOUT, FORMER_PROFILE_ONE_DRAWER_LAYOUT]
+        ]) {
+            const { saved, draft } = state.profiles[index];
+            const formerCombined = parkTessellationModes(previous);
+            const nextCombined = parkTessellationModes(next);
+            for (const { settings } of [saved, draft]) {
+                const { evolutionSlots, evolutionTessellationHomes } = settings;
+                if (equal(evolutionSlots, previous) && !Object.keys(evolutionTessellationHomes ?? {}).length) {
+                    settings.evolutionSlots = [...next];
+                    delete settings.evolutionTessellationHomes;
+                } else if (equal(evolutionSlots, formerCombined.slots) && equal(evolutionTessellationHomes, formerCombined.homes)) {
+                    settings.evolutionSlots = [...nextCombined.slots];
+                    if (Object.keys(nextCombined.homes).length) settings.evolutionTessellationHomes = { ...nextCombined.homes };
+                    else delete settings.evolutionTessellationHomes;
+                }
+            }
+        }
+    }
     if (needsStartupReset) {
         // Run before Startup draws the board. Never copy current browser preferences
         // into the new profile 1, and never apply this reset to existing profiles 2/3.
@@ -608,7 +682,7 @@ export function createProfileState(initial, storage) {
         // Never persist over an unfinished Startup reset. Failed writes retry
         // from the old on-disk marker on the next opening.
         if (state.profileOneStartupVersion >= PROFILE_ONE_STARTUP_VERSION) persist();
-    } else if (upgradeSortDefaults && !needsStartupReset) persist();
+    } else if ((upgradeSortDefaults || upgradeProfileThreeLayout || upgradeProfileThreeCircularCycle || upgradeProfileOneDefaults) && !needsStartupReset) persist();
     function checkIndex(index) {
         if (!Number.isInteger(index) || index < 0 || index > 2) throw Error('Invalid profile');
     }
@@ -628,7 +702,7 @@ export function createProfileState(initial, storage) {
             state.profiles[index] = { saved: clone(snapshot), draft: clone(snapshot) };
             return persist();
         },
-        capture(value, {savePulseCycle=false} = {}) {
+        capture(value, {savePulseCycle=false,savePolyrhythmCycle=false} = {}) {
             if (suspended) return false;
             const current = validateProfileSnapshot(value);
             const profile = state.profiles[state.selected];
@@ -642,7 +716,13 @@ export function createProfileState(initial, storage) {
                 if (current.settings.pulseControlPresets) saved.pulseControlPresets = clone(current.settings.pulseControlPresets);
                 const {emissionInterval, showPulses} = saved.rules.pulseSparks ?? INITIAL_PULSE_RULES;
                 saved.rules.pulseSparks = {...(current.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES),emissionInterval,showPulses};
-            } else if (equal(profile.draft, draft)) return false;
+            }
+            if (savePolyrhythmCycle) {
+                const cycle = current.settings.cycles.polyrhythm;
+                if (cycle) profile.saved.settings.cycles.polyrhythm = clone(cycle);
+                else delete profile.saved.settings.cycles.polyrhythm;
+            }
+            if (!savePulseCycle && !savePolyrhythmCycle && equal(profile.draft, draft)) return false;
             profile.draft = draft;
             persist();
             return true;

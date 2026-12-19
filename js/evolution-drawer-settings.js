@@ -15,7 +15,8 @@ export const EVOLUTION_CATALOG = Object.freeze([
     ['sandpile','btnSandpile','help_sandpile'],['erosion','btnErosion','help_erosion'],
     ['breathe','btnShowBreatheMenu','help_breathe'],['turing','btnTuring','help_turing'],
     ['cymatics','btnCymatics','help_cymatics'],['nudgeBrighter','btnNudgeBrighter','help_nudge'],
-    ['ink','btnInk','help_ink'],['network','btnNetwork','help_network'],['fibonacci','btnFibonacci','help_fibonacci']
+    ['ink','btnInk','help_ink'],['network','btnNetwork','help_network'],['fibonacci','btnFibonacci','help_fibonacci'],
+    ['polyrhythm','btnPolyrhythm','help_polyrhythm']
 ].map(([id,button,key])=>Object.freeze({id,button,key})).concat(PATTERN_EVOLUTIONS, [Object.freeze({id:'tree',button:'btnTree',key:'help_tree'}),Object.freeze({id:'pulseSparks',button:'btnPulseSparks',key:'help_pulseSparks'})]));
 // Historical first-page order, retained for compatibility with ten-slot files.
 export const DEFAULT_EVOLUTION_SLOTS = Object.freeze(EVOLUTION_CATALOG.slice(0,10).map(e=>e.id));
@@ -53,7 +54,8 @@ export function persistDrawerNames(names, storage) {
 }
 
 export const INTERNAL_NAV_SLOTS = Object.freeze([7,17,27]);
-const previousCatalog = EVOLUTION_CATALOG.filter(({ id }) => !isPatternEvolution(id) && id!=='tree' && id!=='pulseSparks');
+const previousCatalog = EVOLUTION_CATALOG.filter(({ id }) =>
+    !isPatternEvolution(id) && !['tree','pulseSparks','polyrhythm'].includes(id));
 const legacyPatternsPage = Object.freeze([...PATTERN_EVOLUTIONS.map(({ id }) => id), null, null, null, null, null]);
 // Physical left-to-right order, shared by first launch, factory profiles and Reset.
 export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
@@ -62,7 +64,7 @@ export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
     'ink', 'dla', 'pulseSparks', 'network', 'turing',
     'cymatics', 'tree', null, 'fibonacci', 'spiral',
     'crystal', 'octagonal', 'apollonian', 'voronoi', 'pinwheel-map',
-    'breathe', null, null, null, null
+    'breathe', 'polyrhythm', null, null, null
 ]);
 export const EVOLUTION_DRAWER_SLOT_COUNT = DEFAULT_EVOLUTION_LAYOUT.length;
 // Older ten/twenty-place preferences remain readable. Upgrade once: layouts
@@ -124,17 +126,25 @@ function addTree(slots) {
     const at=target>=0?target:slots.findIndex((id,i)=>id===null&&!INTERNAL_NAV_SLOTS.includes(i));
     if(at<0)throw Error('No space for Tree');slots[at]='tree';return addPulseSparks(slots);
 }
+function addPolyrhythm(slots) {
+    if (slots.includes('polyrhythm')) return slots;
+    const empty = slots[26] === null ? 26 : slots.findIndex((id, index) =>
+        id === null && !INTERNAL_NAV_SLOTS.includes(index));
+    // A full custom layout keeps every assignment. The new control joins the stockpile.
+    slots[empty < 0 ? slots.length : empty] = 'polyrhythm';
+    return slots;
+}
 export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
     if(!Array.isArray(value))throw new Error('Invalid evolution drawer slots');
     if (value.length >= EVOLUTION_DRAWER_SLOT_COUNT && value.length <= EVOLUTION_DRAWER_SLOT_COUNT + EVOLUTION_CATALOG.length) {
         const slots = Array.from(value, id => id === 'oil' ? null : evolutionControlId(id));
         if (slots.length === EVOLUTION_DRAWER_SLOT_COUNT) {
             const before = slots.filter(id => id !== null);
-            const missing = EVOLUTION_CATALOG.filter(entry => !before.includes(entry.id));
+            const missing = EVOLUTION_CATALOG.filter(entry => entry.id !== 'polyrhythm' && !before.includes(entry.id));
             if (missing.length && missing.every(entry => ['tree', 'pulseSparks'].includes(entry.id)) &&
                 new Set(before).size === before.length) addTree(slots);
         }
-        const assigned = slots.filter(id => id !== null);
+        const assigned = addPolyrhythm(slots).filter(id => id !== null);
         if (assigned.length !== EVOLUTION_CATALOG.length || new Set(assigned).size !== EVOLUTION_CATALOG.length ||
             !EVOLUTION_CATALOG.every(({ id }) => assigned.includes(id)) || !INTERNAL_NAV_SLOTS.every(i => slots[i] === null) ||
             slots.slice(EVOLUTION_DRAWER_SLOT_COUNT).includes(null)) {
@@ -147,8 +157,8 @@ export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
         const assigned=slots.filter(id=>id!==null);
         if(new Set(assigned).size!==assigned.length||assigned.some(id=>!previousCatalog.some(e=>e.id===id)))throw new Error('Invalid evolution drawer slots');
         const missing=previousCatalog.filter(e=>!assigned.includes(e.id));
-        if(missing.length===0)return addTree([...reserveNavigation(slots), ...legacyPatternsPage]);
-        if(missing.every(e=>['nudgeBrighter','ink','network','fibonacci'].includes(e.id)))return addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge(slots))))), ...legacyPatternsPage]);
+        if(missing.length===0)return addPolyrhythm(addTree([...reserveNavigation(slots), ...legacyPatternsPage]));
+        if(missing.every(e=>['nudgeBrighter','ink','network','fibonacci'].includes(e.id)))return addPolyrhythm(addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge(slots))))), ...legacyPatternsPage]));
         throw new Error('Invalid evolution drawer slots');
     }
     if(value.length!==10||new Set(value).size!==10||value.some(id=>id!=='oil'&&!previousCatalog.some(e=>e.id===evolutionControlId(id))))throw new Error('Invalid evolution drawer slots');
@@ -157,7 +167,7 @@ export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
     const seen=new Set(['oil']),slots=value.map(id=>{id=evolutionControlId(id);if(seen.has(id))return null;seen.add(id);return id;});
     for(let index=0;index<slots.length;index++)if(slots[index]===null)slots[index]=previousCatalog.find(e=>!slots.includes(e.id)).id;
     const remaining=previousCatalog.filter(e=>!['nudgeBrighter','ink','network','fibonacci'].includes(e.id)&&!slots.includes(e.id)).map(e=>e.id);
-    return addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge([...slots,...remaining,...Array(10-remaining.length).fill(null)]))))), ...legacyPatternsPage]);
+    return addPolyrhythm(addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge([...slots,...remaining,...Array(10-remaining.length).fill(null)]))))), ...legacyPatternsPage]));
 }
 
 // Keep controls moved to drawer three reachable when the feature is off.

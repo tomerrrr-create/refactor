@@ -27,7 +27,14 @@ try {
   const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:1000},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
   await context.addInitScript(init,touch?'he':'en');
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
-  const tap=async id=>{const locator=page.locator('#'+id);for(let i=0;i<3&&await locator.getAttribute('data-evolution-page-hidden')!==null;i++){await page.locator('#btnEvolutionDrawerInternal').click();await page.waitForTimeout(300);}await(touch?locator.tap():locator.click());if(!touch)await page.mouse.move(0,0);};
+  const reveal=async id=>{
+   const locator=page.locator('#'+id);
+   for(let i=0;i<3&&await locator.getAttribute('data-evolution-page-hidden')!==null;i++){
+    await page.locator('#btnEvolutionDrawerInternal').click();await page.waitForTimeout(300);
+   }
+   return locator;
+  };
+  const tap=async id=>{const locator=await reveal(id);await(touch?locator.tap():locator.click());if(!touch)await page.mouse.move(0,0);};
   const state=()=>page.evaluate(()=>spiralTest.state());
   const style=()=>page.locator('#btnPulseSparks').evaluate(button=>{
    const svg=button.querySelector('svg'),halo=getComputedStyle(button,'::before'),probe=document.createElement('span');button.append(probe);
@@ -37,14 +44,14 @@ try {
    }
    const values={stroke:getComputedStyle(svg).stroke,width:getComputedStyle(svg).strokeWidth,transform:getComputedStyle(button).transform,rest:color('--sim-theme-gold'),muted:color('--sim-gold-muted'),gold:color('--gold'),halo:Number(halo.opacity),animation:halo.animationName};probe.remove();return values;
   });
-  const press=async(id,ms)=>{const box=await page.locator('#'+id).boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const press=async(id,ms)=>{const box=await (await reveal(id)).boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
    if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await page.waitForTimeout(ms);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
    else{await page.mouse.move(x,y);await page.mouse.down();await page.waitForTimeout(ms);await page.mouse.up();await page.mouse.move(0,0);}
   };
   await page.goto(base);await page.waitForFunction(()=>window.spiralTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
   await page.evaluate(()=>spiralTest.panel(false));assert(!(await page.locator('#btnPulseSparks').isVisible()),'simulation is hidden in Creation');
   await page.evaluate(()=>spiralTest.panel(true));
-  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),'22','Pulse Sparks defaults above third-drawer navigation in profile 1');
+  assert.equal(await page.locator('#btnPulseSparks').getAttribute('data-evolution-slot'),'16','Pulse Sparks defaults to the bottom row of drawer two in profile 1');
   assert.equal(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-slot'),null,'Breathe is in the profile 1 Stockpile');
   assert(await page.locator('#btnShowBreatheMenu').getAttribute('data-evolution-feature-hidden')!==null,'Breathe remains hidden by default');
   for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++)await tap('btnEvolutionDrawerInternal');

@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { evolutionExplanations, getEvolutionExplanation } from '../js/evolution-explanation.js';
+import { EVOLUTION_CATALOG } from '../js/evolution-drawer-settings.js';
 
 const source = readFileSync(new URL('../js/evolution-explanation.js', import.meta.url), 'utf8');
 test('every evolution has concise display copy in all four languages', () => {
-    assert.equal(Object.keys(evolutionExplanations).length, 26);
+    for (const {id} of EVOLUTION_CATALOG) assert.ok(Object.hasOwn(evolutionExplanations,id),id);
     for (const id of Object.keys(evolutionExplanations)) {
         for (const lang of ['en', 'he', 'ru', 'nl']) {
             const [title, description] = getEvolutionExplanation(id, lang);

@@ -8,7 +8,7 @@ const fixture=(rainbow=true,n=21)=>({n,currentPalette:palette,contourRules:{line
 const visited=(state,index)=>!!(parseInt(state.rainbowTrail?.[Math.floor(index/256)]?.[Math.floor(index%256/4)]??'0',16)&1<<(index%4));
 function advance(ctx,state,count){for(let i=0;i<count;i++){const r=runCracksGeneration(ctx,state);ctx={...ctx,currentBoardState:r.nextBoardState};state=r.nextCracksState;}return {ctx,state};}
 test('opening Fibonacci values stay separate from legacy growth; brush source round-trips through settings',()=>{
- assert.deepEqual(INITIAL_CRACKS_GROWTH,{branchChance:55,branchInterval:8,curvature:130});assert.deepEqual(DEFAULT_CRACKS_GROWTH,{branchChance:65,branchInterval:11,curvature:100});
+ assert.deepEqual(INITIAL_CRACKS_GROWTH,{branchChance:40,branchInterval:22,curvature:100});assert.deepEqual(DEFAULT_CRACKS_GROWTH,{branchChance:65,branchInterval:11,curvature:100});
  const settings=defaultWorkspaceSettings();settings.rules.contour.lineColor='brush';assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)),settings);
  for(const bad of [{color:'red',rainbow:false},{color:palette[1],rainbow:1},{color:null,rainbow:false,extra:1}])assert.throws(()=>validateCracksBrush(bad));
 });

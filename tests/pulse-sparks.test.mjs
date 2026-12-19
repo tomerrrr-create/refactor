@@ -180,18 +180,29 @@ test('four personal control presets round-trip independently of Sources and Impa
   colorRecovery:true,singlePointCollisions:false,emissionCooldown:60,fibonacciImpact:false});
  const previousFirst=pulsePresetControls(FORMER_PULSE_CONTROL_DEFAULTS);
  const previousSecond={...previousFirst,collisionSpread:true,advanceOnEmission:true};
- const second={...previousFirst,fibonacciImpact:true};
+ const second={...previousFirst,advanceOnEmission:true};
  const formerThird={...previousSecond,colorRecovery:true,singlePointCollisions:false};
- const third={...previousFirst,advanceOnEmission:true,colorRecovery:true};
- const fourth={...second,limitEmissions:true,emissionLimit:20,collisionSpread:true,advanceOnEmission:true};
+ const fourth={...previousFirst,advanceOnEmission:true,colorRecovery:true};
+ const third={...fourth,limitEmissions:true,collisionSpread:true,emissionLimit:50};
+ const oldFourth={...second,fibonacciImpact:true,limitEmissions:true,emissionLimit:20,collisionSpread:true};
  assert.deepEqual(presets.slots,[{...first,collisionNeighborMode:'all'},second,third,fourth]);
- const previousBank={version:6,index:1,slots:[{...third,collisionNeighborMode:'all'},{...second,emissionCooldown:33},formerThird]};
+ const oldSecond={...previousFirst,fibonacciImpact:true};
+ const versionNine={...presets,version:9,slots:[presets.slots[0],second,fourth,oldFourth]};
+ assert.deepEqual(validatePulseControlPresets(versionNine),presets);
+ const versionEight={...presets,version:8,index:1,slots:[presets.slots[0],oldSecond,fourth,oldFourth]};
+ assert.deepEqual(validatePulseControlPresets(versionEight),{...presets,index:1});
+ versionEight.slots[1]={...oldSecond,emissionCooldown:37};
+ assert.deepEqual(validatePulseControlPresets(versionEight).slots[1],versionEight.slots[1]);
+ const previousBank={version:6,index:1,slots:[{...fourth,collisionNeighborMode:'all'},{...second,emissionCooldown:33},formerThird]};
  assert.deepEqual(validatePulseControlPresets(previousBank),{...presets,index:1,
   slots:[presets.slots[0],previousBank.slots[1],third,fourth]});
- const savedBank={...previousBank,version:7,slots:[...previousBank.slots,{...fourth,emissionLimit:47}]};
- savedBank.slots[0]={...third,collisionNeighborMode:'farthest'};
+ const savedBank={...previousBank,version:7,slots:[...previousBank.slots,{...oldFourth,emissionLimit:47}]};
+ savedBank.slots[0]={...fourth,collisionNeighborMode:'farthest'};
  savedBank.slots[2]={...formerThird,emissionCooldown:43};
- assert.deepEqual(validatePulseControlPresets(savedBank),{...savedBank,version:presets.version},'personal edits stay in their original positions');
+ const upgradedBank={...savedBank,version:presets.version,slots:[...savedBank.slots]};
+ upgradedBank.slots[2]={...savedBank.slots[2],emissionLimit:50};
+ assert.deepEqual(validatePulseControlPresets(savedBank),upgradedBank,'personal edits stay in their original positions');
+ assert.deepEqual(validatePulseControlPresets({...savedBank,version:presets.version}),upgradedBank);
  const formerStandard={...first,emissionJitter:true,collisionSpread:true,advanceOnEmission:true,
   colorRecovery:true,singlePointCollisions:false};
  const customized={...formerStandard,emissionCooldown:17};
@@ -206,7 +217,7 @@ test('four personal control presets round-trip independently of Sources and Impa
  assert.deepEqual(validatePulseControlPresets(previous),presets);
  const formerSecond={...previousFirst,collisionSpread:true};
  const versionThree={version:3,index:0,slots:[previousFirst,formerSecond,formerThird]};
- assert.deepEqual(validatePulseControlPresets(versionThree),presets,'an untouched preset II adopts Lotus and single-point collisions');
+ assert.deepEqual(validatePulseControlPresets(versionThree),presets,'an untouched preset II adopts the current default');
  const customVersionThree={...versionThree,slots:[previousFirst,{...formerSecond,emissionCooldown:32},formerThird]};
  assert.deepEqual(validatePulseControlPresets(customVersionThree).slots[1],customVersionThree.slots[1]);
  const versionFour={version:4,index:0,slots:[previousFirst,previousSecond,formerThird]};
@@ -232,6 +243,7 @@ test('four personal control presets round-trip independently of Sources and Impa
  assert.throws(()=>validatePulseControlPresets({...presets,slots:[presets.slots[0]]}));
  assert.throws(()=>validatePulseControlPresets({...presets,slots:presets.slots.map(slot=>({...slot,emissionLimit:123}))}));
  presets.slots[0].collisionNeighborMode='farthest';
+ presets.slots[2].emissionLimit=71;
  settings.pulseControlPresets=presets;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).pulseControlPresets,presets);
 });
