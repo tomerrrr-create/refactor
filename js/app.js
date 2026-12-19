@@ -34,6 +34,7 @@ import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RU
 import {DEFAULT_POLYRHYTHM_RATIO,DEFAULT_POLYRHYTHM_ROTATION,createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,
     polyrhythmStateRatio,samePolyrhythmRatio,samePolyrhythmRotation,validatePolyrhythmRatio,validatePolyrhythmRotation} from './simulations/polyrhythm.js';
 import {createPolyrhythmSettingsDialog,DEFAULT_POLYRHYTHM_BLEND} from './polyrhythm-settings-dialog.js';
+import {createPolyrhythmMotion,drawPolyrhythmMotion} from './polyrhythm-motion.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
 import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution,restoreTessellationModes} from './evolution-drawer-settings.js';
@@ -125,7 +126,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let networkState=null,networkRules={...DEFAULT_NETWORK_PREFERENCES},replayNetworkRules=null,networkSettingsUI=null;
       let polyrhythmState=null,polyrhythmRatio=DEFAULT_POLYRHYTHM_RATIO,polyrhythmCoordinated=false;
       let polyrhythmRotation=DEFAULT_POLYRHYTHM_ROTATION;
-      let polyrhythmBlendSharedBeat=DEFAULT_POLYRHYTHM_BLEND,polyrhythmPreviousColors=null;
+      let polyrhythmBlendSharedBeat=DEFAULT_POLYRHYTHM_BLEND,polyrhythmAnimateTiles=false,polyrhythmPreviousColors=null;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
       let evolutionTuning = validateEvolutionTuning(INITIAL_EVOLUTION_TUNING);
       
@@ -1065,12 +1066,13 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
       }
 
       function updateTreeGrowthDebug(){if(!treeGrowthDebug)return;const active=armedSimulation==='tree'&&experimentalSimulations.visible('tree')&&experimentalSimulations.visible('treeGrowthDebug');treeGrowthDebug.update(active?{enabled:true,active:true,state:treeState,rules:getTreeRules(),playing:isLifePlaying}:{enabled:false,active:false});}
-      function renderToScreen(timestamp, previousBeatColors = null) {
+      function renderToScreen(timestamp, previousBeatColors = null, motion = null) {
         updateTreeGrowthDebug();
         if (!ctx || !canvas) return;
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (!prepareDisplayCanvas(canvas, ctx, width, height, window.devicePixelRatio)) return;
-        renderBoard(ctx, width, height, timestamp, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx), undefined, previousBeatColors);
+        if (motion) drawPolyrhythmMotion(ctx,width,height,getRenderedSeparatorWidth(),n,boardState,palette(),C.GOLD||'#FFD700',motion);
+        else renderBoard(ctx, width, height, timestamp, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx), undefined, previousBeatColors);
         renderPulseSignals(ctx, width, height);
         softBloom?.draw();
       }
@@ -1643,7 +1645,7 @@ dlaState.emptyIndices.push(index);
             brightnessRules: evolutionTuning.brightnessEvo, dlaTuning: evolutionTuning.dla };
         let nextState;
         let didAdvance = true;
-        let previousBeatColors = null;
+        let generationView = null;
         switch(armedSimulation) {
             case 'gameOfLife': nextState = Simulations.runGameOfLifeGeneration({ ...context, originalPalette: C.PALETTES[activePaletteIndex].originalColors }); boardState = nextState; break;
 case 'brightnessEvo':
@@ -1655,7 +1657,7 @@ case 'brightnessEvo':
     boardState = nextState;
     break;
 
-            case 'polyrhythm': previousBeatColors=runPolyrhythmEvolution(); break;
+            case 'polyrhythm': generationView=runPolyrhythmEvolution(); break;
             case 'cymatics': boardState=runCymaticsEvolution(context); break;
                 case 'ink': boardState=runInkEvolution(context); break;
                 case 'oil': boardState=runOilEvolution(context); break;
@@ -1716,7 +1718,7 @@ break;
 
         }
         if (armedSimulation !== 'nudgeBrighter' && armedSimulation !== 'nudgeDarker') {
-                        renderToScreen(null, previousBeatColors);
+                        renderToScreen(null,generationView?.previousColors,generationView?.motion);
                     }
             
                     if (didAdvance) currentGenerationCount++; // Count actual Nudge shifts; other simulations are unchanged.
@@ -1746,7 +1748,12 @@ break;
                     // -----------------------------------------------------------
             
                     if (isLifePlaying) {
-                        animationFrameId = requestAnimationFrame(gameLoop);
+                            // Give the display one refresh to show the exact endpoint.
+                            animationFrameId = requestAnimationFrame(generationView?.motion && armedSimulation==='polyrhythm' ? () => {
+                                if (!isLifePlaying) return;
+                                renderToScreen(null);
+                                animationFrameId = requestAnimationFrame(gameLoop);
+                            } : gameLoop);
                     }
                   }
 
@@ -1788,7 +1795,7 @@ break;
       
             const context = { n, currentBoardState: boardState, currentPalette: palette(), gameOfLifeRules, erosionRules, dlaState, dlaRules, contourRules,
             brightnessRules: evolutionTuning.brightnessEvo, dlaTuning: evolutionTuning.dla };
-            let previousBeatColors = null;
+            let generationView = null;
             
             switch(armedSimulation) {
                 case 'gameOfLife': 
@@ -1802,7 +1809,7 @@ case 'brightnessEvo':
     }
     break;
 
-                case 'polyrhythm': previousBeatColors=runPolyrhythmEvolution(); break;
+                case 'polyrhythm': generationView=runPolyrhythmEvolution(); break;
                 case 'cymatics': boardState=runCymaticsEvolution(context); break;
                 case 'ink': boardState=runInkEvolution(context); break;
                 case 'oil': boardState=runOilEvolution(context); break;
@@ -1861,8 +1868,8 @@ dlaState = nextDlaState;
 break;
                 // No case for 'breathe' as it has no steps
             }
-            renderToScreen(null,previousBeatColors);
-            if (previousBeatColors) requestAnimationFrame(() => {
+            renderToScreen(null,generationView?.previousColors,generationView?.motion);
+            if (generationView) requestAnimationFrame(() => {
                 if (!isLifePlaying && armedSimulation==='polyrhythm') renderToScreen(null);
             });
         });
@@ -1876,7 +1883,7 @@ function pauseLife() {
           setSimulationRunning(false);updateTreeGrowthDebug();
           cancelAnimationFrame(animationFrameId); // Stops gameLoop
           animationFrameId = null;
-          if (armedSimulation==='polyrhythm' && polyrhythmBlendSharedBeat) renderToScreen(null);
+          if (armedSimulation==='polyrhythm' && (polyrhythmBlendSharedBeat || polyrhythmAnimateTiles)) renderToScreen(null);
           // animationLoop will stop itself on its next frame because isLifePlaying is false
 
           if (simulationStartState) {
@@ -2838,6 +2845,7 @@ if (simulationName === 'magnet') {
                 ...(!samePolyrhythmRotation(polyrhythmRotation,DEFAULT_POLYRHYTHM_ROTATION)?{polyrhythmRotation:{...polyrhythmRotation}}:{}),
                 ...(polyrhythmCoordinated?{polyrhythmCoordinated:true}:{}),
                 ...(polyrhythmBlendSharedBeat!==DEFAULT_POLYRHYTHM_BLEND?{polyrhythmBlendSharedBeat}:{}),
+                ...(polyrhythmAnimateTiles?{polyrhythmAnimateTiles:true}:{}),
                 rememberSimulationModes: cycleMemory.enabled()
             },
             ...(Object.entries(INITIAL_CYMATICS_FREQUENCIES).every(([name,value])=>cymaticsFrequencies[name]===value)?{}:{cymaticsFrequencies:{...cymaticsFrequencies}}),
@@ -2968,6 +2976,7 @@ if (simulationName === 'magnet') {
         polyrhythmRotation=validatePolyrhythmRotation(settings.simulationPreferences?.polyrhythmRotation);
         polyrhythmCoordinated=settings.simulationPreferences?.polyrhythmCoordinated??false;
         polyrhythmBlendSharedBeat=settings.simulationPreferences?.polyrhythmBlendSharedBeat??DEFAULT_POLYRHYTHM_BLEND;
+        polyrhythmAnimateTiles=settings.simulationPreferences?.polyrhythmAnimateTiles??false;
         if (polyrhythmState && !matchesPolyrhythmSettings(polyrhythmState,polyrhythmRatio,polyrhythmCoordinated,polyrhythmRotation)) {
             polyrhythmState=startPolyrhythmState(polyrhythmRatio,polyrhythmCoordinated,polyrhythmRotation);
         }
@@ -5076,15 +5085,16 @@ function getPolyrhythmState(){
 }
 function runPolyrhythmEvolution(){
     const state=currentPolyrhythmState();
-    if (!polyrhythmBlendSharedBeat) {
-        runPolyrhythmGeneration(n,boardState,state);
-        return null;
+    const motion=polyrhythmAnimateTiles && !state.coordinated ? createPolyrhythmMotion(n,boardState) : null;
+    if (polyrhythmBlendSharedBeat && polyrhythmPreviousColors?.length!==boardState.length) {
+        polyrhythmPreviousColors=new Int32Array(boardState.length);
     }
-    if (polyrhythmPreviousColors?.length!==boardState.length) polyrhythmPreviousColors=new Int32Array(boardState.length);
-    const blendBeat=runPolyrhythmGeneration(n,boardState,state,polyrhythmPreviousColors);
-    return blendBeat ? polyrhythmPreviousColors : null;
+    const previousColors=polyrhythmBlendSharedBeat ? polyrhythmPreviousColors : null;
+    const blendBeat=runPolyrhythmGeneration(n,boardState,state,previousColors,motion);
+    if (motion?.swaps.length || motion?.rings.length) return {motion};
+    return previousColors && blendBeat ? {previousColors} : null;
 }
-function savePolyrhythmSettings({ratio:value,rotation:blockRotation,coordinated,blendSharedBeat}){
+function savePolyrhythmSettings({ratio:value,rotation:blockRotation,coordinated,blendSharedBeat,animateTiles}){
     if (armedSimulation!=='polyrhythm' || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
     const ratio=validatePolyrhythmRatio(value);
     const rotation=validatePolyrhythmRotation(blockRotation);
@@ -5096,6 +5106,7 @@ function savePolyrhythmSettings({ratio:value,rotation:blockRotation,coordinated,
     polyrhythmRotation=rotation;
     polyrhythmCoordinated=coordinated;
     polyrhythmBlendSharedBeat=blendSharedBeat;
+    polyrhythmAnimateTiles=animateTiles;
     persistWorkspaceSettings(getWorkspaceSettings());
     settingsProfiles?.scheduleCapture();
     return true;
@@ -7755,6 +7766,7 @@ updateBrightnessEvoButtonUI();
             polyrhythmRotation=validatePolyrhythmRotation(simulationPreferences?.polyrhythmRotation);
             polyrhythmCoordinated=simulationPreferences?.polyrhythmCoordinated??false;
             polyrhythmBlendSharedBeat=simulationPreferences?.polyrhythmBlendSharedBeat??DEFAULT_POLYRHYTHM_BLEND;
+            polyrhythmAnimateTiles=simulationPreferences?.polyrhythmAnimateTiles??false;
         }
         isSmoothRendering = loadSmoothRendering(importedPreferences?.smoothing.display ?? DEFAULT_SMOOTH_RENDERING);
         document.getElementById('smoothRenderingToggle').checked = isSmoothRendering;
@@ -7804,7 +7816,7 @@ updateBrightnessEvoButtonUI();
             getSettings:()=>{
                 const state=currentPolyrhythmState();
                 return {ratio:polyrhythmStateRatio(state),rotation:state.rotation??DEFAULT_POLYRHYTHM_ROTATION,
-                    coordinated:state.coordinated===true,blendSharedBeat:polyrhythmBlendSharedBeat};
+                    coordinated:state.coordinated===true,blendSharedBeat:polyrhythmBlendSharedBeat,animateTiles:polyrhythmAnimateTiles};
             },saveSettings:savePolyrhythmSettings,getText,getLang:getCurrentLang,onLanguageChange
         });
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});

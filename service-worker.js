@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '19241d2032f6f1a1a2ff';
+const VERSION = 'a3ce5340fa39a65b89c0';
 const ASSETS = [
     "./",
     "./index.html",
@@ -63,6 +63,7 @@ const ASSETS = [
     "./js/palette-sort.js",
     "./js/picker-dialog-transition.js",
     "./js/picker-gestures.js",
+    "./js/polyrhythm-motion.js",
     "./js/polyrhythm-settings-dialog.js",
     "./js/preset-cycle-editor.js",
     "./js/preset-cycle-membership.js",

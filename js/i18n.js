@@ -221,6 +221,8 @@ export const translations = {
   polyrhythm_coordinated: {en:'Coordinated motion',he:'תנועה מתואמת',ru:'Согласованное движение',nl:'Gecoördineerde beweging'},
   polyrhythm_blend_shared_beat: {en:'In-between frame',he:'פריים ביניים',ru:'Промежуточный кадр',nl:'Tussenbeeld'},
   polyrhythm_blend_frame_detail: {en:'Softens vertical and shared beats',he:'מרכך החלפות לאורך ופעימות משותפות',ru:'Смягчает вертикальные и общие удары',nl:'Verzacht verticale en gezamenlijke slagen'},
+  polyrhythm_animate_tiles: {en:'Animate colors between cells',he:'תנועה בין התאים',ru:'Движение цветов между клетками',nl:'Kleuren tussen cellen animeren'},
+  polyrhythm_animate_tiles_detail: {en:'Shows colors in motion between steps when Coordinated motion is off.',he:'מציג את הצבעים בתנועה בין פעימות כשתנועה מתואמת כבויה.',ru:'Показывает движение цветов между шагами при отключённом согласованном движении.',nl:'Toont kleuren in beweging tussen stappen als gecoördineerde beweging uitstaat.'},
   polyrhythm_rotation: {en:'Block rotation',he:'סיבוב בלוקים',ru:'Вращение блоков',nl:'Blokrotatie'},
   polyrhythm_rotation_note: {en:'Applies when Coordinated motion is off.',he:'חל כשתנועה מתואמת כבויה.',ru:'Действует при отключённом согласованном движении.',nl:'Werkt als gecoördineerde beweging uitstaat.'},
   polyrhythm_rotation_size: {en:'Block side',he:'צלע הבלוק',ru:'Сторона блока',nl:'Blokzijde'},

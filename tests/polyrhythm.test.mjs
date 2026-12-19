@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
  DEFAULT_POLYRHYTHM_ROTATION,validatePolyrhythmRotation} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
+import {createPolyrhythmMotion,drawPolyrhythmMotion} from '../js/polyrhythm-motion.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
 const colors = board => board.map(tile=>tile.k);
@@ -52,12 +53,32 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  for (const horizontal of [0,13,2.5,'2']) assert.throws(()=>validatePolyrhythmRatio({horizontal,vertical:5}),/Invalid Polyrhythm ratio/);
  const settings=defaultWorkspaceSettings();
  const rotation={size:5,skipPercent:30,steps:2,direction:'counterclockwise'};
- settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation};
+ settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation,polyrhythmAnimateTiles:true};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).simulationPreferences;
  assert.deepEqual(restored.polyrhythmRatio,ratio);
  assert.equal(restored.polyrhythmCoordinated,true);
  assert.equal(restored.polyrhythmBlendSharedBeat,false);
  assert.deepEqual(restored.polyrhythmRotation,rotation);
+ assert.equal(restored.polyrhythmAnimateTiles,true);
+});
+
+test('tile motion captures a vertical crossing and a block midpoint without affecting final pigments',()=>{
+ const palette=['#ff0000','#00ff00','#0000ff','#ffffff'];
+ for(const [phase,redX,redY] of [[0,-2.8,5],[1,5,0]]){
+  const board=makeBoard(2), original=structuredClone(board);
+  const motion=createPolyrhythmMotion(2,board), state={...createPolyrhythmState(2),phase};
+  const plainState=structuredClone(state);
+  runPolyrhythmGeneration(2,board,state,null,motion);
+  runPolyrhythmGeneration(2,original,plainState);
+  assert.deepEqual(board,original);
+  assert.deepEqual(state,plainState);
+  const draws=[];
+  const ctx={fillRect(x,y){draws.push([this.fillStyle,x,y]);}};
+  drawPolyrhythmMotion(ctx,20,20,0,2,board,palette,'#ffd700',motion);
+  const [,x,y]=draws.find(([shade])=>shade===palette[0]);
+  assert(Math.abs(x-redX)<1e-8);
+  assert.equal(y,redY);
+ }
 });
 
 test('a 3×3 block advances two steps around its perimeter and keeps its center and protected neighbors',()=>{

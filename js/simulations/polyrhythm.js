@@ -118,7 +118,7 @@ function shiftPath(board, length, indexAt) {
     }
 }
 
-function ringIndex(n, topLeft, side, offset) {
+export function polyrhythmRingIndex(n, topLeft, side, offset) {
     if (offset < side) return topLeft + offset;
     if (offset < 2 * side) return topLeft + side + (offset - side) * n;
     if (offset < 3 * side) return topLeft + side * (n + 1) - (offset - 2 * side);
@@ -132,11 +132,11 @@ function rotateRing(n, board, topLeft, side, steps) {
     const count = gcd(length,shift);
     for (let start = 0; start < count; start++) {
         let offset = start;
-        const first = board[ringIndex(n,topLeft,side,start)];
+        const first = board[polyrhythmRingIndex(n,topLeft,side,start)];
         let k = first.k, v = first.v;
         do {
             offset = (offset + shift) % length;
-            const tile = board[ringIndex(n,topLeft,side,offset)];
+            const tile = board[polyrhythmRingIndex(n,topLeft,side,offset)];
             const nextK = tile.k, nextV = tile.v;
             tile.k = k;
             tile.v = v;
@@ -156,7 +156,7 @@ function protectedBlock(n, board, x, y, size) {
     return false;
 }
 
-function rotateConfiguredBlocks(n, board, state, shifted) {
+function rotateConfiguredBlocks(n, board, state, shifted, motion) {
     const {size,skipPercent,direction,steps} = state.rotation;
     const offset = shifted && (size === 2 || size < n) ? n % size || 1 : 0;
     const signedSteps = direction === 'clockwise' ? steps : -steps;
@@ -169,7 +169,9 @@ function rotateConfiguredBlocks(n, board, state, shifted) {
                 if (state.rotationRandom < skipPercent * 0x100000000 / 100) continue;
             }
             for (let inset = 0, side = size - 1; side > 0; inset++, side -= 2) {
-                rotateRing(n,board,(y+inset)*n+x+inset,side,signedSteps);
+                const topLeft = (y+inset)*n+x+inset;
+                motion?.ring(topLeft,side,signedSteps);
+                rotateRing(n,board,topLeft,side,signedSteps);
             }
         }
     }
@@ -178,7 +180,7 @@ function rotateConfiguredBlocks(n, board, state, shifted) {
 function advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, meetingPeriod) {
     if (beat % meetingPeriod === 0) {
         for (let inset = 0, side = n - 1; side > 0; inset++, side -= 2) {
-            shiftPath(board, 4 * side, offset => ringIndex(n, inset*(n+1), side, offset));
+            shiftPath(board, 4 * side, offset => polyrhythmRingIndex(n, inset*(n+1), side, offset));
         }
         return;
     }
@@ -194,7 +196,7 @@ function advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, me
     }
 }
 
-export function runPolyrhythmGeneration(n, board, state, previousColors) {
+export function runPolyrhythmGeneration(n, board, state, previousColors, motion) {
     const beat = state.phase + 1;
     const {horizontalPeriod,verticalPeriod,meetingPeriod} = timing(polyrhythmStateRatio(state));
     const sharedBeat = beat % meetingPeriod === 0;
@@ -206,11 +208,14 @@ export function runPolyrhythmGeneration(n, board, state, previousColors) {
         advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, meetingPeriod);
     } else if (sharedBeat) {
         const offset = (beat / meetingPeriod - 1) % 2;
-        if (state.rotation) rotateConfiguredBlocks(n,board,state,offset);
+        if (state.rotation) rotateConfiguredBlocks(n,board,state,offset,motion);
         else {
             for (let y = offset; y + 1 < n; y += 2) {
                 for (let x = offset; x + 1 < n; x += 2) {
                     const i = y * n + x;
+                    if (motion && !board[i].isGold && !board[i+1].isGold && !board[i+n].isGold && !board[i+n+1].isGold) {
+                        motion.ring(i,1,1);
+                    }
                     rotateClockwise(board[i], board[i + 1], board[i + n + 1], board[i + n]);
                 }
             }
@@ -220,6 +225,7 @@ export function runPolyrhythmGeneration(n, board, state, previousColors) {
         for (let y = 0; y < n; y++) {
             for (let x = offset; x + 1 < n; x += 2) {
                 const i = y * n + x;
+                if (motion && !board[i].isGold && !board[i+1].isGold) motion.swap(i,i+1);
                 exchange(board[i], board[i + 1]);
             }
         }
@@ -228,6 +234,7 @@ export function runPolyrhythmGeneration(n, board, state, previousColors) {
         for (let y = offset; y + 1 < n; y += 2) {
             for (let x = 0; x < n; x++) {
                 const i = y * n + x;
+                if (motion && !board[i].isGold && !board[i+n].isGold) motion.swap(i,i+n);
                 exchange(board[i], board[i + n]);
             }
         }

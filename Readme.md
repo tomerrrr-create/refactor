@@ -995,6 +995,8 @@ The **Block rotation** group applies on shared beats when Coordinated motion is 
 
 **In-between frame** is on by default and after Reset. It averages the previous and current display colors for one frame on vertical and shared beats, including in Single step. It is saved with the profile as an appearance preference. It keeps the same simulation clock, board colors, history and recipe data. Pausing displays the settled board.
 
+**Animate colors between cells** is off by default and after Reset. With Coordinated motion off, it draws an intermediate position along a block perimeter or shows a paired exchange as two colors passing each other. It takes precedence over the blended frame on those moves and gives their settled positions a separate display refresh, which can slow playback on a fixed-refresh screen. The board, generation sequence and recipes retain the original moves. The switch is saved as a display preference. The five number fields support minus and plus in addition to direct entry.
+
 ## 7. Additional systems
 
 ### Palette remapping
