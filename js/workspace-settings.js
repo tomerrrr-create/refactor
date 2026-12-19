@@ -1,6 +1,6 @@
 import {PULSE_PRESETS,PULSE_CYCLE_VERSION,capturePulseCycleSlot,pulseSlotControls,validatePulseRules,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
 import {validatePulseControlPresets} from './pulse-control-presets.js';
-import {validatePolyrhythmRatio} from './simulations/polyrhythm.js';
+import {validatePolyrhythmRatio,validatePolyrhythmRotation} from './simulations/polyrhythm.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
@@ -92,6 +92,7 @@ function validateSimulationPreferences(value) {
         result.fibonacciColorAdvance = colorAdvance;
     }
     if (Object.hasOwn(value,'polyrhythmRatio')) result.polyrhythmRatio=validatePolyrhythmRatio(value.polyrhythmRatio);
+    if (Object.hasOwn(value,'polyrhythmRotation')) result.polyrhythmRotation=validatePolyrhythmRotation(value.polyrhythmRotation);
     if (Object.hasOwn(value,'polyrhythmCoordinated')) {
         if (typeof value.polyrhythmCoordinated !== 'boolean') throw new Error('Invalid Polyrhythm motion setting');
         result.polyrhythmCoordinated=value.polyrhythmCoordinated;

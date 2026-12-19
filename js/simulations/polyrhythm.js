@@ -1,6 +1,25 @@
 const IMPLICIT_RECORDED_RATIO = Object.freeze({ horizontal: 3, vertical: 4 });
 export const DEFAULT_POLYRHYTHM_RATIO = Object.freeze({ horizontal: 4, vertical: 8 });
 export const POLYRHYTHM_MAX_BEATS = 12;
+export const POLYRHYTHM_MAX_BLOCK_SIZE = 327;
+export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1);
+export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
+
+export function validatePolyrhythmRotation(value = DEFAULT_POLYRHYTHM_ROTATION) {
+    const {size,skipPercent,direction,steps} = value ?? {};
+    if (!Number.isInteger(size) || size < 2 || size > POLYRHYTHM_MAX_BLOCK_SIZE ||
+        !Number.isInteger(skipPercent) || skipPercent < 0 || skipPercent > 100 ||
+        !['clockwise','counterclockwise'].includes(direction) ||
+        !Number.isInteger(steps) || steps < 1 || steps > POLYRHYTHM_MAX_ROTATION_STEPS) {
+        throw new Error('Invalid Polyrhythm block rotation');
+    }
+    return {size,skipPercent,direction,steps};
+}
+
+export function samePolyrhythmRotation(first, second) {
+    return first.size===second.size && first.skipPercent===second.skipPercent &&
+        first.direction===second.direction && first.steps===second.steps;
+}
 
 export function validatePolyrhythmRatio(value = DEFAULT_POLYRHYTHM_RATIO) {
     const {horizontal,vertical} = value ?? {};
@@ -18,18 +37,25 @@ export function polyrhythmStateRatio(state) {
     return state.ratio === undefined ? IMPLICIT_RECORDED_RATIO : state.ratio;
 }
 
-function timing({horizontal,vertical}) {
-    let a = horizontal, b = vertical;
+function gcd(a,b) {
     while (b) [a,b] = [b,a % b];
-    const horizontalPeriod = vertical / a;
-    const verticalPeriod = horizontal / a;
+    return a;
+}
+
+function timing({horizontal,vertical}) {
+    const divisor = gcd(horizontal,vertical);
+    const horizontalPeriod = vertical / divisor;
+    const verticalPeriod = horizontal / divisor;
     return {horizontalPeriod,verticalPeriod,meetingPeriod:horizontalPeriod * verticalPeriod};
 }
 
-export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false) {
+export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
+    rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0) {
     return { version: 1, n, phase: 0,
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
-        ...(coordinated ? {coordinated:true} : {}) };
+        ...(coordinated ? {coordinated:true} : {}),
+        ...(samePolyrhythmRotation(rotation,DEFAULT_POLYRHYTHM_ROTATION) ? {} : {rotation:{...rotation}}),
+        ...(rotation.skipPercent ? {rotationRandom} : {}) };
 }
 
 export function restorePolyrhythmState(state) {
@@ -39,8 +65,11 @@ export function restorePolyrhythmState(state) {
         throw new Error('Invalid Polyrhythm state');
     }
     const ratio = validatePolyrhythmRatio(polyrhythmStateRatio(state));
+    const rotation = validatePolyrhythmRotation(state.rotation);
     if (state.phase >= 2 * timing(ratio).meetingPeriod) throw new Error('Invalid Polyrhythm state');
-    return {...createPolyrhythmState(state.n,ratio,state.coordinated??false),phase:state.phase};
+    if (rotation.skipPercent && (!Number.isInteger(state.rotationRandom) || state.rotationRandom<0 ||
+        state.rotationRandom>0xffffffff)) throw new Error('Invalid Polyrhythm rotation seed');
+    return {...createPolyrhythmState(state.n,ratio,state.coordinated??false,rotation,state.rotationRandom),phase:state.phase};
 }
 
 function exchange(first, second) {
@@ -89,18 +118,67 @@ function shiftPath(board, length, indexAt) {
     }
 }
 
-function ringIndex(n, inset, side, offset) {
-    const topLeft = inset * (n + 1);
+function ringIndex(n, topLeft, side, offset) {
     if (offset < side) return topLeft + offset;
     if (offset < 2 * side) return topLeft + side + (offset - side) * n;
     if (offset < 3 * side) return topLeft + side * (n + 1) - (offset - 2 * side);
     return topLeft + side * n - (offset - 3 * side) * n;
 }
 
+function rotateRing(n, board, topLeft, side, steps) {
+    const length = 4 * side;
+    const shift = ((steps % length) + length) % length;
+    if (!shift) return;
+    const count = gcd(length,shift);
+    for (let start = 0; start < count; start++) {
+        let offset = start;
+        const first = board[ringIndex(n,topLeft,side,start)];
+        let k = first.k, v = first.v;
+        do {
+            offset = (offset + shift) % length;
+            const tile = board[ringIndex(n,topLeft,side,offset)];
+            const nextK = tile.k, nextV = tile.v;
+            tile.k = k;
+            tile.v = v;
+            tile.prevK = null;
+            k = nextK;
+            v = nextV;
+        } while (offset !== start);
+    }
+}
+
+function protectedBlock(n, board, x, y, size) {
+    for (let row = y; row < y + size; row++) {
+        for (let column = x; column < x + size; column++) {
+            if (board[row*n+column].isGold) return true;
+        }
+    }
+    return false;
+}
+
+function rotateConfiguredBlocks(n, board, state, shifted) {
+    const {size,skipPercent,direction,steps} = state.rotation;
+    const offset = shifted && (size === 2 || size < n) ? n % size || 1 : 0;
+    const signedSteps = direction === 'clockwise' ? steps : -steps;
+    if (skipPercent === 100) return;
+    for (let y = offset; y + size <= n; y += size) {
+        for (let x = offset; x + size <= n; x += size) {
+            if (protectedBlock(n,board,x,y,size)) continue;
+            if (skipPercent) {
+                state.rotationRandom = (Math.imul(state.rotationRandom,1664525)+1013904223)>>>0;
+                if (state.rotationRandom < skipPercent * 0x100000000 / 100) continue;
+            }
+            for (let inset = 0, side = size - 1; side > 0; inset++, side -= 2) {
+                rotateRing(n,board,(y+inset)*n+x+inset,side,signedSteps);
+            }
+        }
+    }
+}
+
 function advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, meetingPeriod) {
     if (beat % meetingPeriod === 0) {
         for (let inset = 0, side = n - 1; side > 0; inset++, side -= 2) {
-            shiftPath(board, 4 * side, offset => ringIndex(n, inset, side, offset));
+            shiftPath(board, 4 * side, offset => ringIndex(n, inset*(n+1), side, offset));
         }
         return;
     }
@@ -128,10 +206,13 @@ export function runPolyrhythmGeneration(n, board, state, previousColors) {
         advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, meetingPeriod);
     } else if (sharedBeat) {
         const offset = (beat / meetingPeriod - 1) % 2;
-        for (let y = offset; y + 1 < n; y += 2) {
-            for (let x = offset; x + 1 < n; x += 2) {
-                const i = y * n + x;
-                rotateClockwise(board[i], board[i + 1], board[i + n + 1], board[i + n]);
+        if (state.rotation) rotateConfiguredBlocks(n,board,state,offset);
+        else {
+            for (let y = offset; y + 1 < n; y += 2) {
+                for (let x = offset; x + 1 < n; x += 2) {
+                    const i = y * n + x;
+                    rotateClockwise(board[i], board[i + 1], board[i + n + 1], board[i + n]);
+                }
             }
         }
     } else if (beat % horizontalPeriod === 0) {

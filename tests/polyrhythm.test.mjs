@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio} from '../js/simulations/polyrhythm.js';
+import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
+ DEFAULT_POLYRHYTHM_ROTATION,validatePolyrhythmRotation} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
@@ -50,11 +51,50 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  assert.throws(()=>restorePolyrhythmState({...original,phase:20}),/Invalid Polyrhythm state/);
  for (const horizontal of [0,13,2.5,'2']) assert.throws(()=>validatePolyrhythmRatio({horizontal,vertical:5}),/Invalid Polyrhythm ratio/);
  const settings=defaultWorkspaceSettings();
- settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:true};
+ const rotation={size:5,skipPercent:30,steps:2,direction:'counterclockwise'};
+ settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).simulationPreferences;
  assert.deepEqual(restored.polyrhythmRatio,ratio);
  assert.equal(restored.polyrhythmCoordinated,true);
- assert.equal(restored.polyrhythmBlendSharedBeat,true);
+ assert.equal(restored.polyrhythmBlendSharedBeat,false);
+ assert.deepEqual(restored.polyrhythmRotation,rotation);
+});
+
+test('a 3×3 block advances two steps around its perimeter and keeps its center and protected neighbors',()=>{
+ const board=makeBoard(7);
+ board[3].isGold=true;
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:3,direction:'counterclockwise',steps:2};
+ const state={...createPolyrhythmState(7,undefined,false,rotation),phase:1};
+ runPolyrhythmGeneration(7,board,state);
+ assert.deepEqual([0,1,2,7,8,9,14,15,16].map(i=>board[i].k),[2,9,16,1,8,15,0,7,14]);
+ assert.deepEqual([3,4,5,10,11,12,17,18,19].map(i=>board[i].k),[3,4,5,10,11,12,17,18,19]);
+ assert.deepEqual(board.filter((_,i)=>i%7===6).map(t=>t.k),[6,13,20,27,34,41,48]);
+ assert(board.every(tile=>tile.v===tile.k+.25));
+});
+
+test('skip probability can disable all turns and a recorded random cursor reproduces partial turns',()=>{
+ const n=15, initial=makeBoard(n);
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:50,steps:3};
+ const state={...createPolyrhythmState(n,undefined,false,rotation,2026),phase:1};
+ const unchanged=structuredClone(initial);
+ runPolyrhythmGeneration(n,unchanged,{...state,rotation:{...rotation,skipPercent:100}});
+ assert.deepEqual(unchanged,initial);
+ assert.throws(()=>restorePolyrhythmState({...state,rotationRandom:undefined}),/rotation seed/);
+ const first=structuredClone(initial);
+ runPolyrhythmGeneration(n,first,state);
+ const changed=first.filter((tile,i)=>tile.k!==initial[i].k).length;
+ assert(changed>0&&changed<25*8);
+ const second=structuredClone(first), restored=restorePolyrhythmState(JSON.parse(JSON.stringify(state)));
+ for(let step=0;step<20;step++){
+  runPolyrhythmGeneration(n,first,state);
+  runPolyrhythmGeneration(n,second,restored);
+ }
+ assert.deepEqual(first,second);
+ assert.deepEqual(state,restored);
+ assert.deepEqual(colors(first).sort((a,b)=>a-b),colors(initial));
+ for (const invalid of [{size:1},{steps:0},{skipPercent:101},{direction:'up'}]) {
+  assert.throws(()=>validatePolyrhythmRotation({...rotation,...invalid}),/block rotation/);
+ }
 });
 
 test('vertical and shared beats capture prior colors without changing the board or phase',()=>{
