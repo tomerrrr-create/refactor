@@ -54,7 +54,7 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  const rotation={size:5,skipPercent:30,steps:2,direction:'counterclockwise'};
  settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation,polyrhythmAnimateTiles:true};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},displayEffects:true,enabled:true});
+ assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:true,enabled:true});
  assert.equal(restored.simulationPreferences?.polyrhythmCoordinated,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmAnimateTiles,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmRatio,undefined);
@@ -81,7 +81,7 @@ test('each Polyrhythm slot round-trips its own controls and display preference',
   [4,8,2,0,1],[4,8,4,0,2],[4,8,3,1,1]
  ]);
  const settings=defaultWorkspaceSettings();
- slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},displayEffects:false,enabled:true};
+ slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,enabled:true};
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
  assert.throws(()=>validatePolyrhythmCycle(slots.slice(1)),/Invalid Polyrhythm cycle/);
@@ -107,8 +107,8 @@ test('legacy slots move with their symbols and only the previous factory values 
  const [first,weave,echoes]=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  const formerWeave={ratio:{horizontal:5,vertical:8},rotation:{size:2,skipPercent:0,steps:2},blendSharedBeat:true};
  const legacy=[{...first},{...echoes},formerWeave];
- for(const slot of legacy) delete slot.displayEffects;
- assert.deepEqual(validatePolyrhythmCycle(legacy),[first,weave,echoes]);
+ for(const slot of legacy) delete slot.smoothTransition;
+ assert.deepEqual(validatePolyrhythmCycle(legacy),[first,{...weave,blendSharedBeat:true},echoes]);
  formerWeave.rotation.steps=3;
  assert.equal(validatePolyrhythmCycle(legacy)[1].ratio.horizontal,5);
  weave.ratio.horizontal=5;
@@ -199,16 +199,18 @@ test('coordinated motion preserves a circular gradient across repeated shared be
  assert(variation(coordinated)<variation(original));
 });
 
-test('display effects default on and merge old display preferences per slot',()=>{
+test('separate display effects default off and preserve both old separate and combined preferences',()=>{
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert(defaults.every(slot=>slot.displayEffects));
- const slots=defaults.map((slot,i)=>({...slot,displayEffects:i!==0}));
+ assert(defaults.every(slot=>!slot.blendSharedBeat&&!slot.reduceFlicker&&!slot.smoothTransition));
+ const slots=defaults.map((slot,i)=>({...slot,blendSharedBeat:i!==0,smoothTransition:i===0,reduceFlicker:i===2}));
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
- const old=slots.map(({displayEffects,...slot},i)=>({...slot,blendSharedBeat:i===1,smoothTransition:false,reduceFlicker:i===2}));
- assert.deepEqual(validatePolyrhythmCycle(old),slots);
- assert.throws(()=>validatePolyrhythmCycle(slots.map(slot=>({...slot,displayEffects:1}))),/cycle slot/);
+ const combined=defaults.map(({blendSharedBeat,reduceFlicker,smoothTransition,...slot},i)=>({...slot,displayEffects:i===0}));
+ assert.deepEqual(validatePolyrhythmCycle(combined),defaults.map((slot,i)=>({...slot,
+    blendSharedBeat:i===0,reduceFlicker:i===0,smoothTransition:i===0
+ })));
+ assert.throws(()=>validatePolyrhythmCycle(slots.map(slot=>({...slot,reduceFlicker:1}))),/cycle slot/);
 });
 
 function paletteTurn(ranks, mode, paletteLength=8, tone) {
@@ -283,8 +285,8 @@ test('rotation-only display follows the shared-turn period and is a per-slot opt
  assert.equal(polyrhythmRotationPeriod(createPolyrhythmState(249,{horizontal:4,vertical:7})),28);
  const settings=defaultWorkspaceSettings();
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert(slots.every(slot=>!slot.rotationFramesOnly));
- slots[1].rotationFramesOnly=true;
+ assert(slots.every(slot=>slot.rotationFramesOnly));
+ slots[1].rotationFramesOnly=false;
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
  assert.equal(createPolyrhythmState(249).rotationFramesOnly,undefined);

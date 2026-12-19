@@ -6,9 +6,9 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
-    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, displayEffects:true, enabled:true },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, displayEffects:true, enabled:true },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, displayEffects:true, enabled:true }
+    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, enabled:true },
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, enabled:true },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, enabled:true }
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single']);
 export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
@@ -28,21 +28,25 @@ export function validatePolyrhythmCycle(slots) {
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
     const normalized = POLYRHYTHM_CYCLE.map(index=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
-            paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=false} = ordered[index] ?? {};
-        const savedEffects=[blendSharedBeat,smoothTransition,reduceFlicker].filter(value=>value!==undefined);
+            paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=true} = ordered[index] ?? {};
+        const savedEffects=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker];
         if (!ratio || !rotation || typeof enabled !== 'boolean' ||
-            (displayEffects!==undefined && typeof displayEffects !== 'boolean') || savedEffects.some(value=>typeof value!=='boolean') ||
+            savedEffects.some(value=>value!==undefined && typeof value!=='boolean') ||
             typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' || typeof rotationFramesOnly !== 'boolean' ||
             !POLYRHYTHM_PALETTE_TONES.includes(paletteTone)) throw new Error('Invalid Polyrhythm cycle slot');
         const {size,skipPercent,steps} = validatePolyrhythmRotation(rotation);
         const beats = validatePolyrhythmRatio(ratio);
-        const effects = displayEffects ?? (savedEffects.length===0 || savedEffects.some(Boolean));
-        const display={displayEffects:effects,...(rotationFramesOnly ? {rotationFramesOnly} : {})};
+        const display={
+            blendSharedBeat:blendSharedBeat??displayEffects??false,
+            reduceFlicker:reduceFlicker??displayEffects??false,
+            smoothTransition:smoothTransition??displayEffects??false,
+            rotationFramesOnly
+        };
         const influence = {...(paletteInfluence ? {paletteInfluence} : {}), ...(circularMean ? {circularMean} : {}),
             ...(paletteTone!=='towardMean' ? {paletteTone} : {})};
         // The previous factory slot was 5:8. Preserve edited legacy slots and new explicit 5:8 choices.
         if (legacyOrder && index===1 && beats.horizontal===5 && beats.vertical===8 &&
-            size===2 && skipPercent===0 && steps===2 && effects) {
+            size===2 && skipPercent===0 && steps===2 && display.blendSharedBeat) {
             const preset=POLYRHYTHM_PRESETS[index];
             return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},...display,...influence,enabled};
         }

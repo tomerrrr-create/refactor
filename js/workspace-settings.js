@@ -279,8 +279,10 @@ export function validateWorkspaceSettings(value) {
         settings.cycles.polyrhythm ??= validatePolyrhythmCycle([{
             ratio:preferences.polyrhythmRatio ?? first.ratio,
             rotation:preferences.polyrhythmRotation ?? first.rotation,
-            displayEffects:value.simulationPreferences?.polyrhythmAnimateTiles === true ? first.displayEffects :
-                preferences.polyrhythmBlendSharedBeat ?? first.displayEffects
+            blendSharedBeat:value.simulationPreferences?.polyrhythmAnimateTiles === true ? first.blendSharedBeat :
+                preferences.polyrhythmBlendSharedBeat ?? first.blendSharedBeat,
+            reduceFlicker:first.reduceFlicker,
+            smoothTransition:first.smoothTransition
         },...others]);
         delete preferences.polyrhythmRatio;
         delete preferences.polyrhythmRotation;

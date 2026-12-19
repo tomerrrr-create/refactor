@@ -2,6 +2,12 @@ import { focusSettingsHeading } from './dialog-focus.js';
 import { POLYRHYTHM_PRESETS, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
     POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS } from './simulations/polyrhythm.js';
 
+const displayOptions=[
+    ['blendSharedBeat','polyrhythm_display_blend','<rect x="3" y="5" width="11" height="11" rx="2"/><rect x="10" y="8" width="11" height="11" rx="2"/>'],
+    ['reduceFlicker','polyrhythm_reduce_flicker','<path d="M3 12h3l2-5 3.5 10 3-7 2 2H21"/>'],
+    ['smoothTransition','polyrhythm_smooth_transition','<path d="m8.7 3.25 3.3 3.5 3.3-3.5M7.5 19.5v1.25m9-1.25v1.25"/><rect x="3" y="7" width="18" height="12.5" rx="3"/><circle cx="17.5" cy="13.25" r=".9" fill="currentColor" stroke="none"/>']
+];
+
 export function showPolyrhythmCycleIcon(svg,index) {
     svg.querySelectorAll('[data-polyrhythm-icon]').forEach((icon,position)=>{
         icon.setAttribute('display',position===index?'inline':'none');
@@ -28,13 +34,11 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     dialog.innerHTML = `<form>
         <header><h2 id="polyrhythmSettingsTitle"></h2><button type="button" data-close>×</button></header>
         <div class="polyrhythm-toolbar" dir="ltr">
-            <button type="button" class="cycle-slot-button polyrhythm-display-button" aria-pressed="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m8.7 3.25 3.3 3.5 3.3-3.5M7.5 19.5v1.25m9-1.25v1.25"/>
-                    <rect x="3" y="7" width="18" height="12.5" rx="3"/>
-                    <circle cx="17.5" cy="13.25" r=".9" fill="currentColor" stroke="none"/>
-                </svg>
-            </button>
+            <div class="polyrhythm-display-options" role="group">
+                ${displayOptions.map(([key,,icon])=>`<button type="button" class="cycle-slot-button polyrhythm-display-button" data-display-effect="${key}" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+                </button>`).join('')}
+            </div>
             <div class="preset-cycle-toolbar polyrhythm-cycle-toolbar" role="group"></div>
         </div>
         <p class="polyrhythm-cycle-label"></p>
@@ -64,8 +68,11 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     const form = dialog.querySelector('form');
     const { horizontal, vertical, size, skipPercent, steps, paletteInfluence, circularMean, rotationFramesOnly } = form.elements;
     const toneButtons=[...form.querySelectorAll('input[name="paletteTone"]')];
-    const displayButton=dialog.querySelector('.polyrhythm-display-button');
-    displayButton.onclick=()=>displayButton.setAttribute('aria-pressed',String(displayButton.getAttribute('aria-pressed')!=='true'));
+    const displayControls=dialog.querySelector('.polyrhythm-display-options');
+    const displayButtons=[...displayControls.querySelectorAll('button')];
+    for(const button of displayButtons){
+        button.onclick=()=>button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
+    }
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
     const cycleLabel = dialog.querySelector('.polyrhythm-cycle-label');
     let slots, index;
@@ -130,17 +137,18 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         return {
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
-            displayEffects:displayButton.getAttribute('aria-pressed')==='true',
+            ...Object.fromEntries(displayButtons.map(button=>[button.dataset.displayEffect,button.getAttribute('aria-pressed')==='true'])),
             rotationFramesOnly:rotationFramesOnly.checked,
             paletteInfluence:paletteInfluence.checked,
             circularMean:circularMean.checked,
             paletteTone:form.elements.paletteTone.value
         };
     }
-    function setValues({ratio,rotation,displayEffects=true,rotationFramesOnly:rotations=false,paletteInfluence:influence=false,circularMean:circular=false,paletteTone:tone='towardMean'}) {
+    function setValues(slot) {
+        const {ratio,rotation,rotationFramesOnly:rotations=true,paletteInfluence:influence=false,circularMean:circular=false,paletteTone:tone='towardMean'}=slot;
         horizontal.value = ratio.horizontal;
         vertical.value = ratio.vertical;
-        displayButton.setAttribute('aria-pressed',String(displayEffects));
+        for(const button of displayButtons) button.setAttribute('aria-pressed',String(slot[button.dataset.displayEffect]===true));
         rotationFramesOnly.checked=rotations;
         paletteInfluence.checked = influence;
         circularMean.checked = circular;
@@ -161,8 +169,11 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             button.setAttribute('aria-label',button.title);
             cycleChecks[position].setAttribute('aria-label',cycleLabel.textContent+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name));
         });
-        displayButton.title=getText('polyrhythm_display_effects');
-        displayButton.setAttribute('aria-label',displayButton.title);
+        displayControls.setAttribute('aria-label',getText('polyrhythm_display_effects'));
+        displayButtons.forEach((button,i)=>{
+            button.title=getText(displayOptions[i][1]);
+            button.setAttribute('aria-label',button.title);
+        });
         beatsFields.querySelector('legend').textContent=getText('polyrhythm_beats');
         dialog.querySelector('#polyrhythm-palette-tone-label').textContent=getText('polyrhythm_palette_tone');
         for (const button of toneButtons) button.nextElementSibling.textContent=getText('polyrhythm_palette_tone_'+button.value);
