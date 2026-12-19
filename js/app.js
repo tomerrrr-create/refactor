@@ -2,7 +2,7 @@ import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turin
 import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,LOTUS_TRAIL_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseSlotControls,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
-import {TREE_MODES,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
+import {TREE_MODES,DEFAULT_TREE_CYCLE_MODE,treeCycleModes,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
 import {createTreeState,createTreeSession,restoreTreeState,validateTreeSnapshot,runTreeGeneration,queueTreeGrowth} from './simulations/tree.js';
 import {createTreeSettingsDialog} from './tree-settings-dialog.js';
 import {createLuminanceAnchorPreference} from './luminance-anchor-preference.js';
@@ -2521,7 +2521,7 @@ if (!isTogglingOff && simulationName !== null) {
     if (simulationName === 'tree') {
         treeState=isMacroPlaying||isExecutingMacroCommand?createTreeState(n):createTreeSession(n);
         // History re-entry retains the user's mode, just as Network does.
-        if(!isMacroPlaying&&!isExecutingMacroCommand&&!preserveTreePreferences)treeRules=selectTreePreferencesMode(treeRules,TREE_MODES[0]);
+        if(!isMacroPlaying&&!isExecutingMacroCommand&&!preserveTreePreferences)treeRules=selectTreePreferencesMode(treeRules,DEFAULT_TREE_CYCLE_MODE);
     }
     if (simulationName === 'contour') {
         contourMode = 'cracks';
@@ -2986,7 +2986,7 @@ if (simulationName === 'magnet') {
         // Explicit artwork and recipe snapshots restore their modes separately.
         if(armedSimulation==='tree'&&!isMacroPlaying&&!isExecutingMacroCommand){
             const importedMode=treeRules.mode??'classic';
-            const mode=treeCycleModes(experimentalSimulations.visible('treeVariants')).includes(importedMode)?importedMode:TREE_MODES[0];
+            const mode=treeCycleModes(experimentalSimulations.visible('treeVariants')).includes(importedMode)?importedMode:DEFAULT_TREE_CYCLE_MODE;
             treeRules=selectTreePreferencesMode(treeRules,mode);
             if(previousTreeMode!==mode)treeState=createTreeState(n,treeState?.random);
         }
@@ -4746,8 +4746,8 @@ function updateTreeButtonUI(){
     if(!dom.btnTree)return;
     dom.btnTree.classList.toggle('simulation-active',armedSimulation==='tree');
     dom.btnTree.setAttribute('aria-pressed',String(armedSimulation==='tree'));
-    const selected=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??TREE_MODES[0];
-    const mode=armedSimulation==='tree'||evolutionPreviewCycle('tree').includes(selected)?selected:TREE_MODES[0];
+    const selected=armedSimulation==='tree'?(getTreeRules().mode??'classic'):(typeof cycleMemory!=='undefined'?cycleMemory.entry('tree'):undefined)??DEFAULT_TREE_CYCLE_MODE;
+    const mode=armedSimulation==='tree'||evolutionPreviewCycle('tree').includes(selected)?selected:DEFAULT_TREE_CYCLE_MODE;
     dom.btnTree.dataset.treeMode=mode;
     const variant=dom.btnTree.querySelector('.tree-variant-label');
     if(variant)variant.textContent=({'living-a':'א׳',living:'ב׳','living-c':'ג׳','living-d':'ד׳','living-e':'ה׳','living-f':'ו׳','living-g':'ז׳','living-h':'ח׳'})[mode]??'';
@@ -4765,7 +4765,7 @@ function toggleTreeSimulation(){
     if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
     const current=armedSimulation==='tree'?(getTreeRules().mode??'classic'):'off';
     const modes=isMacroPlaying||isExecutingMacroCommand?TREE_MODES:evolutionPreviewCycle('tree');
-    const next=current!=='off'&&!modes.includes(current)?TREE_MODES[0]:nextEvolutionMode(current,['off',...modes]);
+    const next=current!=='off'&&!modes.includes(current)?modes[0]:nextEvolutionMode(current,['off',...modes]);
     if(next==='off'){const snapshot=getTreeSnapshot();armSimulation(null);window.logArtEvent('Tree Mode Changed',JSON.stringify({mode:'off',...snapshot}));}
     else {if(armedSimulation!=='tree')armSimulation('tree');selectTreeMode(next);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
     updateTreeButtonUI();
@@ -7896,8 +7896,8 @@ updateBrightnessEvoButtonUI();
                 if(id==='treeVariants'){
                     prepareStrip.close({immediate:true});
                     const modes=evolutionPreviewCycle('tree'),remembered=cycleMemory.entry('tree');
-                    cycleMemory.clearPreview('tree');cycleMemory.remember('tree',modes.includes(remembered)?remembered:TREE_MODES[0]);
-                    if(armedSimulation==='tree'&&!modes.includes(getTreeRules().mode??'classic')){selectTreeMode(TREE_MODES[0]);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
+                    cycleMemory.clearPreview('tree');cycleMemory.remember('tree',modes.includes(remembered)?remembered:DEFAULT_TREE_CYCLE_MODE);
+                    if(armedSimulation==='tree'&&!modes.includes(getTreeRules().mode??'classic')){selectTreeMode(DEFAULT_TREE_CYCLE_MODE);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
                     refreshCycleIcons();
                 }
                 if(id==='patternsCombined'){
