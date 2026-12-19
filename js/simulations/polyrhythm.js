@@ -6,10 +6,11 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
-    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, smoothTransition:false, enabled:true },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, blendSharedBeat:true, smoothTransition:false, enabled:true },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, blendSharedBeat:true, smoothTransition:false, enabled:true }
+    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, displayEffects:true, enabled:true },
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, displayEffects:true, enabled:true },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, displayEffects:true, enabled:true }
 ]);
+export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single']);
 export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
 
 function validPercent(value) {
@@ -23,24 +24,28 @@ function validSeed(value) {
 export function validatePolyrhythmCycle(slots) {
     if (!Array.isArray(slots) || slots.length !== POLYRHYTHM_PRESETS.length) throw new Error('Invalid Polyrhythm cycle');
     // The old sort flag also marked the current slot order. Import only that marker.
-    const legacyOrder = slots.every(slot=>slot?.smoothTransition===undefined && slot?.sortAware===undefined);
+    const legacyOrder = slots.every(slot=>slot?.displayEffects===undefined && slot?.smoothTransition===undefined && slot?.sortAware===undefined);
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
     const normalized = POLYRHYTHM_CYCLE.map(index=>{
-        const {ratio,rotation,blendSharedBeat,smoothTransition=false,enabled=true,reduceFlicker=false,paletteInfluence=false,circularMean=false} = ordered[index] ?? {};
-        if (!ratio || !rotation || typeof blendSharedBeat !== 'boolean' || typeof enabled !== 'boolean' ||
-            typeof reduceFlicker !== 'boolean' || typeof smoothTransition !== 'boolean' ||
-            typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean') throw new Error('Invalid Polyrhythm cycle slot');
+        const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
+            paletteInfluence=false,circularMean=false,paletteTone='towardMean'} = ordered[index] ?? {};
+        const savedEffects=[blendSharedBeat,smoothTransition,reduceFlicker].filter(value=>value!==undefined);
+        if (!ratio || !rotation || typeof enabled !== 'boolean' ||
+            (displayEffects!==undefined && typeof displayEffects !== 'boolean') || savedEffects.some(value=>typeof value!=='boolean') ||
+            typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' ||
+            !POLYRHYTHM_PALETTE_TONES.includes(paletteTone)) throw new Error('Invalid Polyrhythm cycle slot');
         const {size,skipPercent,steps} = validatePolyrhythmRotation(rotation);
         const beats = validatePolyrhythmRatio(ratio);
-        const display = {blendSharedBeat,smoothTransition,...(reduceFlicker ? {reduceFlicker} : {})};
-        const influence = {...(paletteInfluence ? {paletteInfluence} : {}), ...(circularMean ? {circularMean} : {})};
+        const effects = displayEffects ?? (savedEffects.length===0 || savedEffects.some(Boolean));
+        const influence = {...(paletteInfluence ? {paletteInfluence} : {}), ...(circularMean ? {circularMean} : {}),
+            ...(paletteTone!=='towardMean' ? {paletteTone} : {})};
         // The previous factory slot was 5:8. Preserve edited legacy slots and new explicit 5:8 choices.
         if (legacyOrder && index===1 && beats.horizontal===5 && beats.vertical===8 &&
-            size===2 && skipPercent===0 && steps===2 && blendSharedBeat) {
+            size===2 && skipPercent===0 && steps===2 && effects) {
             const preset=POLYRHYTHM_PRESETS[index];
-            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},...display,...influence,enabled};
+            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},displayEffects:effects,...influence,enabled};
         }
-        return {ratio:beats,rotation:{size,skipPercent,steps},...display,...influence,enabled};
+        return {ratio:beats,rotation:{size,skipPercent,steps},displayEffects:effects,...influence,enabled};
     });
     if (!normalized.some(slot=>slot.enabled)) throw new Error('Polyrhythm cycle needs an enabled slot');
     return normalized;
@@ -91,11 +96,12 @@ function timing({horizontal,vertical}) {
 }
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
-    rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean) {
+    rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean, paletteTone) {
     return { version: 1, n, phase: 0,
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}),
         ...(paletteMean ? {paletteMean} : {}),
+        ...(paletteMean && paletteTone && paletteTone!=='towardMean' ? {paletteTone} : {}),
         ...(samePolyrhythmRotation(rotation,DEFAULT_POLYRHYTHM_ROTATION) ? {} : {rotation:{...rotation}}),
         ...(rotation.skipPercent ? {rotationRandom} : {}) };
 }
@@ -104,7 +110,9 @@ export function restorePolyrhythmState(state) {
     if (state?.version !== 1 || !Number.isInteger(state.n) || state.n < 1 || state.n > 327 ||
         !Number.isInteger(state.phase) || state.phase < 0 ||
         (state.coordinated !== undefined && typeof state.coordinated !== 'boolean') ||
-        (state.paletteMean !== undefined && !['linear','circular'].includes(state.paletteMean))) {
+        (state.paletteMean !== undefined && !['linear','circular'].includes(state.paletteMean)) ||
+        (state.paletteTone !== undefined && (!state.paletteMean || !POLYRHYTHM_PALETTE_TONES.includes(state.paletteTone))) ||
+        (state.paletteTurn !== undefined && (state.paletteTone!=='single' || !validSeed(state.paletteTurn)))) {
         throw new Error('Invalid Polyrhythm state');
     }
     const ratio = validatePolyrhythmRatio(polyrhythmStateRatio(state));
@@ -112,8 +120,8 @@ export function restorePolyrhythmState(state) {
     const {meetingPeriod} = timing(ratio);
     if (state.phase >= (2 * meetingPeriod)) throw new Error('Invalid Polyrhythm state');
     if (rotation.skipPercent && !validSeed(state.rotationRandom)) throw new Error('Invalid Polyrhythm rotation seed');
-    return {...createPolyrhythmState(state.n,ratio,state.coordinated??false,rotation,state.rotationRandom,state.paletteMean),
-        phase:state.phase};
+    return {...createPolyrhythmState(state.n,ratio,state.coordinated??false,rotation,state.rotationRandom,state.paletteMean,state.paletteTone),
+        phase:state.phase,...(state.paletteTurn!==undefined ? {paletteTurn:state.paletteTurn} : {})};
 }
 
 function exchange(first, second) {
@@ -259,22 +267,37 @@ function paletteDistance(from, to, circle) {
     return Math.abs(Math.abs(shortest)-length/2)<PALETTE_MEAN_EPSILON ? 0 : shortest;
 }
 
-function applyPaletteMeanTurns(board,n,size,length,circle,turns) {
+function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
     const votes=new Int8Array(board.length);
+    const cycle=state.paletteTone==='cycle';
+    const single=state.paletteTone==='single';
     for (const {x,y,target,exterior} of turns) {
+        let pick=-1, pickStep=0, candidates=0;
+        let random=(Math.imul(state.paletteTurn??0,0x45d9f3b)+Math.imul(y*n+x+1,0x27d4eb2d))>>>0;
         visitPaletteRegion(n,x,y,size,exterior,index=>{
             const tile=board[index];
             if (tile.isGold) return;
-            const distance=paletteDistance(tile.k,target,circle);
-            if (Math.abs(distance)>.5+PALETTE_MEAN_EPSILON) votes[index]+=Math.sign(distance);
+            const distance=cycle ? (exterior ? -1 : 1) : paletteDistance(tile.k,target,circle);
+            if (Math.abs(distance)<=.5+PALETTE_MEAN_EPSILON) return;
+            const step=Math.sign(distance);
+            if (!single) votes[index]+=step;
+            else {
+                // Reservoir sampling keeps the selection uniform without storing candidates.
+                random=(Math.imul(random,1664525)+1013904223)>>>0;
+                if (random/0x100000000 < 1/++candidates) {
+                    pick=index;
+                    pickStep=step;
+                }
+            }
         });
+        if (pick!==-1) votes[pick]+=pickStep;
     }
     // Resolve all overlapping requests before changing any ranks. Ties cancel.
     for (let index=0; index<votes.length; index++) {
         if (!votes[index]) continue;
         const tile=board[index];
         const next=tile.k+Math.sign(votes[index]);
-        tile.k=tile.v=circle ? (next+length)%length : Math.max(0,Math.min(length-1,next));
+        tile.k=tile.v=circle || cycle ? (next+length)%length : Math.max(0,Math.min(length-1,next));
         tile.prevK=null;
     }
 }
@@ -311,7 +334,10 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
             }
         }
     }
-    if (turns?.length) applyPaletteMeanTurns(board,n,size,paletteLength,circle,turns);
+    if (turns?.length) {
+        applyPaletteMeanTurns(board,n,size,paletteLength,circle,turns,state);
+        if (state.paletteTone==='single') state.paletteTurn=((state.paletteTurn??0)+1)>>>0;
+    }
 }
 
 function advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, meetingPeriod) {

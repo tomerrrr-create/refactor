@@ -3254,7 +3254,10 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-stepper input[type=number]:hover { background:#d5aa4810; }
 .polyrhythm-stepper input[type=number]:focus { outline:1px solid var(--gold); outline-offset:-3px; }
 .polyrhythm-settings-fields input[type=number]::-webkit-inner-spin-button { appearance:none; }
-.polyrhythm-cycle-toolbar { margin-block-start:16px; }
+.polyrhythm-toolbar { display:grid; grid-template-columns: 40px minmax(0,1fr) 40px; align-items:start; margin-block-start:16px; }
+.polyrhythm-display-button { grid-column:1; }
+.polyrhythm-cycle-toolbar { grid-column:2; gap:clamp(4px,3vw,12px); }
+.polyrhythm-palette-tone select { min-width:0; max-width:56%; padding:5px; border:1px solid #b28b3645; border-radius:6px; background:#15130e; color:inherit; }
 .polyrhythm-cycle-item { display:grid; justify-items:center; }
 .polyrhythm-cycle-item label { display:grid; place-items:center; width:40px; min-height:32px; cursor:pointer; }
 .polyrhythm-cycle-item input { margin:0; width:17px; height:17px; accent-color:var(--gold); }

@@ -1,5 +1,5 @@
 import { focusSettingsHeading } from './dialog-focus.js';
-import { POLYRHYTHM_PRESETS, POLYRHYTHM_MAX_BEATS,
+import { POLYRHYTHM_PRESETS, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
     POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS } from './simulations/polyrhythm.js';
 
 export function showPolyrhythmCycleIcon(svg,index) {
@@ -27,15 +27,23 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     dialog.setAttribute('aria-labelledby','polyrhythmSettingsTitle');
     dialog.innerHTML = `<form>
         <header><h2 id="polyrhythmSettingsTitle"></h2><button type="button" data-close>×</button></header>
-        <div class="preset-cycle-toolbar polyrhythm-cycle-toolbar" role="group" dir="ltr"></div>
+        <div class="polyrhythm-toolbar" dir="ltr">
+            <button type="button" class="cycle-slot-button polyrhythm-display-button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m8 2 4 4 4-4M6 20l-1 2m13-2 1 2"/>
+                    <rect x="2.5" y="6" width="19" height="14" rx="2.5"/>
+                    <rect x="5" y="8.5" width="11" height="9" rx="2"/>
+                    <path d="M18.8 10.5h.1m-.1 3h.1m-.1 3h.1"/>
+                </svg>
+            </button>
+            <div class="preset-cycle-toolbar polyrhythm-cycle-toolbar" role="group"></div>
+        </div>
         <p class="polyrhythm-cycle-label"></p>
-        <div class="polyrhythm-settings-fields">
+        <fieldset class="polyrhythm-settings-fields polyrhythm-beats">
+            <legend></legend>
             ${numberField('horizontal',1,POLYRHYTHM_MAX_BEATS)}
             ${numberField('vertical',1,POLYRHYTHM_MAX_BEATS)}
-            <label><span></span><input type="checkbox" name="blendSharedBeat" role="switch"></label>
-            <label><span></span><input type="checkbox" name="reduceFlicker" role="switch"></label>
-            <label><span></span><input type="checkbox" name="smoothTransition" role="switch"></label>
-        </div>
+        </fieldset>
         <fieldset class="polyrhythm-settings-fields">
             <legend></legend>
             ${numberField('size',2,POLYRHYTHM_MAX_BLOCK_SIZE)}
@@ -43,12 +51,17 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             ${numberField('steps',1,POLYRHYTHM_MAX_ROTATION_STEPS)}
             <label><span></span><input type="checkbox" name="paletteInfluence" role="switch"></label>
             <label><span></span><input type="checkbox" name="circularMean" role="switch"></label>
+            <label class="polyrhythm-palette-tone"><span></span><select name="paletteTone">
+                ${POLYRHYTHM_PALETTE_TONES.map(tone=>`<option value="${tone}"></option>`).join('')}
+            </select></label>
         </fieldset>
         <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, blendSharedBeat, reduceFlicker, smoothTransition, size, skipPercent, steps, paletteInfluence, circularMean } = form.elements;
+    const { horizontal, vertical, size, skipPercent, steps, paletteInfluence, circularMean, paletteTone } = form.elements;
+    const displayButton=dialog.querySelector('.polyrhythm-display-button');
+    displayButton.onclick=()=>displayButton.setAttribute('aria-pressed',String(displayButton.getAttribute('aria-pressed')!=='true'));
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
     const cycleLabel = dialog.querySelector('.polyrhythm-cycle-label');
     let slots, index;
@@ -84,7 +97,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         const count=cycleChecks.filter(checkbox=>checkbox.checked).length;
         cycleChecks.forEach(checkbox=>{checkbox.disabled=count===1 && checkbox.checked;});
     }
-    const rotationFields = dialog.querySelector('fieldset');
+    const beatsFields = dialog.querySelector('.polyrhythm-beats');
+    const rotationFields = paletteInfluence.closest('fieldset');
     const rotationKeys = ['size','skipPercent','steps'];
     const steppers = Array.from(form.querySelectorAll('input[type=number]'),input=>{
         const [minus,plus] = input.parentElement.querySelectorAll('button');
@@ -103,27 +117,28 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         input.addEventListener('input',update);
         return {input,minus,plus,update};
     });
-    paletteInfluence.addEventListener('change',()=>{circularMean.disabled=!paletteInfluence.checked;});
+    const updatePaletteVisibility=()=>{
+        circularMean.disabled=paletteTone.disabled=!paletteInfluence.checked;
+    };
+    paletteInfluence.addEventListener('change',updatePaletteVisibility);
     function readValues() {
         return {
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
-            blendSharedBeat:blendSharedBeat.checked,
-            reduceFlicker:reduceFlicker.checked,
-            smoothTransition:smoothTransition.checked,
+            displayEffects:displayButton.getAttribute('aria-pressed')==='true',
             paletteInfluence:paletteInfluence.checked,
-            circularMean:circularMean.checked
+            circularMean:circularMean.checked,
+            paletteTone:paletteTone.value
         };
     }
-    function setValues({ratio,rotation,blendSharedBeat:blend,reduceFlicker:reduce=false,smoothTransition:smooth=false,paletteInfluence:influence=false,circularMean:circular=false}) {
+    function setValues({ratio,rotation,displayEffects=true,paletteInfluence:influence=false,circularMean:circular=false,paletteTone:tone='towardMean'}) {
         horizontal.value = ratio.horizontal;
         vertical.value = ratio.vertical;
-        blendSharedBeat.checked = blend;
-        reduceFlicker.checked = reduce;
-        smoothTransition.checked = smooth;
+        displayButton.setAttribute('aria-pressed',String(displayEffects));
         paletteInfluence.checked = influence;
         circularMean.checked = circular;
-        circularMean.disabled = !influence;
+        paletteTone.value = tone;
+        updatePaletteVisibility();
         for (const key of rotationKeys) form.elements[key].value = rotation[key];
         steppers.forEach(({update})=>update());
         slotButtons.forEach((button,position)=>button.setAttribute('aria-pressed',String(index===position)));
@@ -139,9 +154,12 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             button.setAttribute('aria-label',button.title);
             cycleChecks[position].setAttribute('aria-label',cycleLabel.textContent+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name));
         });
-        blendSharedBeat.closest('label').querySelector('span').textContent=getText('polyrhythm_display_blend');
-        for (const [input, key] of [[reduceFlicker,'polyrhythm_reduce_flicker'], [smoothTransition,'polyrhythm_smooth_transition'],
-            [paletteInfluence,'polyrhythm_palette_influence'], [circularMean,'polyrhythm_circular_mean']]) {
+        displayButton.title=getText('polyrhythm_display_effects');
+        displayButton.setAttribute('aria-label',displayButton.title);
+        beatsFields.querySelector('legend').textContent=getText('polyrhythm_beats');
+        paletteTone.closest('label').querySelector('span').textContent=getText('polyrhythm_palette_tone');
+        for (const option of paletteTone.options) option.textContent=getText('polyrhythm_palette_tone_'+option.value);
+        for (const [input, key] of [[paletteInfluence,'polyrhythm_palette_influence'], [circularMean,'polyrhythm_circular_mean']]) {
             const label = input.closest('label');
             label.querySelector('span').textContent = getText(key);
             label.title = getText(key+'_help');

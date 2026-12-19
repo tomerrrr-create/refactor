@@ -54,7 +54,7 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  const rotation={size:5,skipPercent:30,steps:2,direction:'counterclockwise'};
  settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation,polyrhythmAnimateTiles:true};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:true,smoothTransition:false,enabled:true});
+ assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},displayEffects:true,enabled:true});
  assert.equal(restored.simulationPreferences?.polyrhythmCoordinated,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmAnimateTiles,undefined);
  assert.equal(restored.simulationPreferences?.polyrhythmRatio,undefined);
@@ -81,7 +81,7 @@ test('each Polyrhythm slot round-trips its own controls and display preference',
   [4,8,2,0,1],[4,8,4,0,2],[4,8,3,1,1]
  ]);
  const settings=defaultWorkspaceSettings();
- slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,smoothTransition:true,enabled:true};
+ slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},displayEffects:false,enabled:true};
  settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
  assert.throws(()=>validatePolyrhythmCycle(slots.slice(1)),/Invalid Polyrhythm cycle/);
@@ -107,7 +107,7 @@ test('legacy slots move with their symbols and only the previous factory values 
  const [first,weave,echoes]=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  const formerWeave={ratio:{horizontal:5,vertical:8},rotation:{size:2,skipPercent:0,steps:2},blendSharedBeat:true};
  const legacy=[{...first},{...echoes},formerWeave];
- for(const slot of legacy) delete slot.smoothTransition;
+ for(const slot of legacy) delete slot.displayEffects;
  assert.deepEqual(validatePolyrhythmCycle(legacy),[first,weave,echoes]);
  formerWeave.rotation.steps=3;
  assert.equal(validatePolyrhythmCycle(legacy)[1].ratio.horizontal,5);
@@ -199,22 +199,22 @@ test('coordinated motion preserves a circular gradient across repeated shared be
  assert(variation(coordinated)<variation(original));
 });
 
-test('optional display settings round-trip independently and ignore retired settings', () => {
+test('display effects default on and merge old display preferences per slot',()=>{
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert(defaults.every(slot=>!slot.reduceFlicker&&!slot.smoothTransition));
- const slots=defaults.map((slot,i)=>({...slot,...(i===0 ? {reduceFlicker:true} : i===1 ? {smoothTransition:true} : {})}));
- const settings={...defaultWorkspaceSettings()};
- settings.cycles={...settings.cycles,polyrhythm:slots};
+ assert(defaults.every(slot=>slot.displayEffects));
+ const slots=defaults.map((slot,i)=>({...slot,displayEffects:i!==0}));
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.polyrhythm=slots;
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
- const old=slots.map(({smoothTransition,...slot})=>({...slot,sortAware:true,sortAllowance:30,staggerRotation:true}));
- assert.deepEqual(validatePolyrhythmCycle(old),slots.map(slot=>({...slot,smoothTransition:false})));
- assert.throws(()=>validatePolyrhythmCycle(slots.map(slot=>({...slot,smoothTransition:1}))),/cycle slot/);
+ const old=slots.map(({displayEffects,...slot},i)=>({...slot,blendSharedBeat:i===1,smoothTransition:false,reduceFlicker:i===2}));
+ assert.deepEqual(validatePolyrhythmCycle(old),slots);
+ assert.throws(()=>validatePolyrhythmCycle(slots.map(slot=>({...slot,displayEffects:1}))),/cycle slot/);
 });
 
-function paletteTurn(ranks, mode, paletteLength=8) {
+function paletteTurn(ranks, mode, paletteLength=8, tone) {
  const n=Math.sqrt(ranks.length);
  const board=ranks.map(k=>({k,v:k,isGold:false,prevK:null}));
- const state=restorePolyrhythmState({...createPolyrhythmState(n,undefined,false,undefined,0,mode),phase:1});
+ const state=restorePolyrhythmState({...createPolyrhythmState(n,undefined,false,undefined,0,mode,tone),phase:1});
  runPolyrhythmGeneration(n,board,state,null,paletteLength);
  return colors(board);
 }
@@ -247,6 +247,31 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert(defaults.every(slot=>!slot.paletteInfluence&&!slot.circularMean));
  const settings=defaultWorkspaceSettings();
- settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true}:slot);
+ settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,settings.cycles.polyrhythm);
+});
+
+
+test('cyclic color steps wrap in both directions even with a regular average',()=>{
+ assert.deepEqual(paletteTurn([7,0,6, 0,1,6, 6,6,6],'linear',8,'cycle'),
+  [1,0,6, 2,1,6, 6,6,6]);
+ assert.deepEqual(paletteTurn([5,6,0, 7,4,2, 0,1,3],'linear',8,'cycle'),
+  [7,5,7, 4,6,1, 7,0,2]);
+});
+
+test('single mode changes one eligible tile per turn and restores its deterministic cursor',()=>{
+ const ranks=[0,7,4, 0,1,4, 4,4,4];
+ const board=ranks.map(k=>({k,v:k,isGold:false,prevK:null}));
+ const state={...createPolyrhythmState(3,undefined,false,undefined,0,'linear','single'),phase:1};
+ runPolyrhythmGeneration(3,board,state,null,8);
+ const rotated=paletteTurn(ranks);
+ assert.equal(colors(board).filter((rank,index)=>rank!==rotated[index]).length,1);
+ assert.equal(state.paletteTurn,1);
+ const resumed=restorePolyrhythmState(JSON.parse(JSON.stringify(state))), other=structuredClone(board);
+ for(let i=0;i<21;i++){
+    runPolyrhythmGeneration(3,board,state,null,8);
+    runPolyrhythmGeneration(3,other,resumed,null,8);
+ }
+ assert.deepEqual(other,board);
+ assert.deepEqual(resumed,state);
 });

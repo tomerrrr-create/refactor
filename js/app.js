@@ -745,7 +745,8 @@ k: tileState.k,
         if (keepPolyrhythm || (restoredPolyrhythm && !preservePolyrhythmSelection)) {
             if (armedSimulation!=='polyrhythm') armSimulation('polyrhythm');
             polyrhythmState=currentPolyrhythm && (!restoredPolyrhythm ||
-                restoredPolyrhythm.paletteMean!==currentPolyrhythm.paletteMean || !matchesPolyrhythmSettings(restoredPolyrhythm,
+                restoredPolyrhythm.paletteMean!==currentPolyrhythm.paletteMean ||
+                restoredPolyrhythm.paletteTone!==currentPolyrhythm.paletteTone || !matchesPolyrhythmSettings(restoredPolyrhythm,
                 polyrhythmStateRatio(currentPolyrhythm),currentPolyrhythm.coordinated===true,
                 currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION))
                 ? renewPolyrhythmState(currentPolyrhythm) : restoredPolyrhythm;
@@ -1100,9 +1101,19 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         return {surface, context:surface.getContext('2d',{alpha:false})};
       }
 
+      function getPolyrhythmDisplayHistory() {
+        if (polyrhythmDisplayHistory?.delta.length !== boardState.length) {
+            polyrhythmDisplayHistory = {rgb:new Uint8Array(boardState.length*3),delta:new Float32Array(boardState.length),frames:0};
+        }
+        return polyrhythmDisplayHistory;
+      }
+
       function capturePolyrhythmFrame(frame, {width,height,ratio}) {
         prepareDisplayCanvas(frame.surface, frame.context, width, height, ratio);
-        renderBoard(frame.context, width, height, null, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx));
+        const history=getPolyrhythmDisplayHistory();
+        renderBoard(frame.context, width, height, null, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx),
+            undefined, null, history);
+        if (history.frames<2) history.frames++;
       }
 
       function preparePolyrhythmTransition(now) {
@@ -1146,13 +1157,11 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         if (!ctx || !canvas) return;
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (!prepareDisplayCanvas(canvas, ctx, width, height, window.devicePixelRatio)) return;
-        if (polyrhythmBeat && polyrhythmSlots[polyrhythmIndex].reduceFlicker) {
-            if (polyrhythmDisplayHistory?.delta.length !== boardState.length) {
-                polyrhythmDisplayHistory = {rgb:new Uint8Array(boardState.length*3),delta:new Float32Array(boardState.length),frames:0};
-            }
-        } else polyrhythmDisplayHistory=null;
-        renderBoard(ctx, width, height, timestamp, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx), undefined, previousBeatColors, polyrhythmDisplayHistory);
-        if (polyrhythmDisplayHistory?.frames < 2) polyrhythmDisplayHistory.frames++;
+        const history = polyrhythmBeat && polyrhythmSlots[polyrhythmIndex].displayEffects
+            ? getPolyrhythmDisplayHistory() : null;
+        if (!history) polyrhythmDisplayHistory=null;
+        renderBoard(ctx, width, height, timestamp, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx), undefined, previousBeatColors, history);
+        if (history?.frames < 2) history.frames++;
         renderPulseSignals(ctx, width, height);
         softBloom?.draw();
       }
@@ -1339,7 +1348,7 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
         dlaState = null;
         turingState = null; turingHistoryPreview = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
-        if (polyrhythmState) polyrhythmState.phase=0;
+        if (polyrhythmState) { polyrhythmState.phase=0; delete polyrhythmState.paletteTurn; }
         if (pulseEmissionSeed !== undefined) pulseState = createPulseState(n, pulseEmissionSeed);
         if (typeof spiralRules !== 'undefined') delete spiralRules.pulseState;
         if (armedSimulation === 'fibonacci') {
@@ -1722,7 +1731,7 @@ dlaState.emptyIndices.push(index);
       function gameLoop(timestamp) {
         if (!isLifePlaying) return;
         let transition=null, now;
-        if (armedSimulation==='polyrhythm' && polyrhythmSlots[polyrhythmIndex].smoothTransition &&
+        if (armedSimulation==='polyrhythm' && polyrhythmSlots[polyrhythmIndex].displayEffects &&
             !isMacroPlaying && !isExecutingMacroCommand) {
             now=timestamp ?? performance.now();
             if (polyrhythmTransition && now+.5 < polyrhythmTransition.start+POLYRHYTHM_TRANSITION_MS) {
@@ -1973,7 +1982,7 @@ function pauseLife() {
           setSimulationRunning(false);updateTreeGrowthDebug();
           cancelAnimationFrame(animationFrameId); // Stops gameLoop
           animationFrameId = null;
-          if (armedSimulation==='polyrhythm' && (polyrhythmSlots[polyrhythmIndex].blendSharedBeat || polyrhythmDisplayHistory || polyrhythmTransition)) {
+          if (armedSimulation==='polyrhythm' && (polyrhythmSlots[polyrhythmIndex].displayEffects || polyrhythmDisplayHistory || polyrhythmTransition)) {
               polyrhythmTransition=null;
               renderToScreen(null);
           }
@@ -3396,7 +3405,7 @@ function updateMacroPaletteButtonUI(paletteIndex) {
                 else goDark();
                 // A new board starts a new fracture run, even at the same size.
                 cracksState = null;
-                if (polyrhythmState) polyrhythmState.phase=0;
+                if (polyrhythmState) { polyrhythmState.phase=0; delete polyrhythmState.paletteTurn; }
                 cymaticsState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null;
                 const currentPalette = palette();
                 const colorChoice = randomize ? 'first' : simulationInitSettings.brushColor || 'last';
@@ -5164,18 +5173,18 @@ function matchesPolyrhythmSettings(state,ratio,coordinated,rotation){
 function configuredPolyrhythmMean(slot) {
     return slot.paletteInfluence ? (slot.circularMean ? 'circular' : 'linear') : undefined;
 }
-function startPolyrhythmState(ratio,rotation,paletteMean){
+function startPolyrhythmState(ratio,rotation,paletteMean,paletteTone){
     const seed=rotation.skipPercent ? Math.floor(Math.random()*2**32) : 0;
-    return createPolyrhythmState(n,ratio,false,rotation,seed,paletteMean);
+    return createPolyrhythmState(n,ratio,false,rotation,seed,paletteMean,paletteTone);
 }
 function renewPolyrhythmState(state){
     return createPolyrhythmState(n,polyrhythmStateRatio(state),state.coordinated===true,
-        state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom,state.paletteMean);
+        state.rotation??DEFAULT_POLYRHYTHM_ROTATION,state.rotationRandom,state.paletteMean,state.paletteTone);
 }
 function currentPolyrhythmState(){
     if (!polyrhythmState) {
         const slot = polyrhythmSlots[polyrhythmIndex];
-        polyrhythmState=startPolyrhythmState(slot.ratio,validatePolyrhythmRotation(slot.rotation),configuredPolyrhythmMean(slot));
+        polyrhythmState=startPolyrhythmState(slot.ratio,validatePolyrhythmRotation(slot.rotation),configuredPolyrhythmMean(slot),slot.paletteTone);
     }
     else if (polyrhythmState.n!==n) polyrhythmState=renewPolyrhythmState(polyrhythmState);
     return polyrhythmState;
@@ -5184,7 +5193,7 @@ function getPolyrhythmState(){
     return restorePolyrhythmState(currentPolyrhythmState());
 }
 function runPolyrhythmEvolution(useBlend=true){
-    const blend=useBlend && polyrhythmSlots[polyrhythmIndex].blendSharedBeat;
+    const blend=useBlend && polyrhythmSlots[polyrhythmIndex].displayEffects;
     if (blend && polyrhythmPreviousColors?.length!==boardState.length) {
         polyrhythmPreviousColors=new Int32Array(boardState.length);
     }
@@ -5202,14 +5211,18 @@ function selectPolyrhythmSlot(index) {
     polyrhythmTransition=null;
     if (!polyrhythmState) return false;
     const mean=configuredPolyrhythmMean(slot);
+    const tone=mean ? slot.paletteTone : undefined;
     // A color rule change takes effect on the next shared beat without shifting the rhythm.
     if (!matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation)) {
-        polyrhythmState=startPolyrhythmState(ratio,rotation,mean);
+        polyrhythmState=startPolyrhythmState(ratio,rotation,mean,tone);
         return true;
     }
-    if (polyrhythmState.paletteMean===mean) return false;
+    if (polyrhythmState.paletteMean===mean && polyrhythmState.paletteTone===tone) return false;
     if (mean) polyrhythmState.paletteMean=mean;
     else delete polyrhythmState.paletteMean;
+    if (polyrhythmState.paletteTone!==tone) delete polyrhythmState.paletteTurn;
+    if (tone) polyrhythmState.paletteTone=tone;
+    else delete polyrhythmState.paletteTone;
     return true;
 }
 function enabledPolyrhythmCycle() {
