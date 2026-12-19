@@ -6,9 +6,9 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
-    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, enabled:true },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,steps:2}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, enabled:true },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, enabled:true }
+    { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteTone:'single', enabled:true },
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:false, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteTone:'single', enabled:true },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, paletteInfluence:true, paletteTone:'single', enabled:true }
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single']);
 export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
@@ -44,11 +44,10 @@ export function validatePolyrhythmCycle(slots) {
         };
         const influence = {...(paletteInfluence ? {paletteInfluence} : {}), ...(circularMean ? {circularMean} : {}),
             ...(paletteTone!=='towardMean' ? {paletteTone} : {})};
-        // The previous factory slot was 5:8. Preserve edited legacy slots and new explicit 5:8 choices.
+        // Upgrade the legacy factory slot to the 4:8, 4×4 preset from that migration.
         if (legacyOrder && index===1 && beats.horizontal===5 && beats.vertical===8 &&
             size===2 && skipPercent===0 && steps===2 && display.blendSharedBeat) {
-            const preset=POLYRHYTHM_PRESETS[index];
-            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},...display,...influence,enabled};
+            return {ratio:{horizontal:4,vertical:8},rotation:{size:4,skipPercent,steps},...display,...influence,enabled};
         }
         return {ratio:beats,rotation:{size,skipPercent,steps},...display,...influence,enabled};
     });

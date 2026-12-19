@@ -78,7 +78,7 @@ test('2:4 and 4:8 produce the same steps with the same seeded block rotation',()
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,2,0,1],[4,8,4,0,2],[4,8,3,1,1]
+  [4,8,2,0,1],[4,8,2,0,2],[4,8,2,0,2]
  ]);
  const settings=defaultWorkspaceSettings();
  slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,enabled:true};
@@ -108,7 +108,10 @@ test('legacy slots move with their symbols and only the previous factory values 
  const formerWeave={ratio:{horizontal:5,vertical:8},rotation:{size:2,skipPercent:0,steps:2},blendSharedBeat:true};
  const legacy=[{...first},{...echoes},formerWeave];
  for(const slot of legacy) delete slot.smoothTransition;
- assert.deepEqual(validatePolyrhythmCycle(legacy),[first,{...weave,blendSharedBeat:true},echoes]);
+ assert.deepEqual(validatePolyrhythmCycle(legacy),[first,{
+  ratio:{horizontal:4,vertical:8},rotation:{size:4,skipPercent:0,steps:2},
+  blendSharedBeat:true,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:true,enabled:true
+ },echoes]);
  formerWeave.rotation.steps=3;
  assert.equal(validatePolyrhythmCycle(legacy)[1].ratio.horizontal,5);
  weave.ratio.horizontal=5;
@@ -199,9 +202,11 @@ test('coordinated motion preserves a circular gradient across repeated shared be
  assert(variation(coordinated)<variation(original));
 });
 
-test('separate display effects default off and preserve both old separate and combined preferences',()=>{
+test('only Echoes enables an in-between frame by default and old display preferences are preserved',()=>{
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert(defaults.every(slot=>!slot.blendSharedBeat&&!slot.reduceFlicker&&!slot.smoothTransition));
+ assert.deepEqual(defaults.map(slot=>[slot.blendSharedBeat,slot.reduceFlicker,slot.smoothTransition]),[
+  [false,false,false],[false,false,false],[true,false,false]
+ ]);
  const slots=defaults.map((slot,i)=>({...slot,blendSharedBeat:i!==0,smoothTransition:i===0,reduceFlicker:i===2}));
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
@@ -247,7 +252,8 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(state))),state);
  assert.throws(()=>restorePolyrhythmState({...state,paletteMean:'unknown'}),/Polyrhythm state/);
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert(defaults.every(slot=>!slot.paletteInfluence&&!slot.circularMean));
+ assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[false,false,true]);
+ assert(defaults.every(slot=>!slot.circularMean&&slot.paletteTone==='single'));
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,settings.cycles.polyrhythm);
