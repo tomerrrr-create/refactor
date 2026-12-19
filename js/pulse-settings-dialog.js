@@ -23,14 +23,17 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   <form>
    <header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header>
    <div data-cycle-toolbar class="preset-cycle-toolbar"></div>
-   <div class="pulse-settings-panel pulse-engine-panel">
-    <fieldset data-sources><legend></legend><div data-source-options></div></fieldset>
-    <fieldset data-collisions><legend></legend><div data-steps></div></fieldset>
-    <section class="pulse-control-group" aria-labelledby="pulseBehaviorTitle"><h3 id="pulseBehaviorTitle"></h3></section>
-   </div>
    <div class="pulse-settings-panel pulse-presets-panel">
     <fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset>
    </div>
+   <details class="pulse-settings-panel pulse-engine-panel">
+    <summary></summary>
+    <div class="pulse-engine-fields">
+     <fieldset data-sources><legend></legend><div data-source-options></div></fieldset>
+     <fieldset data-collisions><legend></legend><div data-steps></div></fieldset>
+     <section class="pulse-control-group" aria-labelledby="pulseBehaviorTitle"><h3 id="pulseBehaviorTitle"></h3></section>
+    </div>
+   </details>
    <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
   </form>`;
  document.body.append(dialog);
@@ -39,6 +42,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
  const defaultBehavior = pulseSlotControls(INITIAL_PULSE_RULES);
  let draft,draftSource,editor,slotControls,controlPresets,presetCopies;
  const toolbar=dialog.querySelector('[data-cycle-toolbar]');
+ const enginePanel=dialog.querySelector('.pulse-engine-panel');
  const switches=[
   ['emissionJitter','pulseEmissionJitter','pulse_emission_jitter','<rect x="2" y="2" width="8" height="8" rx="1"/>'],
   ['collisionSpread','pulseCollisionSpread','pulse_collision_spread','<path d="M6 1.5 11 10H1Z"/>'],
@@ -296,6 +300,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
  });
  function render(){
   dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('help_pulseSparks');dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
+  enginePanel.querySelector('summary').textContent=getText('pulse_engine_tuning');
   controlGroupTitle.textContent=getText('pulse_behavior');
   refreshControls();
   for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
@@ -325,6 +330,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
  onLanguageChange(()=>{if(dialog.open){render();editor.refresh();}});
  return {
   open(){
+   enginePanel.open=false;
    const cycle=getCycle();
    controlPresets=validatePulseControlPresets(getControlPresets());
    slotControls=getBehavior();
