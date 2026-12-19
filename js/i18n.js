@@ -244,6 +244,7 @@ export const translations = {
   polyrhythm_preset_standard: {en:'Default',he:'ברירת מחדל',ru:'По умолчанию',nl:'Standaard'},
   polyrhythm_preset_echoes: {en:'Echoes',he:'הדים',ru:'Эхо',nl:'Echo’s'},
   polyrhythm_preset_weave: {en:'Weave',he:'שזירה',ru:'Плетение',nl:'Vlechtwerk'},
+  polyrhythm_preset_chord: {en:'Chord',he:'אקורד',ru:'Аккорд',nl:'Akkoord'},
   polyrhythm_rotation: {en:'Block rotation',he:'סיבוב בלוקים',ru:'Вращение блоков',nl:'Blokrotatie'},
   polyrhythm_rotation_size: {en:'Block side',he:'צלע הבלוק',ru:'Сторона блока',nl:'Blokzijde'},
   polyrhythm_rotation_skipPercent: {en:'Chance to skip (%)',he:'סיכוי לדילוג (%)',ru:'Вероятность пропуска (%)',nl:'Kans op overslaan (%)'},
