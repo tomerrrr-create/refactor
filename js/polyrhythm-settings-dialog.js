@@ -42,6 +42,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             <legend></legend>
             ${numberField('horizontal',1,POLYRHYTHM_MAX_BEATS)}
             ${numberField('vertical',1,POLYRHYTHM_MAX_BEATS)}
+            <label><span></span><input type="checkbox" name="rotationFramesOnly" role="switch"></label>
         </fieldset>
         <fieldset class="polyrhythm-settings-fields">
             <legend></legend>
@@ -61,7 +62,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, size, skipPercent, steps, paletteInfluence, circularMean } = form.elements;
+    const { horizontal, vertical, size, skipPercent, steps, paletteInfluence, circularMean, rotationFramesOnly } = form.elements;
     const toneButtons=[...form.querySelectorAll('input[name="paletteTone"]')];
     const displayButton=dialog.querySelector('.polyrhythm-display-button');
     displayButton.onclick=()=>displayButton.setAttribute('aria-pressed',String(displayButton.getAttribute('aria-pressed')!=='true'));
@@ -130,15 +131,17 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
             displayEffects:displayButton.getAttribute('aria-pressed')==='true',
+            rotationFramesOnly:rotationFramesOnly.checked,
             paletteInfluence:paletteInfluence.checked,
             circularMean:circularMean.checked,
             paletteTone:form.elements.paletteTone.value
         };
     }
-    function setValues({ratio,rotation,displayEffects=true,paletteInfluence:influence=false,circularMean:circular=false,paletteTone:tone='towardMean'}) {
+    function setValues({ratio,rotation,displayEffects=true,rotationFramesOnly:rotations=false,paletteInfluence:influence=false,circularMean:circular=false,paletteTone:tone='towardMean'}) {
         horizontal.value = ratio.horizontal;
         vertical.value = ratio.vertical;
         displayButton.setAttribute('aria-pressed',String(displayEffects));
+        rotationFramesOnly.checked=rotations;
         paletteInfluence.checked = influence;
         circularMean.checked = circular;
         form.elements.paletteTone.value = tone;
@@ -163,7 +166,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         beatsFields.querySelector('legend').textContent=getText('polyrhythm_beats');
         dialog.querySelector('#polyrhythm-palette-tone-label').textContent=getText('polyrhythm_palette_tone');
         for (const button of toneButtons) button.nextElementSibling.textContent=getText('polyrhythm_palette_tone_'+button.value);
-        for (const [input, key] of [[paletteInfluence,'polyrhythm_palette_influence'], [circularMean,'polyrhythm_circular_mean']]) {
+        for (const [input, key] of [[paletteInfluence,'polyrhythm_palette_influence'], [circularMean,'polyrhythm_circular_mean'], [rotationFramesOnly,'polyrhythm_rotation_frames_only']]) {
             const label = input.closest('label');
             label.querySelector('span').textContent = getText(key);
             label.title = getText(key+'_help');

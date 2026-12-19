@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
- DEFAULT_POLYRHYTHM_ROTATION,POLYRHYTHM_PRESETS,validatePolyrhythmCycle,validatePolyrhythmRotation} from '../js/simulations/polyrhythm.js';
+ DEFAULT_POLYRHYTHM_ROTATION,POLYRHYTHM_PRESETS,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
@@ -274,4 +274,18 @@ test('single mode changes one eligible tile per turn and restores its determinis
  }
  assert.deepEqual(other,board);
  assert.deepEqual(resumed,state);
+});
+
+
+test('rotation-only display follows the shared-turn period and is a per-slot option',()=>{
+ assert.equal(polyrhythmRotationPeriod(createPolyrhythmState(249)),2);
+ assert.equal(polyrhythmRotationPeriod(createPolyrhythmState(249,{horizontal:3,vertical:6})),2);
+ assert.equal(polyrhythmRotationPeriod(createPolyrhythmState(249,{horizontal:4,vertical:7})),28);
+ const settings=defaultWorkspaceSettings();
+ const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ assert(slots.every(slot=>!slot.rotationFramesOnly));
+ slots[1].rotationFramesOnly=true;
+ settings.cycles.polyrhythm=slots;
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
+ assert.equal(createPolyrhythmState(249).rotationFramesOnly,undefined);
 });

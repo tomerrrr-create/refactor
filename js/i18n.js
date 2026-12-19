@@ -219,6 +219,8 @@ export const translations = {
   polyrhythm_horizontal: {en:'Horizontal beats',he:'פעימות לרוחב',ru:'Горизонтальные удары',nl:'Horizontale slagen'},
   polyrhythm_vertical: {en:'Vertical beats',he:'פעימות לאורך',ru:'Вертикальные удары',nl:'Verticale slagen'},
   polyrhythm_display_effects: {en:'Smooth display',he:'תצוגה חלקה',ru:'Плавное отображение',nl:'Vloeiende weergave'},
+  polyrhythm_rotation_frames_only: {en:'Show only rotation results',he:'תצוגת סיבובים בלבד',ru:'Только результаты поворотов',nl:'Alleen rotatieresultaten tonen'},
+  polyrhythm_rotation_frames_only_help: {en:'During playback, blend from one rotation result to the next. Swaps still run between rotations.',he:'בהרצה, התצוגה עוברת מתוצאת סיבוב אחת לבאה. ההחלפות ממשיכות להתבצע ביניהן.',ru:'При воспроизведении показ плавно переходит от одного поворота к следующему. Обмены между ними продолжаются.',nl:'Gaat tijdens het afspelen geleidelijk van het ene rotatieresultaat naar het volgende. Wissels ertussen blijven actief.'},
   polyrhythm_beats: {en:'Beats',he:'פעימות',ru:'Доли',nl:'Tellen'},
   polyrhythm_palette_tone: {en:'Color change',he:'שינוי צבע',ru:'Изменение цвета',nl:'Kleurverandering'},
   polyrhythm_palette_tone_towardMean: {en:'All toward the mean',he:'כולם לכיוון הממוצע',ru:'Все к среднему',nl:'Alle naar het gemiddelde'},

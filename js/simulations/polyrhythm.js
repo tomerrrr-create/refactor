@@ -28,24 +28,25 @@ export function validatePolyrhythmCycle(slots) {
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
     const normalized = POLYRHYTHM_CYCLE.map(index=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
-            paletteInfluence=false,circularMean=false,paletteTone='towardMean'} = ordered[index] ?? {};
+            paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=false} = ordered[index] ?? {};
         const savedEffects=[blendSharedBeat,smoothTransition,reduceFlicker].filter(value=>value!==undefined);
         if (!ratio || !rotation || typeof enabled !== 'boolean' ||
             (displayEffects!==undefined && typeof displayEffects !== 'boolean') || savedEffects.some(value=>typeof value!=='boolean') ||
-            typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' ||
+            typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' || typeof rotationFramesOnly !== 'boolean' ||
             !POLYRHYTHM_PALETTE_TONES.includes(paletteTone)) throw new Error('Invalid Polyrhythm cycle slot');
         const {size,skipPercent,steps} = validatePolyrhythmRotation(rotation);
         const beats = validatePolyrhythmRatio(ratio);
         const effects = displayEffects ?? (savedEffects.length===0 || savedEffects.some(Boolean));
+        const display={displayEffects:effects,...(rotationFramesOnly ? {rotationFramesOnly} : {})};
         const influence = {...(paletteInfluence ? {paletteInfluence} : {}), ...(circularMean ? {circularMean} : {}),
             ...(paletteTone!=='towardMean' ? {paletteTone} : {})};
         // The previous factory slot was 5:8. Preserve edited legacy slots and new explicit 5:8 choices.
         if (legacyOrder && index===1 && beats.horizontal===5 && beats.vertical===8 &&
             size===2 && skipPercent===0 && steps===2 && effects) {
             const preset=POLYRHYTHM_PRESETS[index];
-            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},displayEffects:effects,...influence,enabled};
+            return {ratio:{...preset.ratio},rotation:{size:preset.rotation.size,skipPercent,steps},...display,...influence,enabled};
         }
-        return {ratio:beats,rotation:{size,skipPercent,steps},displayEffects:effects,...influence,enabled};
+        return {ratio:beats,rotation:{size,skipPercent,steps},...display,...influence,enabled};
     });
     if (!normalized.some(slot=>slot.enabled)) throw new Error('Polyrhythm cycle needs an enabled slot');
     return normalized;
@@ -93,6 +94,10 @@ function timing({horizontal,vertical}) {
     const horizontalPeriod = vertical / divisor;
     const verticalPeriod = horizontal / divisor;
     return {horizontalPeriod,verticalPeriod,meetingPeriod:horizontalPeriod * verticalPeriod};
+}
+
+export function polyrhythmRotationPeriod(state) {
+    return timing(polyrhythmStateRatio(state)).meetingPeriod;
 }
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,

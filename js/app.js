@@ -32,7 +32,7 @@ import { createEvolutionPrepareStrip, createSortStripPreference } from './evolut
 import {DEFAULT_CONTOUR_ACTION_RULES,validateContourActionRules} from './contour-action-settings.js';
 import {CYMATICS_RESONANCE_MAPS,INITIAL_CYMATICS_FREQUENCIES,INITIAL_CYMATICS_RULES,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
 import {POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,DEFAULT_POLYRHYTHM_ROTATION,createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,
-    polyrhythmStateRatio,samePolyrhythmRatio,samePolyrhythmRotation,validatePolyrhythmCycle,validatePolyrhythmRotation} from './simulations/polyrhythm.js';
+    polyrhythmStateRatio,polyrhythmRotationPeriod,samePolyrhythmRatio,samePolyrhythmRotation,validatePolyrhythmCycle,validatePolyrhythmRotation} from './simulations/polyrhythm.js';
 import {createPolyrhythmSettingsDialog,showPolyrhythmCycleIcon} from './polyrhythm-settings-dialog.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
@@ -1108,37 +1108,38 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         return polyrhythmDisplayHistory;
       }
 
-      function capturePolyrhythmFrame(frame, {width,height,ratio}) {
+      function capturePolyrhythmFrame(frame, {width,height,ratio,rotationsOnly}) {
         prepareDisplayCanvas(frame.surface, frame.context, width, height, ratio);
-        const history=getPolyrhythmDisplayHistory();
+        const history=rotationsOnly ? null : getPolyrhythmDisplayHistory();
         renderBoard(frame.context, width, height, null, isSmoothRendering && isSmoothDisplayAvailable(n, separatorPx),
             undefined, null, history);
-        if (history.frames<2) history.frames++;
+        if (history?.frames<2) history.frames++;
       }
 
-      function preparePolyrhythmTransition(now) {
+      function preparePolyrhythmTransition(transition, duration) {
         const width=canvas.clientWidth, height=canvas.clientHeight, ratio=window.devicePixelRatio;
-        if (!width || !height) return null;
-        const transition=polyrhythmTransition ??= {from:makePolyrhythmFrame(),to:makePolyrhythmFrame(),start:now,ready:false};
-        const next=transition.start+POLYRHYTHM_TRANSITION_MS;
-        transition.start=transition.ready && now<next+POLYRHYTHM_TRANSITION_MS ? next : now;
+        if (!width || !height) return false;
+        transition.start=transition.tickAt;
+        transition.duration=duration;
         if (transition.ready && transition.width===width && transition.height===height && transition.ratio===ratio) {
             [transition.from,transition.to]=[transition.to,transition.from];
-        } else {
+        } else if (!transition.hasFrom || transition.width!==width || transition.height!==height || transition.ratio!==ratio) {
             Object.assign(transition,{width,height,ratio});
             capturePolyrhythmFrame(transition.from,transition);
         }
-        return transition;
+        transition.ready=false;
+        transition.hasFrom=true;
+        return true;
       }
 
       function drawPolyrhythmTransition(transition, now) {
-        const {width,height,ratio,from,to,start}=transition;
+        const {width,height,ratio,from,to,start,duration}=transition;
         if (width!==canvas.clientWidth || height!==canvas.clientHeight || ratio!==window.devicePixelRatio) {
             renderToScreen(null);
             return;
         }
         if (!prepareDisplayCanvas(canvas,ctx,width,height,ratio)) return;
-        const progress=Math.min(1,Math.max(0,(now-start)/POLYRHYTHM_TRANSITION_MS));
+        const progress=transition.ready ? Math.min(1,Math.max(0,(now-start)/duration)) : 0;
         ctx.save();
         // Draw the opaque base first so the transition never exposes a cleared board.
         ctx.globalAlpha=1;
@@ -1152,7 +1153,10 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
       function renderToScreen(timestamp, previousBeatColors = null, polyrhythmBeat = false) {
         // Paint, resize and sort display their authoritative board immediately.
         // The next transition should begin from that board instead of an old image.
-        if (polyrhythmTransition) polyrhythmTransition.ready=false;
+        if (polyrhythmTransition) {
+            polyrhythmTransition.ready=false;
+            polyrhythmTransition.hasFrom=false;
+        }
         updateTreeGrowthDebug();
         if (!ctx || !canvas) return;
         const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -1730,17 +1734,30 @@ dlaState.emptyIndices.push(index);
 
       function gameLoop(timestamp) {
         if (!isLifePlaying) return;
-        let transition=null, now;
-        if (armedSimulation==='polyrhythm' && polyrhythmSlots[polyrhythmIndex].displayEffects &&
-            !isMacroPlaying && !isExecutingMacroCommand) {
+        let transition=null, now, captureBeat=false;
+        const slot=armedSimulation==='polyrhythm' ? polyrhythmSlots[polyrhythmIndex] : null;
+        if ((slot?.displayEffects || slot?.rotationFramesOnly) && !isMacroPlaying && !isExecutingMacroCommand) {
             now=timestamp ?? performance.now();
-            if (polyrhythmTransition && now+.5 < polyrhythmTransition.start+POLYRHYTHM_TRANSITION_MS) {
-                if (polyrhythmTransition.ready) drawPolyrhythmTransition(polyrhythmTransition,now);
+            transition=polyrhythmTransition ??= {
+                from:makePolyrhythmFrame(),to:makePolyrhythmFrame(),hasFrom:false,ready:false,
+                rotationsOnly:slot.rotationFramesOnly===true
+            };
+            const elapsed=now-(transition.tickAt??(now-1000/60));
+            if (slot.displayEffects && transition.tickAt!==undefined && elapsed+.5 < POLYRHYTHM_TRANSITION_MS) {
+                if (transition.hasFrom) drawPolyrhythmTransition(transition,now);
                 animationFrameId=requestAnimationFrame(gameLoop);
                 return;
             }
-            transition=preparePolyrhythmTransition(now);
-        } else if (armedSimulation==='polyrhythm') polyrhythmTransition=null;
+            transition.tickAt=slot.displayEffects && transition.tickAt!==undefined && elapsed<2*POLYRHYTHM_TRANSITION_MS
+                ? transition.tickAt+POLYRHYTHM_TRANSITION_MS : now;
+            const state=transition.rotationsOnly ? currentPolyrhythmState() : null;
+            const period=state ? polyrhythmRotationPeriod(state) : 1;
+            captureBeat=(state ? state.phase+1 : 1)%period===0;
+            const beatMs=slot.displayEffects ? POLYRHYTHM_TRANSITION_MS : Math.min(40,Math.max(1,elapsed));
+            if ((captureBeat || !transition.hasFrom) && !preparePolyrhythmTransition(transition,beatMs*period)) {
+                transition=null;
+            }
+        } else if (slot) polyrhythmTransition=null;
         const context = { n, currentBoardState: boardState, currentPalette: palette(), gameOfLifeRules, erosionRules, dlaState, dlaRules, contourRules,
             brightnessRules: evolutionTuning.brightnessEvo, dlaTuning: evolutionTuning.dla };
         let nextState;
@@ -1818,8 +1835,10 @@ break;
 
         }
         if (transition) {
-            capturePolyrhythmFrame(transition.to,transition);
-            transition.ready=true;
+            if (captureBeat) {
+                capturePolyrhythmFrame(transition.to,transition);
+                transition.ready=true;
+            }
             drawPolyrhythmTransition(transition,now);
         } else if (armedSimulation !== 'nudgeBrighter' && armedSimulation !== 'nudgeDarker') {
             renderToScreen(null,generationView?.previousColors,armedSimulation==='polyrhythm');
