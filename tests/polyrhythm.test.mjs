@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
- DEFAULT_POLYRHYTHM_ROTATION,validatePolyrhythmRotation} from '../js/simulations/polyrhythm.js';
+ DEFAULT_POLYRHYTHM_ROTATION,POLYRHYTHM_PRESETS,validatePolyrhythmCycle,validatePolyrhythmRotation} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
-import {createPolyrhythmMotion,drawPolyrhythmMotion} from '../js/polyrhythm-motion.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
 const colors = board => board.map(tile=>tile.k);
@@ -54,13 +53,12 @@ test('custom ratios control the spacing of beats and round-trip in snapshots and
  const settings=defaultWorkspaceSettings();
  const rotation={size:5,skipPercent:30,steps:2,direction:'counterclockwise'};
  settings.simulationPreferences={polyrhythmRatio:ratio,polyrhythmCoordinated:true,polyrhythmBlendSharedBeat:false,polyrhythmRotation:rotation,polyrhythmAnimateTiles:true};
- const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).simulationPreferences;
- assert.deepEqual(restored.polyrhythmRatio,ratio);
- assert.equal(restored.polyrhythmBlendSharedBeat,false);
- assert.deepEqual(restored.polyrhythmRotation,{size:5,skipPercent:30,steps:2});
- assert.equal(validatePolyrhythmRotation(restored.polyrhythmRotation).direction,'clockwise');
- assert.equal(restored.polyrhythmCoordinated,undefined);
- assert.equal(restored.polyrhythmAnimateTiles,true);
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.deepEqual(restored.cycles.polyrhythm[0],{ratio,rotation:{size:5,skipPercent:30,steps:2},blendSharedBeat:true});
+ assert.equal(restored.simulationPreferences?.polyrhythmCoordinated,undefined);
+ assert.equal(restored.simulationPreferences?.polyrhythmAnimateTiles,undefined);
+ assert.equal(restored.simulationPreferences?.polyrhythmRatio,undefined);
+ assert.deepEqual(restored.cycles.polyrhythm.slice(1),validatePolyrhythmCycle(POLYRHYTHM_PRESETS).slice(1));
 });
 
 test('2:4 and 4:8 produce the same steps with the same seeded block rotation',()=>{
@@ -77,30 +75,16 @@ test('2:4 and 4:8 produce the same steps with the same seeded block rotation',()
  }
 });
 
-test('tile motion captures a vertical crossing and a block midpoint without affecting final pigments',()=>{
- const palette=['#ff0000','#00ff00','#0000ff','#ffffff'];
- let underlay;
- const document={createElement:()=>({getContext:()=>({
-  createImageData:(width,height)=>({data:new Uint8ClampedArray(width*height*4)}),
-  putImageData:bitmap=>{underlay=Array.from(bitmap.data);}
- })})};
- for(const [phase,redX,redY] of [[0,-2.8,5],[1,5,0]]){
-  const board=makeBoard(2), original=structuredClone(board);
-  const motion=createPolyrhythmMotion(2,board), state={...createPolyrhythmState(2),phase};
-  const plainState=structuredClone(state);
-  runPolyrhythmGeneration(2,board,state,null,motion);
-  runPolyrhythmGeneration(2,original,plainState);
-  assert.deepEqual(board,original);
-  assert.deepEqual(state,plainState);
-  const draws=[];
-  const ctx={canvas:{ownerDocument:document},drawImage(){assert(underlay);},fillRect(x,y){draws.push([this.fillStyle,x,y]);}};
-  drawPolyrhythmMotion(ctx,20,20,0,2,board,palette,'#ffd700',motion);
-  assert.deepEqual(underlay.slice(0,4),[128,0,128,255]);
-  assert.deepEqual(underlay.slice(4,8),phase===0?[128,255,128,255]:[128,128,0,255]);
-  const [,x,y]=draws.find(([shade])=>shade===palette[0]);
-  assert(Math.abs(x-redX)<1e-8);
-  assert.equal(y,redY);
- }
+test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
+ const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
+  [4,8,2,0,1],[4,8,3,1,1],[5,8,2,0,2]
+ ]);
+ const settings=defaultWorkspaceSettings();
+ slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false};
+ settings.cycles.polyrhythm=slots;
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
+ assert.throws(()=>validatePolyrhythmCycle(slots.slice(1)),/Invalid Polyrhythm cycle/);
 });
 
 test('a 3×3 block advances two steps around its perimeter and keeps its center and protected neighbors',()=>{

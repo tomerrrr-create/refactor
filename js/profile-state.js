@@ -277,6 +277,8 @@ function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = tru
         if (Object.hasOwn(saved.settings, key)) result.settings[key] = clone(saved.settings[key]);
         else delete result.settings[key];
     }
+    // The former Polyrhythm preferences autosaved in drafts. Keep their migrated slots.
+    if (draft.settings.cycles.polyrhythm) result.settings.cycles.polyrhythm = clone(draft.settings.cycles.polyrhythm);
     if (autosavePulseSwitches && !result.settings.cycles.pulseSparks) {
         const draftRules = draft.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
         const savedRules = result.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
@@ -628,7 +630,7 @@ export function createProfileState(initial, storage) {
             state.profiles[index] = { saved: clone(snapshot), draft: clone(snapshot) };
             return persist();
         },
-        capture(value, {savePulseCycle=false} = {}) {
+        capture(value, {savePulseCycle=false,savePolyrhythmCycle=false} = {}) {
             if (suspended) return false;
             const current = validateProfileSnapshot(value);
             const profile = state.profiles[state.selected];
@@ -642,7 +644,13 @@ export function createProfileState(initial, storage) {
                 if (current.settings.pulseControlPresets) saved.pulseControlPresets = clone(current.settings.pulseControlPresets);
                 const {emissionInterval, showPulses} = saved.rules.pulseSparks ?? INITIAL_PULSE_RULES;
                 saved.rules.pulseSparks = {...(current.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES),emissionInterval,showPulses};
-            } else if (equal(profile.draft, draft)) return false;
+            }
+            if (savePolyrhythmCycle) {
+                const cycle = current.settings.cycles.polyrhythm;
+                if (cycle) profile.saved.settings.cycles.polyrhythm = clone(cycle);
+                else delete profile.saved.settings.cycles.polyrhythm;
+            }
+            if (!savePulseCycle && !savePolyrhythmCycle && equal(profile.draft, draft)) return false;
             profile.draft = draft;
             persist();
             return true;

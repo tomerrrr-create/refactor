@@ -1,14 +1,12 @@
 import { focusSettingsHeading } from './dialog-focus.js';
-import { DEFAULT_POLYRHYTHM_RATIO, DEFAULT_POLYRHYTHM_ROTATION, POLYRHYTHM_MAX_BEATS,
+import { POLYRHYTHM_PRESETS, POLYRHYTHM_MAX_BEATS,
     POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS } from './simulations/polyrhythm.js';
 
-export const DEFAULT_POLYRHYTHM_BLEND = true;
-
-const PRESETS = {
-    standard:{ratio:DEFAULT_POLYRHYTHM_RATIO,rotation:DEFAULT_POLYRHYTHM_ROTATION,display:'blend'},
-    echoes:{ratio:DEFAULT_POLYRHYTHM_RATIO,rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4},display:'blend'},
-    weave:{ratio:{horizontal:5,vertical:8},rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:4,skipPercent:15},display:'blend'}
-};
+export function showPolyrhythmCycleDots(svg,index) {
+    svg.querySelectorAll('[data-polyrhythm-dot]').forEach((dot,position)=>{
+        dot.setAttribute('opacity',position<index?'1':'0');
+    });
+}
 
 function numberField(name,min,max) {
     const id = 'polyrhythm-'+name;
@@ -22,22 +20,18 @@ function numberField(name,min,max) {
     </div>`;
 }
 
-export function createPolyrhythmSettingsDialog({getSettings,saveSettings,getText,getLang,onLanguageChange}) {
+export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,getText,getLang,onLanguageChange}) {
     const dialog = document.createElement('dialog');
     dialog.id = 'polyrhythmSettingsDialog';
     dialog.className = 'erosion-settings-dialog ink-settings-dialog';
     dialog.setAttribute('aria-labelledby','polyrhythmSettingsTitle');
     dialog.innerHTML = `<form>
         <header><h2 id="polyrhythmSettingsTitle"></h2><button type="button" data-close>×</button></header>
-        <div class="polyrhythm-presets" role="group">
-            ${Object.keys(PRESETS).map(id=>`<button type="button" data-preset="${id}" aria-pressed="false"></button>`).join('')}
-        </div>
+        <div class="preset-cycle-toolbar polyrhythm-cycle-toolbar" role="group" dir="ltr"></div>
         <div class="polyrhythm-settings-fields">
             ${numberField('horizontal',1,POLYRHYTHM_MAX_BEATS)}
             ${numberField('vertical',1,POLYRHYTHM_MAX_BEATS)}
-            <label><span></span><select name="display">
-                <option value="regular"></option><option value="blend"></option><option value="motion"></option>
-            </select></label>
+            <label><span></span><input type="checkbox" name="blendSharedBeat" role="switch"></label>
         </div>
         <fieldset class="polyrhythm-settings-fields">
             <legend></legend>
@@ -49,9 +43,26 @@ export function createPolyrhythmSettingsDialog({getSettings,saveSettings,getText
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, display, size, skipPercent, steps } = form.elements;
-    const presetGroup = dialog.querySelector('.polyrhythm-presets');
-    const presetButtons = [...presetGroup.querySelectorAll('button')];
+    const { horizontal, vertical, blendSharedBeat, size, skipPercent, steps } = form.elements;
+    const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
+    let slots, index;
+    const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='cycle-slot-button';
+        button.dataset.cycleSlot=String(position);
+        const svg=iconButton.querySelector('svg').cloneNode(true);
+        showPolyrhythmCycleDots(svg,position);
+        button.append(svg);
+        button.onclick=()=>{
+            if (position===index || !form.reportValidity()) return;
+            slots[index]=readValues();
+            index=position;
+            setValues(slots[index]);
+        };
+        toolbar.append(button);
+        return button;
+    });
     const rotationFields = dialog.querySelector('fieldset');
     const rotationKeys = ['size','skipPercent','steps'];
     const steppers = Array.from(form.querySelectorAll('input[type=number]'),input=>{
@@ -65,37 +76,37 @@ export function createPolyrhythmSettingsDialog({getSettings,saveSettings,getText
             const value=Number.isFinite(input.valueAsNumber)?Math.round(input.valueAsNumber):min;
             input.valueAsNumber=Math.max(min,Math.min(max,value+delta));
             update();
-            updatePresetSelection();
         }
         minus.onclick=()=>step(-1);
         plus.onclick=()=>step(1);
         input.addEventListener('input',update);
         return {input,minus,plus,update};
     });
-    function updatePresetSelection() {
-        for (const button of presetButtons) {
-            const {ratio,rotation,display:mode}=PRESETS[button.dataset.preset];
-            button.setAttribute('aria-pressed',String(horizontal.valueAsNumber===ratio.horizontal &&
-                vertical.valueAsNumber===ratio.vertical && display.value===mode &&
-                rotationKeys.every(key=>form.elements[key].valueAsNumber===rotation[key])));
-        }
+    function readValues() {
+        return {
+            ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
+            rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
+            blendSharedBeat:blendSharedBeat.checked
+        };
     }
-    function setValues({ratio,rotation,display:mode}) {
+    function setValues({ratio,rotation,blendSharedBeat:blend}) {
         horizontal.value = ratio.horizontal;
         vertical.value = ratio.vertical;
-        display.value = mode;
+        blendSharedBeat.checked = blend;
         for (const key of rotationKeys) form.elements[key].value = rotation[key];
         steppers.forEach(({update})=>update());
-        updatePresetSelection();
+        slotButtons.forEach((button,position)=>button.setAttribute('aria-pressed',String(index===position)));
     }
     function renderLabels() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('help_polyrhythm');
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
-        presetGroup.setAttribute('aria-label',getText('polyrhythm_presets'));
-        for (const button of presetButtons) button.textContent=getText('polyrhythm_preset_'+button.dataset.preset);
-        display.closest('label').querySelector('span').textContent=getText('polyrhythm_display');
-        for (const option of display.options) option.textContent=getText('polyrhythm_display_'+option.value);
+        toolbar.setAttribute('aria-label',getText('polyrhythm_presets'));
+        slotButtons.forEach((button,position)=>{
+            button.title=getText('cycle_position')+' '+(position+1)+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name);
+            button.setAttribute('aria-label',button.title);
+        });
+        blendSharedBeat.closest('label').querySelector('span').textContent=getText('polyrhythm_display_blend');
         rotationFields.querySelector('legend').textContent = getText('polyrhythm_rotation');
         for (const {input,minus,plus} of steppers) {
             const key=input.name;
@@ -108,25 +119,20 @@ export function createPolyrhythmSettingsDialog({getSettings,saveSettings,getText
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
     }
-    for (const button of presetButtons) button.onclick=()=>setValues(PRESETS[button.dataset.preset]);
-    form.addEventListener('input',updatePresetSelection);
-    form.addEventListener('change',updatePresetSelection);
-    dialog.querySelector('[data-reset]').onclick = () => setValues(PRESETS.standard);
+    dialog.querySelector('[data-reset]').onclick = () => setValues(POLYRHYTHM_PRESETS[index]);
     dialog.querySelector('[data-close]').onclick = dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
     dialog.addEventListener('click',event => { if (event.target === dialog) dialog.close(); });
     form.addEventListener('submit',event => {
         event.preventDefault();
-        if (saveSettings({
-            ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
-            rotation:{size:size.valueAsNumber,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
-            blendSharedBeat:display.value==='blend',animateTiles:display.value==='motion'
-        })) dialog.close();
+        slots[index]=readValues();
+        if (saveCycle(slots,index)) dialog.close();
     });
     onLanguageChange(() => { if (dialog.open) renderLabels(); });
     return {
         open() {
-            const settings=getSettings();
-            setValues({...settings,display:settings.animateTiles?'motion':settings.blendSharedBeat?'blend':'regular'});
+            ({slots,index}=getCycle());
+            slots=[...slots];
+            setValues(slots[index]);
             renderLabels();
             dialog.showModal();
             focusSettingsHeading(dialog);

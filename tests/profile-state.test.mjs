@@ -1,5 +1,6 @@
 import { INITIAL_CRACKS_GROWTH, DEFAULT_CRACKS_GROWTH } from '../js/cracks-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from '../js/evolution-tuning.js';
+import { POLYRHYTHM_PRESETS, validatePolyrhythmCycle } from '../js/simulations/polyrhythm.js';
 import { STARTUP_PROFILE_KEY } from '../js/startup-profile.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +17,25 @@ const storage = () => {
     return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
 };
 const change = (value, apply) => { const next = structuredClone(value); apply(next.settings); return next; };
+
+test('saving Polyrhythm slots persists only that cycle in the active profile', () => {
+    const disk = storage();
+    const profile = createProfileState(initial(), disk);
+    const before = profile.draft();
+    const saved = change(before, settings => {
+        const slots = validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+        slots[1].rotation.size = 6;
+        slots[1].blendSharedBeat = false;
+        slots[2].ratio.vertical = 7;
+        settings.cycles.polyrhythm = slots;
+        settings.cycles.gameOfLife[0] = settings.cycles.gameOfLife[1];
+    });
+    profile.capture(saved, { savePolyrhythmCycle: true });
+    const reopened = createProfileState(initial(), disk);
+    assert.deepEqual(reopened.draft().settings.cycles.polyrhythm,saved.settings.cycles.polyrhythm);
+    assert.deepEqual(reopened.draft().settings.cycles.gameOfLife,before.settings.cycles.gameOfLife);
+    assert.equal(reopened.draft(1).settings.cycles.polyrhythm,undefined);
+});
 
 test('factory sort defaults upgrade once and preserve edited profiles and legacy settings files', () => {
     const disk = storage();
