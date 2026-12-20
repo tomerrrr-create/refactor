@@ -227,6 +227,8 @@ export const translations = {
   polyrhythm_no_intermediate_colors: {en:'No intermediate colors',he:'ללא גווני ביניים',ru:'Без промежуточных цветов',nl:'Geen tussenkleuren'},
   polyrhythm_no_intermediate_colors_help: {en:'With rotation results only and all three display effects off, use palette colors and hold the last shown frame on pause.',he:'כשתצוגת סיבובים בלבד דלוקה ושלושת אפקטי התצוגה כבויים, מוצגים רק צבעי הפלטה. בעצירה נשאר הפריים האחרון שהוצג.',ru:'Если включён показ только поворотов и выключены три эффекта отображения, используются цвета палитры. При паузе сохраняется последний показанный кадр.',nl:'Met alleen rotatieresultaten en alle drie weergave-effecten uit zie je paletkleuren. Bij pauzeren blijft het laatst getoonde frame staan.'},
   polyrhythm_beats: {en:'Beats',he:'פעימות',ru:'Доли',nl:'Tellen'},
+  polyrhythm_block_rotation_only: {en:'Rotation only',he:'סיבוב בלבד',ru:'Только повороты',nl:'Alleen draaien'},
+  polyrhythm_block_rotation_only_help: {en:'Turn the configured blocks every two generations, alternating the grid offset by one tile.',he:'מסובבים את הבלוקים בגודל שבחרתם כל שני דורות, עם הסטה של תא אחד לסירוגין.',ru:'Поворот блоков выбранного размера каждые два поколения со смещением сетки на одну клетку через раз.',nl:'Draai de ingestelde blokken om de twee generaties, met afwisselend één vakje verschuiving.'},
   polyrhythm_palette_tone: {en:'Color change',he:'שינוי צבע',ru:'Изменение цвета',nl:'Kleurverandering'},
   polyrhythm_palette_tone_towardMean: {en:'All toward the mean',he:'כולם לכיוון הממוצע',ru:'Все к среднему',nl:'Alle naar het gemiddelde'},
   polyrhythm_palette_tone_cycle: {en:'Cycle colors',he:'צעד מחזורי',ru:'Цикл цветов',nl:'Kleurcyclus'},

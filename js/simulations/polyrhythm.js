@@ -1,3 +1,4 @@
+const BLOCK_ROTATION_ONLY_PERIOD = 2;
 const IMPLICIT_RECORDED_RATIO = Object.freeze({ horizontal: 3, vertical: 4 });
 export const DEFAULT_POLYRHYTHM_RATIO = Object.freeze({ horizontal: 4, vertical: 8 });
 export const POLYRHYTHM_MAX_BEATS = 12;
@@ -7,8 +8,8 @@ export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,d
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
     { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, circularMean:true, paletteTone:'blockFarthest', paletteAlternate:true, enabled:false },
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:2}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:false },
     { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:3}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, circularMean:true, paletteTone:'blockSingle', paletteAlternate:true, enabled:true }
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single','blockSingle','blockFarthest']);
@@ -32,8 +33,8 @@ export function validatePolyrhythmCycle(slots) {
     const normalized = POLYRHYTHM_CYCLE.map(index=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
             paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=true,noIntermediateColors,
-            paletteAlternate} = configured[index] ?? {};
-        const savedFlags=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker,noIntermediateColors,paletteAlternate];
+            paletteAlternate, blockRotationOnly} = configured[index] ?? {};
+        const savedFlags=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker,noIntermediateColors,paletteAlternate,blockRotationOnly];
         if (!ratio || !rotation || typeof enabled !== 'boolean' ||
             savedFlags.some(value=>value!==undefined && typeof value!=='boolean') ||
             typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' || typeof rotationFramesOnly !== 'boolean' ||
@@ -55,7 +56,7 @@ export function validatePolyrhythmCycle(slots) {
             size===2 && skipPercent===0 && steps===2 && display.blendSharedBeat) {
             return {ratio:{horizontal:4,vertical:8},rotation:{size:4,skipPercent,steps},...display,...influence,enabled};
         }
-        return {ratio:beats,rotation:{size,skipPercent,steps},...display,...influence,enabled};
+        return {ratio:beats,rotation:{size,skipPercent,steps},...display,...influence,...(blockRotationOnly ? {blockRotationOnly} : {}),enabled};
     });
     if (!normalized.some(slot=>slot.enabled)) throw new Error('Polyrhythm cycle needs an enabled slot');
     return normalized;
@@ -106,15 +107,16 @@ function timing({horizontal,vertical}) {
 }
 
 export function polyrhythmRotationPeriod(state) {
-    return timing(polyrhythmStateRatio(state)).meetingPeriod;
+    return state.blockRotationOnly ? BLOCK_ROTATION_ONLY_PERIOD : timing(polyrhythmStateRatio(state)).meetingPeriod;
 }
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
     rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean, paletteTone,
-    {paletteAlternate} = {}) {
+    {paletteAlternate, blockRotationOnly} = {}) {
     return { version: 1, n, phase: 0,
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}),
+        ...(blockRotationOnly ? {blockRotationOnly:true} : {}),
         ...(paletteMean ? {paletteMean} : {}),
         ...(paletteMean && paletteTone && paletteTone!=='towardMean' ? {paletteTone} : {}),
         ...(paletteMean && paletteAlternate ? {paletteAlternate:true} : {}),
@@ -125,6 +127,7 @@ export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coord
 export function restorePolyrhythmState(state) {
     if (state?.version !== 1 || !Number.isInteger(state.n) || state.n < 1 || state.n > 327 ||
         !Number.isInteger(state.phase) || state.phase < 0 ||
+        (state.blockRotationOnly !== undefined && typeof state.blockRotationOnly !== 'boolean') ||
         (state.coordinated !== undefined && typeof state.coordinated !== 'boolean') ||
         (state.paletteMean !== undefined && !['linear','circular'].includes(state.paletteMean)) ||
         (state.paletteTone !== undefined && (!state.paletteMean || !POLYRHYTHM_PALETTE_TONES.includes(state.paletteTone))) ||
@@ -134,8 +137,7 @@ export function restorePolyrhythmState(state) {
     }
     const ratio = validatePolyrhythmRatio(polyrhythmStateRatio(state));
     const rotation = validatePolyrhythmRotation(state.rotation);
-    const {meetingPeriod} = timing(ratio);
-    if (state.phase >= (2 * meetingPeriod)) throw new Error('Invalid Polyrhythm state');
+    if (state.phase >= 2 * polyrhythmRotationPeriod(state)) throw new Error('Invalid Polyrhythm state');
     if (rotation.skipPercent && !validSeed(state.rotationRandom)) throw new Error('Invalid Polyrhythm rotation seed');
     return {...createPolyrhythmState(state.n,ratio,state.coordinated??false,rotation,state.rotationRandom,state.paletteMean,state.paletteTone,state),
         phase:state.phase,...(state.paletteTurn!==undefined ? {paletteTurn:state.paletteTurn} : {})};
@@ -330,7 +332,8 @@ function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
 
 function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
     const {size,skipPercent,direction,steps} = state.rotation??DEFAULT_POLYRHYTHM_ROTATION;
-    const offset = shifted && (size === 2 || size < n) ? n % size || 1 : 0;
+    const shiftedOffset = state.blockRotationOnly ? Number(size < n) : n % size || 1;
+    const offset = shifted && (size === 2 || size < n) ? shiftedOffset : 0;
     const signedSteps = direction === 'clockwise' ? steps : -steps;
     if (skipPercent === 100) return;
     const blockOnly=state.paletteTone==='blockSingle' || state.paletteTone==='blockFarthest';
@@ -389,6 +392,17 @@ function advanceCoordinated(n, board, beat, horizontalPeriod, verticalPeriod, me
 
 export function runPolyrhythmGeneration(n, board, state, previousColors, paletteLength) {
     const beat = state.phase + 1;
+    if (state.blockRotationOnly) {
+        const turn = beat % BLOCK_ROTATION_ONLY_PERIOD === 0;
+        if (turn) {
+            if (previousColors) {
+                for (let i = 0; i < board.length; i++) previousColors[i] = board[i].k;
+            }
+            rotateConfiguredBlocks(n,board,state,beat === 2 * BLOCK_ROTATION_ONLY_PERIOD,paletteLength);
+        }
+        state.phase = beat % (2 * BLOCK_ROTATION_ONLY_PERIOD);
+        return turn;
+    }
     const {horizontalPeriod,verticalPeriod,meetingPeriod} = timing(polyrhythmStateRatio(state));
     const sharedBeat = beat % meetingPeriod === 0;
     const verticalBeat = beat % verticalPeriod === 0; // Includes every shared beat.
