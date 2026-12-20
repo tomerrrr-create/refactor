@@ -100,6 +100,7 @@ test('current three-slot exports gain a fourth slot without changing saved setti
 
 test('cycle membership is independent of editable slots and requires one enabled slot',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ assert.deepEqual(slots.map(slot=>slot.enabled),[true,true,false,true]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
