@@ -1224,6 +1224,9 @@ body {
     fill: var(--sim-color); /* צובע את האייקון המלא של DLA בכחול */
 }
 
+#btnPolyrhythm > svg { color: var(--sim-color); }
+#btnPolyrhythm.simulation-active > svg { color: var(--gold); }
+
 #btnNudgeBrighter svg {
     stroke-width: 1.8;
 }
