@@ -5310,7 +5310,7 @@ function savePolyrhythmSettings(slots,index) {
     rememberCurrentCycle();
     if (changed) window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());
     persistWorkspaceSettings(getWorkspaceSettings());
-    settingsProfiles?.savePolyrhythmCycle();
+    settingsProfiles?.scheduleCapture();
     return true;
 }
 function validatePolyrhythmBoardState(value, size){
