@@ -750,7 +750,7 @@ k: tileState.k,
                 restoredPolyrhythm.paletteTone!==currentPolyrhythm.paletteTone ||
                 restoredPolyrhythm.paletteAlternate!==currentPolyrhythm.paletteAlternate || !matchesPolyrhythmSettings(restoredPolyrhythm,
                 polyrhythmStateRatio(currentPolyrhythm),currentPolyrhythm.coordinated===true,
-                currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION))
+                currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION,currentPolyrhythm.blockRotationOnly===true))
                 ? renewPolyrhythmState(currentPolyrhythm) : restoredPolyrhythm;
         }
         applySeparator();
@@ -5203,8 +5203,9 @@ function saveInkSettings(value){
 }
 
 // Running evolutions cycle through active modes; paused cycles retain Off.
-function matchesPolyrhythmSettings(state,ratio,coordinated,rotation){
+function matchesPolyrhythmSettings(state,ratio,coordinated,rotation,blockRotationOnly){
     return (state.coordinated===true)===coordinated &&
+        (state.blockRotationOnly===true)===blockRotationOnly &&
         samePolyrhythmRatio(polyrhythmStateRatio(state),ratio) &&
         samePolyrhythmRotation(state.rotation??DEFAULT_POLYRHYTHM_ROTATION,rotation);
 }
@@ -5253,7 +5254,7 @@ function selectPolyrhythmSlot(index) {
     const tone=mean ? slot.paletteTone : undefined;
     const alternate=mean && slot.paletteAlternate ? true : undefined;
     // A color rule change takes effect on the next shared beat without shifting the rhythm.
-    if (!matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation)) {
+    if (!matchesPolyrhythmSettings(polyrhythmState,ratio,false,rotation,slot.blockRotationOnly===true)) {
         polyrhythmState=startPolyrhythmState(ratio,rotation,slot);
         return true;
     }
