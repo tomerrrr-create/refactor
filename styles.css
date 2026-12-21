@@ -1580,7 +1580,7 @@ button, .ctrl {
 }
 #btnPalette, #btnColorPicker, #btnWind, #btnCycleSort, #btnResizeUp, #btnResizeDown,
 #btnCymatics, #btnGameOfLife, #btnGravitationalSort, #btnContour, #btnTree, #btnSpiral,
-#btnMagnetModes, #btnSandpile, #btnTuring, #btnPulseSparks, #btnNudgeBrighter, #btnNudgeDarker {
+#btnMagnetModes, #btnSandpile, #btnTuring, #btnPulseSparks, #btnPolyrhythm, #btnNudgeBrighter, #btnNudgeDarker {
   touch-action: none !important;
 }
 
