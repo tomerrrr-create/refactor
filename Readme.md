@@ -156,7 +156,7 @@ Technicians → A/B Test → **Simulation Strip: Play on Selection** is off by d
 
 #### Colors, selection emphasis and the gold pulse
 
-For visible, available simulation controls, drawer background color, resting toolbar theme, selection emphasis and running halo are separate presentation states. Changing drawers does not recolor the selected engine's rules or artwork.
+For visible, available simulation controls, drawer background color, resting toolbar theme, selection emphasis and running halo are separate presentation states. Changing drawers does not recolor the selected engine's rules or artwork. Selection keeps the size of every registered drawer button fixed, including controls added in the future. The drawer browser check discovers all controls by their evolution IDs.
 
 | Visible state | Drawer and icon appearance |
 | --- | --- |
