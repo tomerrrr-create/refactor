@@ -8,9 +8,9 @@ export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,d
 
 export const POLYRHYTHM_PRESETS = Object.freeze([
     { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
-    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8,skipPercent:1}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, paletteTone:'towardMean', enabled:true },
-    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'towardMean', paletteAlternate:true, enabled:false },
-    { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, circularMean:true, paletteTone:'blockFarthest', enabled:true }
+    { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, paletteTone:'blockFarthest', enabled:true },
+    { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8,skipPercent:1}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, paletteTone:'towardMean', enabled:false },
+    { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:3,skipPercent:1}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'towardMean', paletteAlternate:true, enabled:true }
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single','blockSingle','blockFarthest']);
 // Keep preset indices stable in saved cycles while ordering the toolbar separately.
