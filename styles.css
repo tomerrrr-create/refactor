@@ -1046,11 +1046,7 @@ body {
     transform: scale(1.1); /* Make button slightly larger */
 }
 
-#btnCymatics.simulation-active,
-#btnInk.simulation-active,
-#btnNetwork.simulation-active,
-#btnFibonacci.simulation-active,
-.pattern-evolution.simulation-active {
+.ctrl[data-evolution-id].simulation-active {
     transform: scale(1);
 }
 
@@ -1225,7 +1221,7 @@ body {
 }
 
 #btnPolyrhythm > svg { color: var(--sim-color); }
-#btnPolyrhythm.simulation-active > svg { color: var(--gold); }
+#btnPolyrhythm.simulation-active > svg { color: var(--gold); stroke-width: 1.8; }
 
 #btnNudgeBrighter svg {
     stroke-width: 1.8;

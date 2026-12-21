@@ -27,24 +27,43 @@ function withCurrentProfileThreeDefaults(snapshot) {
     }));
 }
 
-test('saving Polyrhythm slots persists only that cycle in the active profile', () => {
+test('Polyrhythm changes reopen only after saving the profile', () => {
     const disk = storage();
     const profile = createProfileState(initial(), disk);
     const before = profile.draft();
-    const saved = change(before, settings => {
+    const edited = change(before, settings => {
         const slots = validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+        slots[3].enabled = false;
         slots[1].rotation.size = 6;
         slots[1].smoothTransition = true;
         slots[1].rotationFramesOnly = false;
         slots[2].ratio.vertical = 7;
         settings.cycles.polyrhythm = slots;
-        settings.cycles.gameOfLife[0] = settings.cycles.gameOfLife[1];
     });
-    profile.capture(saved, { savePolyrhythmCycle: true });
+    profile.capture(edited);
+    assert.deepEqual(profile.draft().settings.cycles.polyrhythm, edited.settings.cycles.polyrhythm);
+    assert.deepEqual(createProfileState(initial(), disk).draft().settings.cycles.polyrhythm, before.settings.cycles.polyrhythm);
+    profile.save();
     const reopened = createProfileState(initial(), disk);
-    assert.deepEqual(reopened.draft().settings.cycles.polyrhythm,saved.settings.cycles.polyrhythm);
-    assert.deepEqual(reopened.draft().settings.cycles.gameOfLife,before.settings.cycles.gameOfLife);
-    assert.equal(reopened.draft(1).settings.cycles.polyrhythm,undefined);
+    assert.deepEqual(reopened.draft().settings.cycles.polyrhythm, edited.settings.cycles.polyrhythm);
+    assert.equal(reopened.draft(1).settings.cycles.polyrhythm, undefined);
+});
+
+test('previously autosaved Polyrhythm drafts stay saved after the migration', () => {
+    const disk = storage();
+    const profile = createProfileState(initial(), disk);
+    profile.persist();
+    const stored = JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
+    stored.defaultsVersion = 24;
+    const cycle = validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+    cycle[1].rotation.size = 6;
+    stored.profiles[0].draft.settings.cycles.polyrhythm = cycle;
+    disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify(stored));
+    const migrated = createProfileState(initial(), disk);
+    assert.deepEqual(migrated.draft().settings.cycles.polyrhythm, cycle);
+    const edited = change(migrated.draft(), settings => { settings.cycles.polyrhythm[1].rotation.size = 9; });
+    migrated.capture(edited);
+    assert.deepEqual(createProfileState(initial(), disk).draft().settings.cycles.polyrhythm, cycle);
 });
 
 test('factory sort defaults upgrade once and preserve edited profiles and legacy settings files', () => {
@@ -65,7 +84,7 @@ test('factory sort defaults upgrade once and preserve edited profiles and legacy
     assert.deepEqual(upgraded.draft(0).settings.sortCycle, DEFAULT_SORT_CYCLE);
     assert.deepEqual(upgraded.draft(1).settings.sortCycle, custom);
     assert.deepEqual(upgraded.draft(2).settings.sortCycle, DEFAULT_SORT_CYCLE);
-    assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).defaultsVersion, 24);
+    assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).defaultsVersion, 25);
     const oldCycle = change(upgraded.draft(), settings => { settings.sortCycle = [...LEGACY_DEFAULT_SORT_CYCLE]; });
     upgraded.replace(oldCycle);
     assert.deepEqual(createProfileState(initial(), disk).draft().settings.sortCycle, LEGACY_DEFAULT_SORT_CYCLE);
@@ -558,7 +577,7 @@ test('version 11 updates former profile-one defaults without losing custom draft
     disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:10,selected:0,profiles}));
     const state=createProfileState(initial(),disk);state.persist();
     const saved=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
-    assert.equal(saved.defaultsVersion,24);
+    assert.equal(saved.defaultsVersion,25);
     assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0,{legacyOrder:true}).settings.startup);
     profiles[0].draft.settings.evolutionOrientedLayout=true;
     profiles[0].draft.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;

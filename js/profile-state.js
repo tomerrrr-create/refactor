@@ -69,7 +69,7 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 24;
+const PROFILE_DEFAULTS_VERSION = 25;
 const PROFILE_CIRCLE_CYCLE = Object.freeze(['turbine2', 'flow', 'black_hole']);
 const FORMER_PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'gameOfLife', null, 'brightnessEvo', 'islands',
@@ -300,8 +300,6 @@ function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = tru
         if (Object.hasOwn(saved.settings, key)) result.settings[key] = clone(saved.settings[key]);
         else delete result.settings[key];
     }
-    // The former Polyrhythm preferences autosaved in drafts. Keep their migrated slots.
-    if (draft.settings.cycles.polyrhythm) result.settings.cycles.polyrhythm = clone(draft.settings.cycles.polyrhythm);
     if (autosavePulseSwitches && !result.settings.cycles.pulseSparks) {
         const draftRules = draft.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
         const savedRules = result.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES;
@@ -343,6 +341,14 @@ export function createProfileState(initial, storage) {
             state = { version: 1, defaultsVersion: PROFILE_DEFAULTS_VERSION, profileOneStartupVersion: Number.isInteger(value.profileOneStartupVersion) ? value.profileOneStartupVersion : 0, profileOneEvolutionLayoutVersion: Number.isInteger(value.profileOneEvolutionLayoutVersion) ? value.profileOneEvolutionLayoutVersion : 0, selected: value.selected, profiles: value.profiles.map(profile => ({
                 saved: validateProfileSnapshot(profile.saved), draft: validateProfileSnapshot(profile.draft)
             })) };
+            // Older releases restored Polyrhythm edits from the draft on every opening.
+            // Keep that previous baseline once, before new edits become session-only.
+            if (previousDefaultsVersion < 25) {
+                for (const {saved, draft} of state.profiles) {
+                    const cycle = draft.settings.cycles.polyrhythm;
+                    if (cycle) saved.settings.cycles.polyrhythm = clone(cycle);
+                }
+            }
             if (state.profileOneStartupVersion < PROFILE_ONE_STARTUP_VERSION) protectedProfiles = clone(state.profiles.slice(1));
             if (!value.defaultsVersion) {
                 const baseline = state.profiles[0].saved;
@@ -702,7 +708,7 @@ export function createProfileState(initial, storage) {
             state.profiles[index] = { saved: clone(snapshot), draft: clone(snapshot) };
             return persist();
         },
-        capture(value, {savePulseCycle=false,savePolyrhythmCycle=false} = {}) {
+        capture(value, {savePulseCycle=false} = {}) {
             if (suspended) return false;
             const current = validateProfileSnapshot(value);
             const profile = state.profiles[state.selected];
@@ -717,12 +723,7 @@ export function createProfileState(initial, storage) {
                 const {emissionInterval, showPulses} = saved.rules.pulseSparks ?? INITIAL_PULSE_RULES;
                 saved.rules.pulseSparks = {...(current.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES),emissionInterval,showPulses};
             }
-            if (savePolyrhythmCycle) {
-                const cycle = current.settings.cycles.polyrhythm;
-                if (cycle) profile.saved.settings.cycles.polyrhythm = clone(cycle);
-                else delete profile.saved.settings.cycles.polyrhythm;
-            }
-            if (!savePulseCycle && !savePolyrhythmCycle && equal(profile.draft, draft)) return false;
+            if (!savePulseCycle && equal(profile.draft, draft)) return false;
             profile.draft = draft;
             persist();
             return true;
