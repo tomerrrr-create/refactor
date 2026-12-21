@@ -1,5 +1,5 @@
 import { focusSettingsHeading } from './dialog-focus.js';
-import { POLYRHYTHM_PRESETS, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
+import { POLYRHYTHM_PRESETS, POLYRHYTHM_CYCLE, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
     POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS } from './simulations/polyrhythm.js';
 
 const displayOptions=[
@@ -110,10 +110,10 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         checkbox.addEventListener('change',updateCycleMembership);
         label.append(checkbox);
         item.append(button,label);
-        toolbar.append(item);
         cycleChecks.push(checkbox);
         return button;
     });
+    toolbar.append(...POLYRHYTHM_CYCLE.map(position=>slotButtons[position].parentElement));
     function updateCycleMembership() {
         const count=cycleChecks.filter(checkbox=>checkbox.checked).length;
         cycleChecks.forEach(checkbox=>{checkbox.disabled=count===1 && checkbox.checked;});
@@ -214,7 +214,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
         toolbar.setAttribute('aria-label',getText('polyrhythm_presets'));
         slotButtons.forEach((button,position)=>{
-            button.title=getText('cycle_position')+' '+(position+1)+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name);
+            button.title=getText('cycle_position')+' '+(POLYRHYTHM_CYCLE.indexOf(position)+1)+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name);
             button.setAttribute('aria-label',button.title);
             cycleChecks[position].setAttribute('aria-label',getText('polyrhythm_cycle_enabled')+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name));
         });

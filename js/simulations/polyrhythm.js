@@ -10,10 +10,11 @@ export const POLYRHYTHM_PRESETS = Object.freeze([
     { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:true },
     { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8,skipPercent:1}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, paletteTone:'towardMean', enabled:true },
     { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'towardMean', paletteAlternate:true, enabled:false },
-    { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:3}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, circularMean:true, paletteTone:'blockSingle', paletteAlternate:true, enabled:true }
+    { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,steps:3}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, circularMean:true, paletteTone:'blockSingle', enabled:true }
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single','blockSingle','blockFarthest']);
-export const POLYRHYTHM_CYCLE = Object.freeze(POLYRHYTHM_PRESETS.map((_,index)=>index));
+// Keep preset indices stable in saved cycles while ordering the toolbar separately.
+export const POLYRHYTHM_CYCLE = Object.freeze([3,1,2,0]);
 
 function validPercent(value) {
     return Number.isInteger(value) && value>=0 && value<=100;
@@ -30,7 +31,7 @@ export function validatePolyrhythmCycle(slots) {
     const legacyOrder = threeSlots && slots.every(slot=>slot?.displayEffects===undefined && slot?.smoothTransition===undefined && slot?.sortAware===undefined);
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
     const configured = threeSlots ? [...ordered,POLYRHYTHM_PRESETS[3]] : ordered;
-    const normalized = POLYRHYTHM_CYCLE.map(index=>{
+    const normalized = POLYRHYTHM_PRESETS.map((_,index)=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
             paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=true,noIntermediateColors,
             paletteAlternate, blockRotationOnly} = configured[index] ?? {};
