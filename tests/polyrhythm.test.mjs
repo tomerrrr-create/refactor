@@ -112,7 +112,7 @@ test('rotation only skips pair exchanges and resumes at the recorded shifted par
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,3,1,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,2,0,1]
+  [4,8,8,1,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,2,20,1]
  ]);
  const settings=defaultWorkspaceSettings();
  slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,blockRotationOnly:true,enabled:true};
@@ -121,7 +121,7 @@ test('each Polyrhythm slot round-trips its own controls and display preference',
  assert.throws(()=>validatePolyrhythmCycle(slots.slice(2)),/Invalid Polyrhythm cycle/);
 });
 
-test('The fourth slot rotates without pair swaps and colors only on alternate turns',()=>{
+test('The grid preset rotates without pair swaps and colors only on alternate turns',()=>{
  const n=17;
  const [standard,weave,echoes,chord]=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(weave.ratio,{horizontal:4,vertical:8});
@@ -138,11 +138,11 @@ test('The fourth slot rotates without pair swaps and colors only on alternate tu
   assert.equal(chord[key],true,key);
  }
  assert.equal(standard.blockRotationOnly,true);
- assert.equal(standard.rotation.size,3);
+ assert.equal(standard.rotation.size,8);
  assert.equal(standard.rotation.skipPercent,1);
  assert.equal(standard.rotation.steps,1);
  assert.equal(standard.paletteInfluence,true);
- assert.equal(standard.paletteTone,undefined); // The default engine rule is towardMean.
+ assert.equal(standard.paletteTone,'cycle');
  assert.equal(standard.paletteAlternate,true);
  assert.equal(standard.circularMean,undefined);
 
@@ -174,8 +174,8 @@ test('current three-slot exports gain Chord without changing saved settings',()=
 test('cycle membership is independent of editable slots and requires one enabled slot',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(slot=>slot.enabled),[true,true,false,true]);
- assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['chord','weave','echoes','standard']);
- assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[3,1,0]);
+ assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['standard','chord','weave','echoes']);
+ assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[0,3,1]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
@@ -343,7 +343,7 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[true,true,false,true]);
  assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean',!!slot.paletteAlternate]),[
-  [false,'towardMean',true],[false,'blockFarthest',false],[false,'single',false],[false,'cycle',false]
+  [false,'cycle',true],[false,'blockFarthest',false],[false,'single',false],[false,'cycle',false]
  ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
