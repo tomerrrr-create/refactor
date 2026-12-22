@@ -112,7 +112,7 @@ test('rotation only skips pair exchanges and resumes at the recorded shifted par
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,8,1,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,2,20,1]
+  [4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,8,0,1]
  ]);
  const settings=defaultWorkspaceSettings();
  slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,blockRotationOnly:true,enabled:true};
@@ -131,7 +131,7 @@ test('The grid preset rotates without pair swaps and colors only on alternate tu
  assert.equal(echoes.paletteInfluence,undefined);
  assert.equal(chord.blockRotationOnly,true);
  assert.equal(chord.paletteInfluence,true);
- assert.equal(chord.paletteTone,'cycle');
+ assert.equal(chord.paletteTone,'repel');
  assert.equal(chord.circularMean,undefined);
  assert.equal(chord.paletteAlternate,undefined);
  for (const key of ['blendSharedBeat','reduceFlicker','smoothTransition','rotationFramesOnly','noIntermediateColors']) {
@@ -139,7 +139,7 @@ test('The grid preset rotates without pair swaps and colors only on alternate tu
  }
  assert.equal(standard.blockRotationOnly,true);
  assert.equal(standard.rotation.size,8);
- assert.equal(standard.rotation.skipPercent,1);
+ assert.equal(standard.rotation.skipPercent,0);
  assert.equal(standard.rotation.steps,1);
  assert.equal(standard.paletteInfluence,true);
  assert.equal(standard.paletteTone,'cycle');
@@ -343,7 +343,7 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[true,true,false,true]);
  assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean',!!slot.paletteAlternate]),[
-  [false,'cycle',true],[false,'blockFarthest',false],[false,'single',false],[false,'cycle',false]
+  [false,'cycle',true],[false,'blockFarthest',false],[false,'single',false],[false,'repel',false]
  ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
