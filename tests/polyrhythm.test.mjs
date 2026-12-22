@@ -358,6 +358,20 @@ test('cyclic color steps wrap in both directions even with a regular average',()
   [7,5,7, 4,6,1, 7,0,2]);
 });
 
+test('cycle colors 2 advances the region with the lower mean and wraps the last color',()=>{
+ const forward=(ranks,mean='linear')=>paletteTurn(ranks,mean,8,'cycleForward');
+ assert.deepEqual(forward([7,0,6, 0,1,6, 6,6,6]),[1,0,6, 2,1,6, 6,6,6]);
+ assert.deepEqual(forward([5,6,0, 7,4,2, 0,1,3]),[7,5,1, 4,6,3, 1,2,4]);
+ assert.deepEqual(forward([7,7,7, 7,7,0, 0,0,0]),[7,7,0, 7,7,1, 1,1,1]);
+ assert.deepEqual(forward([2,2,7, 2,2,0, 7,0,7],'circular'),[3,3,7, 3,3,0, 7,0,7]);
+ const equal=[1,7,4, 3,5,4, 4,4,4];
+ assert.deepEqual(forward(equal),paletteTurn(equal));
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.polyrhythm=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ settings.cycles.polyrhythm[3].paletteTone='cycleForward';
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,settings.cycles.polyrhythm);
+});
+
 test('single mode changes one eligible tile per turn and restores its deterministic cursor',()=>{
  const ranks=[0,7,4, 0,1,4, 4,4,4];
  const board=ranks.map(k=>({k,v:k,isGold:false,prevK:null}));

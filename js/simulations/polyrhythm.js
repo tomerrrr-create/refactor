@@ -12,7 +12,7 @@ export const POLYRHYTHM_PRESETS = Object.freeze([
     { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:false },
     { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:true, smoothTransition:true, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'cycle', enabled:true }
 ]);
-export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','single','blockSingle','blockFarthest']);
+export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','cycleForward','single','blockSingle','blockFarthest']);
 // Keep preset indices stable in saved cycles while ordering the toolbar separately.
 export const POLYRHYTHM_CYCLE = Object.freeze([3,1,2,0]);
 
@@ -289,7 +289,8 @@ function paletteDistance(from, to, circle) {
 
 function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
     const votes=new Int8Array(board.length);
-    const cycle=state.paletteTone==='cycle';
+    const reverseExterior=state.paletteTone==='cycle';
+    const wrap=reverseExterior || state.paletteTone==='cycleForward';
     const farthest=state.paletteTone==='blockFarthest';
     const single=state.paletteTone==='single' || state.paletteTone==='blockSingle' || farthest;
     for (const {x,y,target,exterior} of turns) {
@@ -298,7 +299,7 @@ function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
         visitPaletteRegion(n,x,y,size,exterior,index=>{
             const tile=board[index];
             if (tile.isGold) return;
-            const distance=cycle ? (exterior ? -1 : 1) : paletteDistance(tile.k,target,circle);
+            const distance=wrap ? (exterior && reverseExterior ? -1 : 1) : paletteDistance(tile.k,target,circle);
             const magnitude=Math.abs(distance);
             if (magnitude<=.5+PALETTE_MEAN_EPSILON) return;
             const step=Math.sign(distance);
@@ -326,7 +327,7 @@ function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
         if (!votes[index]) continue;
         const tile=board[index];
         const next=tile.k+Math.sign(votes[index]);
-        tile.k=tile.v=circle || cycle ? (next+length)%length : Math.max(0,Math.min(length-1,next));
+        tile.k=tile.v=circle || wrap ? (next+length)%length : Math.max(0,Math.min(length-1,next));
         tile.prevK=null;
     }
 }
@@ -353,7 +354,7 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
                 const block=regionMean(ranks,n,x,y,size,false,circle);
                 const edge=regionMean(ranks,n,x,y,size,true,circle);
                 if (block!==null && edge!==null) {
-                    const difference=paletteDistance(block,edge,circle);
+                    const difference=state.paletteTone==='cycleForward' ? edge-block : paletteDistance(block,edge,circle);
                     if (Math.abs(difference)>PALETTE_MEAN_EPSILON) {
                         const exterior=!blockOnly && difference<0;
                         turns.push({x,y,target:exterior ? block : edge,exterior});
