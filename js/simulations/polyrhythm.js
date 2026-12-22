@@ -12,7 +12,7 @@ export const POLYRHYTHM_PRESETS = Object.freeze([
     { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:false },
     { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,skipPercent:20}, blendSharedBeat:true, reduceFlicker:true, smoothTransition:true, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'cycle', enabled:true }
 ]);
-export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','cycleForward','single','blockSingle','blockFarthest']);
+export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','repel','single','blockSingle','blockFarthest']);
 // Keep preset indices stable in saved cycles while ordering the toolbar separately.
 export const POLYRHYTHM_CYCLE = Object.freeze([0,3,1,2]);
 
@@ -33,8 +33,9 @@ export function validatePolyrhythmCycle(slots) {
     const configured = threeSlots ? [...ordered,POLYRHYTHM_PRESETS[3]] : ordered;
     const normalized = POLYRHYTHM_PRESETS.map((_,index)=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
-            paletteInfluence=false,circularMean=false,paletteTone='towardMean',rotationFramesOnly=true,noIntermediateColors,
+            paletteInfluence=false,circularMean=false,paletteTone:savedTone='towardMean',rotationFramesOnly=true,noIntermediateColors,
             paletteAlternate, blockRotationOnly} = configured[index] ?? {};
+        const paletteTone=savedTone==='cycleForward' ? 'repel' : savedTone;
         const savedFlags=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker,noIntermediateColors,paletteAlternate,blockRotationOnly];
         if (!ratio || !rotation || typeof enabled !== 'boolean' ||
             savedFlags.some(value=>value!==undefined && typeof value!=='boolean') ||
@@ -289,17 +290,17 @@ function paletteDistance(from, to, circle) {
 
 function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
     const votes=new Int8Array(board.length);
-    const reverseExterior=state.paletteTone==='cycle';
-    const wrap=reverseExterior || state.paletteTone==='cycleForward';
+    const cyclic=state.paletteTone==='cycle';
+    const wrap=cyclic || state.paletteTone==='repel';
     const farthest=state.paletteTone==='blockFarthest';
     const single=state.paletteTone==='single' || state.paletteTone==='blockSingle' || farthest;
-    for (const {x,y,target,exterior} of turns) {
+    for (const {x,y,target,exterior,fixedStep} of turns) {
         let pick=-1, pickStep=0, candidates=0, farthestDistance=0;
         let random=(Math.imul(state.paletteTurn??0,0x45d9f3b)+Math.imul(y*n+x+1,0x27d4eb2d))>>>0;
         visitPaletteRegion(n,x,y,size,exterior,index=>{
             const tile=board[index];
             if (tile.isGold) return;
-            const distance=wrap ? (exterior && reverseExterior ? -1 : 1) : paletteDistance(tile.k,target,circle);
+            const distance=fixedStep ?? (cyclic ? (exterior ? -1 : 1) : paletteDistance(tile.k,target,circle));
             const magnitude=Math.abs(distance);
             if (magnitude<=.5+PALETTE_MEAN_EPSILON) return;
             const step=Math.sign(distance);
@@ -338,6 +339,7 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
     const offset = shifted && (size === 2 || size < n) ? shiftedOffset : 0;
     const signedSteps = direction === 'clockwise' ? steps : -steps;
     if (skipPercent === 100) return;
+    const repel=state.paletteTone==='repel';
     const blockOnly=state.paletteTone==='blockSingle' || state.paletteTone==='blockFarthest';
     const colorBeat=!state.paletteAlternate || shifted;
     const ranks=state.paletteMean && paletteLength>1 && colorBeat ? Int32Array.from(board,tile=>tile.isGold ? -1 : tile.k) : null;
@@ -354,10 +356,15 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
                 const block=regionMean(ranks,n,x,y,size,false,circle);
                 const edge=regionMean(ranks,n,x,y,size,true,circle);
                 if (block!==null && edge!==null) {
-                    const difference=state.paletteTone==='cycleForward' ? edge-block : paletteDistance(block,edge,circle);
+                    const difference=repel ? edge-block : paletteDistance(block,edge,circle);
                     if (Math.abs(difference)>PALETTE_MEAN_EPSILON) {
-                        const exterior=!blockOnly && difference<0;
-                        turns.push({x,y,target:exterior ? block : edge,exterior});
+                        if (repel) {
+                            const direction=Math.sign(difference);
+                            turns.push({x,y,exterior:false,fixedStep:-direction}, {x,y,exterior:true,fixedStep:direction});
+                        } else {
+                            const exterior=!blockOnly && difference<0;
+                            turns.push({x,y,target:exterior ? block : edge,exterior});
+                        }
                     }
                 }
             }

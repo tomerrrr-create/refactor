@@ -358,18 +358,20 @@ test('cyclic color steps wrap in both directions even with a regular average',()
   [7,5,7, 4,6,1, 7,0,2]);
 });
 
-test('cycle colors 2 advances the region with the lower mean and wraps the last color',()=>{
- const forward=(ranks,mean='linear')=>paletteTurn(ranks,mean,8,'cycleForward');
- assert.deepEqual(forward([7,0,6, 0,1,6, 6,6,6]),[1,0,6, 2,1,6, 6,6,6]);
- assert.deepEqual(forward([5,6,0, 7,4,2, 0,1,3]),[7,5,1, 4,6,3, 1,2,4]);
- assert.deepEqual(forward([7,7,7, 7,7,0, 0,0,0]),[7,7,0, 7,7,1, 1,1,1]);
- assert.deepEqual(forward([2,2,7, 2,2,0, 7,0,7],'circular'),[3,3,7, 3,3,0, 7,0,7]);
+test('repel moves low ranks back and high ranks forward, wrapping at both ends',()=>{
+ const repel=(ranks,mean='linear')=>paletteTurn(ranks,mean,8,'repel');
+ assert.deepEqual(repel([7,0,6, 0,1,6, 6,6,6]),[7,6,7, 0,7,7, 7,7,7]);
+ assert.deepEqual(repel([5,6,0, 7,4,2, 0,1,3]),[0,6,7, 5,7,1, 7,0,2]);
+ assert.deepEqual(repel([2,2,7, 2,2,0, 7,0,7],'circular'),[1,1,0, 1,1,1, 0,1,0]);
  const equal=[1,7,4, 3,5,4, 4,4,4];
- assert.deepEqual(forward(equal),paletteTurn(equal));
+ assert.deepEqual(repel(equal),paletteTurn(equal));
  const settings=defaultWorkspaceSettings();
- settings.cycles.polyrhythm=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- settings.cycles.polyrhythm[3].paletteTone='cycleForward';
- assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,settings.cycles.polyrhythm);
+ const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ settings.cycles.polyrhythm=slots;
+ slots[3].paletteTone='repel';
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm,slots);
+ slots[3].paletteTone='cycleForward';
+ assert.equal(validatePolyrhythmCycle(slots)[3].paletteTone,'repel');
 });
 
 test('single mode changes one eligible tile per turn and restores its deterministic cursor',()=>{

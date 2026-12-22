@@ -233,7 +233,7 @@ export const translations = {
   polyrhythm_palette_tone_none: {en:'No color influence',he:'ללא השפעת צבע',ru:'Без влияния на цвет',nl:'Geen kleurinvloed'},
   polyrhythm_palette_tone_towardMean: {en:'All toward the mean',he:'כולם לכיוון הממוצע',ru:'Все к среднему',nl:'Alle naar het gemiddelde'},
   polyrhythm_palette_tone_cycle: {en:'Cycle colors',he:'צעד מחזורי',ru:'Цикл цветов',nl:'Kleurcyclus'},
-  polyrhythm_palette_tone_cycleForward: {en:'Cycle colors 2',he:'צעד מחזורי 2',ru:'Цикл цветов 2',nl:'Kleurcyclus 2'},
+  polyrhythm_palette_tone_repel: {en:'Repel',he:'התרחקות',ru:'Отталкивание',nl:'Afstoting'},
   polyrhythm_palette_tone_single: {en:'One tile toward the mean',he:'תא אחד לכיוון הממוצע',ru:'Одна клетка к среднему',nl:'Eén cel naar het gemiddelde'},
   polyrhythm_palette_tone_blockSingle: {en:'Random tile in block',he:'תא אקראי בבלוק',ru:'Случайная клетка блока',nl:'Willekeurige cel in blok'},
   polyrhythm_palette_tone_blockFarthest: {en:'Farthest tile in block',he:'התא הרחוק בבלוק',ru:'Самая дальняя клетка блока',nl:'Verste cel in blok'},
