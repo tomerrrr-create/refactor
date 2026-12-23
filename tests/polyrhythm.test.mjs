@@ -109,6 +109,67 @@ test('rotation only skips pair exchanges and resumes at the recorded shifted par
  assert.throws(()=>restorePolyrhythmState({...replay,blockRotationOnly:1}),/Invalid Polyrhythm state/);
 });
 
+test('single-cell blocks color the edges on alternate turns without moving cells',()=>{
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:1};
+ const board=makeBoard(3);
+ for (const tile of board) tile.k=tile.v=4;
+ for (const index of [0,2,6,8]) board[index].k=board[index].v=0;
+ board[8].isGold=true;
+ const originalTiles=[...board];
+ const state=createPolyrhythmState(3,undefined,false,rotation,0,'linear','blockSingle',{blockRotationOnly:true,paletteAlternate:true});
+ for (let generation=0;generation<3;generation++) runPolyrhythmGeneration(3,board,state,undefined,8);
+ assert.deepEqual(colors(board),[0,4,0,4,4,4,0,4,0]);
+ const replay=restorePolyrhythmState(JSON.parse(JSON.stringify(state)));
+ const replayBoard=structuredClone(board);
+ runPolyrhythmGeneration(3,board,state,undefined,8);
+ runPolyrhythmGeneration(3,replayBoard,replay,undefined,8);
+ assert.deepEqual(board,replayBoard);
+ assert.deepEqual(state,replay);
+ assert.equal(board[0].k,1);
+ assert.equal(board[2].k,1);
+ assert.equal(board[6].k,1);
+ assert.equal(board[8].k,0);
+ assert(originalTiles.every((tile,index)=>board[index]===tile));
+});
+
+test('manual shift preferences survive replay and override the size-based default',()=>{
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:1,disableShift:false};
+ const board=makeBoard(3);
+ for (const tile of board) tile.k=tile.v=4;
+ for (const index of [0,2,6,8]) board[index].k=board[index].v=0;
+ const state=restorePolyrhythmState(JSON.parse(JSON.stringify({
+    ...createPolyrhythmState(3,undefined,false,rotation,0,'linear','blockSingle',{blockRotationOnly:true,paletteAlternate:true}),
+    phase:3
+ })));
+ assert.equal(state.rotation.disableShift,false);
+ runPolyrhythmGeneration(3,board,state,undefined,8);
+ assert.deepEqual([board[0].k,board[2].k,board[6].k,board[8].k],[0,0,0,1]);
+
+ const larger=makeBoard(3);
+ const unshifted=createPolyrhythmState(3,undefined,false,{...DEFAULT_POLYRHYTHM_ROTATION,disableShift:true},0,undefined,undefined,{blockRotationOnly:true});
+ unshifted.phase=3;
+ runPolyrhythmGeneration(3,larger,unshifted);
+ assert.deepEqual(colors(larger),[3,0,2,4,1,5,6,7,8]);
+});
+
+test('single-cell blocks preserve pair swaps and round-trip as a preset and unified size',()=>{
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:1};
+ const state={...createPolyrhythmState(2,undefined,false,rotation),phase:0};
+ const board=makeBoard(2);
+ runPolyrhythmGeneration(2,board,state);
+ assert.deepEqual(colors(board),[2,3,0,1]);
+ runPolyrhythmGeneration(2,board,state);
+ assert.deepEqual(colors(board),[2,3,0,1]);
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.polyrhythm=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ settings.cycles.polyrhythm[0].rotation={size:1,skipPercent:0,steps:1,disableShift:false};
+ settings.polyrhythmUnifiedBlockSize={enabled:true,size:1};
+ const saved=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.equal(saved.cycles.polyrhythm[0].rotation.size,1);
+ assert.equal(saved.cycles.polyrhythm[0].rotation.disableShift,false);
+ assert.deepEqual(saved.polyrhythmUnifiedBlockSize,{enabled:true,size:1});
+});
+
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
@@ -241,7 +302,7 @@ test('skip probability can disable all turns and a recorded random cursor reprod
  assert.deepEqual(first,second);
  assert.deepEqual(state,restored);
  assert.deepEqual(colors(first).sort((a,b)=>a-b),colors(initial));
- for (const invalid of [{size:1},{steps:0},{skipPercent:101},{direction:'up'}]) {
+ for (const invalid of [{size:0},{steps:0},{skipPercent:101},{direction:'up'}]) {
   assert.throws(()=>validatePolyrhythmRotation({...rotation,...invalid}),/block rotation/);
  }
 });

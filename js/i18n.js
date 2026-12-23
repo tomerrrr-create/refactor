@@ -248,6 +248,7 @@ export const translations = {
   polyrhythm_preset_weave: {en:'Weave',he:'שזירה',ru:'Плетение',nl:'Vlechtwerk'},
   polyrhythm_preset_chord: {en:'Chord',he:'אקורד',ru:'Аккорд',nl:'Akkoord'},
   polyrhythm_rotation: {en:'Block rotation',he:'סיבוב בלוקים',ru:'Вращение блоков',nl:'Blokrotatie'},
+  polyrhythm_disable_block_shift: {en:'No block shift',he:'ללא הסטת בלוקים',ru:'Без смещения блоков',nl:'Geen blokverschuiving'},
   polyrhythm_unified_block_size: {en:'Unified Block Size',he:'גודל בלוק אחיד',ru:'Единый размер блока',nl:'Gelijke blokgrootte'},
   polyrhythm_rotation_size: {en:'Block side',he:'צלע הבלוק',ru:'Сторона блока',nl:'Blokzijde'},
   polyrhythm_rotation_skipPercent: {en:'Chance to skip (%)',he:'סיכוי לדילוג (%)',ru:'Вероятность пропуска (%)',nl:'Kans op overslaan (%)'},
