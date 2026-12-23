@@ -91,7 +91,7 @@ test('map strengths survive profile loading, including omitted flat defaults and
 test('applying a profile without a unified block size clears the previous Polyrhythm override', () => {
     const h = harness();
     const settings = defaultWorkspaceSettings();
-    settings.polyrhythmUnifiedBlockSize = {enabled:true,size:11};
+    settings.polyrhythmUnifiedBlockSize = {enabled:false,size:8};
     h.applyWorkspacePreferences(settings);
     assert.deepEqual(h.polyrhythmUnifiedBlockSize, settings.polyrhythmUnifiedBlockSize);
     h.applyWorkspacePreferences(defaultWorkspaceSettings());

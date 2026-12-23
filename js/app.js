@@ -3010,7 +3010,8 @@ if (simulationName === 'magnet') {
                 bloom: isSoftBloom, bloomIntensity: softBloomIntensity },
             brush: { size: brushSize, ...(brushShape === 'circle' ? {} : { shape: brushShape }), mode: isContinuousBrushOn ? 'continuous' : isBrushModeOn ? 'paint' : 'copy', symmetry: symmetryMode },
             pulseControlPresets,
-            ...(polyrhythmUnifiedBlockSize.enabled || polyrhythmUnifiedBlockSize.size!==DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE.size
+            ...(polyrhythmUnifiedBlockSize.enabled!==DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE.enabled ||
+                polyrhythmUnifiedBlockSize.size!==DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE.size
                 ? {polyrhythmUnifiedBlockSize:{...polyrhythmUnifiedBlockSize}} : {}),
             cycles: { gameOfLife: gameOfLifeCycle.map(cloneGameOfLifeRules), chiFlow: chiFlowCycle.map(cloneChiFlowRules),
                 ...(JSON.stringify(polyrhythmSlots)===JSON.stringify(defaultPolyrhythmCycle)?{}:{polyrhythm:polyrhythmSlots}),

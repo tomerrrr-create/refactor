@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
- DEFAULT_POLYRHYTHM_ROTATION,POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
+ DEFAULT_POLYRHYTHM_ROTATION,DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,usesPolyrhythmUnifiedBlockSize,POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
@@ -125,7 +125,7 @@ test('The grid preset rotates without pair swaps and colors only on alternate tu
  const n=17;
  const [standard,weave,echoes,chord]=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(weave.ratio,{horizontal:4,vertical:8});
- assert.equal(weave.blockRotationOnly,undefined);
+ assert.equal(weave.blockRotationOnly,true);
  assert.equal(echoes.blockRotationOnly,undefined);
  assert.equal(echoes.paletteAlternate,undefined);
  assert.equal(echoes.paletteInfluence,undefined);
@@ -176,6 +176,8 @@ test('cycle membership is independent of editable slots and requires one enabled
  assert.deepEqual(slots.map(slot=>slot.enabled),[true,true,false,true]);
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['standard','chord','weave','echoes']);
  assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[0,3,1]);
+ assert.deepEqual(DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,{enabled:true,size:8});
+ assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>usesPolyrhythmUnifiedBlockSize(slots[index],DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE)),[true,true,true,false]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
@@ -293,8 +295,8 @@ test('coordinated motion preserves a circular gradient across repeated shared be
 
 test('all slots enable an in-between frame by default and old display preferences are preserved',()=>{
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert.deepEqual(defaults.map(slot=>[slot.blendSharedBeat,slot.reduceFlicker,slot.smoothTransition]),[
-  [true,false,false],[true,false,false],[true,false,false],[true,true,true]
+ assert.deepEqual(defaults.map(slot=>[slot.blendSharedBeat,slot.reduceFlicker,slot.smoothTransition,slot.rotationFramesOnly,slot.noIntermediateColors]),[
+  [true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],[true,true,true,true,true]
  ]);
  const slots=defaults.map((slot,i)=>({...slot,blendSharedBeat:i!==0,smoothTransition:i===0,reduceFlicker:i===2}));
  const settings=defaultWorkspaceSettings();
@@ -343,7 +345,7 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[true,true,false,true]);
  assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean',!!slot.paletteAlternate]),[
-  [false,'cycle',true],[false,'blockFarthest',false],[false,'single',false],[false,'repel',false]
+  [false,'cycle',true],[true,'towardMean',true],[false,'single',false],[false,'repel',false]
  ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
