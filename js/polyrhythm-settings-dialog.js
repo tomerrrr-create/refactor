@@ -1,6 +1,6 @@
 import { focusSettingsHeading } from './dialog-focus.js';
 import { POLYRHYTHM_PRESETS, POLYRHYTHM_CYCLE, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
-    POLYRHYTHM_MIN_BLOCK_SIZE, POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS, polyrhythmDisablesBlockShift } from './simulations/polyrhythm.js';
+    POLYRHYTHM_MIN_BLOCK_SIZE, POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS, polyrhythmDisablesBlockShift, polyrhythmUnifiedBlockGroup, usesPolyrhythmUnifiedBlockSize } from './simulations/polyrhythm.js';
 
 const displayOptions=[
     ['blendSharedBeat','polyrhythm_display_blend'],
@@ -9,8 +9,8 @@ const displayOptions=[
 ];
 
 export function showPolyrhythmCycleIcon(svg,index) {
-    svg.querySelectorAll('[data-polyrhythm-icon]').forEach((icon,position)=>{
-        icon.setAttribute('display',position===index?'inline':'none');
+    svg.querySelectorAll('[data-polyrhythm-icon]').forEach(icon=>{
+        icon.setAttribute('display',Number(icon.dataset.polyrhythmIcon)===index?'inline':'none');
     });
 }
 
@@ -97,7 +97,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             section.open=true;
         }
     },true);
-    let slots, index, lastPaletteTone, unifiedSize, sizeIsUnified, shiftOverride;
+    let slots, index, lastPaletteTone, unifiedSizes, sizeIsUnified, shiftOverride;
     const cycleChecks=[];
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
         const button=document.createElement('button');
@@ -158,15 +158,18 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     }
     function storeBlockSize() {
         if (!size.checkValidity()) return;
-        if (sizeIsUnified) unifiedSize=size.valueAsNumber;
+        if (sizeIsUnified) unifiedSizes[polyrhythmUnifiedBlockGroup(index)].size=size.valueAsNumber;
         else {
             const slot=slots[index];
             slots[index]={...slot,rotation:{...slot.rotation,size:size.valueAsNumber}};
         }
     }
     function showBlockSize() {
-        sizeIsUnified=unifiedEnabled.checked && blockRotationOnly.checked;
-        size.value=sizeIsUnified ? unifiedSize : slots[index].rotation.size;
+        const group=unifiedSizes[polyrhythmUnifiedBlockGroup(index)];
+        sizeIsUnified=usesPolyrhythmUnifiedBlockSize({blockRotationOnly:blockRotationOnly.checked},group);
+        unifiedEnabled.checked=group?.enabled ?? false;
+        unifiedEnabled.disabled=!group;
+        size.value=sizeIsUnified ? group.size : slots[index].rotation.size;
         steppers.forEach(({update})=>update());
         updateSummaries();
     }
@@ -201,8 +204,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         steppers.forEach(({update})=>update());
     }
     unifiedEnabled.addEventListener('change',()=>{
-        if (sizeIsUnified === (unifiedEnabled.checked && blockRotationOnly.checked)) return;
         storeBlockSize();
+        unifiedSizes[polyrhythmUnifiedBlockGroup(index)].enabled=unifiedEnabled.checked;
         showBlockSize();
     });
     blockRotationOnly.addEventListener('change',()=>{
@@ -296,7 +299,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         storeBlockSize();
         slots[index]=readValues();
         const configured=slots.map((slot,position)=>({...slot,enabled:cycleChecks[position].checked}));
-        if (saveCycle(configured,index,{enabled:unifiedEnabled.checked,size:unifiedSize})) dialog.close();
+        if (saveCycle(configured,index,unifiedSizes)) dialog.close();
     });
     onLanguageChange(() => { if (dialog.open) renderLabels(); });
     return {
@@ -306,8 +309,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             const {slots:configured,index:activeIndex,unified}=getCycle();
             slots=[...configured];
             index=activeIndex;
-            unifiedSize=unified.size;
-            unifiedEnabled.checked=unified.enabled;
+            unifiedSizes=structuredClone(unified);
             cycleChecks.forEach((checkbox,position)=>{checkbox.checked=slots[position].enabled;});
             updateCycleMembership();
             setValues(slots[index]);

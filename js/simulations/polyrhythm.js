@@ -8,6 +8,7 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE = Object.freeze({enabled:true,size:8});
+export const DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE = Object.freeze({enabled:true,size:1});
 
 export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE) {
     if (typeof value?.enabled !== 'boolean' || !Number.isInteger(value.size) ||
@@ -18,18 +19,37 @@ export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UN
 }
 
 export function usesPolyrhythmUnifiedBlockSize(slot, unifiedBlockSize) {
-    return unifiedBlockSize.enabled && slot.blockRotationOnly === true;
+    return unifiedBlockSize?.enabled === true && slot.blockRotationOnly === true;
 }
 
-export const POLYRHYTHM_PRESETS = Object.freeze([
+const originalPresets = [
     { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'cycle', paletteAlternate:true, enabled:true },
     { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, circularMean:true, paletteTone:'towardMean', paletteAlternate:true, enabled:true },
     { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:false },
     { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:true, smoothTransition:true, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'repel', enabled:true }
+];
+const circlePresetSources = [1,0,3];
+export const POLYRHYTHM_PRESETS = Object.freeze([
+    ...originalPresets,
+    ...circlePresetSources.map(index=>({
+        ...originalPresets[index],
+        name:originalPresets[index].name+'Circle',
+        rotation:{...originalPresets[index].rotation,size:1,disableShift:true},
+        blendSharedBeat:false,
+        reduceFlicker:false,
+        smoothTransition:false,
+        rotationFramesOnly:false
+    }))
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','repel','single','blockSingle','blockFarthest']);
 // Keep preset indices stable in saved cycles while ordering the toolbar separately.
-export const POLYRHYTHM_CYCLE = Object.freeze([1,0,3,2]);
+export const POLYRHYTHM_CYCLE = Object.freeze([1,0,3,4,5,6,2]);
+
+export function polyrhythmUnifiedBlockGroup(index) {
+    if (circlePresetSources.includes(index)) return 'squares';
+    if (index >= originalPresets.length && index < POLYRHYTHM_PRESETS.length) return 'circles';
+    return undefined;
+}
 
 function validPercent(value) {
     return Number.isInteger(value) && value>=0 && value<=100;
@@ -40,12 +60,14 @@ function validSeed(value) {
 }
 
 export function validatePolyrhythmCycle(slots) {
-    const threeSlots = Array.isArray(slots) && slots.length === 3;
-    if (!threeSlots && (!Array.isArray(slots) || slots.length !== POLYRHYTHM_PRESETS.length)) throw new Error('Invalid Polyrhythm cycle');
+    if (!Array.isArray(slots) || ![3,originalPresets.length,POLYRHYTHM_PRESETS.length].includes(slots.length)) {
+        throw new Error('Invalid Polyrhythm cycle');
+    }
+    const threeSlots=slots.length===3;
     // The old sort flag also marked the current slot order. Import only that marker.
     const legacyOrder = threeSlots && slots.every(slot=>slot?.displayEffects===undefined && slot?.smoothTransition===undefined && slot?.sortAware===undefined);
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
-    const configured = threeSlots ? [...ordered,POLYRHYTHM_PRESETS[3]] : ordered;
+    const configured = [...ordered,...POLYRHYTHM_PRESETS.slice(ordered.length)];
     const normalized = POLYRHYTHM_PRESETS.map((_,index)=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
             paletteInfluence=false,circularMean=false,paletteTone:savedTone='towardMean',rotationFramesOnly=true,noIntermediateColors,

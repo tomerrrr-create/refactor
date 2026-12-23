@@ -1222,7 +1222,7 @@ body {
 
 #btnPolyrhythm > svg { color: var(--sim-color); }
 #btnPolyrhythm.simulation-active > svg { color: var(--gold); stroke-width: 1.8; }
-#btnPolyrhythm.simulation-active > svg [data-polyrhythm-icon] > rect { stroke-width: 1.45; }
+#btnPolyrhythm.simulation-active > svg :is([data-polyrhythm-icon] > rect, .polyrhythm-circle-stack > circle) { stroke-width: 1.45; }
 
 #btnNudgeBrighter svg {
     stroke-width: 1.8;
@@ -3278,7 +3278,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-stepper input[type=number]:hover { background:#d5aa4810; }
 .polyrhythm-stepper input[type=number]:focus { outline:1px solid var(--gold); outline-offset:-3px; }
 .polyrhythm-settings-fields input[type=number]::-webkit-inner-spin-button { appearance:none; }
-.polyrhythm-cycle-toolbar { gap:clamp(4px,2vw,10px); margin-block-start:12px; }
+.polyrhythm-cycle-toolbar { gap:clamp(3px,1vw,7px); margin-block-start:12px; }
 
 .polyrhythm-tone-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
 .polyrhythm-tone-options label { position:relative; display:block; min-width:0; cursor:pointer; }
@@ -3297,7 +3297,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-cycle-item input { margin:0; width:17px; height:17px; accent-color:var(--gold); }
 @media(max-width:380px) {
   .polyrhythm-cycle-item :is(button,label) { width:34px; }
-  .polyrhythm-cycle-toolbar { gap:4px; }
+  .polyrhythm-cycle-toolbar { gap:3px; }
 }
 .polyrhythm-cycle-item input:disabled { opacity:.55; }
 .polyrhythm-settings-fields input[type=checkbox] { width:20px; height:20px; margin:0; flex-shrink:0; accent-color:var(--gold); }
