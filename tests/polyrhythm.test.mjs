@@ -121,7 +121,7 @@ test('each Polyrhythm slot round-trips its own controls and display preference',
  assert.throws(()=>validatePolyrhythmCycle(slots.slice(2)),/Invalid Polyrhythm cycle/);
 });
 
-test('The grid preset rotates without pair swaps and colors only on alternate turns',()=>{
+test('The Default preset rotates without pair swaps and colors only on alternate turns',()=>{
  const n=17;
  const [standard,weave,echoes,chord]=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(weave.ratio,{horizontal:4,vertical:8});
