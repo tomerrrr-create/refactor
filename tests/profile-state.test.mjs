@@ -39,14 +39,20 @@ test('Polyrhythm changes reopen only after saving the profile', () => {
         slots[1].rotationFramesOnly = false;
         slots[2].ratio.vertical = 7;
         settings.cycles.polyrhythm = slots;
+        settings.polyrhythmUnifiedBlockSize = {enabled:true,size:11};
     });
     profile.capture(edited);
     assert.deepEqual(profile.draft().settings.cycles.polyrhythm, edited.settings.cycles.polyrhythm);
-    assert.deepEqual(createProfileState(initial(), disk).draft().settings.cycles.polyrhythm, before.settings.cycles.polyrhythm);
+    assert.deepEqual(profile.draft().settings.polyrhythmUnifiedBlockSize, edited.settings.polyrhythmUnifiedBlockSize);
+    const unsaved = createProfileState(initial(), disk).draft().settings;
+    assert.deepEqual(unsaved.cycles.polyrhythm, before.settings.cycles.polyrhythm);
+    assert.equal(unsaved.polyrhythmUnifiedBlockSize, undefined);
     profile.save();
     const reopened = createProfileState(initial(), disk);
     assert.deepEqual(reopened.draft().settings.cycles.polyrhythm, edited.settings.cycles.polyrhythm);
     assert.equal(reopened.draft(1).settings.cycles.polyrhythm, undefined);
+    assert.deepEqual(reopened.draft().settings.polyrhythmUnifiedBlockSize, edited.settings.polyrhythmUnifiedBlockSize);
+    assert.equal(reopened.draft(1).settings.polyrhythmUnifiedBlockSize, undefined);
 });
 
 test('previously autosaved Polyrhythm drafts stay saved after the migration', () => {

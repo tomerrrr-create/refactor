@@ -6,6 +6,20 @@ export const POLYRHYTHM_MAX_BLOCK_SIZE = 327;
 export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1);
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
+export const DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE = Object.freeze({enabled:false,size:8});
+
+export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE) {
+    if (typeof value?.enabled !== 'boolean' || !Number.isInteger(value.size) ||
+        value.size < 2 || value.size > POLYRHYTHM_MAX_BLOCK_SIZE) {
+        throw new Error('Invalid Polyrhythm unified block size');
+    }
+    return {enabled:value.enabled,size:value.size};
+}
+
+export function usesPolyrhythmUnifiedBlockSize(slot, unifiedBlockSize) {
+    return unifiedBlockSize.enabled && slot.blockRotationOnly === true;
+}
+
 export const POLYRHYTHM_PRESETS = Object.freeze([
     { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'cycle', paletteAlternate:true, enabled:true },
     { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteInfluence:true, paletteTone:'blockFarthest', enabled:true },
