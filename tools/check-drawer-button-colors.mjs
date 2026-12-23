@@ -20,6 +20,9 @@ try{for(const touch of [false,true]){
  const sizes=await page.locator('#controlsContainer .ctrl[data-evolution-id]').evaluateAll(buttons=>buttons.map(button=>{
   const wasSelected=button.classList.contains('simulation-active');
   const polyrhythmIcon=button.dataset.evolutionId==='polyrhythm'?button.querySelector('svg'):null;
+  const squareStrokes=()=>polyrhythmIcon
+   ? [...polyrhythmIcon.querySelectorAll('[data-polyrhythm-icon] > rect')].map(rect=>getComputedStyle(rect).strokeWidth)
+   : [];
   const transition=button.style.transition;
   const measure=()=>{
    const {transform}=getComputedStyle(button);
@@ -31,18 +34,24 @@ try{for(const touch of [false,true]){
   button.classList.remove('simulation-active');
   const idle=measure();
   const idleStroke=polyrhythmIcon?getComputedStyle(polyrhythmIcon).strokeWidth:null;
+  const idleSquareStrokes=squareStrokes();
   button.classList.add('simulation-active');
   const selected=measure();
   const selectedStroke=polyrhythmIcon?getComputedStyle(polyrhythmIcon).strokeWidth:null;
+  const selectedSquareStrokes=squareStrokes();
   button.classList.toggle('simulation-active',wasSelected);
   button.style.transition=transition;
-  return {id:button.dataset.evolutionId,idle,selected,idleStroke,selectedStroke};
+  return {id:button.dataset.evolutionId,idle,selected,idleStroke,selectedStroke,idleSquareStrokes,selectedSquareStrokes};
  }));
  assert(sizes.some(({idle})=>idle.width>0),'the settings expose at least one visible drawer button');
- for(const {id,idle,selected,idleStroke,selectedStroke} of sizes){
+ for(const {id,idle,selected,idleStroke,selectedStroke,idleSquareStrokes,selectedSquareStrokes} of sizes){
   assert.deepEqual(selected.scale,[1,1],id+' keeps its natural scale when selected');
   assert.deepEqual(selected,idle,id+' keeps its size when selected');
-  if(id==='polyrhythm') assert.deepEqual([idleStroke,selectedStroke],['1.5px','1.8px']);
+  if(id==='polyrhythm'){
+   assert.deepEqual([idleStroke,selectedStroke],['1.5px','1.8px']);
+   assert.deepEqual(idleSquareStrokes,Array(9).fill('1.1px'));
+   assert.deepEqual(selectedSquareStrokes,Array(9).fill('1.45px'));
+  }
  }
  console.log(`${touch?'touch':'mouse'}: selection keeps the size of all ${sizes.length} drawer controls`);
  if(process.env.DRAWER_SIZE_ONLY==='1'){
