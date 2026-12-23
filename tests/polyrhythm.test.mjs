@@ -174,8 +174,8 @@ test('current three-slot exports gain Chord without changing saved settings',()=
 test('cycle membership is independent of editable slots and requires one enabled slot',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(slot=>slot.enabled),[true,true,false,true]);
- assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['standard','chord','weave','echoes']);
- assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[0,3,1]);
+ assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['weave','standard','chord','echoes']);
+ assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[1,0,3]);
  assert.deepEqual(DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,{enabled:true,size:8});
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>usesPolyrhythmUnifiedBlockSize(slots[index],DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE)),[true,true,true,false]);
  const settings=defaultWorkspaceSettings();

@@ -28,7 +28,7 @@ export const POLYRHYTHM_PRESETS = Object.freeze([
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','repel','single','blockSingle','blockFarthest']);
 // Keep preset indices stable in saved cycles while ordering the toolbar separately.
-export const POLYRHYTHM_CYCLE = Object.freeze([0,3,1,2]);
+export const POLYRHYTHM_CYCLE = Object.freeze([1,0,3,2]);
 
 function validPercent(value) {
     return Number.isInteger(value) && value>=0 && value<=100;

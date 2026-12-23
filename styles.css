@@ -1222,6 +1222,7 @@ body {
 
 #btnPolyrhythm > svg { color: var(--sim-color); }
 #btnPolyrhythm.simulation-active > svg { color: var(--gold); stroke-width: 1.8; }
+#btnPolyrhythm.simulation-active > svg [data-polyrhythm-icon] > rect { stroke-width: 1.45; }
 
 #btnNudgeBrighter svg {
     stroke-width: 1.8;
