@@ -522,3 +522,11 @@ test('rotation-only display follows the shared-turn period and is a per-slot opt
  assert.equal(createPolyrhythmState(249).noIntermediateColors,undefined);
  assert.throws(()=>validatePolyrhythmCycle(slots.map(slot=>({...slot,noIntermediateColors:'true'}))),/cycle slot/);
 });
+
+test('dual Polyrhythm recordings preserve the shortcut identity with their effective engine rules',()=>{
+ const state=createPolyrhythmState(21,undefined,false,{...DEFAULT_POLYRHYTHM_ROTATION,size:1,disableShift:true});
+ const recorded={...state,presetIndex:5};
+ assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(recorded))),recorded);
+ assert.deepEqual(restorePolyrhythmState(state),state);
+ assert.throws(()=>restorePolyrhythmState({...recorded,presetIndex:7}),/Invalid Polyrhythm state/);
+});

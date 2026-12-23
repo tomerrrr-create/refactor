@@ -80,6 +80,12 @@ export const evolutionExplanations = {
         ['Полиритмия', 'Два ритма двигают цвета по горизонтали и вертикали. При совпадении ударов цвета поворачиваются. Рисовать можно на ходу.'],
         ['Polyritme', 'Twee ritmes bewegen kleuren horizontaal en verticaal. Als de slagen samenvallen, draaien de kleuren. Teken mee tijdens het afspelen.']
     ],
+    polyrhythmCircles: [
+        ['Circular Polyrhythm', 'By default, each tile changes color in place based on its neighbors. Swipe up to tune the presets.'],
+        ['פוליריתמוס עיגולי', 'כברירת מחדל, כל תא משנה את צבעו במקום לפי צבעי השכנים. החליקו למעלה לכוונון הפריסטים.'],
+        ['Круговая полиритмия', 'По умолчанию цвет каждой клетки меняется на месте с учётом цветов соседей. Смахните вверх для настройки.'],
+        ['Circulair polyritme', 'Standaard verandert elke tegel ter plaatse van kleur op basis van de buren. Veeg omhoog om de presets aan te passen.']
+    ],
     cymatics: [
         ['Cymatics', 'Existing colors gather along the quiet lines of standing waves, forming Chladni-inspired patterns.'],
         ['סימטיקה', 'הצבעים נאספים לאורך קווי השקט של גלים עומדים ויוצרים תבניות בהשראת צורות כלדני.'],

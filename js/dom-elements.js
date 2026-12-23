@@ -48,6 +48,7 @@ export const dom = {
   btnInk: document.getElementById('btnInk'),
   btnIslands: document.getElementById('btnIslands'),
   btnPolyrhythm: document.getElementById('btnPolyrhythm'),
+  btnPolyrhythmCircles: document.getElementById('btnPolyrhythmCircles'),
   btnGameOfLife: document.getElementById('btnGameOfLife'),
   btnBrightnessEvo: document.getElementById('btnBrightnessEvo'),
   btnGravitationalSort: document.getElementById('btnGravitationalSort'),

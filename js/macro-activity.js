@@ -1,4 +1,5 @@
 import { PATTERN_EVOLUTIONS, isPatternEvolution } from './evolution-drawer-settings.js';
+import {polyrhythmUnifiedBlockGroup} from './simulations/polyrhythm.js';
 import {VORTICES_MODES,vorticesModeFor} from './vortices-modes.js';
 // Read-only playback presentation. No recipe, history or simulation mutations.
 export const MACRO_ACTIVITY_STORAGE_KEY = 'colorGridMacroActivity';
@@ -22,6 +23,8 @@ const simulations = {
     pulseSparks: ['help_pulseSparks','btnPulseSparks'],
     network: ['help_network','btnNetwork'],
     polyrhythm: ['help_polyrhythm','btnPolyrhythm'],
+    polyrhythmSquares: ['polyrhythm_squares','btnPolyrhythm'],
+    polyrhythmCircles: ['polyrhythm_circles','btnPolyrhythmCircles'],
     tree: ['help_tree','btnTree'],
     oil: ['help_oil','iconIslandsOil'],
     ink: ['help_ink','btnInk'],
@@ -48,12 +51,14 @@ export function describeMacroActivity(action, simulation) {
     // execute and log normally; they never replace a row in this presentation.
     if (['PLAY', 'STEP FORWARD'].includes(action.eventName)) {
         simulation = String(action.details ?? '').match(/Armed:\s*(\w+)/)?.[1] || simulation;
-        if (['gravitationalSort','spiral','cymatics','fibonacci'].includes(simulation)) {
+        if (['gravitationalSort','spiral','cymatics','fibonacci','polyrhythm'].includes(simulation)) {
             try {
                 const rules=JSON.parse(String(action.details).split(' | Rules: ')[1]);
                 const mode=vorticesModeFor(simulation,rules.direction ?? rules.method ?? rules.rules?.resonanceVersion);
                 if (simulation === 'fibonacci' && isPatternEvolution(rules.mode)) simulation = rules.mode;
                 else if(simulation==='gravitationalSort' && rules.direction==='pinwheel')simulation='geometric-pinwheel';
+                else if (simulation==='polyrhythm' && rules.presetIndex!==undefined)
+                    simulation=polyrhythmUnifiedBlockGroup(rules.presetIndex)==='circles' ? 'polyrhythmCircles' : 'polyrhythmSquares';
                 else if(mode)simulation='vortices-'+mode;
             } catch { /* Old recordings may omit rules. */ }
         }

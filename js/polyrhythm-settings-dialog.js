@@ -97,7 +97,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             section.open=true;
         }
     },true);
-    let slots, index, lastPaletteTone, unifiedSizes, sizeIsUnified, shiftOverride;
+    let slots, index, lastPaletteTone, unifiedSizes, sizeIsUnified, shiftOverride, visibleModes, titleKey;
     const cycleChecks=[];
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
         const button=document.createElement('button');
@@ -128,8 +128,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     });
     toolbar.append(...POLYRHYTHM_CYCLE.map(position=>slotButtons[position].parentElement));
     function updateCycleMembership() {
-        const count=cycleChecks.filter(checkbox=>checkbox.checked).length;
-        cycleChecks.forEach(checkbox=>{checkbox.disabled=count===1 && checkbox.checked;});
+        const count=visibleModes.filter(position=>cycleChecks[position].checked).length;
+        cycleChecks.forEach((checkbox,position)=>{checkbox.disabled=!visibleModes.includes(position) || (count===1 && checkbox.checked);});
     }
     const rotationKeys = ['size','skipPercent','steps'];
     const steppers = Array.from(form.querySelectorAll('input[type=number]'),input=>{
@@ -254,7 +254,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     }
     function renderLabels() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
-        dialog.querySelector('h2').textContent = getText('help_polyrhythm');
+        dialog.querySelector('h2').textContent = getText(titleKey);
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
         toolbar.setAttribute('aria-label',getText('polyrhythm_presets'));
         form.querySelector('[data-unified-label]').textContent=getText('polyrhythm_unified_block_size');
@@ -306,11 +306,17 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         open() {
             advanced.open=false;
             for (const section of sections) section.open=false;
-            const {slots:configured,index:activeIndex,unified}=getCycle();
+            const {slots:configured,index:activeIndex,unified,modes,titleKey:key}=getCycle();
+            visibleModes=modes;
+            titleKey=key;
             slots=[...configured];
             index=activeIndex;
             unifiedSizes=structuredClone(unified);
-            cycleChecks.forEach((checkbox,position)=>{checkbox.checked=slots[position].enabled;});
+            cycleChecks.forEach((checkbox,position)=>{
+                checkbox.checked=slots[position].enabled;
+                slotButtons[position].parentElement.hidden=!visibleModes.includes(position);
+            });
+            if (!visibleModes.some(position=>cycleChecks[position].checked)) cycleChecks[visibleModes[0]].checked=true;
             updateCycleMembership();
             setValues(slots[index]);
             renderLabels();

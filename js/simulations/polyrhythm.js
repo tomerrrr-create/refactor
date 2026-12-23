@@ -157,8 +157,9 @@ export function polyrhythmRotationPeriod(state) {
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
     rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean, paletteTone,
-    {paletteAlternate, blockRotationOnly} = {}) {
+    {paletteAlternate, blockRotationOnly, presetIndex} = {}) {
     return { version: 1, n, phase: 0,
+        ...(presetIndex!==undefined ? {presetIndex} : {}),
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}),
         ...(blockRotationOnly ? {blockRotationOnly:true} : {}),
@@ -172,6 +173,7 @@ export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coord
 export function restorePolyrhythmState(state) {
     if (state?.version !== 1 || !Number.isInteger(state.n) || state.n < 1 || state.n > 327 ||
         !Number.isInteger(state.phase) || state.phase < 0 ||
+        (state.presetIndex !== undefined && (!Number.isInteger(state.presetIndex) || !POLYRHYTHM_PRESETS[state.presetIndex])) ||
         (state.blockRotationOnly !== undefined && typeof state.blockRotationOnly !== 'boolean') ||
         (state.coordinated !== undefined && typeof state.coordinated !== 'boolean') ||
         (state.paletteMean !== undefined && !['linear','circular'].includes(state.paletteMean)) ||

@@ -45,6 +45,7 @@ export function defaultSimulationPreferences() {
         fibonacciColorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE, fibonacciCrystal: { ...DEFAULT_CRYSTAL_PREFERENCES },
         fibonacciRecursive: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS },
         fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION, fibonacciSmartSources: true, fibonacciSourceCount: 2,
+        polyrhythmDualMode: DEFAULT_EXPERIMENT_VISIBILITY.polyrhythmCircles,
         rememberSimulationModes: DEFAULT_REMEMBER_SIMULATION_MODES, fibonacciMaps: structuredClone(DEFAULT_MAP_PREFERENCES)
     };
 }
@@ -132,7 +133,7 @@ function validateSimulationPreferences(value) {
             result.fibonacciMaps[mode] = validateMapSettings(mode, settings);
         }
     }
-    for (const key of ['geometricFlowVisible', 'breatheVisible', 'fibonacciVisible', 'patternsVisible', 'treeVisible', 'treeVariantsVisible', 'treeGrowthDebug', 'rememberSimulationModes']) {
+    for (const key of ['geometricFlowVisible', 'breatheVisible', 'fibonacciVisible', 'patternsVisible', 'treeVisible', 'treeVariantsVisible', 'treeGrowthDebug', 'polyrhythmDualMode', 'rememberSimulationModes']) {
         if (!Object.hasOwn(value, key)) continue;
         if (typeof value[key] !== 'boolean') throw new Error('Invalid simulation preference: ' + key);
         result[key] = value[key];

@@ -17,7 +17,7 @@ export const EVOLUTION_CATALOG = Object.freeze([
     ['cymatics','btnCymatics','help_cymatics'],['nudgeBrighter','btnNudgeBrighter','help_nudge'],
     ['ink','btnInk','help_ink'],['network','btnNetwork','help_network'],['fibonacci','btnFibonacci','help_fibonacci'],
     ['polyrhythm','btnPolyrhythm','help_polyrhythm']
-].map(([id,button,key])=>Object.freeze({id,button,key})).concat(PATTERN_EVOLUTIONS, [Object.freeze({id:'tree',button:'btnTree',key:'help_tree'}),Object.freeze({id:'pulseSparks',button:'btnPulseSparks',key:'help_pulseSparks'})]));
+].map(([id,button,key])=>Object.freeze({id,button,key})).concat(PATTERN_EVOLUTIONS, [Object.freeze({id:'tree',button:'btnTree',key:'help_tree'}),Object.freeze({id:'pulseSparks',button:'btnPulseSparks',key:'help_pulseSparks'}),Object.freeze({id:'polyrhythmCircles',button:'btnPolyrhythmCircles',key:'polyrhythm_circles',optional:true})]));
 // Historical first-page order, retained for compatibility with ten-slot files.
 export const DEFAULT_EVOLUTION_SLOTS = Object.freeze(EVOLUTION_CATALOG.slice(0,10).map(e=>e.id));
 export const EVOLUTION_PAGE_SIZE = 10;
@@ -54,7 +54,8 @@ export function persistDrawerNames(names, storage) {
 }
 
 export const INTERNAL_NAV_SLOTS = Object.freeze([7,17,27]);
-const previousCatalog = EVOLUTION_CATALOG.filter(({ id }) =>
+const requiredCatalog = EVOLUTION_CATALOG.filter(entry=>!entry.optional);
+const previousCatalog = requiredCatalog.filter(({ id }) =>
     !isPatternEvolution(id) && !['tree','pulseSparks','polyrhythm'].includes(id));
 const legacyPatternsPage = Object.freeze([...PATTERN_EVOLUTIONS.map(({ id }) => id), null, null, null, null, null]);
 // Physical left-to-right order, shared by first launch, factory profiles and Reset.
@@ -134,19 +135,29 @@ function addPolyrhythm(slots) {
     slots[empty < 0 ? slots.length : empty] = 'polyrhythm';
     return slots;
 }
+export function placePolyrhythmCircles(slots) {
+    if (slots.includes('polyrhythmCircles')) return slots;
+    const start=Math.floor(slots.indexOf('polyrhythm')/EVOLUTION_PAGE_SIZE)*EVOLUTION_PAGE_SIZE;
+    const empty=(id,index)=>id===null && !INTERNAL_NAV_SLOTS.includes(index);
+    let target=slots.findIndex((id,index)=>index>=start && index<start+EVOLUTION_PAGE_SIZE && empty(id,index));
+    if (target<0) target=slots.findIndex(empty);
+    const layout=[...slots];
+    layout[target<0?layout.length:target]='polyrhythmCircles';
+    return layout;
+}
 export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
     if(!Array.isArray(value))throw new Error('Invalid evolution drawer slots');
     if (value.length >= EVOLUTION_DRAWER_SLOT_COUNT && value.length <= EVOLUTION_DRAWER_SLOT_COUNT + EVOLUTION_CATALOG.length) {
         const slots = Array.from(value, id => id === 'oil' ? null : evolutionControlId(id));
         if (slots.length === EVOLUTION_DRAWER_SLOT_COUNT) {
             const before = slots.filter(id => id !== null);
-            const missing = EVOLUTION_CATALOG.filter(entry => entry.id !== 'polyrhythm' && !before.includes(entry.id));
+            const missing = requiredCatalog.filter(entry => entry.id !== 'polyrhythm' && !before.includes(entry.id));
             if (missing.length && missing.every(entry => ['tree', 'pulseSparks'].includes(entry.id)) &&
                 new Set(before).size === before.length) addTree(slots);
         }
         const assigned = addPolyrhythm(slots).filter(id => id !== null);
-        if (assigned.length !== EVOLUTION_CATALOG.length || new Set(assigned).size !== EVOLUTION_CATALOG.length ||
-            !EVOLUTION_CATALOG.every(({ id }) => assigned.includes(id)) || !INTERNAL_NAV_SLOTS.every(i => slots[i] === null) ||
+        if (new Set(assigned).size !== assigned.length || assigned.some(id=>!EVOLUTION_CATALOG.some(entry=>entry.id===id)) ||
+            !requiredCatalog.every(({ id }) => assigned.includes(id)) || !INTERNAL_NAV_SLOTS.every(i => slots[i] === null) ||
             slots.slice(EVOLUTION_DRAWER_SLOT_COUNT).includes(null)) {
             throw new Error('Invalid evolution drawer slots');
         }
@@ -218,8 +229,8 @@ export function restoreTessellationModes(value, homes) {
 export function assignEvolutionSlot(value,slot,id) {
     const slots=validateEvolutionSlots(value);
     id=evolutionControlId(id);
-    if(!Number.isInteger(slot)||slot<0||slot>=slots.length||INTERNAL_NAV_SLOTS.includes(slot)||!EVOLUTION_CATALOG.some(e=>e.id===id))throw new Error('Invalid evolution drawer assignment');
     const previous=slots.indexOf(id);
+    if(!Number.isInteger(slot)||slot<0||slot>=slots.length||INTERNAL_NAV_SLOTS.includes(slot)||previous<0)throw new Error('Invalid evolution drawer assignment');
     return swapEvolutionSlots(slots,previous,slot);
 }
 export function moveEvolutionSlot(value,from,to) {

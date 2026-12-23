@@ -50,6 +50,20 @@ test('Pause and every settings-only event stay out of the display without changi
   assert.equal(describeMacroActivity(action,'gameOfLife'),null,eventName);assert.deepEqual(action,before);
  }
 });
+test('Polyrhythm recordings identify the control when they contain a preset index',()=>{
+ const cases=[
+  [{presetIndex:1},'polyrhythm_squares','btnPolyrhythm'],
+  [{presetIndex:4},'polyrhythm_circles','btnPolyrhythmCircles'],
+  [{},'help_polyrhythm','btnPolyrhythm']
+ ];
+ for(const eventName of ['PLAY','STEP FORWARD']){
+  for(const [rules,expectedLabel,expectedIcon] of cases){
+   const action=Object.freeze({eventName,details:`Armed: polyrhythm | Rules: ${JSON.stringify(rules)}`});
+   const {label,icon}=describeMacroActivity(action);
+   assert.deepEqual([label,icon],[expectedLabel,expectedIcon]);
+  }
+ }
+});
 test('desktop panel is centered below the fullscreen gallery frame',()=>{
  const board={left:500,top:100,width:700,height:700},viewport={width:1700,height:1000},before=structuredClone(board);
  const place=macroActivityPlacement(board,viewport,true);assert(place);assert.equal(place.left+place.width/2,board.left+board.width/2);assert.equal(place.top,858);assert.equal(place.width,184);assert.deepEqual(board,before);
