@@ -3,7 +3,7 @@ import {INITIAL_PULSE_RULES,validatePulsePreferences,createPulseCycle,pulsePrese
 import {DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences} from '../js/tree-settings.js';
 import {vorticesModeFor} from '../js/vortices-modes.js';
 import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules} from '../js/simulations/network.js';
-import {DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE} from '../js/simulations/polyrhythm.js';
+import {DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE} from '../js/simulations/polyrhythm.js';
 import {validateOilRules} from '../js/simulations/oil.js';
 import {DEFAULT_INK_PREFERENCES,validateInkRules} from '../js/simulations/ink.js';
 import {validateContourActionRules} from '../js/contour-action-settings.js';
@@ -24,7 +24,7 @@ function harness() {
     const context = vm.createContext({INITIAL_PULSE_RULES,validatePulsePreferences,createPulseCycle,pulsePresetForRules,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,getTreeRules:()=>DEFAULT_TREE_RULES,vorticesModeFor,restorePolygonFlowPhase,activeEvolutionControl:()=>null,DEFAULT_NETWORK_PREFERENCES,validateNetworkRules,validateOilRules,validateInkRules,DEFAULT_INK_PREFERENCES,
         validateContourActionRules, INITIAL_CYMATICS_RULES, validateCymaticsRules, createCymaticsFrequencies, rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength, INITIAL_CRACKS_GROWTH, validateEvolutionSlots, evolutionDrawer:null, evolutionSlots:[], gameOfLifeRules: {}, validateEvolutionTuning: value => value, islandsSession: null, armedSimulation: null,
         applySimulationTheme: noop, createPulseControlPresets, defaultPolyrhythmCycle: [], enabledPolyrhythmCycle: () => [0], selectPolyrhythmSlot: noop,
-        DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,
+        DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE, DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,
         normalizeSeparatorCycle: () => null, DEFAULT_SEPARATOR_CYCLE: [5, 3, 1, 0],
         updateGravitationalSortButtonUI: noop, updateSpiralButtonUI: noop,
         updateMagnetButtonUI: noop, updateDlaButtonUI: noop, updateErosionButtonUI: noop,
@@ -92,8 +92,11 @@ test('applying a profile without a unified block size clears the previous Polyrh
     const h = harness();
     const settings = defaultWorkspaceSettings();
     settings.polyrhythmUnifiedBlockSize = {enabled:false,size:8};
+    settings.polyrhythmCircleBlockSize = {enabled:true,size:4};
     h.applyWorkspacePreferences(settings);
     assert.deepEqual(h.polyrhythmUnifiedBlockSize, settings.polyrhythmUnifiedBlockSize);
+    assert.deepEqual(h.polyrhythmCircleBlockSize, settings.polyrhythmCircleBlockSize);
     h.applyWorkspacePreferences(defaultWorkspaceSettings());
     assert.deepEqual(h.polyrhythmUnifiedBlockSize, DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE);
+    assert.deepEqual(h.polyrhythmCircleBlockSize, DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE);
 });

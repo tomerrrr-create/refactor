@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
- DEFAULT_POLYRHYTHM_ROTATION,DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,usesPolyrhythmUnifiedBlockSize,POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
+ DEFAULT_POLYRHYTHM_ROTATION,DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,polyrhythmUnifiedBlockGroup,usesPolyrhythmUnifiedBlockSize,POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
@@ -109,10 +109,71 @@ test('rotation only skips pair exchanges and resumes at the recorded shifted par
  assert.throws(()=>restorePolyrhythmState({...replay,blockRotationOnly:1}),/Invalid Polyrhythm state/);
 });
 
+test('single-cell blocks color the edges on alternate turns without moving cells',()=>{
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:1};
+ const board=makeBoard(3);
+ for (const tile of board) tile.k=tile.v=4;
+ for (const index of [0,2,6,8]) board[index].k=board[index].v=0;
+ board[8].isGold=true;
+ const originalTiles=[...board];
+ const state=createPolyrhythmState(3,undefined,false,rotation,0,'linear','blockSingle',{blockRotationOnly:true,paletteAlternate:true});
+ for (let generation=0;generation<3;generation++) runPolyrhythmGeneration(3,board,state,undefined,8);
+ assert.deepEqual(colors(board),[0,4,0,4,4,4,0,4,0]);
+ const replay=restorePolyrhythmState(JSON.parse(JSON.stringify(state)));
+ const replayBoard=structuredClone(board);
+ runPolyrhythmGeneration(3,board,state,undefined,8);
+ runPolyrhythmGeneration(3,replayBoard,replay,undefined,8);
+ assert.deepEqual(board,replayBoard);
+ assert.deepEqual(state,replay);
+ assert.equal(board[0].k,1);
+ assert.equal(board[2].k,1);
+ assert.equal(board[6].k,1);
+ assert.equal(board[8].k,0);
+ assert(originalTiles.every((tile,index)=>board[index]===tile));
+});
+
+test('manual shift preferences survive replay and override the size-based default',()=>{
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:1,disableShift:false};
+ const board=makeBoard(3);
+ for (const tile of board) tile.k=tile.v=4;
+ for (const index of [0,2,6,8]) board[index].k=board[index].v=0;
+ const state=restorePolyrhythmState(JSON.parse(JSON.stringify({
+    ...createPolyrhythmState(3,undefined,false,rotation,0,'linear','blockSingle',{blockRotationOnly:true,paletteAlternate:true}),
+    phase:3
+ })));
+ assert.equal(state.rotation.disableShift,false);
+ runPolyrhythmGeneration(3,board,state,undefined,8);
+ assert.deepEqual([board[0].k,board[2].k,board[6].k,board[8].k],[0,0,0,1]);
+
+ const larger=makeBoard(3);
+ const unshifted=createPolyrhythmState(3,undefined,false,{...DEFAULT_POLYRHYTHM_ROTATION,disableShift:true},0,undefined,undefined,{blockRotationOnly:true});
+ unshifted.phase=3;
+ runPolyrhythmGeneration(3,larger,unshifted);
+ assert.deepEqual(colors(larger),[3,0,2,4,1,5,6,7,8]);
+});
+
+test('single-cell blocks preserve pair swaps and round-trip as a preset and unified size',()=>{
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:1};
+ const state={...createPolyrhythmState(2,undefined,false,rotation),phase:0};
+ const board=makeBoard(2);
+ runPolyrhythmGeneration(2,board,state);
+ assert.deepEqual(colors(board),[2,3,0,1]);
+ runPolyrhythmGeneration(2,board,state);
+ assert.deepEqual(colors(board),[2,3,0,1]);
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.polyrhythm=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ settings.cycles.polyrhythm[0].rotation={size:1,skipPercent:0,steps:1,disableShift:false};
+ settings.polyrhythmUnifiedBlockSize={enabled:true,size:1};
+ const saved=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.equal(saved.cycles.polyrhythm[0].rotation.size,1);
+ assert.equal(saved.cycles.polyrhythm[0].rotation.disableShift,false);
+ assert.deepEqual(saved.polyrhythmUnifiedBlockSize,{enabled:true,size:1});
+});
+
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,8,0,1]
+  [4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,8,0,1],[4,8,1,0,1],[4,8,1,0,1],[4,8,1,0,1]
  ]);
  const settings=defaultWorkspaceSettings();
  slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,blockRotationOnly:true,enabled:true};
@@ -168,41 +229,48 @@ test('current three-slot exports gain Chord without changing saved settings',()=
  const file='FYI_SETTINGS_V1\n'+JSON.stringify({version:1,settings:{cycles:{polyrhythm:previous}}});
  const imported=deserializeWorkspaceSettings(file).cycles.polyrhythm;
  assert.deepEqual(imported.slice(0,3),previous);
- assert.deepEqual(imported[3],slots[3]);
+ assert.deepEqual(imported.slice(3),slots.slice(3));
+ assert.deepEqual(validatePolyrhythmCycle(slots.slice(0,4)),slots);
 });
 
 test('cycle membership is independent of editable slots and requires one enabled slot',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert.deepEqual(slots.map(slot=>slot.enabled),[true,true,false,true]);
- assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['weave','standard','chord','echoes']);
- assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[1,0,3]);
+ assert.deepEqual(slots.map(slot=>slot.enabled),[true,true,false,true,true,true,true]);
+ assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['weave','standard','chord','weaveCircle','standardCircle','chordCircle','echoes']);
+ assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[1,0,3,4,5,6]);
  assert.deepEqual(DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,{enabled:true,size:8});
- assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>usesPolyrhythmUnifiedBlockSize(slots[index],DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE)),[true,true,true,false]);
+ assert.deepEqual(DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,{enabled:true,size:1});
+ assert.deepEqual(POLYRHYTHM_CYCLE.map(polyrhythmUnifiedBlockGroup),['squares','squares','squares','circles','circles','circles',undefined]);
+ const sharedSizes={squares:DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,circles:DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE};
+ assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>{
+  const group=sharedSizes[polyrhythmUnifiedBlockGroup(index)];
+  return usesPolyrhythmUnifiedBlockSize(slots[index],group) ? group.size : slots[index].rotation.size;
+ }),[8,8,8,1,1,1,2]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
  slots[1].enabled=true;
  slots[2].enabled=false;
- slots[3].enabled=false;
+ slots.slice(3).forEach(slot=>{slot.enabled=false;});
  slots[0].rotation.size=7;
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm;
- assert.deepEqual(restored.map(slot=>slot.enabled),[false,true,false,false]);
+ assert.deepEqual(restored.map(slot=>slot.enabled),[false,true,false,false,false,false,false]);
  assert.equal(restored[0].rotation.size,7);
  slots[1].enabled=false;
  assert.throws(()=>validatePolyrhythmCycle(slots),/needs an enabled slot/);
  for(const slot of slots) delete slot.enabled;
- assert.deepEqual(validatePolyrhythmCycle(slots).map(slot=>slot.enabled),[true,true,true,true]);
+ assert.deepEqual(validatePolyrhythmCycle(slots).map(slot=>slot.enabled),[true,true,true,true,true,true,true]);
 });
 
 test('legacy slots move with their symbols and only the previous factory values change',()=>{
- const [first,weave,echoes,chord]=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ const [first,weave,echoes,chord,...circles]=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  const formerWeave={ratio:{horizontal:5,vertical:8},rotation:{size:2,skipPercent:0,steps:2},blendSharedBeat:true};
  const legacy=[{...first},{...echoes},formerWeave];
  for(const slot of legacy) delete slot.smoothTransition;
  assert.deepEqual(validatePolyrhythmCycle(legacy),[first,{
   ratio:{horizontal:4,vertical:8},rotation:{size:4,skipPercent:0,steps:2},
   blendSharedBeat:true,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:true,enabled:true
- },echoes,chord]);
+ },echoes,chord,...circles]);
  formerWeave.rotation.steps=3;
  assert.equal(validatePolyrhythmCycle(legacy)[1].ratio.horizontal,5);
  weave.ratio.horizontal=5;
@@ -241,7 +309,7 @@ test('skip probability can disable all turns and a recorded random cursor reprod
  assert.deepEqual(first,second);
  assert.deepEqual(state,restored);
  assert.deepEqual(colors(first).sort((a,b)=>a-b),colors(initial));
- for (const invalid of [{size:1},{steps:0},{skipPercent:101},{direction:'up'}]) {
+ for (const invalid of [{size:0},{steps:0},{skipPercent:101},{direction:'up'}]) {
   assert.throws(()=>validatePolyrhythmRotation({...rotation,...invalid}),/block rotation/);
  }
 });
@@ -293,10 +361,11 @@ test('coordinated motion preserves a circular gradient across repeated shared be
  assert(variation(coordinated)<variation(original));
 });
 
-test('all slots enable an in-between frame by default and old display preferences are preserved',()=>{
+test('circle slots default to palette colors only and old display preferences are preserved',()=>{
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>[slot.blendSharedBeat,slot.reduceFlicker,slot.smoothTransition,slot.rotationFramesOnly,slot.noIntermediateColors]),[
-  [true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],[true,true,true,true,true]
+  [true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],[true,true,true,true,true],
+  [false,false,false,false,true],[false,false,false,false,true],[false,false,false,false,true]
  ]);
  const slots=defaults.map((slot,i)=>({...slot,blendSharedBeat:i!==0,smoothTransition:i===0,reduceFlicker:i===2}));
  const settings=defaultWorkspaceSettings();
@@ -343,9 +412,10 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(state))),state);
  assert.throws(()=>restorePolyrhythmState({...state,paletteMean:'unknown'}),/Polyrhythm state/);
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[true,true,false,true]);
+ assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[true,true,false,true,true,true,true]);
  assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean',!!slot.paletteAlternate]),[
-  [false,'cycle',true],[true,'towardMean',true],[false,'single',false],[false,'repel',false]
+  [false,'cycle',true],[true,'towardMean',true],[false,'single',false],[false,'repel',false],
+  [true,'towardMean',true],[false,'cycle',true],[false,'repel',false]
  ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
@@ -442,7 +512,7 @@ test('rotation-only display follows the shared-turn period and is a per-slot opt
  assert.equal(polyrhythmRotationPeriod(createPolyrhythmState(249,{horizontal:4,vertical:7})),28);
  const settings=defaultWorkspaceSettings();
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert(slots.every(slot=>slot.rotationFramesOnly));
+ assert.deepEqual(slots.map(slot=>slot.rotationFramesOnly),[true,true,true,true,false,false,false]);
  assert(slots.every(slot=>slot.noIntermediateColors));
  delete slots[0].noIntermediateColors;
  slots[1].rotationFramesOnly=false;
