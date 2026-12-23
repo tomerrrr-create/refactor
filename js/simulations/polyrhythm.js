@@ -2,33 +2,54 @@ const BLOCK_ROTATION_ONLY_PERIOD = 2;
 const IMPLICIT_RECORDED_RATIO = Object.freeze({ horizontal: 3, vertical: 4 });
 export const DEFAULT_POLYRHYTHM_RATIO = Object.freeze({ horizontal: 4, vertical: 8 });
 export const POLYRHYTHM_MAX_BEATS = 12;
+export const POLYRHYTHM_MIN_BLOCK_SIZE = 1;
 export const POLYRHYTHM_MAX_BLOCK_SIZE = 327;
 export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1);
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE = Object.freeze({enabled:true,size:8});
+export const DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE = Object.freeze({enabled:true,size:1});
 
 export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE) {
     if (typeof value?.enabled !== 'boolean' || !Number.isInteger(value.size) ||
-        value.size < 2 || value.size > POLYRHYTHM_MAX_BLOCK_SIZE) {
+        value.size < POLYRHYTHM_MIN_BLOCK_SIZE || value.size > POLYRHYTHM_MAX_BLOCK_SIZE) {
         throw new Error('Invalid Polyrhythm unified block size');
     }
     return {enabled:value.enabled,size:value.size};
 }
 
 export function usesPolyrhythmUnifiedBlockSize(slot, unifiedBlockSize) {
-    return unifiedBlockSize.enabled && slot.blockRotationOnly === true;
+    return unifiedBlockSize?.enabled === true && slot.blockRotationOnly === true;
 }
 
-export const POLYRHYTHM_PRESETS = Object.freeze([
+const originalPresets = [
     { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'cycle', paletteAlternate:true, enabled:true },
     { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, circularMean:true, paletteTone:'towardMean', paletteAlternate:true, enabled:true },
     { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:false },
     { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:true, smoothTransition:true, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'repel', enabled:true }
+];
+const circlePresetSources = [1,0,3];
+export const POLYRHYTHM_PRESETS = Object.freeze([
+    ...originalPresets,
+    ...circlePresetSources.map(index=>({
+        ...originalPresets[index],
+        name:originalPresets[index].name+'Circle',
+        rotation:{...originalPresets[index].rotation,size:1,disableShift:true},
+        blendSharedBeat:false,
+        reduceFlicker:false,
+        smoothTransition:false,
+        rotationFramesOnly:false
+    }))
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','repel','single','blockSingle','blockFarthest']);
 // Keep preset indices stable in saved cycles while ordering the toolbar separately.
-export const POLYRHYTHM_CYCLE = Object.freeze([1,0,3,2]);
+export const POLYRHYTHM_CYCLE = Object.freeze([1,0,3,4,5,6,2]);
+
+export function polyrhythmUnifiedBlockGroup(index) {
+    if (circlePresetSources.includes(index)) return 'squares';
+    if (index >= originalPresets.length && index < POLYRHYTHM_PRESETS.length) return 'circles';
+    return undefined;
+}
 
 function validPercent(value) {
     return Number.isInteger(value) && value>=0 && value<=100;
@@ -39,12 +60,14 @@ function validSeed(value) {
 }
 
 export function validatePolyrhythmCycle(slots) {
-    const threeSlots = Array.isArray(slots) && slots.length === 3;
-    if (!threeSlots && (!Array.isArray(slots) || slots.length !== POLYRHYTHM_PRESETS.length)) throw new Error('Invalid Polyrhythm cycle');
+    if (!Array.isArray(slots) || ![3,originalPresets.length,POLYRHYTHM_PRESETS.length].includes(slots.length)) {
+        throw new Error('Invalid Polyrhythm cycle');
+    }
+    const threeSlots=slots.length===3;
     // The old sort flag also marked the current slot order. Import only that marker.
     const legacyOrder = threeSlots && slots.every(slot=>slot?.displayEffects===undefined && slot?.smoothTransition===undefined && slot?.sortAware===undefined);
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
-    const configured = threeSlots ? [...ordered,POLYRHYTHM_PRESETS[3]] : ordered;
+    const configured = [...ordered,...POLYRHYTHM_PRESETS.slice(ordered.length)];
     const normalized = POLYRHYTHM_PRESETS.map((_,index)=>{
         const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
             paletteInfluence=false,circularMean=false,paletteTone:savedTone='towardMean',rotationFramesOnly=true,noIntermediateColors,
@@ -55,7 +78,8 @@ export function validatePolyrhythmCycle(slots) {
             savedFlags.some(value=>value!==undefined && typeof value!=='boolean') ||
             typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' || typeof rotationFramesOnly !== 'boolean' ||
             !POLYRHYTHM_PALETTE_TONES.includes(paletteTone)) throw new Error('Invalid Polyrhythm cycle slot');
-        const {size,skipPercent,steps} = validatePolyrhythmRotation(rotation);
+        const {size,skipPercent,steps,disableShift} = validatePolyrhythmRotation(rotation);
+        const shiftPreference=disableShift===undefined ? {} : {disableShift};
         const beats = validatePolyrhythmRatio(ratio);
         const display={
             blendSharedBeat:blendSharedBeat??displayEffects??false,
@@ -70,28 +94,33 @@ export function validatePolyrhythmCycle(slots) {
         // Upgrade the legacy factory slot to the 4:8, 4×4 preset from that migration.
         if (legacyOrder && index===1 && beats.horizontal===5 && beats.vertical===8 &&
             size===2 && skipPercent===0 && steps===2 && display.blendSharedBeat) {
-            return {ratio:{horizontal:4,vertical:8},rotation:{size:4,skipPercent,steps},...display,...influence,enabled};
+            return {ratio:{horizontal:4,vertical:8},rotation:{size:4,skipPercent,steps,...shiftPreference},...display,...influence,enabled};
         }
-        return {ratio:beats,rotation:{size,skipPercent,steps},...display,...influence,...(blockRotationOnly ? {blockRotationOnly} : {}),enabled};
+        return {ratio:beats,rotation:{size,skipPercent,steps,...shiftPreference},...display,...influence,...(blockRotationOnly ? {blockRotationOnly} : {}),enabled};
     });
     if (!normalized.some(slot=>slot.enabled)) throw new Error('Polyrhythm cycle needs an enabled slot');
     return normalized;
 }
 
 export function validatePolyrhythmRotation(value = DEFAULT_POLYRHYTHM_ROTATION) {
-    const {size,skipPercent,direction = 'clockwise',steps} = value ?? {};
-    if (!Number.isInteger(size) || size < 2 || size > POLYRHYTHM_MAX_BLOCK_SIZE ||
+    const {size,skipPercent,direction = 'clockwise',steps,disableShift} = value ?? {};
+    if (!Number.isInteger(size) || size < POLYRHYTHM_MIN_BLOCK_SIZE || size > POLYRHYTHM_MAX_BLOCK_SIZE ||
         !validPercent(skipPercent) ||
+        (disableShift!==undefined && typeof disableShift!=='boolean') ||
         !['clockwise','counterclockwise'].includes(direction) ||
         !Number.isInteger(steps) || steps < 1 || steps > POLYRHYTHM_MAX_ROTATION_STEPS) {
         throw new Error('Invalid Polyrhythm block rotation');
     }
-    return {size,skipPercent,direction,steps};
+    return {size,skipPercent,direction,steps,...(disableShift===undefined ? {} : {disableShift})};
 }
 
 export function samePolyrhythmRotation(first, second) {
     return first.size===second.size && first.skipPercent===second.skipPercent &&
-        first.direction===second.direction && first.steps===second.steps;
+        first.direction===second.direction && first.steps===second.steps && first.disableShift===second.disableShift;
+}
+
+export function polyrhythmDisablesBlockShift({size,disableShift}) {
+    return disableShift ?? (size===1);
 }
 
 export function validatePolyrhythmRatio(value = DEFAULT_POLYRHYTHM_RATIO) {
@@ -348,9 +377,10 @@ function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
 }
 
 function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
-    const {size,skipPercent,direction,steps} = state.rotation??DEFAULT_POLYRHYTHM_ROTATION;
+    const rotation=state.rotation??DEFAULT_POLYRHYTHM_ROTATION;
+    const {size,skipPercent,direction,steps} = rotation;
     const shiftedOffset = state.blockRotationOnly ? Number(size < n) : n % size || 1;
-    const offset = shifted && (size === 2 || size < n) ? shiftedOffset : 0;
+    const offset = shifted && !polyrhythmDisablesBlockShift(rotation) && (size === 2 || size < n) ? shiftedOffset : 0;
     const signedSteps = direction === 'clockwise' ? steps : -steps;
     if (skipPercent === 100) return;
     const repel=state.paletteTone==='repel';

@@ -1222,7 +1222,7 @@ body {
 
 #btnPolyrhythm > svg { color: var(--sim-color); }
 #btnPolyrhythm.simulation-active > svg { color: var(--gold); stroke-width: 1.8; }
-#btnPolyrhythm.simulation-active > svg [data-polyrhythm-icon] > rect { stroke-width: 1.45; }
+#btnPolyrhythm.simulation-active > svg :is([data-polyrhythm-icon] > rect, .polyrhythm-circle-stack > circle) { stroke-width: 1.45; }
 
 #btnNudgeBrighter svg {
     stroke-width: 1.8;
@@ -3241,7 +3241,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog button[type=submit] { background:#d5b45d; color:#17160f; border-color:#d5b45d; font-weight:600; }
 .ink-settings-dialog button[data-reset] { margin-inline-end:auto; border-color:transparent; background:transparent; color:#b5b5aa; }
 .ink-settings-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
-.polyrhythm-settings-sections { display:grid; gap:8px; margin-block-start:12px; }
+.polyrhythm-settings-sections { display:grid; gap:8px; padding:0 10px 10px; }
 .polyrhythm-settings-sections details { border:1px solid #b28b3645; border-radius:9px; }
 :is(.polyrhythm-settings-sections, .pulse-engine-panel) summary {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
@@ -3252,12 +3252,18 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   content:""; inline-size:7px; block-size:7px; margin-inline-end:3px;
   border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg);
 }
-:is(.polyrhythm-settings-sections details, .pulse-engine-panel)[open] summary::after { transform:rotate(225deg); }
+:is(.polyrhythm-settings-sections details, .pulse-engine-panel)[open] > summary::after { transform:rotate(225deg); }
 :is(.polyrhythm-settings-sections, .pulse-engine-panel) summary:focus-visible { outline:2px solid var(--gold); outline-offset:-3px; border-radius:8px; }
 .polyrhythm-settings-summary-value { font-size:.82em; font-weight:400; }
 .polyrhythm-settings-fields { display:grid; gap:8px; padding:4px 12px 10px; }
-.polyrhythm-unified-block { margin-block:8px; border-block:1px solid #b28b3626; }
-.polyrhythm-unified-block p { margin:0; font-size:.82em; }
+.polyrhythm-block-size {
+  margin-block-start:12px; padding-block:8px; border:1px solid #b28b3645; border-radius:12px;
+}
+.polyrhythm-block-size .polyrhythm-number-row { color:var(--gold); font-weight:600; }
+.polyrhythm-block-size .polyrhythm-number-row > label { color:inherit; font:inherit; }
+.polyrhythm-block-size .polyrhythm-stepper input[type=number] { font-size:1.24em; inline-size:4ch; }
+.polyrhythm-block-size > .polyrhythm-unified-block { justify-content:flex-start; gap:8px; font-size:.82em; }
+.polyrhythm-block-size .polyrhythm-unified-block input[type=checkbox] { width:16px; height:16px; }
 .polyrhythm-settings-fields label { display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
 .polyrhythm-settings-fields > label { min-block-size:26px; }
 .polyrhythm-number-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -3272,7 +3278,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-stepper input[type=number]:hover { background:#d5aa4810; }
 .polyrhythm-stepper input[type=number]:focus { outline:1px solid var(--gold); outline-offset:-3px; }
 .polyrhythm-settings-fields input[type=number]::-webkit-inner-spin-button { appearance:none; }
-.polyrhythm-cycle-toolbar { gap:clamp(4px,2vw,10px); margin-block-start:12px; }
+.polyrhythm-cycle-toolbar { gap:clamp(3px,1vw,7px); margin-block-start:12px; }
 
 .polyrhythm-tone-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
 .polyrhythm-tone-options label { position:relative; display:block; min-width:0; cursor:pointer; }
@@ -3291,7 +3297,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-cycle-item input { margin:0; width:17px; height:17px; accent-color:var(--gold); }
 @media(max-width:380px) {
   .polyrhythm-cycle-item :is(button,label) { width:34px; }
-  .polyrhythm-cycle-toolbar { gap:4px; }
+  .polyrhythm-cycle-toolbar { gap:3px; }
 }
 .polyrhythm-cycle-item input:disabled { opacity:.55; }
 .polyrhythm-settings-fields input[type=checkbox] { width:20px; height:20px; margin:0; flex-shrink:0; accent-color:var(--gold); }

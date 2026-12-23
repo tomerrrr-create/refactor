@@ -296,7 +296,7 @@ const AUTOSAVED_PULSE_PREFERENCES = ['emissionJitter', 'collisionSpread', 'color
 // saved. Older Pulse Sparks profiles can still have standalone switch preferences.
 function withSavedSessionPreferences(draft, saved, { autosavePulseSwitches = true } = {}) {
     const result = clone(draft);
-    for (const key of ['rules', 'cycles', 'polyrhythmUnifiedBlockSize', 'nudgeIntervalMs', 'nudgeAuto', 'evolutionTuning', 'gameOfLifeGenetics', 'gameOfLifeDeadColor', 'contourAction']) {
+    for (const key of ['rules', 'cycles', 'polyrhythmUnifiedBlockSize', 'polyrhythmCircleBlockSize', 'nudgeIntervalMs', 'nudgeAuto', 'evolutionTuning', 'gameOfLifeGenetics', 'gameOfLifeDeadColor', 'contourAction']) {
         if (Object.hasOwn(saved.settings, key)) result.settings[key] = clone(saved.settings[key]);
         else delete result.settings[key];
     }
