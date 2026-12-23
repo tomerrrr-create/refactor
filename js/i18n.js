@@ -249,7 +249,6 @@ export const translations = {
   polyrhythm_preset_chord: {en:'Chord',he:'אקורד',ru:'Аккорд',nl:'Akkoord'},
   polyrhythm_rotation: {en:'Block rotation',he:'סיבוב בלוקים',ru:'Вращение блоков',nl:'Blokrotatie'},
   polyrhythm_unified_block_size: {en:'Unified Block Size',he:'גודל בלוק אחיד',ru:'Единый размер блока',nl:'Gelijke blokgrootte'},
-  polyrhythm_unified_block_locked: {en:'This preset uses the unified block size.',he:'הפריסט הזה משתמש בגודל הבלוק האחיד.',ru:'Этот пресет использует единый размер блока.',nl:'Deze voorinstelling gebruikt de gelijke blokgrootte.'},
   polyrhythm_rotation_size: {en:'Block side',he:'צלע הבלוק',ru:'Сторона блока',nl:'Blokzijde'},
   polyrhythm_rotation_skipPercent: {en:'Chance to skip (%)',he:'סיכוי לדילוג (%)',ru:'Вероятность пропуска (%)',nl:'Kans op overslaan (%)'},
   polyrhythm_rotation_steps: {en:'Steps per turn',he:'צעדים בסיבוב',ru:'Шагов за поворот',nl:'Stappen per draai'},

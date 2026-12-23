@@ -3241,7 +3241,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog button[type=submit] { background:#d5b45d; color:#17160f; border-color:#d5b45d; font-weight:600; }
 .ink-settings-dialog button[data-reset] { margin-inline-end:auto; border-color:transparent; background:transparent; color:#b5b5aa; }
 .ink-settings-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
-.polyrhythm-settings-sections { display:grid; gap:8px; margin-block-start:12px; }
+.polyrhythm-settings-sections { display:grid; gap:8px; padding:0 10px 10px; }
 .polyrhythm-settings-sections details { border:1px solid #b28b3645; border-radius:9px; }
 :is(.polyrhythm-settings-sections, .pulse-engine-panel) summary {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
@@ -3252,12 +3252,17 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   content:""; inline-size:7px; block-size:7px; margin-inline-end:3px;
   border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg);
 }
-:is(.polyrhythm-settings-sections details, .pulse-engine-panel)[open] summary::after { transform:rotate(225deg); }
+:is(.polyrhythm-settings-sections details, .pulse-engine-panel)[open] > summary::after { transform:rotate(225deg); }
 :is(.polyrhythm-settings-sections, .pulse-engine-panel) summary:focus-visible { outline:2px solid var(--gold); outline-offset:-3px; border-radius:8px; }
 .polyrhythm-settings-summary-value { font-size:.82em; font-weight:400; }
 .polyrhythm-settings-fields { display:grid; gap:8px; padding:4px 12px 10px; }
-.polyrhythm-unified-block { margin-block:8px; border-block:1px solid #b28b3626; }
-.polyrhythm-unified-block p { margin:0; font-size:.82em; }
+.polyrhythm-block-size {
+  margin-block-start:12px; padding-block:8px; border:1px solid #b28b3645; border-radius:12px;
+}
+.polyrhythm-block-size .polyrhythm-number-row { color:var(--gold); font-size:1.13em; font-weight:600; }
+.polyrhythm-block-size .polyrhythm-stepper input[type=number] { font-size:1.24em; inline-size:4ch; }
+.polyrhythm-block-size > .polyrhythm-unified-block { justify-content:flex-start; gap:8px; font-size:.82em; }
+.polyrhythm-block-size .polyrhythm-unified-block input[type=checkbox] { width:16px; height:16px; }
 .polyrhythm-settings-fields label { display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
 .polyrhythm-settings-fields > label { min-block-size:26px; }
 .polyrhythm-number-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
