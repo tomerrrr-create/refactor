@@ -1,6 +1,6 @@
 import {PULSE_PRESETS,PULSE_CYCLE_VERSION,capturePulseCycleSlot,pulseSlotControls,validatePulseRules,validatePulsePreferences,validatePulseCycle,pulsePresetForRules} from './simulations/pulse-sparks.js';
 import {validatePulseControlPresets} from './pulse-control-presets.js';
-import {POLYRHYTHM_PRESETS,validatePolyrhythmCycle,validatePolyrhythmRatio,validatePolyrhythmRotation} from './simulations/polyrhythm.js';
+import {POLYRHYTHM_PRESETS,validatePolyrhythmCycle,validatePolyrhythmRatio,validatePolyrhythmRotation,validatePolyrhythmUnifiedBlockSize} from './simulations/polyrhythm.js';
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
@@ -195,6 +195,7 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === '' && key === 'evolutionSlots') { result[key] = validateEvolutionSlots(value); continue; }
         if (path === '' && key === 'evolutionTessellationHomes') { result[key] = validateTessellationHomes(value); continue; }
         if (path === '' && key === 'pulseControlPresets') { result[key]=validatePulseControlPresets(value); continue; }
+        if (path === '' && key === 'polyrhythmUnifiedBlockSize') { result[key]=validatePolyrhythmUnifiedBlockSize(value); continue; }
         if (path === 'cycles' && key === 'polyrhythm') { result[key]=validatePolyrhythmCycle(value); continue; }
         if (path === 'cycles' && key === 'pulseSparks') { result[key]=validatePulseCycle(value); continue; }
         if (path === 'rules' && key === 'pulseSparks') { result[key]=validatePulsePreferences(value); continue; }
