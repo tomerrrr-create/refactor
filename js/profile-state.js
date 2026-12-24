@@ -3,7 +3,7 @@ import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_NUDGE_INTERVAL } from './nudge-settings.js';
 import { INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
 import { createPulseControlPresets } from './pulse-control-presets.js';
-import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes } from './evolution-drawer-settings.js';
+import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes, placePolyrhythmCircles } from './evolution-drawer-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
 import { resolveSavedBloom } from './soft-bloom.js';
@@ -91,9 +91,19 @@ const FOCUS_264_DRAWER_LAYOUT = Object.freeze([
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map', 'fibonacci'
 ]);
+const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
+    'sandpile', 'contour', 'gameOfLife', 'brightnessEvo', 'islands',
+    'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
+    null, 'tree', 'network', 'cymatics', null,
+    'spiral', 'polyrhythmCircles', null, 'polyrhythm', 'ink',
+    null, null, 'apollonian', null, null,
+    'dla', 'crystal', null, 'voronoi', 'turing',
+    // Stockpile, in display order.
+    'breathe', 'octagonal', 'pinwheel-map', 'fibonacci', 'pulseSparks'
+]);
 // Independent of incremental defaults upgrades: this release deliberately resets only profile 1.
 export const PROFILE_ONE_STARTUP_VERSION = 1;
-export const PROFILE_ONE_EVOLUTION_LAYOUT_VERSION = 1;
+export const PROFILE_ONE_EVOLUTION_LAYOUT_VERSION = 2;
 
 function chiFlowPresetSlots(sources, reachPercent) {
     return sources.map(name => ({
@@ -123,7 +133,7 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     const first = validateProfileSnapshot(initial);
     if (!legacySecond) upgradeSortCycleDefaults(first.settings);
     // Keep profile-specific factory layouts out of the shared baseline.
-    if ([FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT].some(layout => equal(first.settings.evolutionSlots, layout))) {
+    if ([FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT, PROFILE_ONE_DRAWER_LAYOUT].some(layout => equal(first.settings.evolutionSlots, layout))) {
         delete first.settings.evolutionSlots;
         delete first.settings.evolutionTessellationHomes;
         if (equal(first.settings.simulationPreferences?.circularCycle, PROFILE_CIRCLE_CYCLE)) {
@@ -187,7 +197,7 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     if (!legacySecond && !legacyOrder) [profiles[0], profiles[1]] = [profiles[1], profiles[0]];
     if (!legacySecond && !legacyOrder) {
         profiles[0].settings.evolutionOrientedLayout = true;
-        profiles[0].settings.evolutionSlots = [...FOCUS_264_DRAWER_LAYOUT];
+        profiles[0].settings.evolutionSlots = [...PROFILE_ONE_DRAWER_LAYOUT];
         delete profiles[0].settings.evolutionTessellationHomes;
         profiles[2].settings.evolutionSlots = [...FORMER_PROFILE_ONE_DRAWER_LAYOUT];
         delete profiles[2].settings.evolutionTessellationHomes;
@@ -682,8 +692,15 @@ export function createProfileState(initial, storage) {
         } else storageError = true;
     }
     if (state.profileOneEvolutionLayoutVersion < PROFILE_ONE_EVOLUTION_LAYOUT_VERSION) {
-        // One release migration, scoped to this preference in profile 1 only.
-        for (const kind of ['saved','draft']) state.profiles[0][kind].settings.evolutionOrientedLayout = true;
+        const formerDualLayout = placePolyrhythmCircles(FOCUS_264_DRAWER_LAYOUT);
+        for (const {settings} of [state.profiles[0].saved,state.profiles[0].draft]) {
+            if (state.profileOneEvolutionLayoutVersion < 1) settings.evolutionOrientedLayout = true;
+            const {evolutionSlots,evolutionTessellationHomes}=settings;
+            if (!Object.keys(evolutionTessellationHomes??{}).length &&
+                (!evolutionSlots || equal(evolutionSlots,FOCUS_264_DRAWER_LAYOUT) || equal(evolutionSlots,formerDualLayout))) {
+                settings.evolutionSlots=[...PROFILE_ONE_DRAWER_LAYOUT];
+            }
+        }
         state.profileOneEvolutionLayoutVersion = PROFILE_ONE_EVOLUTION_LAYOUT_VERSION;
         // Never persist over an unfinished Startup reset. Failed writes retry
         // from the old on-disk marker on the next opening.
