@@ -7,6 +7,7 @@ import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes, placePolyrhythmCircles
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
 import { resolveSavedBloom } from './soft-bloom.js';
+import { upgradeResonanceCycleDefault } from './resonance-cycle.js';
 import { loadStartupProfile, saveStartupProfile } from './startup-profile.js';
 import { SORT_STRIP_ALL_KEY } from './evolution-prepare-strip.js';
 import { DEFAULT_SORT_CYCLE, LEGACY_DEFAULT_SORT_CYCLE, PREVIOUS_DEFAULT_SORT_CYCLE } from './sort-cycle-settings.js';
@@ -69,7 +70,7 @@ const PROFILE_EROSION_STAGES = [
 const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
-const PROFILE_DEFAULTS_VERSION = 25;
+const PROFILE_DEFAULTS_VERSION = 26;
 const PROFILE_CIRCLE_CYCLE = Object.freeze(['turbine2', 'flow', 'black_hole']);
 const FORMER_PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'gameOfLife', null, 'brightnessEvo', 'islands',
@@ -625,6 +626,13 @@ export function createProfileState(initial, storage) {
     const needsStartupReset = state.profileOneStartupVersion < PROFILE_ONE_STARTUP_VERSION;
     if (needsStartupReset && protectedProfiles) [state.profiles[1], state.profiles[2]] = protectedProfiles;
     const upgradeSortDefaults = restored && previousDefaultsVersion < 21;
+    const upgradeResonanceDefault = restored && previousDefaultsVersion < 26;
+    if (upgradeResonanceDefault) {
+        for (const profile of state.profiles) for (const {settings} of [profile.saved,profile.draft]) {
+            const preferences=settings.simulationPreferences;
+            if (preferences?.resonanceCycle) preferences.resonanceCycle=upgradeResonanceCycleDefault(preferences.resonanceCycle);
+        }
+    }
     if (upgradeSortDefaults) {
         for (const profile of state.profiles) for (const { settings } of [profile.saved, profile.draft]) {
             upgradeSortCycleDefaults(settings);
@@ -705,7 +713,7 @@ export function createProfileState(initial, storage) {
         // Never persist over an unfinished Startup reset. Failed writes retry
         // from the old on-disk marker on the next opening.
         if (state.profileOneStartupVersion >= PROFILE_ONE_STARTUP_VERSION) persist();
-    } else if ((upgradeSortDefaults || upgradeProfileThreeLayout || upgradeProfileThreeCircularCycle || upgradeProfileOneDefaults) && !needsStartupReset) persist();
+    } else if ((upgradeResonanceDefault || upgradeSortDefaults || upgradeProfileThreeLayout || upgradeProfileThreeCircularCycle || upgradeProfileOneDefaults) && !needsStartupReset) persist();
     function checkIndex(index) {
         if (!Number.isInteger(index) || index < 0 || index > 2) throw Error('Invalid profile');
     }

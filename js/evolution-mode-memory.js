@@ -2,7 +2,7 @@ import { POLYRHYTHM_CYCLE, polyrhythmUnifiedBlockGroup } from './simulations/pol
 import { PULSE_PRESET_CYCLE } from './simulations/pulse-sparks.js';
 import { DEFAULT_TREE_CYCLE_MODE } from './tree-settings.js';
 import { DEFAULT_WIND_SETTINGS } from './wind-settings.js';
-import { INITIAL_CYMATICS_RULES } from './cymatics-settings.js';
+import { DEFAULT_RESONANCE_CYCLE } from './resonance-cycle.js';
 import { MAGNET_CYCLE } from './magnet-modes.js';
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from './geometric-flow-cycle.js';
 import { FIBONACCI_MODES } from './simulations/fibonacci.js';
@@ -15,7 +15,7 @@ export const evolutionModeKey = simulation => ['nudgeBrighter','nudgeDarker'].in
 export const DEFAULT_EVOLUTION_CYCLE_MODES = Object.freeze({
     gameOfLife:'personal',polyrhythm:POLYRHYTHM_CYCLE[0],polyrhythmCircles:POLYRHYTHM_CYCLE.find(index=>polyrhythmUnifiedBlockGroup(index)==='circles'),sandpile:'personal',pulseSparks:PULSE_PRESET_CYCLE[0],gravitationalSort:'up',spiral:DEFAULT_GEOMETRIC_FLOW_CYCLE[0],
     magnet:MAGNET_CYCLE[1],brightnessEvo:'brightness',dla:'genetics',breathe:'solo',
-    ink:'turbine2',network:'spatial',fibonacci:FIBONACCI_MODES[0],erosion:'channels',islands:'classic',tree:DEFAULT_TREE_CYCLE_MODE,contour:'all',cymatics:INITIAL_CYMATICS_RULES.resonanceVersion,nudge:'nudgeBrighter',wind:DEFAULT_WIND_SETTINGS.mode
+    ink:'turbine2',network:'spatial',fibonacci:FIBONACCI_MODES[0],erosion:'channels',islands:'classic',tree:DEFAULT_TREE_CYCLE_MODE,contour:'all',cymatics:DEFAULT_RESONANCE_CYCLE[0],nudge:'nudgeBrighter',wind:DEFAULT_WIND_SETTINGS.mode
 });
 export const defaultEvolutionCycleMode = simulation => DEFAULT_EVOLUTION_CYCLE_MODES[evolutionModeKey(simulation)];
 export function createEvolutionModeMemory({storage, blocked = () => false} = {}) {
