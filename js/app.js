@@ -128,6 +128,7 @@ import { loadStartup, persistStartup, normalizeStartup, fitStartupSeparator, res
       let polyrhythmSlots=defaultPolyrhythmCycle,polyrhythmIndex=POLYRHYTHM_CYCLE[0];
       let polyrhythmUnifiedBlockSize=DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE;
       let polyrhythmCircleBlockSize=DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE;
+      let polyrhythmCenterBlocks=false;
       let polyrhythmState=null,polyrhythmPreviousColors=null,polyrhythmDisplayHistory=null,polyrhythmTransition=null;
       let polyrhythmPaletteFrameVisible=false;
       let cymaticsState=null,cymaticsRules={...INITIAL_CYMATICS_RULES},cymaticsFrequencies=createCymaticsFrequencies(),cymaticsStrengths=createCymaticsStrengths(),replayCymaticsRules=null,cymaticsSettingsUI=null;
@@ -751,6 +752,7 @@ k: tileState.k,
             polyrhythmState=currentPolyrhythm && (!restoredPolyrhythm ||
                 restoredPolyrhythm.paletteMean!==currentPolyrhythm.paletteMean ||
                 restoredPolyrhythm.paletteTone!==currentPolyrhythm.paletteTone ||
+                restoredPolyrhythm.centerBlocks!==currentPolyrhythm.centerBlocks ||
                 restoredPolyrhythm.paletteAlternate!==currentPolyrhythm.paletteAlternate || !matchesPolyrhythmSettings(restoredPolyrhythm,
                 polyrhythmStateRatio(currentPolyrhythm),currentPolyrhythm.coordinated===true,
                 currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION,currentPolyrhythm.blockRotationOnly===true))
@@ -3020,6 +3022,7 @@ if (simulationName === 'magnet') {
                 bloom: isSoftBloom, bloomIntensity: softBloomIntensity },
             brush: { size: brushSize, ...(brushShape === 'circle' ? {} : { shape: brushShape }), mode: isContinuousBrushOn ? 'continuous' : isBrushModeOn ? 'paint' : 'copy', symmetry: symmetryMode },
             pulseControlPresets,
+            ...(polyrhythmCenterBlocks ? {polyrhythmCenterBlocks:true} : {}),
             ...(polyrhythmUnifiedBlockSize.enabled!==DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE.enabled ||
                 polyrhythmUnifiedBlockSize.size!==DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE.size
                 ? {polyrhythmUnifiedBlockSize:{...polyrhythmUnifiedBlockSize}} : {}),
@@ -3139,6 +3142,7 @@ if (simulationName === 'magnet') {
         polyrhythmSlots=settings.cycles.polyrhythm??defaultPolyrhythmCycle;
         polyrhythmUnifiedBlockSize=settings.polyrhythmUnifiedBlockSize??DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE;
         polyrhythmCircleBlockSize=settings.polyrhythmCircleBlockSize??DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE;
+        polyrhythmCenterBlocks=settings.polyrhythmCenterBlocks??false;
         selectPolyrhythmSlot(enabledPolyrhythmCycle()[0]);
         networkRules=validateNetworkRules(settings.rules.network??DEFAULT_NETWORK_PREFERENCES);
         const importedPulseRules = validatePulsePreferences(settings.rules.pulseSparks);
@@ -5236,7 +5240,8 @@ function configuredPolyrhythmMean(slot) {
 }
 function startPolyrhythmState(ratio,rotation,slot){
     const seed=rotation.skipPercent ? Math.floor(Math.random()*2**32) : 0;
-    return createPolyrhythmState(n,ratio,false,rotation,seed,configuredPolyrhythmMean(slot),slot.paletteTone,slot);
+    return createPolyrhythmState(n,ratio,false,rotation,seed,configuredPolyrhythmMean(slot),slot.paletteTone,
+        {...slot,centerBlocks:polyrhythmCenterBlocks});
 }
 function renewPolyrhythmState(state){
     return createPolyrhythmState(n,polyrhythmStateRatio(state),state.coordinated===true,
@@ -5298,7 +5303,10 @@ function selectPolyrhythmSlot(index) {
         polyrhythmState=startPolyrhythmState(ratio,rotation,slot);
         return true;
     }
-    if (polyrhythmState.paletteMean===mean && polyrhythmState.paletteTone===tone &&
+    const centerChanged=(polyrhythmState.centerBlocks===true)!==polyrhythmCenterBlocks;
+    if (polyrhythmCenterBlocks) polyrhythmState.centerBlocks=true;
+    else delete polyrhythmState.centerBlocks;
+    if (!centerChanged && polyrhythmState.paletteMean===mean && polyrhythmState.paletteTone===tone &&
         polyrhythmState.paletteAlternate===alternate) return false;
     if (mean) polyrhythmState.paletteMean=mean;
     else delete polyrhythmState.paletteMean;
@@ -5366,7 +5374,7 @@ function cyclePolyrhythmPreset(control='polyrhythm') {
     }
     updatePolyrhythmButtonUI();
 }
-function savePolyrhythmSettings(slots,index,unifiedBlockSizes) {
+function savePolyrhythmSettings(slots,index,unifiedBlockSizes,centerBlocks) {
     if (armedSimulation!=='polyrhythm' || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return false;
     const control=activePolyrhythmControl();
     const cycle=validatePolyrhythmCycle(slots);
@@ -5374,6 +5382,7 @@ function savePolyrhythmSettings(slots,index,unifiedBlockSizes) {
     const circles=validatePolyrhythmUnifiedBlockSize(unifiedBlockSizes.circles);
     polyrhythmUnifiedBlockSize=squares;
     polyrhythmCircleBlockSize=circles;
+    polyrhythmCenterBlocks=centerBlocks;
     polyrhythmSlots=cycle;
     const enabled=enabledPolyrhythmCycle(control);
     const next=enabled.includes(index) ? index : enabled.includes(polyrhythmIndex) ? polyrhythmIndex : enabled[0];
@@ -8096,7 +8105,7 @@ updateBrightnessEvoButtonUI();
             getCycle:()=>{
                 const control=activePolyrhythmControl();
                 return {slots:polyrhythmSlots,index:polyrhythmIndex,modes:polyrhythmControlModes(control),titleKey:polyrhythmControlLabel(control),
-                    membershipKey:control==='polyrhythmCircles' ? 'enabledInDualMode' : 'enabled',
+                    membershipKey:control==='polyrhythmCircles' ? 'enabledInDualMode' : 'enabled',centerBlocks:polyrhythmCenterBlocks,
                     unified:{squares:polyrhythmUnifiedBlockSize,circles:polyrhythmCircleBlockSize}};
             },saveCycle:savePolyrhythmSettings,
             iconButton:dom.btnPolyrhythm,getText,getLang:getCurrentLang,onLanguageChange

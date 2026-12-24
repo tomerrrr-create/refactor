@@ -38,6 +38,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             ${numberField('size',POLYRHYTHM_MIN_BLOCK_SIZE,POLYRHYTHM_MAX_BLOCK_SIZE)}
             <label class="polyrhythm-unified-block"><input type="checkbox" name="unifiedEnabled"><span data-unified-label></span></label>
             <label class="polyrhythm-unified-block"><input type="checkbox" name="disableShift"><span data-shift-label></span></label>
+            <label class="polyrhythm-unified-block"><input type="checkbox" name="centerBlocks"><span data-center-blocks-label></span></label>
         </div>
         <details class="pulse-settings-panel pulse-engine-panel" data-polyrhythm-advanced>
             <summary></summary>
@@ -81,7 +82,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, blockRotationOnly, size, skipPercent, steps, paletteTone, circularMean, rotationFramesOnly, noIntermediateColors, paletteAlternate, unifiedEnabled, disableShift } = form.elements;
+    const { horizontal, vertical, blockRotationOnly, size, skipPercent, steps, paletteTone, circularMean, rotationFramesOnly, noIntermediateColors, paletteAlternate, unifiedEnabled, disableShift, centerBlocks } = form.elements;
     const toneButtons=[...form.querySelectorAll('input[name="paletteTone"]')];
     const displayInputs=[...form.querySelectorAll('[data-display-effect]')];
     const sections=[...form.querySelectorAll('[data-settings-section]')];
@@ -260,6 +261,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         toolbar.setAttribute('aria-label',getText('polyrhythm_presets'));
         form.querySelector('[data-unified-label]').textContent=getText('polyrhythm_unified_block_size');
         form.querySelector('[data-shift-label]').textContent=getText('polyrhythm_disable_block_shift');
+        form.querySelector('[data-center-blocks-label]').textContent=getText('polyrhythm_center_blocks');
         advanced.querySelector('summary').textContent=getText('pulse_engine_tuning');
         slotButtons.forEach((button,position)=>{
             button.title=getText('cycle_position')+' '+(POLYRHYTHM_CYCLE.indexOf(position)+1)+' · '+getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[position].name);
@@ -301,20 +303,21 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         storeBlockSize();
         slots[index]=readValues();
         const configured=slots.map((slot,position)=>visibleModes.includes(position) ? {...slot,[membershipKey]:cycleChecks[position].checked} : slot);
-        if (saveCycle(configured,index,unifiedSizes)) dialog.close();
+        if (saveCycle(configured,index,unifiedSizes,centerBlocks.checked)) dialog.close();
     });
     onLanguageChange(() => { if (dialog.open) renderLabels(); });
     return {
         open() {
             advanced.open=false;
             for (const section of sections) section.open=false;
-            const {slots:configured,index:activeIndex,unified,modes,titleKey:key,membershipKey:field}=getCycle();
+            const {slots:configured,index:activeIndex,unified,modes,titleKey:key,membershipKey:field,centerBlocks:center}=getCycle();
             visibleModes=modes;
             titleKey=key;
             membershipKey=field;
             slots=[...configured];
             index=activeIndex;
             unifiedSizes=structuredClone(unified);
+            centerBlocks.checked=center;
             cycleChecks.forEach((checkbox,position)=>{
                 checkbox.checked=slots[position][membershipKey] ?? slots[position].enabled;
                 slotButtons[position].parentElement.hidden=!visibleModes.includes(position);

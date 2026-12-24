@@ -160,9 +160,10 @@ export function polyrhythmRotationPeriod(state) {
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
     rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean, paletteTone,
-    {paletteAlternate, blockRotationOnly, presetIndex} = {}) {
+    {paletteAlternate, blockRotationOnly, presetIndex, centerBlocks} = {}) {
     return { version: 1, n, phase: 0,
         ...(presetIndex!==undefined ? {presetIndex} : {}),
+        ...(centerBlocks ? {centerBlocks:true} : {}),
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}),
         ...(blockRotationOnly ? {blockRotationOnly:true} : {}),
@@ -177,6 +178,7 @@ export function restorePolyrhythmState(state) {
     if (state?.version !== 1 || !Number.isInteger(state.n) || state.n < 1 || state.n > 327 ||
         !Number.isInteger(state.phase) || state.phase < 0 ||
         (state.presetIndex !== undefined && (!Number.isInteger(state.presetIndex) || !POLYRHYTHM_PRESETS[state.presetIndex])) ||
+        (state.centerBlocks !== undefined && typeof state.centerBlocks !== 'boolean') ||
         (state.blockRotationOnly !== undefined && typeof state.blockRotationOnly !== 'boolean') ||
         (state.coordinated !== undefined && typeof state.coordinated !== 'boolean') ||
         (state.paletteMean !== undefined && !['linear','circular'].includes(state.paletteMean)) ||
@@ -384,8 +386,12 @@ function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
 function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
     const rotation=state.rotation??DEFAULT_POLYRHYTHM_ROTATION;
     const {size,skipPercent,direction,steps} = rotation;
-    const shiftedOffset = state.blockRotationOnly ? Number(size < n) : n % size || 1;
-    const offset = shifted && !polyrhythmDisablesBlockShift(rotation) && (size === 2 || size < n) ? shiftedOffset : 0;
+    const remainder = n % size;
+    const shiftBlocks = shifted && !polyrhythmDisablesBlockShift(rotation) && (size === 2 || size < n);
+    const center = state.centerBlocks && size <= n && remainder >= 2;
+    // Retain the legacy origin for old recordings and for narrow remainders.
+    const offset = center ? Math.floor(remainder / 2) + Number(shiftBlocks)
+        : shiftBlocks ? (state.blockRotationOnly ? Number(size < n) : remainder || 1) : 0;
     const signedSteps = direction === 'clockwise' ? steps : -steps;
     if (skipPercent === 100) return;
     const repel=state.paletteTone==='repel';

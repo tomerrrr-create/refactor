@@ -197,6 +197,11 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === '' && key === 'evolutionTessellationHomes') { result[key] = validateTessellationHomes(value); continue; }
         if (path === '' && key === 'pulseControlPresets') { result[key]=validatePulseControlPresets(value); continue; }
         if (path === '' && ['polyrhythmUnifiedBlockSize','polyrhythmCircleBlockSize'].includes(key)) { result[key]=validatePolyrhythmUnifiedBlockSize(value); continue; }
+        if (path === '' && key === 'polyrhythmCenterBlocks') {
+            if (typeof value !== 'boolean') throw new Error('Invalid Polyrhythm block centering');
+            result[key]=value;
+            continue;
+        }
         if (path === 'cycles' && key === 'polyrhythm') { result[key]=validatePolyrhythmCycle(value); continue; }
         if (path === 'cycles' && key === 'pulseSparks') { result[key]=validatePulseCycle(value); continue; }
         if (path === 'rules' && key === 'pulseSparks') { result[key]=validatePulsePreferences(value); continue; }

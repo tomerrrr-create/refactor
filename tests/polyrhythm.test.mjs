@@ -7,6 +7,52 @@ import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspace
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
 const colors = board => board.map(tile=>tile.k);
 
+test('centering preserves complete blocks and the one-cell remainder on a 249-wide board',()=>{
+ const n=249;
+ for (const blockRotationOnly of [true,false]) {
+  for (const disableShift of [true,false]) {
+   for (const size of [8,17]) {
+    for (const shifted of [false,true]) {
+     const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size,disableShift};
+     const makeState=centerBlocks=>{
+      const state=createPolyrhythmState(n,undefined,false,rotation,0,undefined,undefined,{blockRotationOnly,centerBlocks});
+      state.phase=polyrhythmRotationPeriod(state)*(shifted ? 2 : 1)-1;
+      return state;
+     };
+     const centered=makeBoard(n),legacy=makeBoard(n);
+     runPolyrhythmGeneration(n,centered,restorePolyrhythmState(makeState(true)));
+     runPolyrhythmGeneration(n,legacy,restorePolyrhythmState(makeState(false)));
+     if (size===8) assert.deepEqual(centered,legacy);
+     else {
+      const offset=shifted && !disableShift ? 6 : 5;
+      const end=offset+14*size;
+      const middle=Math.floor(size/2);
+      for (let i=0;i<centered.length;i++) {
+       const x=i%n,y=Math.floor(i/n);
+       const inside=x>=offset && x<end && y>=offset && y<end;
+       const fixedCenter=(x-offset)%size===middle && (y-offset)%size===middle;
+       assert.equal(centered[i].k!==i,inside && !fixedCenter);
+      }
+      assert.notDeepEqual(centered,legacy);
+     }
+    }
+   }
+  }
+ }
+});
+
+test('centered block state and profile preference survive serialization independently',()=>{
+ const settings=defaultWorkspaceSettings();
+ assert.equal(settings.polyrhythmCenterBlocks??false,false);
+ settings.polyrhythmCenterBlocks=true;
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).polyrhythmCenterBlocks,true);
+ const state=createPolyrhythmState(249,undefined,false,{...DEFAULT_POLYRHYTHM_ROTATION,size:17},0,undefined,undefined,{centerBlocks:true});
+ assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(state))),state);
+ const {centerBlocks,...legacy}=state;
+ assert.deepEqual(restorePolyrhythmState(legacy),legacy);
+ assert.throws(()=>restorePolyrhythmState({...state,centerBlocks:'true'}),/Invalid Polyrhythm state/);
+});
+
 test('three horizontal beats and four vertical beats share one clockwise turn',()=>{
  const initial=[0,1,2,3];
  for(const [phase,expected] of [[0,initial],[2,[2,3,0,1]],[3,[1,0,3,2]],[11,[2,0,3,1]],[23,initial]]){
