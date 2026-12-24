@@ -1066,6 +1066,7 @@ body {
 #btnNudgeBrighter.simulation-active svg,
 #btnTuring.simulation-active svg,
 #btnPolyrhythm.simulation-active svg,
+#btnPolyrhythmCircles.simulation-active svg,
 #btnPulseSparks.simulation-active svg {
   stroke: var(--gold);
   stroke-width: 2.5; /* Make the icon lines thicker */
@@ -1078,7 +1079,7 @@ body {
 :root[data-simulation-running][data-simulation-effective-theme="gold"] .sim-mode-active :is(
   #btnGameOfLife, #btnMagnetModes, #btnBrightnessEvo, #btnShowBreatheMenu,
   #btnIslands, #btnGravitationalSort, #btnErosion, #btnDla, #btnContour, #btnTree,
-  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnPulseSparks, #btnPolyrhythm, #btnNudgeBrighter
+  #btnCymatics, #btnSpiral, #btnSandpile, #btnTuring, #btnPulseSparks, #btnPolyrhythm, #btnPolyrhythmCircles, #btnNudgeBrighter
 ):not(.simulation-active):not(:disabled) > svg {
   stroke: var(--sim-color);
 }
@@ -1209,6 +1210,7 @@ body {
 #btnSandpile svg,
 #btnTuring svg,
 #btnPolyrhythm svg,
+#btnPolyrhythmCircles svg,
 #btnPulseSparks svg,
 #btnShowBreatheMenu svg,
 #btnNudgeBrighter svg,
@@ -1220,9 +1222,9 @@ body {
     fill: var(--sim-color); /* צובע את האייקון המלא של DLA בכחול */
 }
 
-#btnPolyrhythm > svg { color: var(--sim-color); }
-#btnPolyrhythm.simulation-active > svg { color: var(--gold); stroke-width: 1.8; }
-#btnPolyrhythm.simulation-active > svg :is([data-polyrhythm-icon] > rect, .polyrhythm-circle-stack > circle) { stroke-width: 1.45; }
+:is(#btnPolyrhythm,#btnPolyrhythmCircles) > svg { color: var(--sim-color); }
+:is(#btnPolyrhythm,#btnPolyrhythmCircles).simulation-active > svg { color: var(--gold); stroke-width: 1.8; }
+:is(#btnPolyrhythm,#btnPolyrhythmCircles).simulation-active > svg :is([data-polyrhythm-icon] > rect, .polyrhythm-circle-stack > circle) { stroke-width: 1.45; }
 
 #btnNudgeBrighter svg {
     stroke-width: 1.8;
@@ -1577,7 +1579,7 @@ button, .ctrl {
 }
 #btnPalette, #btnColorPicker, #btnWind, #btnCycleSort, #btnResizeUp, #btnResizeDown, #btnToggleSimMode,
 #btnCymatics, #btnGameOfLife, #btnGravitationalSort, #btnContour, #btnTree, #btnSpiral,
-#btnMagnetModes, #btnSandpile, #btnTuring, #btnPulseSparks, #btnPolyrhythm, #btnNudgeBrighter, #btnNudgeDarker {
+#btnMagnetModes, #btnSandpile, #btnTuring, #btnPulseSparks, #btnPolyrhythm, #btnPolyrhythmCircles, #btnNudgeBrighter, #btnNudgeDarker {
   touch-action: none !important;
 }
 
@@ -2972,7 +2974,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #evolutionDrawerDialog .drawer-mark svg { width:28px; height:28px; }
 
 
-#btnCymatics { display:none; }
+#btnCymatics, #btnPolyrhythmCircles { display:none; }
 #cymaticsSettingsDialog .resonance-map-grid { grid-template-columns:repeat(3,minmax(44px,1fr)); width:min(100%,272px); }
 #cymaticsSettingsDialog .resonance-map-grid [hidden] { display:none; }
 #cymaticsSettingsDialog [data-cymatics-map] { flex-direction:column; gap:5px; padding:6px; }
@@ -3293,6 +3295,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-tone-options input:checked + span { background:#dfbc60; color:#211a0d; font-weight:600; }
 .polyrhythm-tone-options input:focus-visible + span { outline:2px solid var(--gold); outline-offset:2px; }
 .polyrhythm-cycle-item { display:grid; justify-items:center; }
+.polyrhythm-cycle-item[hidden] { display:none; }
 .polyrhythm-cycle-item label { display:grid; place-items:center; width:40px; min-height:32px; cursor:pointer; }
 .polyrhythm-cycle-item input { margin:0; width:17px; height:17px; accent-color:var(--gold); }
 @media(max-width:380px) {

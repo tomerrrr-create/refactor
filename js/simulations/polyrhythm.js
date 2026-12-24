@@ -38,7 +38,9 @@ export const POLYRHYTHM_PRESETS = Object.freeze([
         blendSharedBeat:false,
         reduceFlicker:false,
         smoothTransition:false,
-        rotationFramesOnly:false
+        rotationFramesOnly:false,
+        enabled:false,
+        enabledInDualMode:true
     }))
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','repel','single','blockSingle','blockFarthest']);
@@ -69,11 +71,11 @@ export function validatePolyrhythmCycle(slots) {
     const ordered = legacyOrder ? [slots[0],slots[2],slots[1]] : slots;
     const configured = [...ordered,...POLYRHYTHM_PRESETS.slice(ordered.length)];
     const normalized = POLYRHYTHM_PRESETS.map((_,index)=>{
-        const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,reduceFlicker,
+        const {ratio,rotation,displayEffects,blendSharedBeat,smoothTransition,enabled=true,enabledInDualMode,reduceFlicker,
             paletteInfluence=false,circularMean=false,paletteTone:savedTone='towardMean',rotationFramesOnly=true,noIntermediateColors,
             paletteAlternate, blockRotationOnly} = configured[index] ?? {};
         const paletteTone=savedTone==='cycleForward' ? 'repel' : savedTone;
-        const savedFlags=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker,noIntermediateColors,paletteAlternate,blockRotationOnly];
+        const savedFlags=[displayEffects,blendSharedBeat,smoothTransition,reduceFlicker,noIntermediateColors,paletteAlternate,blockRotationOnly,enabledInDualMode];
         if (!ratio || !rotation || typeof enabled !== 'boolean' ||
             savedFlags.some(value=>value!==undefined && typeof value!=='boolean') ||
             typeof paletteInfluence !== 'boolean' || typeof circularMean !== 'boolean' || typeof rotationFramesOnly !== 'boolean' ||
@@ -96,7 +98,8 @@ export function validatePolyrhythmCycle(slots) {
             size===2 && skipPercent===0 && steps===2 && display.blendSharedBeat) {
             return {ratio:{horizontal:4,vertical:8},rotation:{size:4,skipPercent,steps,...shiftPreference},...display,...influence,enabled};
         }
-        return {ratio:beats,rotation:{size,skipPercent,steps,...shiftPreference},...display,...influence,...(blockRotationOnly ? {blockRotationOnly} : {}),enabled};
+        const membership=polyrhythmUnifiedBlockGroup(index)==='circles' ? {enabled,enabledInDualMode:enabledInDualMode??enabled} : {enabled};
+        return {ratio:beats,rotation:{size,skipPercent,steps,...shiftPreference},...display,...influence,...(blockRotationOnly ? {blockRotationOnly} : {}),...membership};
     });
     if (!normalized.some(slot=>slot.enabled)) throw new Error('Polyrhythm cycle needs an enabled slot');
     return normalized;
@@ -157,8 +160,9 @@ export function polyrhythmRotationPeriod(state) {
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
     rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean, paletteTone,
-    {paletteAlternate, blockRotationOnly} = {}) {
+    {paletteAlternate, blockRotationOnly, presetIndex} = {}) {
     return { version: 1, n, phase: 0,
+        ...(presetIndex!==undefined ? {presetIndex} : {}),
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}),
         ...(blockRotationOnly ? {blockRotationOnly:true} : {}),
@@ -172,6 +176,7 @@ export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coord
 export function restorePolyrhythmState(state) {
     if (state?.version !== 1 || !Number.isInteger(state.n) || state.n < 1 || state.n > 327 ||
         !Number.isInteger(state.phase) || state.phase < 0 ||
+        (state.presetIndex !== undefined && (!Number.isInteger(state.presetIndex) || !POLYRHYTHM_PRESETS[state.presetIndex])) ||
         (state.blockRotationOnly !== undefined && typeof state.blockRotationOnly !== 'boolean') ||
         (state.coordinated !== undefined && typeof state.coordinated !== 'boolean') ||
         (state.paletteMean !== undefined && !['linear','circular'].includes(state.paletteMean)) ||

@@ -235,9 +235,10 @@ test('current three-slot exports gain Chord without changing saved settings',()=
 
 test('cycle membership is independent of editable slots and requires one enabled slot',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
- assert.deepEqual(slots.map(slot=>slot.enabled),[true,true,false,true,true,true,true]);
+ assert.deepEqual(slots.map(slot=>slot.enabled),[true,true,false,true,false,false,false]);
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['weave','standard','chord','weaveCircle','standardCircle','chordCircle','echoes']);
- assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[1,0,3,4,5,6]);
+ assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[1,0,3]);
+ assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabledInDualMode),[4,5,6]);
  assert.deepEqual(DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,{enabled:true,size:8});
  assert.deepEqual(DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,{enabled:true,size:1});
  assert.deepEqual(POLYRHYTHM_CYCLE.map(polyrhythmUnifiedBlockGroup),['squares','squares','squares','circles','circles','circles',undefined]);
@@ -252,9 +253,11 @@ test('cycle membership is independent of editable slots and requires one enabled
  slots[1].enabled=true;
  slots[2].enabled=false;
  slots.slice(3).forEach(slot=>{slot.enabled=false;});
+ slots[5].enabledInDualMode=false;
  slots[0].rotation.size=7;
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm;
  assert.deepEqual(restored.map(slot=>slot.enabled),[false,true,false,false,false,false,false]);
+ assert.deepEqual(restored.slice(4).map(slot=>slot.enabledInDualMode),[true,false,true]);
  assert.equal(restored[0].rotation.size,7);
  slots[1].enabled=false;
  assert.throws(()=>validatePolyrhythmCycle(slots),/needs an enabled slot/);
@@ -521,4 +524,12 @@ test('rotation-only display follows the shared-turn period and is a per-slot opt
  assert.equal(createPolyrhythmState(249).rotationFramesOnly,undefined);
  assert.equal(createPolyrhythmState(249).noIntermediateColors,undefined);
  assert.throws(()=>validatePolyrhythmCycle(slots.map(slot=>({...slot,noIntermediateColors:'true'}))),/cycle slot/);
+});
+
+test('dual Polyrhythm recordings preserve the shortcut identity with their effective engine rules',()=>{
+ const state=createPolyrhythmState(21,undefined,false,{...DEFAULT_POLYRHYTHM_ROTATION,size:1,disableShift:true});
+ const recorded={...state,presetIndex:5};
+ assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(recorded))),recorded);
+ assert.deepEqual(restorePolyrhythmState(state),state);
+ assert.throws(()=>restorePolyrhythmState({...recorded,presetIndex:7}),/Invalid Polyrhythm state/);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateEvolutionSlots,INTERNAL_NAV_SLOTS,DEFAULT_EVOLUTION_LAYOUT,EVOLUTION_CATALOG,moveEvolutionSlot,isPatternEvolution} from '../js/evolution-drawer-settings.js';
-const catalogue=EVOLUTION_CATALOG.map(e=>e.id).sort();
+const catalogue=EVOLUTION_CATALOG.filter(e=>!e.optional).map(e=>e.id).sort();
 test('canonical customized layouts keep their exact positions across repeated loads',()=>{
  for(let from=0;from<DEFAULT_EVOLUTION_LAYOUT.length;from++)for(let to=0;to<DEFAULT_EVOLUTION_LAYOUT.length;to++){
   if(DEFAULT_EVOLUTION_LAYOUT[from]===null||INTERNAL_NAV_SLOTS.includes(to))continue;
@@ -12,7 +12,7 @@ test('canonical customized layouts keep their exact positions across repeated lo
 test('legacy migrations remain complete and idempotent across arbitrary saved arrangements',()=>{
  let seed=17;
  for(let trial=0;trial<150;trial++){
-  const olderIds=EVOLUTION_CATALOG.map(e=>e.id).filter(id=>!isPatternEvolution(id)&&!['tree','pulseSparks','polyrhythm'].includes(id));
+  const olderIds=EVOLUTION_CATALOG.filter(e=>!e.optional).map(e=>e.id).filter(id=>!isPatternEvolution(id)&&!['tree','pulseSparks','polyrhythm'].includes(id));
   const raw=[...Array(20-olderIds.length).fill(null),...olderIds];
   for(let i=19;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[raw[i],raw[j]]=[raw[j],raw[i]];}
   const before=[...raw],result=validateEvolutionSlots(raw);
