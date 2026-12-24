@@ -1,4 +1,4 @@
-import { parkTessellationModes } from '../js/evolution-drawer-settings.js';
+import { parkTessellationModes, placePolyrhythmCircles } from '../js/evolution-drawer-settings.js';
 import { INITIAL_CRACKS_GROWTH, DEFAULT_CRACKS_GROWTH } from '../js/cracks-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from '../js/evolution-tuning.js';
 import { POLYRHYTHM_PRESETS, validatePolyrhythmCycle } from '../js/simulations/polyrhythm.js';
@@ -88,12 +88,17 @@ test('factory sort defaults upgrade once and preserve edited profiles and legacy
     stored.profiles[1].draft.settings.sortCycle = custom;
     stored.profiles[2].saved.settings.sortCycle = [...PREVIOUS_DEFAULT_SORT_CYCLE];
     stored.profiles[2].draft.settings.sortCycle = [...PREVIOUS_DEFAULT_SORT_CYCLE];
+    Object.assign(stored.profiles[0].saved.settings.simulationPreferences ??= {},{cycleLayoutVersion:1,resonanceCycle:[3,4,1,7,6]});
+    Object.assign(stored.profiles[0].draft.settings.simulationPreferences ??= {},{cycleLayoutVersion:1,resonanceCycle:[3,4,1,7,6]});
+    Object.assign(stored.profiles[1].draft.settings.simulationPreferences ??= {},{cycleLayoutVersion:1,resonanceCycle:[3,7]});
     disk.setItem(PROFILE_STORAGE_KEY, JSON.stringify(stored));
     const upgraded = createProfileState(initial(), disk);
     assert.deepEqual(upgraded.draft(0).settings.sortCycle, DEFAULT_SORT_CYCLE);
     assert.deepEqual(upgraded.draft(1).settings.sortCycle, custom);
     assert.deepEqual(upgraded.draft(2).settings.sortCycle, DEFAULT_SORT_CYCLE);
-    assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).defaultsVersion, 25);
+    assert.deepEqual(upgraded.draft(0).settings.simulationPreferences.resonanceCycle,[6,3]);
+    assert.deepEqual(upgraded.draft(1).settings.simulationPreferences.resonanceCycle,[3,7]);
+    assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).defaultsVersion, 26);
     const oldCycle = change(upgraded.draft(), settings => { settings.sortCycle = [...LEGACY_DEFAULT_SORT_CYCLE]; });
     upgraded.replace(oldCycle);
     assert.deepEqual(createProfileState(initial(), disk).draft().settings.sortCycle, LEGACY_DEFAULT_SORT_CYCLE);
@@ -586,7 +591,7 @@ test('version 11 updates former profile-one defaults without losing custom draft
     disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({profileOneStartupVersion: 1, version: 1,defaultsVersion:10,selected:0,profiles}));
     const state=createProfileState(initial(),disk);state.persist();
     const saved=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
-    assert.equal(saved.defaultsVersion,25);
+    assert.equal(saved.defaultsVersion, 26);
     assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0,{legacyOrder:true}).settings.startup);
     profiles[0].draft.settings.evolutionOrientedLayout=true;
     profiles[0].draft.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
@@ -755,10 +760,19 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   'breathe','octagonal','pinwheel-map'
  ];
  const factory=[0,1,2].map(index=>factoryProfileSnapshot(index));
- assert.deepEqual(factory[0].settings.evolutionSlots,focusLayout);
+ const opalineLayout=[
+  'sandpile','contour','gameOfLife','brightnessEvo','islands',
+  'nudgeBrighter','gravitationalSort',null,'erosion','magnet',
+  null,'tree','network','cymatics',null,
+  'spiral','polyrhythmCircles',null,'polyrhythm','ink',
+  null,null,'apollonian',null,null,
+  'dla','crystal',null,'voronoi','turing',
+  'breathe','octagonal','pinwheel-map','fibonacci','pulseSparks'
+ ];
+ assert.deepEqual(factory[0].settings.evolutionSlots,opalineLayout);
  assert.deepEqual(factory[2].settings.evolutionSlots,oldFirst);
  const fresh=createProfileState(initial(),storage());
- assert.deepEqual(fresh.draft(0).settings.evolutionSlots,focusLayout);
+ assert.deepEqual(fresh.draft(0).settings.evolutionSlots,opalineLayout);
  assert.deepEqual(fresh.draft(2).settings.evolutionSlots,oldFirst);
 
  const profiles=factory.map(snapshot=>({saved:structuredClone(snapshot),draft:structuredClone(snapshot)}));
@@ -786,6 +800,20 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
  assert.deepEqual(createProfileState(initial(),disk).draft(0),factory[0]);
  upgraded.replace(factory[2]);
  assert.deepEqual(createProfileState(initial(),disk).draft(2),factory[2]);
+
+ // The former default, including its automatically placed circle control, migrates.
+ // A custom draft and the user's saved orientation choice are retained.
+ profiles[0].saved.settings.evolutionSlots=placePolyrhythmCircles(focusLayout);
+ profiles[0].draft.settings.evolutionSlots=custom;
+ profiles[0].draft.settings.evolutionOrientedLayout=false;
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
+  version:1,defaultsVersion:25,profileOneStartupVersion:1,profileOneEvolutionLayoutVersion:1,
+  selected:0,profiles
+ }));
+ const current=createProfileState(initial(),disk);
+ assert.deepEqual(current.draft(0).settings.evolutionSlots,custom);
+ assert.equal(current.draft(0).settings.evolutionOrientedLayout,false);
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,opalineLayout);
 });
 
 test('profiles 1 and 3 use Circle in their factory Circular Modes cycle and retain custom cycles', () => {

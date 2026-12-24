@@ -31,9 +31,10 @@ test('a draft starts from native cycle preferences and reset restores factory ch
     const legacy = structuredClone(original);
     legacy.families.gravitationalSort.unshift(legacy.families.spiral.pop());
     legacy.families.ink.push(...legacy.families.cymatics.filter(({ id }) => ['circular', 'cosmic'].includes(id)));
-    assert.deepEqual(active('cymatics'), ['circular', 'interference', 'diagonal', 'heart', 'cosmic']);
+    assert.deepEqual(active('cymatics'), ['cosmic', 'circular']);
     delete legacy.families.cymatics;
-    const upgraded = { ...legacy, families: { ...legacy.families, cymatics: original.families.cymatics.filter(({ id }) => !['circular', 'cosmic'].includes(id)) } };
+    const inheritedResonance = ['grid','interference','diagonal','clouds','heart'].map(id=>({id,inCycle:id!=='grid' && id!=='clouds'}));
+    const upgraded = { ...legacy, families: { ...legacy.families, cymatics: inheritedResonance } };
     assert.deepEqual(validateModeLayout(legacy), upgraded, 'Older exports keep their assignments');
     assert.deepEqual(loadModeLayout({ getItem: () => JSON.stringify(legacy) }), upgraded);
     legacy.families.ink.pop();

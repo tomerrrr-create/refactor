@@ -60,8 +60,11 @@ export function validateModeLayout(value) {
         families[family] = modes;
     }
     if (seen.size !== LAYOUT_MODES.size - legacyResonanceMaps.length) return null;
-    // Before Resonance was editable, the two Empathy modes could already be moved.
-    if (legacy) families.cymatics = createModeLayout().families.cymatics.filter(({ id }) => !seen.has(id));
+    // Older layouts had no Resonance family. Preserve the cycle they inherited at the time.
+    if (legacy) {
+        const order=['circular','grid','interference','diagonal','clouds','heart','cosmic'];
+        families.cymatics=order.filter(id=>!seen.has(id)).map(id=>({id,inCycle:id!=='grid' && id!=='clouds'}));
+    }
     return { version: 1, families };
 }
 
