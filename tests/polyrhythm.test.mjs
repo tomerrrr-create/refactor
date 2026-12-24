@@ -242,7 +242,7 @@ test('The Default preset rotates without pair swaps and colors only on alternate
  assert.equal(chord.circularMean,undefined);
  assert.equal(chord.paletteAlternate,undefined);
  for (const key of ['blendSharedBeat','reduceFlicker','smoothTransition','rotationFramesOnly','noIntermediateColors']) {
-  assert.equal(chord[key],true,key);
+  assert.equal(chord[key],standard[key],key);
  }
  assert.equal(standard.blockRotationOnly,true);
  assert.equal(standard.rotation.size,8);
@@ -313,8 +313,12 @@ test('block groups keep their own controls and retain individual preset sizes an
  slots[2].rotation.skipPercent=14;
  const settings=defaultWorkspaceSettings();
  const groups=structuredClone(DEFAULT_POLYRHYTHM_BLOCK_GROUPS);
+ assert.deepEqual(resolvePolyrhythmBlockGroups(settings,slots),{
+  squares:{enabled:true,size:8,disableShift:false,centerBlocks:true},
+  circles:{enabled:true,size:1,disableShift:true,centerBlocks:true}
+ });
  Object.assign(groups.squares,{size:17,disableShift:true,centerBlocks:true});
- Object.assign(groups.circles,{size:6,disableShift:false});
+ Object.assign(groups.circles,{size:6,disableShift:false,centerBlocks:false});
  settings.polyrhythmBlockGroups=groups;
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
  assert.deepEqual(resolvePolyrhythmBlockGroups(restored,slots),groups);
@@ -427,7 +431,7 @@ test('coordinated motion preserves a circular gradient across repeated shared be
 test('circle slots default to palette colors only and old display preferences are preserved',()=>{
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>[slot.blendSharedBeat,slot.reduceFlicker,slot.smoothTransition,slot.rotationFramesOnly,slot.noIntermediateColors]),[
-  [true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],[true,true,true,true,true],
+  [true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],
   [false,false,false,false,true],[false,false,false,false,true],[false,false,false,false,true]
  ]);
  const slots=defaults.map((slot,i)=>({...slot,blendSharedBeat:i!==0,smoothTransition:i===0,reduceFlicker:i===2}));

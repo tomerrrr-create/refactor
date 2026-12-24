@@ -19,8 +19,8 @@ export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UN
 }
 
 export const DEFAULT_POLYRHYTHM_BLOCK_GROUPS = Object.freeze({
-    squares:Object.freeze({...DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,disableShift:false,centerBlocks:false}),
-    circles:Object.freeze({...DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,disableShift:true,centerBlocks:false})
+    squares:Object.freeze({...DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,disableShift:false,centerBlocks:true}),
+    circles:Object.freeze({...DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,disableShift:true,centerBlocks:true})
 });
 
 export function validatePolyrhythmBlockGroups(value) {
@@ -38,7 +38,7 @@ const originalPresets = [
     { name:'standard', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'cycle', paletteAlternate:true, enabled:true },
     { name:'weave', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, circularMean:true, paletteTone:'towardMean', paletteAlternate:true, enabled:true },
     { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:false },
-    { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:true, smoothTransition:true, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'repel', enabled:true }
+    { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'repel', enabled:true }
 ];
 const circlePresetSources = [1,0,3];
 export const POLYRHYTHM_PRESETS = Object.freeze([
