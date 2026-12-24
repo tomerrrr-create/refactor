@@ -1,6 +1,6 @@
 import { focusSettingsHeading } from './dialog-focus.js';
 import { POLYRHYTHM_PRESETS, POLYRHYTHM_CYCLE, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
-    POLYRHYTHM_MIN_BLOCK_SIZE, POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS, polyrhythmUnifiedBlockGroup } from './simulations/polyrhythm.js';
+    POLYRHYTHM_MIN_BLOCK_SIZE, POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS, DEFAULT_POLYRHYTHM_BLOCK_GROUPS, polyrhythmUnifiedBlockGroup } from './simulations/polyrhythm.js';
 
 const displayOptions=[
     ['blendSharedBeat','polyrhythm_display_blend'],
@@ -287,8 +287,9 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
     }
     resetButton.onclick = () => {
-        const unified=blockGroups[polyrhythmUnifiedBlockGroup(index)].enabled;
-        if (unified) storeBlockSize();
+        const group=polyrhythmUnifiedBlockGroup(index);
+        const unified=blockGroups[group].enabled;
+        blockGroups[group]={...DEFAULT_POLYRHYTHM_BLOCK_GROUPS[group]};
         const {enabled,enabledInDualMode}=slots[index];
         const preset={...POLYRHYTHM_PRESETS[index],enabled,enabledInDualMode};
         slots[index]=unified
