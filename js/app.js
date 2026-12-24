@@ -5323,7 +5323,10 @@ function polyrhythmControlModes(control) {
 }
 function enabledPolyrhythmCycle(control='polyrhythm') {
     const modes=polyrhythmControlModes(control);
-    const enabled=modes.filter(index=>polyrhythmSlots[index].enabled);
+    const enabled=modes.filter(index=>{
+        const slot=polyrhythmSlots[index];
+        return control==='polyrhythmCircles' ? slot.enabledInDualMode ?? slot.enabled : slot.enabled;
+    });
     return enabled.length ? enabled : modes.slice(0,1);
 }
 function polyrhythmControlLabel(control) {
@@ -8090,7 +8093,12 @@ updateBrightnessEvoButtonUI();
         const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         dom.btnPolyrhythmCircles.append(dom.btnPolyrhythm.querySelector('svg').cloneNode(true));
         const polyrhythmSettingsUI=createPolyrhythmSettingsDialog({
-            getCycle:()=>({slots:polyrhythmSlots,index:polyrhythmIndex,modes:polyrhythmControlModes(activePolyrhythmControl()),titleKey:polyrhythmControlLabel(activePolyrhythmControl()),unified:{squares:polyrhythmUnifiedBlockSize,circles:polyrhythmCircleBlockSize}}),saveCycle:savePolyrhythmSettings,
+            getCycle:()=>{
+                const control=activePolyrhythmControl();
+                return {slots:polyrhythmSlots,index:polyrhythmIndex,modes:polyrhythmControlModes(control),titleKey:polyrhythmControlLabel(control),
+                    membershipKey:control==='polyrhythmCircles' ? 'enabledInDualMode' : 'enabled',
+                    unified:{squares:polyrhythmUnifiedBlockSize,circles:polyrhythmCircleBlockSize}};
+            },saveCycle:savePolyrhythmSettings,
             iconButton:dom.btnPolyrhythm,getText,getLang:getCurrentLang,onLanguageChange
         });
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});

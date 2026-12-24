@@ -97,7 +97,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             section.open=true;
         }
     },true);
-    let slots, index, lastPaletteTone, unifiedSizes, sizeIsUnified, shiftOverride, visibleModes, titleKey;
+    let slots, index, lastPaletteTone, unifiedSizes, sizeIsUnified, shiftOverride, visibleModes, titleKey, membershipKey;
     const cycleChecks=[];
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
         const button=document.createElement('button');
@@ -220,6 +220,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     form.addEventListener('change',updateSummaries);
     function readValues() {
         return {
+            ...slots[index],
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             blockRotationOnly:blockRotationOnly.checked,
             rotation:{...slots[index].rotation,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber,disableShift:shiftOverride},
@@ -286,7 +287,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     }
     resetButton.onclick = () => {
         if (sizeIsUnified) storeBlockSize();
-        const preset=POLYRHYTHM_PRESETS[index];
+        const {enabled,enabledInDualMode}=slots[index];
+        const preset={...POLYRHYTHM_PRESETS[index],enabled,enabledInDualMode};
         slots[index]=sizeIsUnified
             ? {...preset,rotation:{...preset.rotation,size:slots[index].rotation.size}}
             : preset;
@@ -298,7 +300,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         event.preventDefault();
         storeBlockSize();
         slots[index]=readValues();
-        const configured=slots.map((slot,position)=>({...slot,enabled:cycleChecks[position].checked}));
+        const configured=slots.map((slot,position)=>visibleModes.includes(position) ? {...slot,[membershipKey]:cycleChecks[position].checked} : slot);
         if (saveCycle(configured,index,unifiedSizes)) dialog.close();
     });
     onLanguageChange(() => { if (dialog.open) renderLabels(); });
@@ -306,14 +308,15 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         open() {
             advanced.open=false;
             for (const section of sections) section.open=false;
-            const {slots:configured,index:activeIndex,unified,modes,titleKey:key}=getCycle();
+            const {slots:configured,index:activeIndex,unified,modes,titleKey:key,membershipKey:field}=getCycle();
             visibleModes=modes;
             titleKey=key;
+            membershipKey=field;
             slots=[...configured];
             index=activeIndex;
             unifiedSizes=structuredClone(unified);
             cycleChecks.forEach((checkbox,position)=>{
-                checkbox.checked=slots[position].enabled;
+                checkbox.checked=slots[position][membershipKey] ?? slots[position].enabled;
                 slotButtons[position].parentElement.hidden=!visibleModes.includes(position);
             });
             if (!visibleModes.some(position=>cycleChecks[position].checked)) cycleChecks[visibleModes[0]].checked=true;
