@@ -2,7 +2,7 @@
 import { isPatternEvolution, COMBINED_PATTERN_MEMBERS } from './evolution-drawer-settings.js';
 
 // Browser storage preserves the legacy preference and defaults for older profiles.
-export const DEFAULT_EXPERIMENT_VISIBILITY = Object.freeze({ spiral:true, breathe:false, fibonacci:true, tree:true, treeVariants:false, treeGrowthDebug:false });
+export const DEFAULT_EXPERIMENT_VISIBILITY = Object.freeze({ spiral:true, breathe:false, fibonacci:true, tree:true, treeVariants:false, treeGrowthDebug:false, polyrhythmCircles:false });
 const PATTERNS_COMBINED = { id:'patternsCombined', key:'drawer_patterns_combined', defaultVisible:true, requires:'patterns' };
 export const EXPERIMENTAL_SIMULATIONS = Object.freeze([
     {id:'spiral',button:'btnSpiral',key:'tooltip_spiral',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.spiral},
@@ -11,6 +11,7 @@ export const EXPERIMENTAL_SIMULATIONS = Object.freeze([
     {id:'tree',button:'btnTree',category:'tree',key:'tree_enabled',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.tree},
     {id:'treeVariants',category:'tree',requires:'tree',key:'tree_comparison_modes',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeVariants},
     {id:'treeGrowthDebug',category:'tree',requires:'tree',key:'tree_growth_log',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug},
+    {id:'polyrhythmCircles',button:'btnPolyrhythmCircles',key:'polyrhythm_dual_mode',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.polyrhythmCircles},
     {id:'patterns',key:'drawer_patterns',defaultVisible:true,sessionOnly:true},
     PATTERNS_COMBINED
 ].map(Object.freeze));

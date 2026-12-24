@@ -1,4 +1,4 @@
-import { POLYRHYTHM_CYCLE } from './simulations/polyrhythm.js';
+import { POLYRHYTHM_CYCLE, polyrhythmUnifiedBlockGroup } from './simulations/polyrhythm.js';
 import { PULSE_PRESET_CYCLE } from './simulations/pulse-sparks.js';
 import { DEFAULT_TREE_CYCLE_MODE } from './tree-settings.js';
 import { DEFAULT_WIND_SETTINGS } from './wind-settings.js';
@@ -13,7 +13,7 @@ export const DEFAULT_REMEMBER_SIMULATION_MODES = true;
 export const evolutionModeKey = simulation => ['nudgeBrighter','nudgeDarker'].includes(simulation) ? 'nudge' : simulation;
 // First human-cycle choices. Turing and one-shot utilities have no cycle.
 export const DEFAULT_EVOLUTION_CYCLE_MODES = Object.freeze({
-    gameOfLife:'personal',polyrhythm:POLYRHYTHM_CYCLE[0],sandpile:'personal',pulseSparks:PULSE_PRESET_CYCLE[0],gravitationalSort:'up',spiral:DEFAULT_GEOMETRIC_FLOW_CYCLE[0],
+    gameOfLife:'personal',polyrhythm:POLYRHYTHM_CYCLE[0],polyrhythmCircles:POLYRHYTHM_CYCLE.find(index=>polyrhythmUnifiedBlockGroup(index)==='circles'),sandpile:'personal',pulseSparks:PULSE_PRESET_CYCLE[0],gravitationalSort:'up',spiral:DEFAULT_GEOMETRIC_FLOW_CYCLE[0],
     magnet:MAGNET_CYCLE[1],brightnessEvo:'brightness',dla:'genetics',breathe:'solo',
     ink:'turbine2',network:'spatial',fibonacci:FIBONACCI_MODES[0],erosion:'channels',islands:'classic',tree:DEFAULT_TREE_CYCLE_MODE,contour:'all',cymatics:INITIAL_CYMATICS_RULES.resonanceVersion,nudge:'nudgeBrighter',wind:DEFAULT_WIND_SETTINGS.mode
 });

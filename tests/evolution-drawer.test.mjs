@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,INTERNAL_NAV_SLOTS,loadDrawerNames,persistDrawerNames,validateEvolutionSlots,assignEvolutionSlot,moveEvolutionSlot,evolutionSlotOrder,parkTessellationModes,restoreTessellationModes} from '../js/evolution-drawer-settings.js';
+import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,INTERNAL_NAV_SLOTS,loadDrawerNames,persistDrawerNames,validateEvolutionSlots,placePolyrhythmCircles,assignEvolutionSlot,moveEvolutionSlot,evolutionSlotOrder,parkTessellationModes,restoreTessellationModes} from '../js/evolution-drawer-settings.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings,validateWorkspaceSettings} from '../js/workspace-settings.js';
 import {translations} from '../js/i18n.js';
 const ids=slots=>slots.filter(id=>id!==null).sort();
-const complete=slots=>{assert.deepEqual(ids(slots),EVOLUTION_CATALOG.map(e=>e.id).sort());assert(INTERNAL_NAV_SLOTS.every(i=>slots[i]===null));};
+const complete=slots=>{assert.deepEqual(ids(slots),EVOLUTION_CATALOG.filter(e=>!e.optional || slots.includes(e.id)).map(e=>e.id).sort());assert(INTERNAL_NAV_SLOTS.every(i=>slots[i]===null));};
 test('permanent drawers reserve bottom center and retain the approved default order',()=>{
  assert.equal(DEFAULT_EVOLUTION_LAYOUT.length,30);
  assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(0,10),['sandpile','magnet','gameOfLife','brightnessEvo','islands','nudgeBrighter','gravitationalSort',null,'erosion','contour']);
@@ -146,4 +146,14 @@ test('Tessellations releases slots and restores only the places still free after
  assert.equal(restored.at(-1),'octagonal');
  complete(restored);
  assert.throws(()=>validateWorkspaceSettings({...settings,evolutionTessellationHomes:{octagonal:27}}));
+});
+
+test('the optional circular Polyrhythm control takes a free tile and keeps a saved placement',()=>{
+ const layout=placePolyrhythmCircles(DEFAULT_EVOLUTION_LAYOUT);
+ assert.equal(layout[28],'polyrhythmCircles');
+ assert(layout.every((id,index)=>index===28 || id===DEFAULT_EVOLUTION_LAYOUT[index]));
+ assert.deepEqual(validateEvolutionSlots(layout),layout);
+ const moved=moveEvolutionSlot(layout,28,0);
+ assert.deepEqual(placePolyrhythmCircles(moved),moved);
+ assert(!validateEvolutionSlots(DEFAULT_EVOLUTION_LAYOUT).includes('polyrhythmCircles'));
 });
