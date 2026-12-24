@@ -1,11 +1,84 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
- DEFAULT_POLYRHYTHM_ROTATION,DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,polyrhythmUnifiedBlockGroup,usesPolyrhythmUnifiedBlockSize,POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
+ DEFAULT_POLYRHYTHM_ROTATION,DEFAULT_POLYRHYTHM_BLOCK_GROUPS,polyrhythmUnifiedBlockGroup,polyrhythmGroupRotation,resolvePolyrhythmBlockGroups,POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
 const colors = board => board.map(tile=>tile.k);
+
+test('centering preserves complete blocks and the one-cell remainder on a 249-wide board',()=>{
+ const n=249;
+ for (const blockRotationOnly of [true,false]) {
+  for (const disableShift of [true,false]) {
+   for (const size of [8,17]) {
+    for (const shifted of [false,true]) {
+     const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size,disableShift};
+     const makeState=centerBlocks=>{
+      const state=createPolyrhythmState(n,undefined,false,rotation,0,undefined,undefined,{blockRotationOnly,centerBlocks});
+      state.phase=polyrhythmRotationPeriod(state)*(shifted ? 2 : 1)-1;
+      return state;
+     };
+     const centered=makeBoard(n),legacy=makeBoard(n);
+     runPolyrhythmGeneration(n,centered,restorePolyrhythmState(makeState(true)));
+     runPolyrhythmGeneration(n,legacy,restorePolyrhythmState(makeState(false)));
+     if (size===8) assert.deepEqual(centered,legacy);
+     else {
+      const offset=shifted && !disableShift ? 6 : 5;
+      const end=offset+14*size;
+      const middle=Math.floor(size/2);
+      for (let i=0;i<centered.length;i++) {
+       const x=i%n,y=Math.floor(i/n);
+       const inside=x>=offset && x<end && y>=offset && y<end;
+       const fixedCenter=(x-offset)%size===middle && (y-offset)%size===middle;
+       assert.equal(centered[i].k!==i,inside && !fixedCenter);
+      }
+      assert.notDeepEqual(centered,legacy);
+     }
+    }
+   }
+  }
+ }
+});
+
+test('centered block state and profile preference survive serialization independently',()=>{
+ const settings=defaultWorkspaceSettings();
+ assert.equal(settings.polyrhythmCenterBlocks??false,false);
+ settings.polyrhythmCenterBlocks=true;
+ assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).polyrhythmCenterBlocks,true);
+ const state=createPolyrhythmState(249,undefined,false,{...DEFAULT_POLYRHYTHM_ROTATION,size:17},0,undefined,undefined,{centerBlocks:true});
+ assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(state))),state);
+ const {centerBlocks,...legacy}=state;
+ assert.deepEqual(restorePolyrhythmState(legacy),legacy);
+ assert.throws(()=>restorePolyrhythmState({...state,centerBlocks:'true'}),/Invalid Polyrhythm state/);
+});
+
+test('wide perimeters use extra rows both for the mean and for color changes',()=>{
+ const n=7;
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:4,disableShift:true};
+ const initial=makeBoard(n).map((tile,i)=>{
+  const x=i%n,y=Math.floor(i/n);
+  const k=x>5||y>5 ? 0 : x>0&&x<5&&y>0&&y<5 ? 5 : 6;
+  return {...tile,k,v:k};
+ });
+ const run=(perimeterWidth,source=initial)=>{
+  const board=structuredClone(source);
+  const state=createPolyrhythmState(n,undefined,false,rotation,0,'linear','cycle',
+      {centerBlocks:true,blockRotationOnly:true,perimeterWidth});
+  state.phase=1;
+  const replay=restorePolyrhythmState(JSON.parse(JSON.stringify(state)));
+  assert.equal(replay.perimeterWidth,perimeterWidth===1 ? undefined : perimeterWidth);
+  runPolyrhythmGeneration(n,board,replay,null,10);
+  return board;
+ };
+ const narrow=run(1),wide=run(2);
+ assert.equal(narrow[n+1].k,6,'immediate perimeter has a higher mean');
+ assert.equal(wide[n+1].k,5,'wider perimeter lowers the outside mean');
+ assert.equal(narrow[3*n+6].k,0,'outside the narrow perimeter');
+ assert.equal(wide[3*n+6].k,9,'the second outside row is changed once');
+ assert.deepEqual(run(4),wide,'the wider ring clips at the board edge');
+ assert.throws(()=>restorePolyrhythmState({...createPolyrhythmState(n),perimeterWidth:5}),/Invalid Polyrhythm state/);
+});
 
 test('three horizontal beats and four vertical beats share one clockwise turn',()=>{
  const initial=[0,1,2,3];
@@ -196,7 +269,7 @@ test('The Default preset rotates without pair swaps and colors only on alternate
  assert.equal(chord.circularMean,undefined);
  assert.equal(chord.paletteAlternate,undefined);
  for (const key of ['blendSharedBeat','reduceFlicker','smoothTransition','rotationFramesOnly','noIntermediateColors']) {
-  assert.equal(chord[key],true,key);
+  assert.equal(chord[key],standard[key],key);
  }
  assert.equal(standard.blockRotationOnly,true);
  assert.equal(standard.rotation.size,8);
@@ -239,14 +312,11 @@ test('cycle membership is independent of editable slots and requires one enabled
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['weave','standard','chord','weaveCircle','standardCircle','chordCircle','echoes']);
  assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[1,0,3]);
  assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabledInDualMode),[4,5,6]);
- assert.deepEqual(DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,{enabled:true,size:8});
- assert.deepEqual(DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,{enabled:true,size:1});
- assert.deepEqual(POLYRHYTHM_CYCLE.map(polyrhythmUnifiedBlockGroup),['squares','squares','squares','circles','circles','circles',undefined]);
- const sharedSizes={squares:DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,circles:DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE};
+ assert.deepEqual(POLYRHYTHM_CYCLE.map(polyrhythmUnifiedBlockGroup),['squares','squares','squares','circles','circles','circles','squares']);
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>{
-  const group=sharedSizes[polyrhythmUnifiedBlockGroup(index)];
-  return usesPolyrhythmUnifiedBlockSize(slots[index],group) ? group.size : slots[index].rotation.size;
- }),[8,8,8,1,1,1,2]);
+  const group=DEFAULT_POLYRHYTHM_BLOCK_GROUPS[polyrhythmUnifiedBlockGroup(index)];
+  return polyrhythmGroupRotation(slots[index],group).size;
+ }),[8,8,8,1,1,1,8]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
@@ -263,6 +333,27 @@ test('cycle membership is independent of editable slots and requires one enabled
  assert.throws(()=>validatePolyrhythmCycle(slots),/needs an enabled slot/);
  for(const slot of slots) delete slot.enabled;
  assert.deepEqual(validatePolyrhythmCycle(slots).map(slot=>slot.enabled),[true,true,true,true,true,true,true]);
+});
+
+test('block groups keep their own controls and retain individual preset sizes and skip rules',()=>{
+ const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ slots[2].rotation.skipPercent=14;
+ const settings=defaultWorkspaceSettings();
+ const groups=structuredClone(DEFAULT_POLYRHYTHM_BLOCK_GROUPS);
+ assert.deepEqual(resolvePolyrhythmBlockGroups(settings,slots),{
+  squares:{enabled:true,size:8,disableShift:false,centerBlocks:true,perimeterWidth:1},
+  circles:{enabled:true,size:1,disableShift:true,centerBlocks:true,perimeterWidth:1}
+ });
+ Object.assign(groups.squares,{size:17,disableShift:true,centerBlocks:true,perimeterWidth:3});
+ Object.assign(groups.circles,{size:6,disableShift:false,centerBlocks:false});
+ settings.polyrhythmBlockGroups=groups;
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.deepEqual(resolvePolyrhythmBlockGroups(restored,slots),groups);
+ assert.deepEqual(polyrhythmGroupRotation(slots[2],groups.squares),{size:17,steps:1,skipPercent:14,disableShift:true,direction:'clockwise'});
+ assert.equal(polyrhythmGroupRotation(slots[2],{...groups.squares,enabled:false}).size,2);
+ assert.equal(polyrhythmGroupRotation(slots[4],groups.circles).disableShift,false);
+ assert.equal(polyrhythmGroupRotation(slots[4],groups.circles).size,6);
+ assert.equal(groups.circles.centerBlocks,false);
 });
 
 test('legacy slots move with their symbols and only the previous factory values change',()=>{
@@ -367,7 +458,7 @@ test('coordinated motion preserves a circular gradient across repeated shared be
 test('circle slots default to palette colors only and old display preferences are preserved',()=>{
  const defaults=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(defaults.map(slot=>[slot.blendSharedBeat,slot.reduceFlicker,slot.smoothTransition,slot.rotationFramesOnly,slot.noIntermediateColors]),[
-  [true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],[true,true,true,true,true],
+  [true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],[true,false,false,true,true],
   [false,false,false,false,true],[false,false,false,false,true],[false,false,false,false,true]
  ]);
  const slots=defaults.map((slot,i)=>({...slot,blendSharedBeat:i!==0,smoothTransition:i===0,reduceFlicker:i===2}));
