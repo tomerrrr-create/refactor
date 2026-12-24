@@ -1,6 +1,6 @@
 import { focusSettingsHeading } from './dialog-focus.js';
 import { POLYRHYTHM_PRESETS, POLYRHYTHM_CYCLE, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
-    POLYRHYTHM_MIN_BLOCK_SIZE, POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS, polyrhythmDisablesBlockShift, polyrhythmUnifiedBlockGroup, usesPolyrhythmUnifiedBlockSize } from './simulations/polyrhythm.js';
+    POLYRHYTHM_MIN_BLOCK_SIZE, POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS, polyrhythmUnifiedBlockGroup } from './simulations/polyrhythm.js';
 
 const displayOptions=[
     ['blendSharedBeat','polyrhythm_display_blend'],
@@ -54,6 +54,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
                 <details data-settings-section="rotation">
                     <summary data-label="polyrhythm_rotation"></summary>
                     <div class="polyrhythm-settings-fields">
+                        ${numberField('presetSize',POLYRHYTHM_MIN_BLOCK_SIZE,POLYRHYTHM_MAX_BLOCK_SIZE)}
                         ${numberField('skipPercent',0,100)}
                         ${numberField('steps',1,POLYRHYTHM_MAX_ROTATION_STEPS)}
                     </div>
@@ -82,7 +83,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
-    const { horizontal, vertical, blockRotationOnly, size, skipPercent, steps, paletteTone, circularMean, rotationFramesOnly, noIntermediateColors, paletteAlternate, unifiedEnabled, disableShift, centerBlocks } = form.elements;
+    const { horizontal, vertical, blockRotationOnly, size, presetSize, skipPercent, steps, paletteTone, circularMean, rotationFramesOnly, noIntermediateColors, paletteAlternate, unifiedEnabled, disableShift, centerBlocks } = form.elements;
     const toneButtons=[...form.querySelectorAll('input[name="paletteTone"]')];
     const displayInputs=[...form.querySelectorAll('[data-display-effect]')];
     const sections=[...form.querySelectorAll('[data-settings-section]')];
@@ -98,7 +99,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             section.open=true;
         }
     },true);
-    let slots, index, lastPaletteTone, unifiedSizes, sizeIsUnified, shiftOverride, visibleModes, titleKey, membershipKey;
+    let slots, index, lastPaletteTone, blockGroups, visibleModes, titleKey, membershipKey;
     const cycleChecks=[];
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
         const button=document.createElement('button');
@@ -158,30 +159,33 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         if (!inactive) lastPaletteTone=paletteTone.value;
     }
     function storeBlockSize() {
-        if (!size.checkValidity()) return;
-        if (sizeIsUnified) unifiedSizes[polyrhythmUnifiedBlockGroup(index)].size=size.valueAsNumber;
-        else {
+        const group=blockGroups[polyrhythmUnifiedBlockGroup(index)];
+        if (group.enabled && size.checkValidity()) group.size=size.valueAsNumber;
+        if (!group.enabled && presetSize.checkValidity()) {
             const slot=slots[index];
-            slots[index]={...slot,rotation:{...slot.rotation,size:size.valueAsNumber}};
+            slots[index]={...slot,rotation:{...slot.rotation,size:presetSize.valueAsNumber}};
         }
     }
     function showBlockSize() {
-        const group=unifiedSizes[polyrhythmUnifiedBlockGroup(index)];
-        sizeIsUnified=usesPolyrhythmUnifiedBlockSize({blockRotationOnly:blockRotationOnly.checked},group);
-        unifiedEnabled.checked=group?.enabled ?? false;
-        unifiedEnabled.disabled=!group;
-        size.value=sizeIsUnified ? group.size : slots[index].rotation.size;
+        const group=blockGroups[polyrhythmUnifiedBlockGroup(index)];
+        unifiedEnabled.checked=group.enabled;
+        disableShift.checked=group.disableShift;
+        centerBlocks.checked=group.centerBlocks;
+        size.value=group.size;
+        size.disabled=!group.enabled;
+        presetSize.value=slots[index].rotation.size;
+        presetSize.disabled=group.enabled;
+        presetSize.closest('.polyrhythm-number-row').hidden=group.enabled;
         steppers.forEach(({update})=>update());
         updateSummaries();
     }
     function updateSummaries() {
-        disableShift.checked=polyrhythmDisablesBlockShift({size:size.valueAsNumber,disableShift:shiftOverride});
         const color = paletteTone.value!=='none'
             ? [getText('save_reset_yes'), getText('polyrhythm_palette_tone_'+paletteTone.value)]
             : [getText('save_reset_no')];
         const values = [
             blockRotationOnly.checked ? '–' : [horizontal,vertical].map(input=>input.value || '–').join(', '),
-            [size,skipPercent,steps].map(input=>input.value || '–').join(', '),
+            [unifiedEnabled.checked ? size : presetSize,skipPercent,steps].map(input=>input.value || '–').join(', '),
             color.join(', ')
         ];
         summaries.forEach((summary,position)=>{
@@ -206,16 +210,12 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     }
     unifiedEnabled.addEventListener('change',()=>{
         storeBlockSize();
-        unifiedSizes[polyrhythmUnifiedBlockGroup(index)].enabled=unifiedEnabled.checked;
+        blockGroups[polyrhythmUnifiedBlockGroup(index)].enabled=unifiedEnabled.checked;
         showBlockSize();
     });
-    blockRotationOnly.addEventListener('change',()=>{
-        updateBeatFields();
-        if (!unifiedEnabled.checked) return;
-        storeBlockSize();
-        showBlockSize();
-    });
-    disableShift.addEventListener('input',()=>{shiftOverride=disableShift.checked;});
+    blockRotationOnly.addEventListener('change',updateBeatFields);
+    disableShift.addEventListener('input',()=>{blockGroups[polyrhythmUnifiedBlockGroup(index)].disableShift=disableShift.checked;});
+    centerBlocks.addEventListener('input',()=>{blockGroups[polyrhythmUnifiedBlockGroup(index)].centerBlocks=centerBlocks.checked;});
     for (const button of toneButtons) button.addEventListener('change',updatePaletteFields);
     form.addEventListener('input',updateSummaries);
     form.addEventListener('change',updateSummaries);
@@ -224,7 +224,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             ...slots[index],
             ratio:{horizontal:horizontal.valueAsNumber,vertical:vertical.valueAsNumber},
             blockRotationOnly:blockRotationOnly.checked,
-            rotation:{...slots[index].rotation,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber,disableShift:shiftOverride},
+            rotation:{...slots[index].rotation,skipPercent:skipPercent.valueAsNumber,steps:steps.valueAsNumber},
             ...Object.fromEntries(displayInputs.map(input=>[input.name,input.checked])),
             rotationFramesOnly:rotationFramesOnly.checked,
             noIntermediateColors:noIntermediateColors.checked,
@@ -247,7 +247,6 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         lastPaletteTone=tone;
         paletteTone.value=influence?tone:'none';
         updatePaletteFields();
-        shiftOverride=rotation.disableShift;
         skipPercent.value=rotation.skipPercent;
         steps.value=rotation.steps;
         updateBeatFields();
@@ -277,7 +276,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             label.title = getText(key+'_help');
         }
         for (const {input,minus,plus} of steppers) {
-            const key=input.name;
+            const key=input===presetSize ? 'size' : input.name;
             const label=getText('polyrhythm_'+(rotationKeys.includes(key)?'rotation_':'')+key);
             input.labels[0].textContent=label;
             minus.setAttribute('aria-label',getText('pulse_step_decrease')+' · '+label);
@@ -288,10 +287,11 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
     }
     resetButton.onclick = () => {
-        if (sizeIsUnified) storeBlockSize();
+        const unified=blockGroups[polyrhythmUnifiedBlockGroup(index)].enabled;
+        if (unified) storeBlockSize();
         const {enabled,enabledInDualMode}=slots[index];
         const preset={...POLYRHYTHM_PRESETS[index],enabled,enabledInDualMode};
-        slots[index]=sizeIsUnified
+        slots[index]=unified
             ? {...preset,rotation:{...preset.rotation,size:slots[index].rotation.size}}
             : preset;
         setValues(slots[index]);
@@ -303,21 +303,20 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         storeBlockSize();
         slots[index]=readValues();
         const configured=slots.map((slot,position)=>visibleModes.includes(position) ? {...slot,[membershipKey]:cycleChecks[position].checked} : slot);
-        if (saveCycle(configured,index,unifiedSizes,centerBlocks.checked)) dialog.close();
+        if (saveCycle(configured,index,blockGroups)) dialog.close();
     });
     onLanguageChange(() => { if (dialog.open) renderLabels(); });
     return {
         open() {
             advanced.open=false;
             for (const section of sections) section.open=false;
-            const {slots:configured,index:activeIndex,unified,modes,titleKey:key,membershipKey:field,centerBlocks:center}=getCycle();
+            const {slots:configured,index:activeIndex,blockGroups:configuredGroups,modes,titleKey:key,membershipKey:field}=getCycle();
             visibleModes=modes;
             titleKey=key;
             membershipKey=field;
             slots=[...configured];
             index=activeIndex;
-            unifiedSizes=structuredClone(unified);
-            centerBlocks.checked=center;
+            blockGroups=structuredClone(configuredGroups);
             cycleChecks.forEach((checkbox,position)=>{
                 checkbox.checked=slots[position][membershipKey] ?? slots[position].enabled;
                 slotButtons[position].parentElement.hidden=!visibleModes.includes(position);

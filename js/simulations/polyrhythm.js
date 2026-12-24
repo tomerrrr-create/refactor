@@ -18,8 +18,20 @@ export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UN
     return {enabled:value.enabled,size:value.size};
 }
 
-export function usesPolyrhythmUnifiedBlockSize(slot, unifiedBlockSize) {
-    return unifiedBlockSize?.enabled === true && slot.blockRotationOnly === true;
+export const DEFAULT_POLYRHYTHM_BLOCK_GROUPS = Object.freeze({
+    squares:Object.freeze({...DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,disableShift:false,centerBlocks:false}),
+    circles:Object.freeze({...DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,disableShift:true,centerBlocks:false})
+});
+
+export function validatePolyrhythmBlockGroups(value) {
+    return Object.fromEntries(Object.keys(DEFAULT_POLYRHYTHM_BLOCK_GROUPS).map(key=>{
+        const group=value?.[key];
+        const size=validatePolyrhythmUnifiedBlockSize(group);
+        if (typeof group?.disableShift!=='boolean' || typeof group.centerBlocks!=='boolean') {
+            throw new Error('Invalid Polyrhythm block group');
+        }
+        return [key,{...size,disableShift:group.disableShift,centerBlocks:group.centerBlocks}];
+    }));
 }
 
 const originalPresets = [
@@ -48,9 +60,27 @@ export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','rep
 export const POLYRHYTHM_CYCLE = Object.freeze([1,0,3,4,5,6,2]);
 
 export function polyrhythmUnifiedBlockGroup(index) {
-    if (circlePresetSources.includes(index)) return 'squares';
+    if (Number.isInteger(index) && index >= 0 && index < originalPresets.length) return 'squares';
     if (index >= originalPresets.length && index < POLYRHYTHM_PRESETS.length) return 'circles';
     return undefined;
+}
+
+export function resolvePolyrhythmBlockGroups(settings, slots) {
+    if (settings.polyrhythmBlockGroups) return validatePolyrhythmBlockGroups(settings.polyrhythmBlockGroups);
+    const legacySizes={squares:settings.polyrhythmUnifiedBlockSize,circles:settings.polyrhythmCircleBlockSize};
+    return Object.fromEntries(Object.entries(DEFAULT_POLYRHYTHM_BLOCK_GROUPS).map(([key,defaults])=>{
+        const first=POLYRHYTHM_CYCLE.find(index=>polyrhythmUnifiedBlockGroup(index)===key);
+        const {rotation,blockRotationOnly}=slots[first];
+        const {enabled,size}=legacySizes[key]??defaults;
+        return [key,{enabled,size,
+            disableShift:polyrhythmDisablesBlockShift({...rotation,size:enabled && blockRotationOnly ? size : rotation.size}),
+            centerBlocks:settings.polyrhythmCenterBlocks??defaults.centerBlocks}];
+    }));
+}
+
+export function polyrhythmGroupRotation(slot, group) {
+    const rotation=validatePolyrhythmRotation(slot.rotation);
+    return {...rotation,size:group.enabled ? group.size : rotation.size,disableShift:group.disableShift};
 }
 
 function validPercent(value) {

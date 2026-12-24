@@ -39,24 +39,23 @@ test('Polyrhythm changes reopen only after saving the profile', () => {
         slots[1].rotationFramesOnly = false;
         slots[2].ratio.vertical = 7;
         settings.cycles.polyrhythm = slots;
-        settings.polyrhythmUnifiedBlockSize = {enabled:true,size:11};
-        settings.polyrhythmCircleBlockSize = {enabled:false,size:3};
+        settings.polyrhythmBlockGroups = {
+            squares:{enabled:true,size:11,disableShift:true,centerBlocks:false},
+            circles:{enabled:false,size:3,disableShift:false,centerBlocks:true}
+        };
     });
     profile.capture(edited);
     assert.deepEqual(profile.draft().settings.cycles.polyrhythm, edited.settings.cycles.polyrhythm);
-    assert.deepEqual(profile.draft().settings.polyrhythmUnifiedBlockSize, edited.settings.polyrhythmUnifiedBlockSize);
+    assert.deepEqual(profile.draft().settings.polyrhythmBlockGroups, edited.settings.polyrhythmBlockGroups);
     const unsaved = createProfileState(initial(), disk).draft().settings;
     assert.deepEqual(unsaved.cycles.polyrhythm, before.settings.cycles.polyrhythm);
-    assert.equal(unsaved.polyrhythmUnifiedBlockSize, undefined);
-    assert.equal(unsaved.polyrhythmCircleBlockSize, undefined);
+    assert.equal(unsaved.polyrhythmBlockGroups, undefined);
     profile.save();
     const reopened = createProfileState(initial(), disk);
     assert.deepEqual(reopened.draft().settings.cycles.polyrhythm, edited.settings.cycles.polyrhythm);
     assert.equal(reopened.draft(1).settings.cycles.polyrhythm, undefined);
-    assert.deepEqual(reopened.draft().settings.polyrhythmUnifiedBlockSize, edited.settings.polyrhythmUnifiedBlockSize);
-    assert.equal(reopened.draft(1).settings.polyrhythmUnifiedBlockSize, undefined);
-    assert.deepEqual(reopened.draft().settings.polyrhythmCircleBlockSize, edited.settings.polyrhythmCircleBlockSize);
-    assert.equal(reopened.draft(1).settings.polyrhythmCircleBlockSize, undefined);
+    assert.deepEqual(reopened.draft().settings.polyrhythmBlockGroups, edited.settings.polyrhythmBlockGroups);
+    assert.equal(reopened.draft(1).settings.polyrhythmBlockGroups, undefined);
 });
 
 test('previously autosaved Polyrhythm drafts stay saved after the migration', () => {

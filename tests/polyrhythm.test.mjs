@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPolyrhythmState,restorePolyrhythmState,runPolyrhythmGeneration,validatePolyrhythmRatio,
- DEFAULT_POLYRHYTHM_ROTATION,DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,polyrhythmUnifiedBlockGroup,usesPolyrhythmUnifiedBlockSize,POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
+ DEFAULT_POLYRHYTHM_ROTATION,DEFAULT_POLYRHYTHM_BLOCK_GROUPS,polyrhythmUnifiedBlockGroup,polyrhythmGroupRotation,resolvePolyrhythmBlockGroups,POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,POLYRHYTHM_PALETTE_TONES,validatePolyrhythmCycle,validatePolyrhythmRotation,polyrhythmRotationPeriod} from '../js/simulations/polyrhythm.js';
 import {defaultWorkspaceSettings,deserializeWorkspaceSettings,serializeWorkspaceSettings} from '../js/workspace-settings.js';
 
 const makeBoard = n => Array.from({length:n*n}, (_,k)=>({k,v:k+.25,isGold:false,prevK:null}));
@@ -285,14 +285,11 @@ test('cycle membership is independent of editable slots and requires one enabled
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>POLYRHYTHM_PRESETS[index].name),['weave','standard','chord','weaveCircle','standardCircle','chordCircle','echoes']);
  assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabled),[1,0,3]);
  assert.deepEqual(POLYRHYTHM_CYCLE.filter(index=>slots[index].enabledInDualMode),[4,5,6]);
- assert.deepEqual(DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,{enabled:true,size:8});
- assert.deepEqual(DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,{enabled:true,size:1});
- assert.deepEqual(POLYRHYTHM_CYCLE.map(polyrhythmUnifiedBlockGroup),['squares','squares','squares','circles','circles','circles',undefined]);
- const sharedSizes={squares:DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,circles:DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE};
+ assert.deepEqual(POLYRHYTHM_CYCLE.map(polyrhythmUnifiedBlockGroup),['squares','squares','squares','circles','circles','circles','squares']);
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>{
-  const group=sharedSizes[polyrhythmUnifiedBlockGroup(index)];
-  return usesPolyrhythmUnifiedBlockSize(slots[index],group) ? group.size : slots[index].rotation.size;
- }),[8,8,8,1,1,1,2]);
+  const group=DEFAULT_POLYRHYTHM_BLOCK_GROUPS[polyrhythmUnifiedBlockGroup(index)];
+  return polyrhythmGroupRotation(slots[index],group).size;
+ }),[8,8,8,1,1,1,8]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
@@ -309,6 +306,23 @@ test('cycle membership is independent of editable slots and requires one enabled
  assert.throws(()=>validatePolyrhythmCycle(slots),/needs an enabled slot/);
  for(const slot of slots) delete slot.enabled;
  assert.deepEqual(validatePolyrhythmCycle(slots).map(slot=>slot.enabled),[true,true,true,true,true,true,true]);
+});
+
+test('block groups keep their own controls and retain individual preset sizes and skip rules',()=>{
+ const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ slots[2].rotation.skipPercent=14;
+ const settings=defaultWorkspaceSettings();
+ const groups=structuredClone(DEFAULT_POLYRHYTHM_BLOCK_GROUPS);
+ Object.assign(groups.squares,{size:17,disableShift:true,centerBlocks:true});
+ Object.assign(groups.circles,{size:6,disableShift:false});
+ settings.polyrhythmBlockGroups=groups;
+ const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
+ assert.deepEqual(resolvePolyrhythmBlockGroups(restored,slots),groups);
+ assert.deepEqual(polyrhythmGroupRotation(slots[2],groups.squares),{size:17,steps:1,skipPercent:14,disableShift:true,direction:'clockwise'});
+ assert.equal(polyrhythmGroupRotation(slots[2],{...groups.squares,enabled:false}).size,2);
+ assert.equal(polyrhythmGroupRotation(slots[4],groups.circles).disableShift,false);
+ assert.equal(polyrhythmGroupRotation(slots[4],groups.circles).size,6);
+ assert.equal(groups.circles.centerBlocks,false);
 });
 
 test('legacy slots move with their symbols and only the previous factory values change',()=>{
