@@ -29,6 +29,14 @@ test('invalid or unavailable storage is safe and retains session choices',()=>{
  const flags=createExperimentalSimulationFlags({storage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}});
  flags.set('spiral',true);assert(flags.visible('spiral'));flags.set('spiral',false);assert(!flags.visible('spiral'));assert.throws(()=>flags.set('ink',false));
 });
+test('Polyrhythm starts in Dual Mode and keeps an explicit opt-out',()=>{
+ const saved=new Map();
+ const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
+ const flags=createExperimentalSimulationFlags({storage});
+ assert(flags.visible('polyrhythmCircles'));
+ flags.set('polyrhythmCircles',false);
+ assert.equal(createExperimentalSimulationFlags({storage}).visible('polyrhythmCircles'),false);
+});
 test('Patterns defaults on and its opt-out only affects the current session',()=>{
  const saved=new Map([[EXPERIMENTAL_SIMULATIONS_KEY, JSON.stringify({patterns:false,breathe:true})]]);
  const storage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
