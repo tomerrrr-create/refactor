@@ -53,6 +53,33 @@ test('centered block state and profile preference survive serialization independ
  assert.throws(()=>restorePolyrhythmState({...state,centerBlocks:'true'}),/Invalid Polyrhythm state/);
 });
 
+test('wide perimeters use extra rows both for the mean and for color changes',()=>{
+ const n=7;
+ const rotation={...DEFAULT_POLYRHYTHM_ROTATION,size:4,disableShift:true};
+ const initial=makeBoard(n).map((tile,i)=>{
+  const x=i%n,y=Math.floor(i/n);
+  const k=x>5||y>5 ? 0 : x>0&&x<5&&y>0&&y<5 ? 5 : 6;
+  return {...tile,k,v:k};
+ });
+ const run=(perimeterWidth,source=initial)=>{
+  const board=structuredClone(source);
+  const state=createPolyrhythmState(n,undefined,false,rotation,0,'linear','cycle',
+      {centerBlocks:true,blockRotationOnly:true,perimeterWidth});
+  state.phase=1;
+  const replay=restorePolyrhythmState(JSON.parse(JSON.stringify(state)));
+  assert.equal(replay.perimeterWidth,perimeterWidth===1 ? undefined : perimeterWidth);
+  runPolyrhythmGeneration(n,board,replay,null,10);
+  return board;
+ };
+ const narrow=run(1),wide=run(2);
+ assert.equal(narrow[n+1].k,6,'immediate perimeter has a higher mean');
+ assert.equal(wide[n+1].k,5,'wider perimeter lowers the outside mean');
+ assert.equal(narrow[3*n+6].k,0,'outside the narrow perimeter');
+ assert.equal(wide[3*n+6].k,9,'the second outside row is changed once');
+ assert.deepEqual(run(4),wide,'the wider ring clips at the board edge');
+ assert.throws(()=>restorePolyrhythmState({...createPolyrhythmState(n),perimeterWidth:5}),/Invalid Polyrhythm state/);
+});
+
 test('three horizontal beats and four vertical beats share one clockwise turn',()=>{
  const initial=[0,1,2,3];
  for(const [phase,expected] of [[0,initial],[2,[2,3,0,1]],[3,[1,0,3,2]],[11,[2,0,3,1]],[23,initial]]){
@@ -314,10 +341,10 @@ test('block groups keep their own controls and retain individual preset sizes an
  const settings=defaultWorkspaceSettings();
  const groups=structuredClone(DEFAULT_POLYRHYTHM_BLOCK_GROUPS);
  assert.deepEqual(resolvePolyrhythmBlockGroups(settings,slots),{
-  squares:{enabled:true,size:8,disableShift:false,centerBlocks:true},
-  circles:{enabled:true,size:1,disableShift:true,centerBlocks:true}
+  squares:{enabled:true,size:8,disableShift:false,centerBlocks:true,perimeterWidth:1},
+  circles:{enabled:true,size:1,disableShift:true,centerBlocks:true,perimeterWidth:1}
  });
- Object.assign(groups.squares,{size:17,disableShift:true,centerBlocks:true});
+ Object.assign(groups.squares,{size:17,disableShift:true,centerBlocks:true,perimeterWidth:3});
  Object.assign(groups.circles,{size:6,disableShift:false,centerBlocks:false});
  settings.polyrhythmBlockGroups=groups;
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));

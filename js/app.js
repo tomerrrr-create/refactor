@@ -751,6 +751,7 @@ k: tileState.k,
                 restoredPolyrhythm.paletteMean!==currentPolyrhythm.paletteMean ||
                 restoredPolyrhythm.paletteTone!==currentPolyrhythm.paletteTone ||
                 restoredPolyrhythm.centerBlocks!==currentPolyrhythm.centerBlocks ||
+                restoredPolyrhythm.perimeterWidth!==currentPolyrhythm.perimeterWidth ||
                 restoredPolyrhythm.paletteAlternate!==currentPolyrhythm.paletteAlternate || !matchesPolyrhythmSettings(restoredPolyrhythm,
                 polyrhythmStateRatio(currentPolyrhythm),currentPolyrhythm.coordinated===true,
                 currentPolyrhythm.rotation??DEFAULT_POLYRHYTHM_ROTATION,currentPolyrhythm.blockRotationOnly===true))
@@ -5231,9 +5232,9 @@ function configuredPolyrhythmMean(slot) {
 }
 function startPolyrhythmState(ratio,rotation,slot){
     const seed=rotation.skipPercent ? Math.floor(Math.random()*2**32) : 0;
-    const {centerBlocks}=polyrhythmBlockGroups[polyrhythmUnifiedBlockGroup(polyrhythmIndex)];
+    const {centerBlocks,perimeterWidth}=polyrhythmBlockGroups[polyrhythmUnifiedBlockGroup(polyrhythmIndex)];
     return createPolyrhythmState(n,ratio,false,rotation,seed,configuredPolyrhythmMean(slot),slot.paletteTone,
-        {...slot,centerBlocks});
+        {...slot,centerBlocks,perimeterWidth});
 }
 function renewPolyrhythmState(state){
     return createPolyrhythmState(n,polyrhythmStateRatio(state),state.coordinated===true,
@@ -5290,11 +5291,14 @@ function selectPolyrhythmSlot(index) {
         polyrhythmState=startPolyrhythmState(ratio,rotation,slot);
         return true;
     }
-    const {centerBlocks}=polyrhythmBlockGroups[polyrhythmUnifiedBlockGroup(index)];
+    const {centerBlocks,perimeterWidth}=polyrhythmBlockGroups[polyrhythmUnifiedBlockGroup(index)];
     const centerChanged=(polyrhythmState.centerBlocks===true)!==centerBlocks;
+    const perimeterChanged=(polyrhythmState.perimeterWidth??1)!==perimeterWidth;
     if (centerBlocks) polyrhythmState.centerBlocks=true;
     else delete polyrhythmState.centerBlocks;
-    if (!centerChanged && polyrhythmState.paletteMean===mean && polyrhythmState.paletteTone===tone &&
+    if (perimeterWidth>1) polyrhythmState.perimeterWidth=perimeterWidth;
+    else delete polyrhythmState.perimeterWidth;
+    if (!centerChanged && !perimeterChanged && polyrhythmState.paletteMean===mean && polyrhythmState.paletteTone===tone &&
         polyrhythmState.paletteAlternate===alternate) return false;
     if (mean) polyrhythmState.paletteMean=mean;
     else delete polyrhythmState.paletteMean;

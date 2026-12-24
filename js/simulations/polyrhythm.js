@@ -5,6 +5,7 @@ export const POLYRHYTHM_MAX_BEATS = 12;
 export const POLYRHYTHM_MIN_BLOCK_SIZE = 1;
 export const POLYRHYTHM_MAX_BLOCK_SIZE = 327;
 export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1);
+export const POLYRHYTHM_MAX_PERIMETER_WIDTH = 4;
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE = Object.freeze({enabled:true,size:8});
@@ -19,18 +20,23 @@ export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UN
 }
 
 export const DEFAULT_POLYRHYTHM_BLOCK_GROUPS = Object.freeze({
-    squares:Object.freeze({...DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,disableShift:false,centerBlocks:true}),
-    circles:Object.freeze({...DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,disableShift:true,centerBlocks:true})
+    squares:Object.freeze({...DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,disableShift:false,centerBlocks:true,perimeterWidth:1}),
+    circles:Object.freeze({...DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,disableShift:true,centerBlocks:true,perimeterWidth:1})
 });
+
+function validPerimeterWidth(value) {
+    return Number.isInteger(value) && value >= 1 && value <= POLYRHYTHM_MAX_PERIMETER_WIDTH;
+}
 
 export function validatePolyrhythmBlockGroups(value) {
     return Object.fromEntries(Object.keys(DEFAULT_POLYRHYTHM_BLOCK_GROUPS).map(key=>{
         const group=value?.[key];
         const size=validatePolyrhythmUnifiedBlockSize(group);
-        if (typeof group?.disableShift!=='boolean' || typeof group.centerBlocks!=='boolean') {
+        const {perimeterWidth=1}=group??{};
+        if (typeof group?.disableShift!=='boolean' || typeof group.centerBlocks!=='boolean' || !validPerimeterWidth(perimeterWidth)) {
             throw new Error('Invalid Polyrhythm block group');
         }
-        return [key,{...size,disableShift:group.disableShift,centerBlocks:group.centerBlocks}];
+        return [key,{...size,disableShift:group.disableShift,centerBlocks:group.centerBlocks,perimeterWidth}];
     }));
 }
 
@@ -72,7 +78,7 @@ export function resolvePolyrhythmBlockGroups(settings, slots) {
         const first=POLYRHYTHM_CYCLE.find(index=>polyrhythmUnifiedBlockGroup(index)===key);
         const {rotation,blockRotationOnly}=slots[first];
         const {enabled,size}=legacySizes[key]??defaults;
-        return [key,{enabled,size,
+        return [key,{...defaults,enabled,size,
             disableShift:polyrhythmDisablesBlockShift({...rotation,size:enabled && blockRotationOnly ? size : rotation.size}),
             centerBlocks:settings.polyrhythmCenterBlocks??defaults.centerBlocks}];
     }));
@@ -190,10 +196,11 @@ export function polyrhythmRotationPeriod(state) {
 
 export function createPolyrhythmState(n, ratio = DEFAULT_POLYRHYTHM_RATIO, coordinated = false,
     rotation = DEFAULT_POLYRHYTHM_ROTATION, rotationRandom = 0, paletteMean, paletteTone,
-    {paletteAlternate, blockRotationOnly, presetIndex, centerBlocks} = {}) {
+    {paletteAlternate, blockRotationOnly, presetIndex, centerBlocks, perimeterWidth=1} = {}) {
     return { version: 1, n, phase: 0,
         ...(presetIndex!==undefined ? {presetIndex} : {}),
         ...(centerBlocks ? {centerBlocks:true} : {}),
+        ...(perimeterWidth!==1 ? {perimeterWidth} : {}),
         ...(samePolyrhythmRatio(ratio,IMPLICIT_RECORDED_RATIO) ? {} : {ratio:{...ratio}}),
         ...(coordinated ? {coordinated:true} : {}),
         ...(blockRotationOnly ? {blockRotationOnly:true} : {}),
@@ -209,6 +216,7 @@ export function restorePolyrhythmState(state) {
         !Number.isInteger(state.phase) || state.phase < 0 ||
         (state.presetIndex !== undefined && (!Number.isInteger(state.presetIndex) || !POLYRHYTHM_PRESETS[state.presetIndex])) ||
         (state.centerBlocks !== undefined && typeof state.centerBlocks !== 'boolean') ||
+        (state.perimeterWidth !== undefined && !validPerimeterWidth(state.perimeterWidth)) ||
         (state.blockRotationOnly !== undefined && typeof state.blockRotationOnly !== 'boolean') ||
         (state.coordinated !== undefined && typeof state.coordinated !== 'boolean') ||
         (state.paletteMean !== undefined && !['linear','circular'].includes(state.paletteMean)) ||
@@ -321,26 +329,26 @@ function circularRankVectors(length) {
     return circularRanks;
 }
 
-function visitPaletteRegion(n, x, y, size, exterior, visit) {
-    const first = y - Number(exterior), end = y + size + Number(exterior);
-    const left = Math.max(0,x-Number(exterior)), right = Math.min(n,x+size+Number(exterior));
+function visitPaletteRegion(n, x, y, size, padding, visit) {
+    const first = y-padding, end = y+size+padding;
+    const left = Math.max(0,x-padding), right = Math.min(n,x+size+padding);
     for (let row=Math.max(0,first); row<Math.min(n,end); row++) {
-        if (exterior && row>=y && row<y+size) {
-            if (x>0) visit(row*n+x-1);
-            if (x+size<n) visit(row*n+x+size);
-        } else {
-            for (let column=left; column<right; column++) visit(row*n+column);
+        const borderOnly=padding>0 && row>=y && row<y+size;
+        const start=row*n;
+        for (let column=left; column<right; column++) {
+            if (borderOnly && column===x) column+=size;
+            if (column>=right) break;
+            visit(start+column);
         }
     }
 }
 
-function regionMean(ranks, n, x, y, size, exterior, circle) {
-    const padding=Number(exterior);
+function regionMean(ranks, n, x, y, size, padding, circle) {
     const first=Math.max(0,y-padding), bottom=Math.min(n,y+size+padding);
     const left=Math.max(0,x-padding), right=Math.min(n,x+size+padding);
     let sum=0, cross=0, count=0;
     for (let row=first; row<bottom; row++) {
-        const borderOnly=exterior && row>=y && row<y+size;
+        const borderOnly=padding>0 && row>=y && row<y+size;
         const start=row*n;
         for (let column=left; column<right; column++) {
             if (borderOnly && column===x) column+=size;
@@ -377,7 +385,7 @@ function applyPaletteMeanTurns(board,n,size,length,circle,turns,state) {
     for (const {x,y,target,exterior,fixedStep} of turns) {
         let pick=-1, pickStep=0, candidates=0, farthestDistance=0;
         let random=(Math.imul(state.paletteTurn??0,0x45d9f3b)+Math.imul(y*n+x+1,0x27d4eb2d))>>>0;
-        visitPaletteRegion(n,x,y,size,exterior,index=>{
+        visitPaletteRegion(n,x,y,size,exterior ? state.perimeterWidth??1 : 0,index=>{
             const tile=board[index];
             if (tile.isGold) return;
             const distance=fixedStep ?? (cyclic ? (exterior ? -1 : 1) : paletteDistance(tile.k,target,circle));
@@ -430,6 +438,7 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
     const ranks=state.paletteMean && paletteLength>1 && colorBeat ? Int32Array.from(board,tile=>tile.isGold ? -1 : tile.k) : null;
     const circle=ranks && state.paletteMean==='circular' ? circularRankVectors(paletteLength) : null;
     const turns=ranks ? [] : null;
+    const perimeterWidth=state.perimeterWidth??1;
     for (let y = offset; y + size <= n; y += size) {
         for (let x = offset; x + size <= n; x += size) {
             if (protectedBlock(n,board,x,y,size)) continue;
@@ -438,8 +447,8 @@ function rotateConfiguredBlocks(n, board, state, shifted, paletteLength) {
                 if (state.rotationRandom < skipPercent * 0x100000000 / 100) continue;
             }
             if (ranks) {
-                const block=regionMean(ranks,n,x,y,size,false,circle);
-                const edge=regionMean(ranks,n,x,y,size,true,circle);
+                const block=regionMean(ranks,n,x,y,size,0,circle);
+                const edge=regionMean(ranks,n,x,y,size,perimeterWidth,circle);
                 if (block!==null && edge!==null) {
                     const difference=repel ? edge-block : paletteDistance(block,edge,circle);
                     if (Math.abs(difference)>PALETTE_MEAN_EPSILON) {

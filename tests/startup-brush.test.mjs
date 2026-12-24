@@ -96,8 +96,8 @@ test('applying a profile migrates legacy Polyrhythm block controls and clears th
     settings.polyrhythmCenterBlocks=true;
     h.applyWorkspacePreferences(settings);
     assert.deepEqual(h.polyrhythmBlockGroups,{
-        squares:{enabled:false,size:8,disableShift:false,centerBlocks:true},
-        circles:{enabled:true,size:4,disableShift:true,centerBlocks:true}
+        squares:{enabled:false,size:8,disableShift:false,centerBlocks:true,perimeterWidth:1},
+        circles:{enabled:true,size:4,disableShift:true,centerBlocks:true,perimeterWidth:1}
     });
     h.applyWorkspacePreferences(defaultWorkspaceSettings());
     assert.deepEqual(h.polyrhythmBlockGroups,DEFAULT_POLYRHYTHM_BLOCK_GROUPS);

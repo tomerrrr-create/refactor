@@ -40,8 +40,8 @@ test('Polyrhythm changes reopen only after saving the profile', () => {
         slots[2].ratio.vertical = 7;
         settings.cycles.polyrhythm = slots;
         settings.polyrhythmBlockGroups = {
-            squares:{enabled:true,size:11,disableShift:true,centerBlocks:false},
-            circles:{enabled:false,size:3,disableShift:false,centerBlocks:true}
+            squares:{enabled:true,size:11,disableShift:true,centerBlocks:false,perimeterWidth:2},
+            circles:{enabled:false,size:3,disableShift:false,centerBlocks:true,perimeterWidth:1}
         };
     });
     profile.capture(edited);

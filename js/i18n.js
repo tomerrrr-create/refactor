@@ -256,6 +256,7 @@ export const translations = {
   polyrhythm_rotation: {en:'Block rotation',he:'סיבוב בלוקים',ru:'Вращение блоков',nl:'Blokrotatie'},
   polyrhythm_disable_block_shift: {en:'No block shift',he:'ללא הסטת בלוקים',ru:'Без смещения блоков',nl:'Geen blokverschuiving'},
   polyrhythm_center_blocks: {en:'Center block grid',he:'מרכוז רשת הבלוקים',ru:'Центрировать сетку блоков',nl:'Blokkenraster centreren'},
+  polyrhythm_perimeterWidth: {en:'Perimeter width',he:'עובי ההיקף',ru:'Толщина периметра',nl:'Randdikte'},
   polyrhythm_unified_block_size: {en:'Unified Block Size',he:'גודל בלוק אחיד',ru:'Единый размер блока',nl:'Gelijke blokgrootte'},
   polyrhythm_rotation_size: {en:'Block side',he:'צלע הבלוק',ru:'Сторона блока',nl:'Blokzijde'},
   polyrhythm_rotation_skipPercent: {en:'Chance to skip (%)',he:'סיכוי לדילוג (%)',ru:'Вероятность пропуска (%)',nl:'Kans op overslaan (%)'},
