@@ -52,7 +52,7 @@ import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, c
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SIMULATION_PLAYBACK_THEME, setSimulationRunning } from './simulation-theme.js';
 import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode } from './opening-choice.js';
-import { initializeIntroPreferences, createStartupIntro, tutorialCircleRanks } from './startup-intro.js';
+import { initializeIntroPreferences, createStartupIntro, tutorialGravityRanks } from './startup-intro.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
 import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, recordIslandsBoard, restoreIslandsBoard, ISLANDS_OIL_RULES } from './simulations/islands.js';
@@ -380,6 +380,10 @@ function getMagnetRecordingRules() { return magnetRecordingRules(magnetRules, ef
 let chiFlowRules = cloneChiFlowRules(C.defaultChiFlowRules);
 let personalChiFlowRules = cloneChiFlowRules(chiFlowRules);
 let chiFlowMode = 'personal';
+let tutorialChiFlowElectric = false;
+function getActiveChiFlowRules() {
+    return tutorialChiFlowElectric ? C.CHI_FLOW_PRESETS.Electric : chiFlowRules;
+}
 const defaultChiCycle = [C.defaultChiFlowRules, C.CHI_FLOW_PRESETS.Ripples, C.CHI_FLOW_PRESETS.Nova];
 let chiFlowCycle = loadEvolutionCycle('colorGridChiCycleMembership', defaultChiCycle);
 let chiFlowSources;
@@ -1600,8 +1604,9 @@ function handlePaletteSwitch(backwards = false) {
         });
         // Record the newly resolved pull range when a live Chi palette changes.
         // Playback receives ordinary absolute rule snapshots, never percentages.
+        const activeChiRules = getActiveChiFlowRules();
         if (!isExecutingMacroCommand && armedSimulation === 'sandpile' &&
-            (chiFlowRules.reach === 0 || Number.isInteger(chiFlowRules.reachOffset) || Number.isInteger(chiFlowRules.reachPercent))) {
+            (activeChiRules.reach === 0 || Number.isInteger(activeChiRules.reachOffset) || Number.isInteger(activeChiRules.reachPercent))) {
             window.logArtEvent('Chi Flow Mode Changed', JSON.stringify({ ...getChiFlowRecordingRules(), mode: chiFlowMode }));
         }
       }
@@ -1819,7 +1824,7 @@ case 'magnet':
     break;
 
 case 'sandpile': 
-    nextState = Simulations.generateSandpile(boardState, palette(), chiFlowRules).nextBoardState; 
+    nextState = Simulations.generateSandpile(boardState, palette(), getActiveChiFlowRules()).nextBoardState;
     boardState = nextState; 
     break;
 
@@ -1982,7 +1987,7 @@ case 'magnet':
 
 
                 case 'sandpile': 
-    boardState = Simulations.generateSandpile(boardState, palette(), chiFlowRules).nextBoardState; 
+    boardState = Simulations.generateSandpile(boardState, palette(), getActiveChiFlowRules()).nextBoardState;
     break;
 
 case 'turing':
@@ -2486,7 +2491,7 @@ function restoreCycleMode(simulation, mode) {
             const shared=Object.fromEntries(['genetics','deadColor'].filter(key=>Object.hasOwn(gameOfLifeRules,key)).map(key=>[key,gameOfLifeRules[key]]));
             gameOfLifeMode=mode;gameOfLifeRules={...cloneGameOfLifeRules(gameOfLifeCycle[['personal','shuffle','coral'].indexOf(mode)]),...shared};break;
         }
-        case 'sandpile':chiFlowMode=mode;chiFlowRules=cloneChiFlowRules(chiFlowCycle[['personal','ripples','nova'].indexOf(mode)]);break;
+        case 'sandpile':tutorialChiFlowElectric=false;chiFlowMode=mode;chiFlowRules=cloneChiFlowRules(chiFlowCycle[['personal','ripples','nova'].indexOf(mode)]);break;
         case 'islands':setManualIslandsMode(mode);break;
         case 'contour':saveCracksSettings(getCracksMaterial(),{...getCracksGrowth(),area:mode});break;
         case 'cymatics':{
@@ -2619,6 +2624,7 @@ function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry 
 
     if(typeof cycleMemory!=='undefined'&&cycleMemory.active())rememberCurrentCycle();
     polyrhythmTransition=null;
+    tutorialChiFlowElectric = false;
     const currentlyArmed = armedSimulation;
     const isTogglingOff = currentlyArmed === simulationName && fibonacciEntry === undefined;
 
@@ -3451,7 +3457,7 @@ function updateMacroPaletteButtonUI(paletteIndex) {
         initializeBoardAndCanvas(true);
         const colors = palette();
         const reversed = sortCataloguePalette(C.PALETTES[activePaletteIndex], 'reversed');
-        const ranks = tutorialCircleRanks(n, reversed, colors);
+        const ranks = tutorialGravityRanks(n, reversed, colors);
         boardState.forEach((tile, index) => {
             tile.k = tile.v = ranks[index];
         });
@@ -3757,6 +3763,7 @@ const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, d
       }
       
       function resetArmedState() {
+        tutorialChiFlowElectric = false;
         if(typeof cycleMemory!=='undefined'&&cycleMemory.active())rememberCurrentCycle();
         armedSimulation = null;
         updateNudgeButtonUI();
@@ -4652,7 +4659,7 @@ function getChiFlowRecordingRules() {
     const recorded = rules => ({ awakening: [...rules.awakening], flow: [...rules.flow],
         reach: resolveChiReach(rules, paletteLen()) });
     const slots = chiFlowCycle.map(recorded);
-    return { ...recorded(chiFlowRules), cycleMode: chiFlowMode,
+    return { ...recorded(getActiveChiFlowRules()), cycleMode: chiFlowMode,
         personalRules: recorded(personalChiFlowRules), cycleSlots: slots,
         cycleSources: normalizeCycleSources(chiFlowSources, slots, C.CHI_FLOW_PRESETS) };
 }
@@ -4666,7 +4673,7 @@ function updateChiFlowButtonUI() {
     dom.btnSandpile.querySelectorAll('[data-chi-star]').forEach((star, index) => {
         star.style.display = index < stars ? '' : 'none';
     });
-    const source = chiFlowSources[['personal', 'ripples', 'nova'].indexOf(chiFlowMode)];
+    const source = tutorialChiFlowElectric ? 'Electric' : chiFlowSources[['personal', 'ripples', 'nova'].indexOf(chiFlowMode)];
     const preset = C.CHI_FLOW_PRESETS[source] ? source :
         Object.entries(C.CHI_FLOW_PRESETS).find(([, rules]) => JSON.stringify(rules) === JSON.stringify(chiFlowRules))?.[0];
     const name = preset ? getText('chi_preset_' + preset.toLowerCase()) : getText('cycle_custom');
@@ -4684,6 +4691,7 @@ function setPersonalChiFlowRules(rules) {
 }
 
 function setChiFlowCycle(slots, index, sources = chiFlowSources, yoursRules = personalChiFlowRules) {
+    tutorialChiFlowElectric = false;
     chiFlowCycle = normalizeEvolutionCycle(slots, defaultChiCycle);
     chiFlowSources = normalizeCycleSources(sources, chiFlowCycle, C.CHI_FLOW_PRESETS);
     personalChiFlowRules = cloneChiFlowRules(yoursRules);
@@ -4698,6 +4706,7 @@ function setChiFlowCycle(slots, index, sources = chiFlowSources, yoursRules = pe
 }
 
 function restoreChiFlowRules(snapshot) {
+    tutorialChiFlowElectric = false;
     chiFlowRules = cloneChiFlowRules(snapshot);
     chiFlowMode = ['ripples', 'nova'].includes(snapshot.cycleMode) ? snapshot.cycleMode : 'personal';
     // Older recordings have one personal snapshot and two fixed preset shortcuts.
@@ -4712,6 +4721,7 @@ function restoreChiFlowRules(snapshot) {
 
 function cycleChiFlowMode() {
     if (isLifePlaying && armedSimulation !== 'sandpile') return;
+    tutorialChiFlowElectric = false;
     const current = armedSimulation === 'sandpile' ? chiFlowMode : 'off';
     const next = nextEvolutionMode(current, ['off', 'personal', 'ripples', 'nova']);
     if (next === 'off') {
@@ -5797,9 +5807,9 @@ function updateGravitationalSortButtonUI() {
     updateSpiralButtonUI();
 }
 
-function cycleGravitationalSortMode() {
+function cycleGravitationalSortMode(direction) {
     const current = activeEvolutionControl() === 'gravitationalSort' ? gsMode : 'off';
-    const next = nextGravityMode(current, gravityCycle, isLifePlaying);
+    const next = direction ?? nextGravityMode(current, gravityCycle, isLifePlaying);
     if (next === current) return;
     window.logArtEvent('Gravitational Sort Mode', next);
     if (next === 'off') {
@@ -7723,19 +7733,37 @@ else if (action.eventName === 'Invert Colors') {
         softBloom = createSoftBloom(dom.boardCanvas, document.getElementById('boardBloom'));
         softBloom.setIntensity(softBloomIntensity);
         softBloom.setEnabled(isSoftBloom);
-        function playIntroEvolution(simulation, cycle) {
-            if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || (isLifePlaying && armedSimulation==='breathe')) return;
-            if (!matchesEvolutionControl(simulation)) handleEvolutionTap(simulation, cycle);
+        function playIntroEvolution(simulation, select) {
+            if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || (isLifePlaying && armedSimulation === 'breathe')) return;
+            if (isLifePlaying && !matchesEvolutionControl(simulation)) pauseLife();
+            select();
             if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
         }
         const startupIntro = createStartupIntro({
-            board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort,
+            board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort, gravity: dom.btnGravitationalSort,
             prepare: () => {
                 if (windMode) setWindMode(false);
                 if (!isSimModeActive) toggleSimMode({ immediate: true });
             },
-            startChiFlow: () => playIntroEvolution('sandpile', cycleChiFlowMode),
-            startGravity: () => playIntroEvolution('gravitationalSort', cycleGravitationalSortMode),
+            startChiFlow: () => playIntroEvolution('sandpile', () => {
+                if (armedSimulation !== 'sandpile') armSimulation('sandpile');
+                if (tutorialChiFlowElectric) return;
+                tutorialChiFlowElectric = true;
+                updateChiFlowButtonUI();
+                recordLiveSimulationRules('sandpile');
+            }),
+            startGravity: () => playIntroEvolution('gravitationalSort', () => cycleGravitationalSortMode('up')),
+            showGravity: () => {
+                for (let i = 0; i < 3 && dom.btnGravitationalSort.hasAttribute('data-evolution-page-hidden'); i++) {
+                    evolutionDrawer.swipePage(-1);
+                }
+            },
+            onEnd: () => {
+                if (!tutorialChiFlowElectric) return;
+                tutorialChiFlowElectric = false;
+                updateChiFlowButtonUI();
+                recordLiveSimulationRules('sandpile');
+            },
             clearBoard: () => {
                 if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return;
                 if (isLifePlaying) pauseLife();
@@ -7751,6 +7779,7 @@ else if (action.eventName === 'Invert Colors') {
             },
             getText, read: () => ({
                 simulation: activeEvolutionControl(), sort: currentSortMethod, playing: isLifePlaying,
+                electric: tutorialChiFlowElectric, gravityDirection: gsMode,
                 drawing: artRecipeLog.findLastIndex(line => line.includes(' DRAW_STROKE -> '))
             })
         });
@@ -8508,7 +8537,8 @@ dom.btnWind.addEventListener('keydown', event => {
         const evolutionExplanation = createEvolutionExplanation(dom.boardCanvas.parentElement.parentElement, { onHelp: modals.openHelpModal });
         const evolutionPickers = [
             [dom.btnGameOfLife, 'gameOfLife', cycleGameOfLifeMode, modals.openGolSettingsModal],
-            [dom.btnGravitationalSort, 'gravitationalSort', cycleGravitationalSortMode, modals.openGravitationalSortSettingsModal],
+            [dom.btnGravitationalSort, 'gravitationalSort',
+                () => cycleGravitationalSortMode(startupIntro.teachesSideways() && gsMode === 'up' ? 'right' : undefined), modals.openGravitationalSortSettingsModal],
             [dom.btnContour, 'contour', toggleCracksSimulation, modals.openCracksSettingsModal],
             [dom.btnSpiral, 'spiral', cycleSpiralMode, modals.openSpiralSettingsModal],
             [dom.btnMagnetModes, 'magnet', cycleMagnetMode, modals.openMagnetSettingsModal],

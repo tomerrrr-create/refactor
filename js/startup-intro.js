@@ -2,31 +2,23 @@ import { bindPickerGestures } from './picker-gestures.js';
 
 const SHOW_INTRO_KEY = 'colorGridIntroShow';
 
-// Recreate the settled Circle image from a fixed random fill without running an evolution.
-// Circle orders Reverse palette ranks by radius, then by angle at equal radii.
-export function tutorialCircleRanks(size, reversed, luminance) {
-    const center = (size - 1) / 2;
-    const cells = Array.from({ length: size * size }, (_, index) => {
-        const x = index % size - center;
-        const y = Math.floor(index / size) - center;
-        return { index, radiusSquared: x * x + y * y, angle: Math.atan2(y, x) };
-    });
-    cells.sort((a, b) => a.radiusSquared - b.radiusSquared || a.angle - b.angle);
-
-    const counts = new Uint32Array(reversed.length);
+// The upward Gravity mode settles each column independently in descending rank order.
+export function tutorialGravityRanks(size, reversed, luminance) {
+    const randomFill = new Uint16Array(size * size);
     let seed = 783322;
-    for (let i = 0; i < cells.length; i++) {
+    for (let i = 0; i < randomFill.length; i++) {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        counts[Math.floor(seed / 0x100000000 * counts.length)]++;
+        randomFill[i] = Math.floor(seed / 0x100000000 * reversed.length);
     }
     const luminanceRanks = new Map(luminance.map((color, rank) => [color, rank]));
-    const ranks = new Uint16Array(cells.length);
-    let offset = 0;
-    counts.forEach((count, rank) => {
-        const luminanceRank = luminanceRanks.get(reversed[rank]);
-        const end = offset + count;
-        for (; offset < end; offset++) ranks[cells[offset].index] = luminanceRank;
-    });
+    const reverseToLuminance = reversed.map(color => luminanceRanks.get(color));
+    const ranks = new Uint16Array(randomFill.length);
+    const column = new Uint16Array(size);
+    for (let x = 0; x < size; x++) {
+        for (let y = 0; y < size; y++) column[y] = randomFill[y * size + x];
+        column.sort();
+        for (let y = 0; y < size; y++) ranks[y * size + x] = reverseToLuminance[column[size - 1 - y]];
+    }
     return ranks;
 }
 
@@ -39,7 +31,7 @@ export function initializeIntroPreferences() {
     return { showIntro: showIntro.checked };
 }
 
-export function createStartupIntro({ board, controls, sort, read, prepare, startChiFlow, startGravity, clearBoard, getText }) {
+export function createStartupIntro({ board, controls, sort, gravity, read, prepare, startChiFlow, startGravity, showGravity, clearBoard, onEnd, getText }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
@@ -54,6 +46,7 @@ export function createStartupIntro({ board, controls, sort, read, prepare, start
         draw: { target: board, action: 'animate', run: startChiFlow },
         flow: { target: board, action: 'gravity', run: startGravity },
         gravity: { target: board, action: 'gravity', run: startGravity },
+        sideways: { target: gravity },
         sort: { target: sort },
         finish: { target: sort, action: 'done', run: dismiss }
     };
@@ -89,7 +82,7 @@ export function createStartupIntro({ board, controls, sort, read, prepare, start
     function focus() {
         if (!active()) return;
         ready = true;
-        (action.hidden ? sort : action).focus({ preventScroll: true });
+        (action.hidden ? target : action).focus({ preventScroll: true });
     }
 
     function showStage(next) {
@@ -100,6 +93,7 @@ export function createStartupIntro({ board, controls, sort, read, prepare, start
         stage = next;
         baseline = read();
         const step = stages[next];
+        if (next === 'sideways') showGravity();
         guide.dataset.stage = next;
         target = step.target;
         describedBy = target.getAttribute('aria-describedby');
@@ -116,11 +110,12 @@ export function createStartupIntro({ board, controls, sort, read, prepare, start
     function nextStage() {
         const state = read();
         const gravityRunning = state.playing && state.simulation === 'gravitationalSort';
-        if (stage === 'draw' && state.playing && state.simulation === 'sandpile') return 'flow';
+        if (stage === 'draw' && state.playing && state.simulation === 'sandpile' && state.electric) return 'flow';
         if (stage === 'flow' || stage === 'gravity') {
-            if (gravityRunning) return 'sort';
+            if (gravityRunning && state.gravityDirection === 'up') return 'sideways';
             if (stage === 'flow' && state.drawing > baseline.drawing) return 'gravity';
         }
+        if (stage === 'sideways' && gravityRunning && state.gravityDirection === 'right') return 'sort';
         if (stage === 'sort' && gravityRunning && state.sort !== baseline.sort) return 'finish';
     }
 
@@ -170,6 +165,7 @@ export function createStartupIntro({ board, controls, sort, read, prepare, start
         document.removeEventListener('pointerup', pointerEnded, true);
         document.removeEventListener('pointercancel', pointerEnded, true);
         document.removeEventListener('click', scheduleCheck);
+        onEnd();
         if (hadFocus) {
             const returnTarget = entryFocus !== document.body && entryFocus?.getClientRects().length
                 ? entryFocus : sort;
@@ -199,5 +195,5 @@ export function createStartupIntro({ board, controls, sort, read, prepare, start
         if (!deferFocus) focus();
     }
 
-    return { start, focus, active };
+    return { start, focus, active, teachesSideways: () => stage === 'sideways' };
 }

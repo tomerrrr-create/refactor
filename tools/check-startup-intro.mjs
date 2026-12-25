@@ -8,8 +8,8 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 let app=await readFile(root+'js/app.js','utf8');
 app=app.replace('      initializeApp();',`window.introCheck={
  tech:()=>modals.openTechnicianMenu(),
- fixRandom:()=>{Math.random=()=>.25;},
- state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,brushSize,paletteName:C.PALETTES[activePaletteIndex].originalName,history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
+ fixRandom:()=>{Math.random=()=>.25;gravityCycle=['up','center_x'];},
+ state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,brushSize,paletteName:C.PALETTES[activePaletteIndex].originalName,gravityDirection:gsMode,electric:tutorialChiFlowElectric,chi:cloneChiFlowRules(getActiveChiFlowRules()),chiCycle:chiFlowCycle.map(cloneChiFlowRules),history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
  replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;settingsProfiles.beginReplay();isMacroLoaded=true;playMacro();},
  done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded,recipe:async()=>await createArtRecipeFile().text()
 };initializeApp().then(()=>introCheck.ready=true);`);
@@ -45,11 +45,9 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const init=JSON.parse(demo.logs[0].split(' INIT_STATE -> ')[1]);
  assert.equal(init.n,249);
  assert.equal(init.sort,'luminance');
- const center=(demo.n*demo.n-1)/2;
- const line=demo.colors.slice(center-124,center+1);
- assert(line[0]<line.at(-1),'the Reverse Circle image brightens toward the center');
- assert(line.every((rank,i)=>!i||rank>=line[i-1]),'the center row preserves the circular gradient');
- assert.equal(demo.colors[0],demo.colors.at(-1),'the corners reach the same dark outer band');
+ const columns=Array.from({length:demo.n},(_,x)=>demo.colors.filter((_,index)=>index%demo.n===x));
+ assert(columns.every(column=>column.every((rank,i)=>!i||rank>=column[i-1])),'each vertical Gravity column brightens downward');
+ assert(columns.every(column=>column[0] < column.at(-1)),'the bright and dark bands span the board');
  assert.equal(await page.locator('#controlsContainer > [inert],#board[inert]').count(),0);
  await drag('#btnPalette',0,-48);
  await page.locator('#paletteModal.modal-visible').waitFor();
@@ -65,15 +63,22 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert((await state()).logs.some(v=>v.includes(' DRAW_STROKE -> ')));
  await tap('#startupIntroAction');await phase('flow');
  const chiRun=await state();assert.equal(chiRun.active,'sandpile');assert(chiRun.playing);
+ assert(chiRun.electric);assert.deepEqual(chiRun.chi,{awakening:[3,4,5,6,7,8],flow:[1],reach:0});
+ assert.deepEqual(chiRun.chiCycle,demo.chiCycle,'Electric does not replace a personal preset');
  await page.waitForTimeout(250);
  await phase('flow');
  await draw(.56);await phase('gravity');
  assert((await state()).logs.slice(chiRun.logs.length).some(v=>v.includes(' DRAW_STROKE -> ')));
- await tap('#startupIntroAction');await phase('sort');
+ await tap('#startupIntroAction');await phase('sideways');
  const gravityRun=await state();assert.equal(gravityRun.active,'gravitationalSort');assert(gravityRun.playing);
+ assert.equal(gravityRun.gravityDirection,'up');assert(!gravityRun.electric);
  assert.equal(gravityRun.logs.filter(v=>v.includes(' PAUSE -> ')).length,chiRun.logs.filter(v=>v.includes(' PAUSE -> ')).length+1);
+ await tap('#btnGravitationalSort');await phase('sort');
+ const sideways=await state();assert.equal(sideways.gravityDirection,'right');assert(sideways.playing);
+ assert.equal(sideways.sort,gravityRun.sort);
+ assert.equal(sideways.logs.filter(v=>v.includes(' PAUSE -> ')).length,gravityRun.logs.filter(v=>v.includes(' PAUSE -> ')).length);
  await tap('#btnCycleSort');await phase('finish');
- const sorted=await state();assert.notEqual(sorted.sort,gravityRun.sort);assert(sorted.playing);
+ const sorted=await state();assert.notEqual(sorted.sort,gravityRun.sort);assert(sorted.playing);assert.equal(sorted.gravityDirection,'right');
  await tap('#startupIntroAction');
  assert(await page.locator('#startupIntro').isHidden());assert((await state()).playing);
  await tap('#btnPlayPauseLife');
@@ -92,6 +97,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await tap('#startupIntroAction');await page.keyboard.press('Escape');
  await page.waitForTimeout(300);assert(await page.locator('#startupIntro').isHidden());
  assert((await state()).playing,'Escape dismisses the guide and leaves the run active');
+ assert(!(await state()).electric,'Electric override ends when skipping the tutorial');
  await tap('#btnPlayPauseLife');
  await start();await tap('#startupIntroSkip');assert(await page.locator('#startupIntro').isHidden());
  await page.evaluate(()=>localStorage.setItem('colorGridIntroShow','true'));
