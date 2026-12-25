@@ -2,6 +2,34 @@ import { bindPickerGestures } from './picker-gestures.js';
 
 const SHOW_INTRO_KEY = 'colorGridIntroShow';
 
+// Recreate the settled Circle image from a fixed random fill without running an evolution.
+// Circle orders Reverse palette ranks by radius, then by angle at equal radii.
+export function tutorialCircleRanks(size, reversed, luminance) {
+    const center = (size - 1) / 2;
+    const cells = Array.from({ length: size * size }, (_, index) => {
+        const x = index % size - center;
+        const y = Math.floor(index / size) - center;
+        return { index, radiusSquared: x * x + y * y, angle: Math.atan2(y, x) };
+    });
+    cells.sort((a, b) => a.radiusSquared - b.radiusSquared || a.angle - b.angle);
+
+    const counts = new Uint32Array(reversed.length);
+    let seed = 783322;
+    for (let i = 0; i < cells.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        counts[Math.floor(seed / 0x100000000 * counts.length)]++;
+    }
+    const luminanceRanks = new Map(luminance.map((color, rank) => [color, rank]));
+    const ranks = new Uint16Array(cells.length);
+    let offset = 0;
+    counts.forEach((count, rank) => {
+        const luminanceRank = luminanceRanks.get(reversed[rank]);
+        const end = offset + count;
+        for (; offset < end; offset++) ranks[cells[offset].index] = luminanceRank;
+    });
+    return ranks;
+}
+
 export function initializeIntroPreferences() {
     const showIntro = document.getElementById('introShowToggle');
     try { showIntro.checked = localStorage.getItem(SHOW_INTRO_KEY) === 'true'; } catch {}

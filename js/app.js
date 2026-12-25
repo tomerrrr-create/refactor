@@ -52,7 +52,7 @@ import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, c
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SIMULATION_PLAYBACK_THEME, setSimulationRunning } from './simulation-theme.js';
 import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode } from './opening-choice.js';
-import { initializeIntroPreferences, createStartupIntro } from './startup-intro.js';
+import { initializeIntroPreferences, createStartupIntro, tutorialCircleRanks } from './startup-intro.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
 import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, recordIslandsBoard, restoreIslandsBoard, ISLANDS_OIL_RULES } from './simulations/islands.js';
@@ -3440,23 +3440,20 @@ function updateMacroPaletteButtonUI(paletteIndex) {
         if (!isSimModeActive) toggleSimMode({ immediate: true });
         else resetArmedState();
 
-        const demoPalette = C.PALETTES.findIndex(entry => entry.originalName === 'Jasmine Stardust Aura');
+        const demoPalette = C.PALETTES.findIndex(entry => entry.originalName === 'Golden Midnight Extended');
         if (demoPalette >= 0) activePaletteIndex = demoPalette;
         currentSortMethod = 'luminance';
-        n = 75;
+        n = 249;
         separatorPx = 0;
         selectedRelativeSeparator = 0;
         separatorBeforeRelative = { width: 0, snapshot: false };
         separatorIsSnapshot = false;
         initializeBoardAndCanvas(true);
         const colors = palette();
+        const reversed = sortCataloguePalette(C.PALETTES[activePaletteIndex], 'reversed');
+        const ranks = tutorialCircleRanks(n, reversed, colors);
         boardState.forEach((tile, index) => {
-            const x = (index % n) / n;
-            const y = Math.floor(index / n) / n;
-            const left = 1 - Math.hypot((x - .37) / .17, (y - .43) / .12);
-            const right = 1 - Math.hypot((x - .68) / .11, (y - .58) / .16);
-            const intensity = Math.max(left, right);
-            if (intensity > 0) tile.k = tile.v = Math.round((.2 + .62 * intensity) * (colors.length - 1));
+            tile.k = tile.v = ranks[index];
         });
 
         brushSize = 3;

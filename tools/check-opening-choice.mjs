@@ -211,7 +211,7 @@ try {
             await tap(page.locator('#btnShowIntroStartMenu'));
             await guide.waitFor({state:'visible'});
             const after=await state();
-            assert.equal(after.size,75);assert.equal(after.brushSize,3);assert.equal(after.sort,'luminance');
+            assert.equal(after.size,249);assert.equal(after.brushSize,3);assert.equal(after.sort,'luminance');
             assert.equal(after.history,0);assert.equal(after.recipe,1);
             assert.equal(await guide.getAttribute('data-stage'),'draw');
             await tap(page.locator('#btnPalette'));
