@@ -7741,6 +7741,7 @@ else if (action.eventName === 'Invert Colors') {
         }
         const startupIntro = createStartupIntro({
             board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort, gravity: dom.btnGravitationalSort,
+            actionIcons: { animate: dom.btnSandpile.querySelector('svg'), gravity: document.getElementById('iconGsUp') },
             prepare: () => {
                 if (windMode) setWindMode(false);
                 if (!isSimModeActive) toggleSimMode({ immediate: true });

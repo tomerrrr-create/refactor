@@ -33,6 +33,9 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert(await page.locator('#startupIntro').isHidden(), 'normal opening does not launch the tutorial');
  const baseline=await state();assert.equal(baseline.n,249);
  await start();
+ assert.deepEqual(await page.locator('#startupIntroAction svg circle').evaluateAll(dots=>dots.map(dot=>dot.outerHTML)),
+  await page.locator('#btnSandpile [data-chi-particles] circle').evaluateAll(dots=>dots.map(dot=>dot.outerHTML)));
+ assert.equal(await page.locator('#startupIntroAction svg').getAttribute('aria-hidden'),'true');
  const demo=await state();
  assert.equal(demo.n,249);
  assert.equal(demo.paletteName,'Golden Midnight Extended');
@@ -68,6 +71,8 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await page.waitForTimeout(250);
  await phase('flow');
  await draw(.56);await phase('gravity');
+ assert.equal(await page.locator('#startupIntroAction svg path').getAttribute('d'),await page.locator('#iconGsUp path').getAttribute('d'));
+ assert.equal(await page.locator('#iconGsUp').count(),1);
  assert((await state()).logs.slice(chiRun.logs.length).some(v=>v.includes(' DRAW_STROKE -> ')));
  await tap('#startupIntroAction');await phase('sideways');
  const gravityRun=await state();assert.equal(gravityRun.active,'gravitationalSort');assert(gravityRun.playing);

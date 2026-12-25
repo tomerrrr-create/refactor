@@ -31,7 +31,7 @@ export function initializeIntroPreferences() {
     return { showIntro: showIntro.checked };
 }
 
-export function createStartupIntro({ board, controls, sort, gravity, read, prepare, startChiFlow, startGravity, showGravity, clearBoard, onEnd, getText }) {
+export function createStartupIntro({ board, controls, sort, gravity, actionIcons, read, prepare, startChiFlow, startGravity, showGravity, clearBoard, onEnd, getText }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
@@ -101,7 +101,17 @@ export function createStartupIntro({ board, controls, sort, gravity, read, prepa
         if (next !== 'finish') target.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + next);
         action.hidden = !step.action;
-        if (step.action) action.textContent = getText('intro_action_' + step.action);
+        if (step.action) {
+            const label = getText('intro_action_' + step.action);
+            const icon = actionIcons[step.action]?.cloneNode(true);
+            action.replaceChildren(label);
+            if (icon) {
+                icon.removeAttribute('id');
+                icon.setAttribute('aria-hidden', 'true');
+                icon.querySelectorAll('[data-chi-star]').forEach(star => star.remove());
+                action.prepend(icon);
+            }
+        }
         clear.hidden = next !== 'draw';
         positionLabel();
         if (ready && hadActionFocus) focus();

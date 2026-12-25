@@ -3618,7 +3618,8 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #startupIntroInstruction { margin:7px 0 0; font-size:13px; line-height:1.55; }
 .startup-intro-actions { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
 .startup-intro-actions button:not([hidden]) { margin-top:12px; min-height:44px; padding:8px 12px; border:1px solid #b28b3688; border-radius:9px; background:#242017; color:#d7b779; font:inherit; font-size:13px; cursor:pointer; }
-#startupIntroAction:not([hidden]) { background:#d7b779; color:#171612; }
+#startupIntroAction:not([hidden]) { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding-inline:9px; background:#d7b779; color:#171612; }
+#startupIntroAction svg { width:20px; height:20px; flex:none; }
 .startup-intro-actions button,.startup-intro-skip { touch-action:manipulation; }
 .startup-intro-actions button:focus-visible,.startup-intro-skip:focus-visible { outline:2px solid #c5a568; outline-offset:3px; }
 .startup-intro-skip { position:absolute; top:max(12px,env(safe-area-inset-top)); inset-inline-end:12px; min-height:44px; padding:0 13px; border:1px solid #c5a56855; border-radius:8px; background:#171612; color:inherit; font:inherit; cursor:pointer; pointer-events:auto; }
