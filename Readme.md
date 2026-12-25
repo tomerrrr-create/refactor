@@ -217,7 +217,7 @@ Simulation preferences belong to the user, not to drawing history. Manual Undo/R
 
 ### Presets, cycle membership and Yours
 
-Game of Life and Chi Flow have three configurable cycle positions, represented by the evolution icon with **zero, one or two stars**. Chi Flow uses a fan of three curves spreading from a point, with its preset stars at the upper left. Factory choices are profile-specific:
+Game of Life and Chi Flow have three configurable cycle positions, represented by the evolution icon with **zero, one or two stars**. Chi Flow uses a widening trail of particles, with its preset stars at the upper left. Factory choices are profile-specific:
 
 | Evolution | First position | Second position | Third position |
 | --- | --- | --- | --- |

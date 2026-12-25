@@ -43,19 +43,18 @@ try{
    const stars=current.locator('['+attribute+']');
    assert.equal(await stars.count(),i);
    if(sim==='sandpile'){
-    assert.equal(await current.locator('[data-chi-fan]').count(),1);
+    assert.equal(await current.locator('[data-chi-particles] circle').count(),7);
     for(const star of await stars.all()){
      const clear=await star.evaluate(starPath=>{
       const bounds=starPath.getBBox();
-      const fan=starPath.ownerSVGElement.querySelector('[data-chi-fan] path');
-      for(let y=bounds.y-1;y<=bounds.y+bounds.height+1;y+=.5){
-       for(let x=bounds.x-1;x<=bounds.x+bounds.width+1;x+=.5){
-        if(fan.isPointInStroke(new DOMPoint(x,y)))return false;
-       }
-      }
-      return true;
+      const particles=starPath.ownerSVGElement.querySelectorAll('[data-chi-particles] circle');
+      return [...particles].every(particle=>{
+       const dot=particle.getBBox();
+       const gap=1+parseFloat(getComputedStyle(particle).strokeWidth)/2;
+       return dot.x>bounds.x+bounds.width+gap || dot.y>bounds.y+bounds.height+gap;
+      });
      });
-     assert(clear,'preset stars stay clear of the fan');
+     assert(clear,'preset stars stay clear of the particles');
     }
    }
   }
@@ -63,7 +62,7 @@ try{
  if(process.env.CHI_ICON_ONLY==='1'){
   await checkStarModes('sandpile','data-chi-star',['personal','ripples','nova']);
   assert.deepEqual(errors,[]);
-  console.log('Chi Flow fan and all three preset star counts passed.');
+  console.log('Chi Flow particles and all three preset star counts passed.');
  } else {
  // Every alternate root SVG must be the actual visible symbol, not the first SVG.
  const modes={erosion:{channels:'iconErosionChannels','channels-solid':'iconErosionSolid',legacy:'iconErosionLegacy'},
