@@ -2594,10 +2594,10 @@ function cycleMemoryTap(simulation, onTap) {
 
 // Live handoff reuses PAUSE/selection/PLAY so each run keeps its own
 // generations, rules and Undo boundary. Only breathing retains manual Pause.
-function handleEvolutionTap(simulation, onTap) {
+function handleEvolutionTap(simulation, onTap, { useCycleMemory = true } = {}) {
     if(simulation==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand)return;
     if (isMacroLoaded && !isExecutingMacroCommand && (simulation === 'fibonacci' || isPatternEvolution(simulation) || armedSimulation === 'fibonacci')) stopMacro();
-    if (typeof cycleMemory !== 'undefined' && (cycleMemory.active() || cycleMemory.previewFor(simulation) !== undefined)) {
+    if (useCycleMemory && typeof cycleMemory !== 'undefined' && (cycleMemory.active() || cycleMemory.previewFor(simulation) !== undefined)) {
         onTap = cycleMemoryTap(simulation, onTap);
     }
     if (!isLifePlaying || matchesEvolutionControl(simulation)) {
@@ -7733,28 +7733,22 @@ else if (action.eventName === 'Invert Colors') {
         softBloom = createSoftBloom(dom.boardCanvas, document.getElementById('boardBloom'));
         softBloom.setIntensity(softBloomIntensity);
         softBloom.setEnabled(isSoftBloom);
-        function playIntroEvolution(simulation, select) {
-            if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || (isLifePlaying && armedSimulation === 'breathe')) return;
-            if (isLifePlaying && !matchesEvolutionControl(simulation)) pauseLife();
-            select();
-            if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
+        function selectTutorialElectric() {
+            if (armedSimulation !== 'sandpile') armSimulation('sandpile');
+            if (tutorialChiFlowElectric) return;
+            tutorialChiFlowElectric = true;
+            updateChiFlowButtonUI();
+            recordLiveSimulationRules('sandpile');
         }
         const startupIntro = createStartupIntro({
-            board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort, gravity: dom.btnGravitationalSort,
+            board: dom.board, controls: dom.controlsContainer, chiFlow: dom.btnSandpile, play: dom.btnPlayPauseLife,
+            gravity: dom.btnGravitationalSort, sort: dom.btnCycleSort, palette: dom.btnPalette,
             prepare: () => {
                 if (windMode) setWindMode(false);
                 if (!isSimModeActive) toggleSimMode({ immediate: true });
             },
-            startChiFlow: () => playIntroEvolution('sandpile', () => {
-                if (armedSimulation !== 'sandpile') armSimulation('sandpile');
-                if (tutorialChiFlowElectric) return;
-                tutorialChiFlowElectric = true;
-                updateChiFlowButtonUI();
-                recordLiveSimulationRules('sandpile');
-            }),
-            startGravity: () => playIntroEvolution('gravitationalSort', () => cycleGravitationalSortMode('up')),
-            showGravity: () => {
-                for (let i = 0; i < 3 && dom.btnGravitationalSort.hasAttribute('data-evolution-page-hidden'); i++) {
+            showControl: button => {
+                for (let i = 0; i < 3 && button.hasAttribute('data-evolution-page-hidden'); i++) {
                     evolutionDrawer.swipePage(-1);
                 }
             },
@@ -7764,22 +7758,9 @@ else if (action.eventName === 'Invert Colors') {
                 updateChiFlowButtonUI();
                 recordLiveSimulationRules('sandpile');
             },
-            clearBoard: () => {
-                if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return;
-                if (isLifePlaying) pauseLife();
-                goDarkAction();
-                if (!isBrushModeOn) setBrushMode(true, true);
-                if (!isRainbowModeActive && selectedColorIndex <= 0) {
-                    const colors = palette();
-                    selectedColor = sortColorsArray(colors, 'luminance').at(-1);
-                    selectedColorIndex = colors.indexOf(selectedColor);
-                    updateGlowEffect();
-                    updateColorPickerButtonUI();
-                }
-            },
             getText, read: () => ({
                 simulation: activeEvolutionControl(), sort: currentSortMethod, playing: isLifePlaying,
-                electric: tutorialChiFlowElectric, gravityDirection: gsMode,
+                electric: tutorialChiFlowElectric, gravityDirection: gsMode, palette: activePaletteIndex,
                 drawing: artRecipeLog.findLastIndex(line => line.includes(' DRAW_STROKE -> '))
             })
         });
@@ -8537,8 +8518,7 @@ dom.btnWind.addEventListener('keydown', event => {
         const evolutionExplanation = createEvolutionExplanation(dom.boardCanvas.parentElement.parentElement, { onHelp: modals.openHelpModal });
         const evolutionPickers = [
             [dom.btnGameOfLife, 'gameOfLife', cycleGameOfLifeMode, modals.openGolSettingsModal],
-            [dom.btnGravitationalSort, 'gravitationalSort',
-                () => cycleGravitationalSortMode(startupIntro.teachesSideways() && gsMode === 'up' ? 'right' : undefined), modals.openGravitationalSortSettingsModal],
+            [dom.btnGravitationalSort, 'gravitationalSort', cycleGravitationalSortMode, modals.openGravitationalSortSettingsModal],
             [dom.btnContour, 'contour', toggleCracksSimulation, modals.openCracksSettingsModal],
             [dom.btnSpiral, 'spiral', cycleSpiralMode, modals.openSpiralSettingsModal],
             [dom.btnMagnetModes, 'magnet', cycleMagnetMode, modals.openMagnetSettingsModal],
@@ -8636,7 +8616,23 @@ dom.btnWind.addEventListener('keydown', event => {
                 previewEvolutionMode(simulation);
             });
             bindPickerGestures(button, {
-                onTap: () => handleEvolutionTap(simulation, onTap), onOpen,
+                onTap: () => {
+                    if (!isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand) {
+                        if (simulation === 'sandpile' && startupIntro.teachesElectric()) {
+                            handleEvolutionTap(simulation, selectTutorialElectric, { useCycleMemory: false });
+                            return;
+                        }
+                        if (simulation === 'gravitationalSort' && startupIntro.teachesGravity()) {
+                            handleEvolutionTap(simulation, () => cycleGravitationalSortMode('up'), { useCycleMemory: false });
+                            return;
+                        }
+                        if (simulation === 'gravitationalSort' && startupIntro.teachesSideways() && gsMode === 'up') {
+                            handleEvolutionTap(simulation, () => cycleGravitationalSortMode('right'));
+                            return;
+                        }
+                    }
+                    handleEvolutionTap(simulation, onTap);
+                }, onOpen,
                 onSwipeSide: ['gameOfLife','sandpile'].includes(simulation) ? direction => modals.browseEvolutionPreset(simulation,direction) : undefined,
                 canSwipeSide: () => contextForModals.canBrowseEvolutionPreset(simulation) && !evolutionExplanation.isOpen(),
                 onSwipeSideFallback: evolutionDrawer.swipePage,

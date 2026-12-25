@@ -31,25 +31,16 @@ export function initializeIntroPreferences() {
     return { showIntro: showIntro.checked };
 }
 
-export function createStartupIntro({ board, controls, sort, gravity, read, prepare, startChiFlow, startGravity, showGravity, clearBoard, onEnd, getText }) {
+export function createStartupIntro({ board, controls, chiFlow, play, gravity, sort, palette, read, prepare, showControl, onEnd, getText }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
-    const action = document.getElementById('startupIntroAction');
-    const clear = document.getElementById('startupIntroClear');
     const skip = document.getElementById('startupIntroSkip');
     let stage, baseline, entryFocus, frame = 0, advanceTimer = 0, ready = false;
     let target, describedBy;
     const pointers = new Set();
     const active = () => stage !== undefined;
-    const stages = {
-        draw: { target: board, action: 'animate', run: startChiFlow },
-        flow: { target: board, action: 'gravity', run: startGravity },
-        gravity: { target: board, action: 'gravity', run: startGravity },
-        sideways: { target: gravity },
-        sort: { target: sort },
-        finish: { target: sort, action: 'done', run: dismiss }
-    };
+    const targets = { draw: board, chi_flow: chiFlow, play, gravity, sideways: gravity, sort, palette, finish: palette };
 
     function positionLabel() {
         if (!active()) return;
@@ -82,41 +73,42 @@ export function createStartupIntro({ board, controls, sort, gravity, read, prepa
     function focus() {
         if (!active()) return;
         ready = true;
-        (action.hidden ? target : action).focus({ preventScroll: true });
+        const focusTarget = target === board ? instruction : stage === 'finish' ? skip : target;
+        focusTarget.focus({ preventScroll: true });
     }
 
     function showStage(next) {
         window.clearTimeout(advanceTimer);
         advanceTimer = 0;
-        const hadActionFocus = document.activeElement === action || document.activeElement === clear;
+        const hadTargetFocus = document.activeElement === target;
         restoreTarget();
         stage = next;
         baseline = read();
-        const step = stages[next];
-        if (next === 'sideways') showGravity();
         guide.dataset.stage = next;
-        target = step.target;
+        target = targets[next];
+        showControl(target);
         describedBy = target.getAttribute('aria-describedby');
         target.setAttribute('aria-describedby', [describedBy, instruction.id].filter(Boolean).join(' '));
         if (next !== 'finish') target.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + next);
-        action.hidden = !step.action;
-        if (step.action) action.textContent = getText('intro_action_' + step.action);
-        clear.hidden = next !== 'draw';
+        skip.textContent = getText(next === 'finish' ? 'intro_action_done' : 'intro_skip');
         positionLabel();
-        if (ready && hadActionFocus) focus();
+        if (ready && hadTargetFocus) focus();
     }
 
     function nextStage() {
         const state = read();
-        const gravityRunning = state.playing && state.simulation === 'gravitationalSort';
-        if (stage === 'draw' && state.playing && state.simulation === 'sandpile' && state.electric) return 'flow';
-        if (stage === 'flow' || stage === 'gravity') {
-            if (gravityRunning && state.gravityDirection === 'up') return 'sideways';
-            if (stage === 'flow' && state.drawing > baseline.drawing) return 'gravity';
+        const chiSelected = state.simulation === 'sandpile' && state.electric;
+        const gravitySelected = state.simulation === 'gravitationalSort';
+        if (stage === 'draw' || stage === 'chi_flow') {
+            if (chiSelected) return state.playing ? 'gravity' : 'play';
+            if (stage === 'draw' && state.drawing > baseline.drawing) return 'chi_flow';
         }
-        if (stage === 'sideways' && gravityRunning && state.gravityDirection === 'right') return 'sort';
-        if (stage === 'sort' && gravityRunning && state.sort !== baseline.sort) return 'finish';
+        if (stage === 'play' && chiSelected && state.playing) return 'gravity';
+        if (stage === 'gravity' && gravitySelected && state.gravityDirection === 'up') return 'sideways';
+        if (stage === 'sideways' && gravitySelected && state.gravityDirection === 'right') return 'sort';
+        if (stage === 'sort' && gravitySelected && state.sort !== baseline.sort) return 'palette';
+        if (stage === 'palette' && state.palette !== baseline.palette) return 'finish';
     }
 
     function checkAction() {
@@ -173,8 +165,6 @@ export function createStartupIntro({ board, controls, sort, gravity, read, prepa
         }
     }
 
-    bindPickerGestures(action, { canInteract: () => ready, onTap: () => stages[stage]?.run?.() });
-    bindPickerGestures(clear, { canInteract: () => ready && stage === 'draw', onTap: clearBoard });
     bindPickerGestures(skip, { canInteract: active, onTap: dismiss });
 
     function start({ deferFocus = false } = {}) {
@@ -182,8 +172,6 @@ export function createStartupIntro({ board, controls, sort, gravity, read, prepa
         entryFocus = document.activeElement;
         prepare();
         guide.hidden = false;
-        clear.textContent = getText('intro_action_clear');
-        skip.textContent = getText('intro_skip');
         showStage('draw');
         window.addEventListener('resize', positionLabel);
         window.addEventListener('scroll', positionLabel, true);
@@ -195,5 +183,10 @@ export function createStartupIntro({ board, controls, sort, gravity, read, prepa
         if (!deferFocus) focus();
     }
 
-    return { start, focus, active, teachesSideways: () => stage === 'sideways' };
+    return {
+        start, focus, active,
+        teachesElectric: () => ready && (stage === 'draw' || stage === 'chi_flow' || stage === 'play'),
+        teachesGravity: () => ready && stage === 'gravity',
+        teachesSideways: () => ready && stage === 'sideways'
+    };
 }
