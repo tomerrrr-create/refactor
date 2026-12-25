@@ -52,7 +52,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  assert.equal(await interferenceIcon.locator('path').getAttribute('d'),'M3.5 9.5C7.5 5.5 9 9 12 12s4.5 6.5 8.5 2.5M3.5 14.5C7.5 18.5 9 15 12 12s4.5-6.5 8.5-2.5');
  const circularIcon=button.locator('[data-cymatics-map-icon=circular]');
  const cosmologicalIcon=button.locator('[data-cymatics-map-icon=cosmic]');
- assert.equal(await circularIcon.locator('path').count(),2);
+ assert.equal(await circularIcon.locator('path').count(),1);
+ assert.equal(await circularIcon.locator('circle').getAttribute('r'),'9.5');
  assert.deepEqual(await cosmologicalIcon.locator('circle').evaluateAll(circles=>circles.map(circle=>circle.getAttribute('r'))),['9.5','5.2','1.35']);
  for(const [map,icon] of [['interference',interferenceIcon],['circular',circularIcon],['cosmic',cosmologicalIcon]]){
   assert.equal(await dialog.locator('[data-cymatics-map="'+map+'"] svg').innerHTML(),await icon.innerHTML());
