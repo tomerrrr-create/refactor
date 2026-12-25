@@ -316,7 +316,7 @@ test('cycle membership is independent of editable slots and requires one enabled
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>{
   const group=DEFAULT_POLYRHYTHM_BLOCK_GROUPS[polyrhythmUnifiedBlockGroup(index)];
   return polyrhythmGroupRotation(slots[index],group).size;
- }),[8,8,8,1,1,1,8]);
+ }),[10,10,10,1,1,1,10]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
@@ -341,7 +341,7 @@ test('block groups keep their own controls and retain individual preset sizes an
  const settings=defaultWorkspaceSettings();
  const groups=structuredClone(DEFAULT_POLYRHYTHM_BLOCK_GROUPS);
  assert.deepEqual(resolvePolyrhythmBlockGroups(settings,slots),{
-  squares:{enabled:true,size:8,disableShift:false,centerBlocks:true,perimeterWidth:1},
+  squares:{enabled:true,size:10,disableShift:false,centerBlocks:true,perimeterWidth:1},
   circles:{enabled:true,size:1,disableShift:true,centerBlocks:true,perimeterWidth:1}
  });
  Object.assign(groups.squares,{size:17,disableShift:true,centerBlocks:true,perimeterWidth:3});
@@ -509,7 +509,7 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[true,true,false,true,true,true,true]);
  assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean',!!slot.paletteAlternate]),[
   [false,'cycle',true],[true,'towardMean',true],[false,'single',false],[false,'repel',false],
-  [true,'towardMean',true],[false,'cycle',true],[false,'repel',false]
+  [true,'towardMean',true],[false,'cycle',true],[true,'repel',true]
  ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);
