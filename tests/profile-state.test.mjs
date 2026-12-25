@@ -760,6 +760,15 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   'breathe','octagonal','pinwheel-map'
  ];
  const factory=[0,1,2].map(index=>factoryProfileSnapshot(index));
+ const goldenMidnightLayout=[
+  'sandpile','contour','gameOfLife','brightnessEvo','islands',
+  'nudgeBrighter','gravitationalSort',null,'erosion','magnet',
+  null,'tree','network','dla',null,
+  'cymatics','polyrhythmCircles',null,'polyrhythm','ink',
+  null,'spiral',null,'apollonian',null,
+  null,'crystal',null,'voronoi',null,
+  'breathe','octagonal','pinwheel-map','pulseSparks','turing','fibonacci'
+ ];
  const opalineLayout=[
   'sandpile','contour','gameOfLife','brightnessEvo','islands',
   'nudgeBrighter','gravitationalSort',null,'erosion','magnet',
@@ -769,10 +778,10 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   'dla','crystal',null,'voronoi','turing',
   'breathe','octagonal','pinwheel-map','fibonacci','pulseSparks'
  ];
- assert.deepEqual(factory[0].settings.evolutionSlots,opalineLayout);
+ assert.deepEqual(factory[0].settings.evolutionSlots,goldenMidnightLayout);
  assert.deepEqual(factory[2].settings.evolutionSlots,oldFirst);
  const fresh=createProfileState(initial(),storage());
- assert.deepEqual(fresh.draft(0).settings.evolutionSlots,opalineLayout);
+ assert.deepEqual(fresh.draft(0).settings.evolutionSlots,goldenMidnightLayout);
  assert.deepEqual(fresh.draft(2).settings.evolutionSlots,oldFirst);
 
  const profiles=factory.map(snapshot=>({saved:structuredClone(snapshot),draft:structuredClone(snapshot)}));
@@ -813,7 +822,16 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
  const current=createProfileState(initial(),disk);
  assert.deepEqual(current.draft(0).settings.evolutionSlots,custom);
  assert.equal(current.draft(0).settings.evolutionOrientedLayout,false);
- assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,opalineLayout);
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,goldenMidnightLayout);
+
+ profiles[0].saved.settings.evolutionSlots=opalineLayout;
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
+  version:1,defaultsVersion:26,profileOneStartupVersion:1,profileOneEvolutionLayoutVersion:2,
+  selected:0,profiles
+ }));
+ const migrated=createProfileState(initial(),disk);
+ assert.deepEqual(migrated.draft(0).settings.evolutionSlots,custom);
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,goldenMidnightLayout);
 });
 
 test('profiles 1 and 3 use Circle in their factory Circular Modes cycle and retain custom cycles', () => {
