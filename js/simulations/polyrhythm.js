@@ -8,7 +8,7 @@ export const POLYRHYTHM_MAX_ROTATION_STEPS = 4 * (POLYRHYTHM_MAX_BLOCK_SIZE - 1)
 export const POLYRHYTHM_MAX_PERIMETER_WIDTH = 4;
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
-export const DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE = Object.freeze({enabled:true,size:8});
+export const DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE = Object.freeze({enabled:true,size:10});
 export const DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE = Object.freeze({enabled:true,size:1});
 
 export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE) {
@@ -57,6 +57,7 @@ export const POLYRHYTHM_PRESETS = Object.freeze([
         reduceFlicker:false,
         smoothTransition:false,
         rotationFramesOnly:false,
+        ...(index===3 ? {circularMean:true,paletteAlternate:true} : {}),
         enabled:false,
         enabledInDualMode:true
     }))
