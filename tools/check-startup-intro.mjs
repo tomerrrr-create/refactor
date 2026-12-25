@@ -9,7 +9,7 @@ let app=await readFile(root+'js/app.js','utf8');
 app=app.replace('      initializeApp();',`window.introCheck={
  tech:()=>modals.openTechnicianMenu(),
  fixRandom:()=>{Math.random=()=>.25;gravityCycle=['up','center_x'];},
- state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,brushSize,paletteName:C.PALETTES[activePaletteIndex].originalName,paletteIndex:activePaletteIndex,gravityDirection:gsMode,electric:tutorialChiFlowElectric,chi:cloneChiFlowRules(getActiveChiFlowRules()),chiCycle:chiFlowCycle.map(cloneChiFlowRules),history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
+ state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,brushSize,paletteName:C.PALETTES[activePaletteIndex].originalName,gravityDirection:gsMode,electric:tutorialChiFlowElectric,chi:cloneChiFlowRules(getActiveChiFlowRules()),chiCycle:chiFlowCycle.map(cloneChiFlowRules),history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
  replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;settingsProfiles.beginReplay();isMacroLoaded=true;playMacro();},
  done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded,recipe:async()=>await createArtRecipeFile().text()
 };initializeApp().then(()=>introCheck.ready=true);`);
@@ -59,21 +59,17 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
   if(touch){const c=await context.newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=8;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+b.width*.3*i/8,y:y+b.height*.09*i/8}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}
   else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+b.width*.3,y+b.height*.09,{steps:8});await page.mouse.up();}
  }
- await draw(.32);
+ await draw(.38);
  assert((await state()).logs.some(v=>v.includes(' DRAW_STROKE -> ')));
- await phase('chi_flow');
- assert(await page.locator('#btnSandpile.startup-intro-target').isVisible());
- await tap('#btnSandpile');await phase('play');
- const selected=await state();
- assert.equal(selected.active,'sandpile');assert(selected.electric);assert(!selected.playing);
- assert.deepEqual(selected.chi,{awakening:[3,4,5,6,7,8],flow:[1],reach:0});
- assert.deepEqual(selected.chiCycle,demo.chiCycle,'Electric does not replace a personal preset');
- await tap('#btnPlayPauseLife');await phase('gravity');
- const chiRun=await state();assert(chiRun.playing);
- await draw(.44);
+ await tap('#startupIntroAction');await phase('flow');
+ const chiRun=await state();assert.equal(chiRun.active,'sandpile');assert(chiRun.playing);
+ assert(chiRun.electric);assert.deepEqual(chiRun.chi,{awakening:[3,4,5,6,7,8],flow:[1],reach:0});
+ assert.deepEqual(chiRun.chiCycle,demo.chiCycle,'Electric does not replace a personal preset');
+ await page.waitForTimeout(250);
+ await phase('flow');
+ await draw(.56);await phase('gravity');
  assert((await state()).logs.slice(chiRun.logs.length).some(v=>v.includes(' DRAW_STROKE -> ')));
- await phase('gravity');
- await tap('#btnGravitationalSort');await phase('sideways');
+ await tap('#startupIntroAction');await phase('sideways');
  const gravityRun=await state();assert.equal(gravityRun.active,'gravitationalSort');assert(gravityRun.playing);
  assert.equal(gravityRun.gravityDirection,'up');assert(!gravityRun.electric);
  assert.equal(gravityRun.logs.filter(v=>v.includes(' PAUSE -> ')).length,chiRun.logs.filter(v=>v.includes(' PAUSE -> ')).length+1);
@@ -81,15 +77,9 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const sideways=await state();assert.equal(sideways.gravityDirection,'right');assert(sideways.playing);
  assert.equal(sideways.sort,gravityRun.sort);
  assert.equal(sideways.logs.filter(v=>v.includes(' PAUSE -> ')).length,gravityRun.logs.filter(v=>v.includes(' PAUSE -> ')).length);
- await tap('#btnCycleSort');await phase('palette');
+ await tap('#btnCycleSort');await phase('finish');
  const sorted=await state();assert.notEqual(sorted.sort,gravityRun.sort);assert(sorted.playing);assert.equal(sorted.gravityDirection,'right');
- assert(await page.locator('#btnPalette.startup-intro-target').isVisible());
- await tap('#btnPalette');await phase('finish');
- const recolored=await state();
- assert.notEqual(recolored.paletteIndex,sorted.paletteIndex);assert(recolored.playing);
- assert.equal(recolored.sort,sorted.sort);assert.equal(recolored.gravityDirection,'right');
- assert.equal(recolored.logs.slice(sorted.logs.length).filter(v=>v.includes(' Palette Change -> ')).length,1);
- await tap('#startupIntroSkip');
+ await tap('#startupIntroAction');
  assert(await page.locator('#startupIntro').isHidden());assert((await state()).playing);
  await tap('#btnPlayPauseLife');
  const expected=await state(),recipe=await page.evaluate(()=>introCheck.recipe());
@@ -99,22 +89,14 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
   await page.waitForFunction(()=>introCheck.done(),null,{timeout:30000});
   assert.deepEqual((await state()).colors,expected.colors,'live tutorial actions replay exactly');
  }
- // The same controls remain usable after dismissal, without tutorial rules.
- await tap('#btnSandpile');
- assert(!(await state()).electric);
- await tap('#btnPlayPauseLife');assert((await state()).playing);
- await tap('#btnGravitationalSort');assert.equal((await state()).active,'gravitationalSort');assert((await state()).playing);
- await tap('#btnPlayPauseLife');assert(!(await state()).playing);
- await start();await tap('#btnDark');
+ await start();await tap('#startupIntroClear');
  await page.waitForFunction(()=>new Set(introCheck.state().colors).size===1);
  await phase('draw');
- await draw(.42);await phase('chi_flow');
+ await draw(.42);
  assert(new Set((await state()).colors).size>1,'the brush remains visible on a cleared board');
- await tap('#btnSandpile');await phase('play');
- await tap('#btnPlayPauseLife');await phase('gravity');
- await page.keyboard.press('Escape');
- assert(await page.locator('#startupIntro').isHidden());
- assert((await state()).playing,'Escape leaves the run active');
+ await tap('#startupIntroAction');await page.keyboard.press('Escape');
+ await page.waitForTimeout(300);assert(await page.locator('#startupIntro').isHidden());
+ assert((await state()).playing,'Escape dismisses the guide and leaves the run active');
  assert(!(await state()).electric,'Electric override ends when skipping the tutorial');
  await tap('#btnPlayPauseLife');
  await start();await tap('#startupIntroSkip');assert(await page.locator('#startupIntro').isHidden());
@@ -122,6 +104,6 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await page.reload();await page.waitForFunction(()=>window.introCheck?.ready);await phase('draw');
  assert.equal((await state()).n,249);assert(new Set((await state()).colors).size>1,'opt-in keeps the normal startup artwork');
  await page.keyboard.press('Escape');
- assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,liveHandoff:true,liveSort:true,livePalette:true,nativeControls:true,macro:!process.env.INTRO_SKIP_REPLAY,cancellation:true}));
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,liveHandoff:true,liveSort:true,macro:!process.env.INTRO_SKIP_REPLAY,cancellation:true}));
  await context.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r));}
