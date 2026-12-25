@@ -3434,6 +3434,55 @@ function updateMacroPaletteButtonUI(paletteIndex) {
         return prepareBoardForSimMode(options);
       }
 
+      function initializeTutorialBoard() {
+        finishBrushGesture();
+        if (windMode) setWindMode(false);
+        if (!isSimModeActive) toggleSimMode({ immediate: true });
+        else resetArmedState();
+
+        const demoPalette = C.PALETTES.findIndex(entry => entry.originalName === 'Jasmine Stardust Aura');
+        if (demoPalette >= 0) activePaletteIndex = demoPalette;
+        currentSortMethod = 'luminance';
+        n = 75;
+        separatorPx = 0;
+        selectedRelativeSeparator = 0;
+        separatorBeforeRelative = { width: 0, snapshot: false };
+        separatorIsSnapshot = false;
+        initializeBoardAndCanvas(true);
+        const colors = palette();
+        boardState.forEach((tile, index) => {
+            const x = (index % n) / n;
+            const y = Math.floor(index / n) / n;
+            const left = 1 - Math.hypot((x - .37) / .17, (y - .43) / .12);
+            const right = 1 - Math.hypot((x - .68) / .11, (y - .58) / .16);
+            const intensity = Math.max(left, right);
+            if (intensity > 0) tile.k = tile.v = Math.round((.2 + .62 * intensity) * (colors.length - 1));
+        });
+
+        brushSize = 3;
+        brushShape = 'circle';
+        symmetryMode = 'off';
+        isRainbowModeActive = false;
+        selectedColorIndex = colors.length - 1;
+        selectedColor = colors[selectedColorIndex];
+        setBrushMode(true, true);
+        updateSymmetryUI();
+        updatePaletteHeader();
+        updateSortButtonUI();
+        updateColorPickerButtonUI();
+        updateGlowEffect();
+        applySeparator();
+
+        history = [];
+        future = [];
+        artRecipeLog = [];
+        historyRecipeCursor = 0;
+        nextHistoryActionId = 1;
+        hasPerformedInitialAutofill = true;
+        updateUndoRedoButtons();
+        logCurrentStateAsInit();
+      }
+
       function brushHoldColorIndex(colors) {
         return luminanceAnchorPreference.enabled()
             ? firstLuminanceIndex(colors, C.PALETTES[activePaletteIndex].originalColors)
@@ -8208,8 +8257,7 @@ updateBrightnessEvoButtonUI();
             if (!canInitializeEvolutionBoard() || isAnimating || isBreathing) return;
             modals.closeHelpModal();
             dom.technicianDialog.close();
-            finishBrushGesture();
-            // Keep the current board, palette, brush and history for this lesson.
+            initializeTutorialBoard();
             startupIntro.start();
         });
 

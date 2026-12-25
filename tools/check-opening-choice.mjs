@@ -208,11 +208,11 @@ try {
             const guide=page.locator('#startupIntro');
             if(await gate.isVisible()){await tap(gate);await page.keyboard.press('Escape');}
             await page.evaluate(()=>openingTest.openTechnicians());
-            const before=await state();
             await tap(page.locator('#btnShowIntroStartMenu'));
             await guide.waitFor({state:'visible'});
             const after=await state();
-            for(const key of ['pixels','history','recipe','size','sort','separator','brushSize'])assert.deepEqual(after[key],before[key],key+' unchanged on manual entry');
+            assert.equal(after.size,75);assert.equal(after.brushSize,3);assert.equal(after.sort,'luminance');
+            assert.equal(after.history,0);assert.equal(after.recipe,1);
             assert.equal(await guide.getAttribute('data-stage'),'draw');
             await tap(page.locator('#btnPalette'));
             assert.equal(await guide.getAttribute('data-stage'),'draw');

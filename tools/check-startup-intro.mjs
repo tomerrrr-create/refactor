@@ -8,8 +8,8 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 let app=await readFile(root+'js/app.js','utf8');
 app=app.replace('      initializeApp();',`window.introCheck={
  tech:()=>modals.openTechnicianMenu(),
- fixture(){Math.random=()=>.25;pauseLife();n=21;separatorPx=2;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();});history=[];future=[];artRecipeLog=[];logCurrentStateAsInit();},
- state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
+ fixRandom:()=>{Math.random=()=>.25;},
+ state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,brushSize,paletteName:C.PALETTES[activePaletteIndex].originalName,history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
  replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;settingsProfiles.beginReplay();isMacroLoaded=true;playMacro();},
  done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded,recipe:async()=>await createArtRecipeFile().text()
 };initializeApp().then(()=>introCheck.ready=true);`);
@@ -21,10 +21,9 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const context=await browser.newContext({viewport:touch?{width:Number(process.env.INTRO_WIDTH)||390,height:Number(process.env.INTRO_HEIGHT)||844}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
  await context.addInitScript(t=>localStorage.setItem('userLanguage',t?'he':'en'),touch);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
- await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.introCheck?.ready);if(!process.env.INTRO_DEFAULT_BOARD)await page.evaluate(()=>{introCheck.fixture();});
+ await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.introCheck?.ready);await page.evaluate(()=>introCheck.fixRandom());
  const state=()=>page.evaluate(()=>introCheck.state()),tap=id=>touch?page.locator(id).tap():page.locator(id).click();
  const phase=async id=>{await page.waitForFunction(id=>document.getElementById('startupIntro').dataset.stage===id,id).catch(async error=>{console.error('Expected stage',id,'actual',await page.locator('#startupIntro').getAttribute('data-stage'));await page.screenshot({path:'/tmp/intro-failure-'+touch+'.png'});throw error;});assert(await page.locator('#startupIntroCard').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'instruction fits viewport '+id);};
- const unchanged=(a,b)=>{for(const key of ['colors','sort','symmetry','history','future','logs'])assert.deepEqual(a[key],b[key],key);};
  async function drag(id,dx,dy){
   await page.locator(id).click({trial:true});const b=await page.locator(id).boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
   if(touch){const c=await context.newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/6,y:y+dy*i/6}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}
@@ -32,7 +31,21 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  }
  const start=async()=>{await page.evaluate(()=>introCheck.tech());await tap('#btnShowIntroStartMenu');await phase('draw');};
  assert(await page.locator('#startupIntro').isHidden(), 'normal opening does not launch the tutorial');
- const baseline=await state();await start();unchanged(await state(),baseline);
+ const baseline=await state();assert.equal(baseline.n,249);
+ await start();
+ const demo=await state();
+ assert.equal(demo.n,75);
+ assert.equal(demo.paletteName,'Jasmine Stardust Aura');
+ assert.equal(demo.sort,'luminance');
+ assert.equal(demo.brushSize,3);
+ assert(demo.brush>0);
+ assert.equal(demo.history,0);
+ assert.equal(demo.logs.length,1);
+ const init=JSON.parse(demo.logs[0].split(' INIT_STATE -> ')[1]);
+ assert.equal(init.n,75);
+ assert(demo.colors[32*75+28]>0 && demo.colors[43*75+51]>0,'both spots have color');
+ assert(demo.colors.every((color,index)=>!color || index%75!==41),'a background stripe separates the spots');
+ assert(demo.colors.filter(color=>!color).length > demo.colors.length*.8,'most of the board is free to draw on');
  assert.equal(await page.locator('#controlsContainer > [inert],#board[inert]').count(),0);
  await drag('#btnPalette',0,-48);
  await page.locator('#paletteModal.modal-visible').waitFor();
