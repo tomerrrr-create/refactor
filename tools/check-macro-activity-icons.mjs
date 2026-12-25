@@ -43,13 +43,13 @@ try{
    const stars=current.locator('['+attribute+']');
    assert.equal(await stars.count(),i);
    if(sim==='sandpile'){
-    const handTop=await current.locator('[data-chi-hand]').evaluate(path=>path.getBBox().y);
+    const headLeft=await current.locator('[data-chi-figure] circle').first().evaluate(circle=>circle.getBBox().x);
     for(const star of await stars.all()){
-     const starBottom=await star.evaluate(path=>{
+     const starRight=await star.evaluate(path=>{
       const bounds=path.getBBox();
-      return bounds.y+bounds.height;
+      return bounds.x+bounds.width;
      });
-     assert(starBottom<handTop,'the spark stays above the palm');
+     assert(starRight<headLeft,'preset stars stay clear of the figure');
     }
    }
   }
@@ -57,7 +57,7 @@ try{
  if(process.env.CHI_ICON_ONLY==='1'){
   await checkStarModes('sandpile','data-chi-star',['personal','ripples','nova']);
   assert.deepEqual(errors,[]);
-  console.log('Chi Flow hand and all three spark counts passed.');
+  console.log('Chi Flow figure and all three preset star counts passed.');
  } else {
  // Every alternate root SVG must be the actual visible symbol, not the first SVG.
  const modes={erosion:{channels:'iconErosionChannels','channels-solid':'iconErosionSolid',legacy:'iconErosionLegacy'},
