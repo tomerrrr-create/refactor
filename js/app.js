@@ -2991,6 +2991,7 @@ if (simulationName === 'magnet') {
       function getWorkspaceSettings() {
         const { polygonFlowPhase, pulseState, ...spiralPreferences } = spiralRules;
         const { polygonFlowPhase: gravityPhase, lineStrength, ...gravityPreferences } = gravitationalSortRules;
+        const customPolyrhythmCycle = JSON.stringify(polyrhythmSlots) !== JSON.stringify(defaultPolyrhythmCycle);
         return {
             simulationPreferences: {
                 cycleLayoutVersion: 1, gravityCycleVersion: GRAVITY_CYCLE_VERSION, gravityCycle: [...gravityCycle], geometricFlowCycle: [...geometricFlowCycle],
@@ -3027,10 +3028,10 @@ if (simulationName === 'magnet') {
                 bloom: isSoftBloom, bloomIntensity: softBloomIntensity },
             brush: { size: brushSize, ...(brushShape === 'circle' ? {} : { shape: brushShape }), mode: isContinuousBrushOn ? 'continuous' : isBrushModeOn ? 'paint' : 'copy', symmetry: symmetryMode },
             pulseControlPresets,
-            ...(JSON.stringify(polyrhythmBlockGroups)===JSON.stringify(DEFAULT_POLYRHYTHM_BLOCK_GROUPS)
-                ? {} : {polyrhythmBlockGroups}),
+            ...(customPolyrhythmCycle || JSON.stringify(polyrhythmBlockGroups)!==JSON.stringify(DEFAULT_POLYRHYTHM_BLOCK_GROUPS)
+                ? {polyrhythmBlockGroups} : {}),
             cycles: { gameOfLife: gameOfLifeCycle.map(cloneGameOfLifeRules), chiFlow: chiFlowCycle.map(cloneChiFlowRules),
-                ...(JSON.stringify(polyrhythmSlots)===JSON.stringify(defaultPolyrhythmCycle)?{}:{polyrhythm:polyrhythmSlots}),
+                ...(customPolyrhythmCycle ? {polyrhythm:polyrhythmSlots} : {}),
                 ...(JSON.stringify(pulseCycle)===JSON.stringify(defaultPulseCycle)?{}:{pulseSparks:validatePulseCycle(pulseCycle)}) },
             rules: { gravity: gravityPreferences, spiral: spiralPreferences, magnet: { ...magnetRules },
                 erosion: { ...erosionRules }, dla: { ...dlaRules }, contour: { ...contourRules, lineColor:'brush' }, turing: { ...turingRules },
