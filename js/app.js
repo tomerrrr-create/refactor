@@ -7677,20 +7677,36 @@ else if (action.eventName === 'Invert Colors') {
         softBloom = createSoftBloom(dom.boardCanvas, document.getElementById('boardBloom'));
         softBloom.setIntensity(softBloomIntensity);
         softBloom.setEnabled(isSoftBloom);
-        const openIntroColors = () => modals.openColorPickerModal();
-        const openIntroPalettes = () => modals.openPaletteModal();
+        function playIntroEvolution(simulation, cycle) {
+            if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || (isLifePlaying && armedSimulation==='breathe')) return;
+            if (!matchesEvolutionControl(simulation)) handleEvolutionTap(simulation, cycle);
+            if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
+        }
         const startupIntro = createStartupIntro({
-            board: dom.board, controls: dom.controlsContainer, color: dom.btnColorPicker,
-            palette: dom.btnPalette, gravity:dom.btnGravitationalSort, step:dom.btnStepForward, play:dom.btnPlayPauseLife,
-            sort:dom.btnCycleSort, symmetry:dom.btnSymmetry, undo:dom.btnUndo, redo:dom.btnRedo, magnet:dom.btnMagnetModes,
-            prepare:()=>{if(windMode)setWindMode(false);if(!isSimModeActive)toggleSimMode({immediate:true});},
-            getText, read:()=>({gravity:armedSimulation==='gravitationalSort',magnet:armedSimulation==='magnet',
-                sort:currentSortMethod,symmetry:symmetryMode,history:history.length,future:future.length,playing:isLifePlaying,edits:artRecipeLog.length,
-                drawing:artRecipeLog.findLastIndex(line=>line.includes(' DRAW_STROKE -> '))}),
-            showMagnet:()=>{for(let i=0;i<3&&dom.btnMagnetModes.hasAttribute('data-evolution-page-hidden');i++)evolutionDrawer.swipePage(-1);},
-            showGravity:()=>{for(let i=0;i<3&&dom.btnGravitationalSort.hasAttribute('data-evolution-page-hidden');i++)evolutionDrawer.swipePage(-1);},
-            colorPicker: dom.colorPickerModal,
-            palettePicker: dom.paletteModal, openColors: openIntroColors, openPalettes: openIntroPalettes
+            board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort,
+            prepare: () => {
+                if (windMode) setWindMode(false);
+                if (!isSimModeActive) toggleSimMode({ immediate: true });
+            },
+            startChiFlow: () => playIntroEvolution('sandpile', cycleChiFlowMode),
+            startGravity: () => playIntroEvolution('gravitationalSort', cycleGravitationalSortMode),
+            clearBoard: () => {
+                if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return;
+                if (isLifePlaying) pauseLife();
+                goDarkAction();
+                if (!isBrushModeOn) setBrushMode(true, true);
+                if (!isRainbowModeActive && selectedColorIndex <= 0) {
+                    const colors = palette();
+                    selectedColor = sortColorsArray(colors, 'luminance').at(-1);
+                    selectedColorIndex = colors.indexOf(selectedColor);
+                    updateGlowEffect();
+                    updateColorPickerButtonUI();
+                }
+            },
+            getText, read: () => ({
+                simulation: activeEvolutionControl(), sort: currentSortMethod, playing: isLifePlaying,
+                drawing: artRecipeLog.findLastIndex(line => line.includes(' DRAW_STROKE -> '))
+            })
         });
         const contextForModals = {
             isStartupIntroActive: startupIntro.active,
@@ -8222,8 +8238,8 @@ updateBrightnessEvoButtonUI();
 
 const canCyclePaletteColors = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
 bindPickerGestures(dom.btnPalette, {
-    onTap: () => {switchPalette();startupIntro.notify('palette-tap');},
-    onOpen: () => startupIntro.openPicker(dom.btnPalette, openIntroPalettes),
+    onTap: () => switchPalette(),
+    onOpen: () => modals.openPaletteModal(),
     onSwipeDown: () => initializeEvolutionBoard({ randomize: true, boardSize: DEFAULT_SIM_INIT.boardSize, useBrushAnchor: true }),
     canSwipeDown: () => !isAnimating && canInitializeEvolutionBoard(),
     onHold: switchPaletteGroup, onSwipeSide: cyclePaletteBrushSize,
@@ -8231,7 +8247,7 @@ bindPickerGestures(dom.btnPalette, {
     holdMs: C.LONG_PRESS_SHOW_MS
 });
 dom.btnPalette.addEventListener('contextmenu', event => {
-    if (!isRightMouseClick(event) || dom.btnPalette.disabled || !canCyclePaletteColors() || startupIntro.active()) return;
+    if (!isRightMouseClick(event) || dom.btnPalette.disabled || !canCyclePaletteColors()) return;
     event.preventDefault();
     switchPalette(true);
 });
@@ -8372,18 +8388,18 @@ initializeBrushPickerNavigation({
     }
 });
 dom.btnColorPicker.addEventListener('contextmenu', event => {
-    if (!isRightMouseClick(event) || dom.btnColorPicker.disabled || windMode || !canCyclePaletteColors() || startupIntro.active()) return;
+    if (!isRightMouseClick(event) || dom.btnColorPicker.disabled || windMode || !canCyclePaletteColors()) return;
     event.preventDefault();
     handleColorPickerClick(true);
 });
 bindPickerGestures(dom.btnColorPicker, {
     onTap: () => {
         if (windMode) { setWindMode(false); return; }
-        if (!(isLifePlaying && armedSimulation === 'breathe')) {handleColorPickerClick();startupIntro.notify('color-tap');}
+        if (!(isLifePlaying && armedSimulation === 'breathe')) handleColorPickerClick();
     },
     onOpen: () => {
         if (windMode) setWindMode(false);
-        startupIntro.openPicker(dom.btnColorPicker, openIntroColors);
+        modals.openColorPickerModal();
     },
     canSwipeSide: () => !windMode,
     onSwipeSide: direction => {cyclePaletteBrushSize(direction, dom.btnColorPicker);},
@@ -8400,8 +8416,6 @@ bindPickerGestures(dom.btnColorPicker, {
         selectedColor = colors[selectedColorIndex];
         isRainbowModeActive = false;
         updateGlowEffect(); updateColorPickerButtonUI();
-        startupIntro.notify('color-hold');
-        return startupIntro.active();
     },
     onExtendedHold: () => {
         if (windMode || (isLifePlaying && armedSimulation === 'breathe')) return;
@@ -8498,7 +8512,7 @@ dom.btnWind.addEventListener('keydown', event => {
         const evolutionPickerButtons = new Set([...evolutionPickers.map(([button]) => button), dom.btnContoursAction]);
         const canPrepareEvolution = simulation => isSimModeActive && isLifePlaying && !isBreathing &&
             !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand &&
-            !startupIntro.active() && !evolutionExplanation.isOpen() &&
+            !evolutionExplanation.isOpen() &&
             experimentalSimulations.visible(simulation) && !matchesEvolutionControl(simulation);
         const simulationStripPlayToggle = document.getElementById('simulationStripAutoplayToggle');
         simulationStripPlayToggle.checked = simulationStripAutoplay;
@@ -8541,7 +8555,7 @@ dom.btnWind.addEventListener('keydown', event => {
             button.addEventListener('contextmenu', event => {
                 if (!isRightMouseClick(event) || button.disabled || !isSimModeActive || !isLifePlaying ||
                     isBreathing || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand ||
-                    startupIntro.active() || evolutionExplanation.isOpen() ||
+                    evolutionExplanation.isOpen() ||
                     !experimentalSimulations.visible(simulation) || matchesEvolutionControl(simulation)) return;
                 event.preventDefault();
                 previewEvolutionMode(simulation);

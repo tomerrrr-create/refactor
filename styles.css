@@ -3610,17 +3610,17 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 /* The lesson floats above the panel, keeping the artwork visible. */
 .startup-intro { position:fixed; inset:0; z-index:30; color:#eee7d4; pointer-events:none; }
 .startup-intro[hidden] { display:none; }
-body:has(#startupIntro:not([hidden])) :is(#colorPickerModal,#paletteModal).modal-visible { transition-property:opacity; }
-#board.startup-intro-board { outline:1px solid #69604e; }
-#controlsContainer > .startup-intro-target { z-index:31; }
-body:has(#startupIntro:not([hidden])) #controlsContainer > .ctrl[inert] { opacity:.17 !important; }
+#board.startup-intro-target { outline:1px solid #69604e; }
+#controlsContainer > .startup-intro-target { z-index:31; outline:1px solid #c5a568; outline-offset:-3px; }
 .startup-intro-target { filter:drop-shadow(0 0 5px #c5a56866); }
 .startup-intro-target:focus-visible { outline:1px solid #c5a568; outline-offset:2px; }
 .startup-intro-card { position:absolute; width:240px; max-width:calc(100vw - 24px); padding:12px 16px; border:1px solid #c5a56855; border-radius:14px; background:#171612f5; text-align:center; box-shadow:0 8px 30px #0006; pointer-events:auto; }
 #startupIntroInstruction { margin:7px 0 0; font-size:13px; line-height:1.55; }
-.startup-intro-explore[hidden] { display:none; }
-.startup-intro-explore { display:block; margin:12px auto 0; min-height:44px; padding:8px 14px; border:1px solid #c5a56888; border-radius:9px; background:#242017; color:#d7b779; font:inherit; font-size:13px; cursor:pointer; }
-.startup-intro-explore:focus-visible,.startup-intro-skip:focus-visible { outline:2px solid #c5a568; outline-offset:3px; }
+.startup-intro-actions { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+.startup-intro-actions button:not([hidden]) { margin-top:12px; min-height:44px; padding:8px 12px; border:1px solid #b28b3688; border-radius:9px; background:#242017; color:#d7b779; font:inherit; font-size:13px; cursor:pointer; }
+#startupIntroAction:not([hidden]) { background:#d7b779; color:#171612; }
+.startup-intro-actions button,.startup-intro-skip { touch-action:manipulation; }
+.startup-intro-actions button:focus-visible,.startup-intro-skip:focus-visible { outline:2px solid #c5a568; outline-offset:3px; }
 .startup-intro-skip { position:absolute; top:max(12px,env(safe-area-inset-top)); inset-inline-end:12px; min-height:44px; padding:0 13px; border:1px solid #c5a56855; border-radius:8px; background:#171612; color:inherit; font:inherit; cursor:pointer; pointer-events:auto; }
 
 [data-smart-sources][hidden] { display:none; }

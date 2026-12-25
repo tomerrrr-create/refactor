@@ -213,15 +213,14 @@ try {
             await guide.waitFor({state:'visible'});
             const after=await state();
             for(const key of ['pixels','history','recipe','size','sort','separator','brushSize'])assert.deepEqual(after[key],before[key],key+' unchanged on manual entry');
-            assert.equal(await guide.getAttribute('data-stage'),'palette-tap');
-            assert.equal(await page.locator('#startupIntroNext').count(),0);
+            assert.equal(await guide.getAttribute('data-stage'),'draw');
             await tap(page.locator('#btnPalette'));
-            await page.waitForFunction(()=>document.getElementById('startupIntro').dataset.stage==='palette-open');
+            assert.equal(await guide.getAttribute('data-stage'),'draw');
             await page.keyboard.press('Escape');assert(await guide.isHidden());
             await page.evaluate(()=>openingTest.openTechnicians());await tap(page.locator('#btnConfigureAbTest'));await tap(page.locator('#technicianIntroEntry > summary'));
             assert(await page.locator('#introShowToggle').isEnabled());
             await page.locator('#introShowToggle').check();
-            await boot(true);assert(await guide.isVisible());assert.equal(await guide.getAttribute('data-stage'),'palette-tap');
+            await boot(true);assert(await guide.isVisible());assert.equal(await guide.getAttribute('data-stage'),'draw');
             await tap(page.locator('#startupIntroSkip'));assert(await guide.isHidden());
             assert.deepEqual(errors,[]);console.log(JSON.stringify({mobile,intro:true}));await context.close();continue;
         }

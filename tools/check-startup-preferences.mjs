@@ -36,7 +36,7 @@ try{for(const touch of [false,true]){
   await tap('#btnTechnicianCloseTop');await boot(true);
   assert.equal(await guide.isVisible(),intro);assert.equal(await gate.isVisible(),choose&&!intro);
   assert.equal((await state()).size,249);assert((await state()).colors>1);assert.equal((await state()).playing,false);
-  if(intro){assert.equal(await guide.getAttribute('data-stage'),'palette-tap');await tap('#startupIntroSkip');}
+  if(intro){assert.equal(await guide.getAttribute('data-stage'),'draw');await tap('#startupIntroSkip');}
   else if(choose){await tap('#openingChoiceGate');await page.locator('#openingChoiceDialog').waitFor({state:'visible'});await page.keyboard.press('Escape');}
  }
  await introGroup();await page.locator('#openingChoiceToggle').uncheck();await page.locator('#introShowToggle').uncheck();await tap('#btnTechnicianCloseTop');
