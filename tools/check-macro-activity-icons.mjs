@@ -43,13 +43,18 @@ try{
    const stars=current.locator('['+attribute+']');
    assert.equal(await stars.count(),i);
    if(sim==='sandpile'){
-    const handTop=await current.locator('[data-chi-hand]').evaluate(path=>path.getBBox().y);
+    assert.equal(await current.locator('[data-chi-particles] circle').count(),7);
     for(const star of await stars.all()){
-     const starBottom=await star.evaluate(path=>{
-      const bounds=path.getBBox();
-      return bounds.y+bounds.height;
+     const clear=await star.evaluate(starPath=>{
+      const bounds=starPath.getBBox();
+      const particles=starPath.ownerSVGElement.querySelectorAll('[data-chi-particles] circle');
+      return [...particles].every(particle=>{
+       const dot=particle.getBBox();
+       const gap=1+parseFloat(getComputedStyle(particle).strokeWidth)/2;
+       return dot.x>bounds.x+bounds.width+gap || dot.y>bounds.y+bounds.height+gap;
+      });
      });
-     assert(starBottom<handTop,'the spark stays above the palm');
+     assert(clear,'preset stars stay clear of the particles');
     }
    }
   }
@@ -57,7 +62,7 @@ try{
  if(process.env.CHI_ICON_ONLY==='1'){
   await checkStarModes('sandpile','data-chi-star',['personal','ripples','nova']);
   assert.deepEqual(errors,[]);
-  console.log('Chi Flow hand and all three spark counts passed.');
+  console.log('Chi Flow particles and all three preset star counts passed.');
  } else {
  // Every alternate root SVG must be the actual visible symbol, not the first SVG.
  const modes={erosion:{channels:'iconErosionChannels','channels-solid':'iconErosionSolid',legacy:'iconErosionLegacy'},

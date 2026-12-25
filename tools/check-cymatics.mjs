@@ -33,7 +33,9 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await openSettings();await tap(dialog.locator('[data-cymatics-map="'+name+'"]'));if(motion!==undefined)await dialog.locator('#cymaticsPhaseMotion').setChecked(motion);await tap(dialog.locator('[type=submit]'));
  }
  async function paint(col,row){const r=await canvas.boundingBox(),position={x:(col+.5)*r.width/41,y:(row+.5)*r.height/41};if(config.width<600)await canvas.tap({position});else await canvas.click({position});}
- await reveal(button);await page.evaluate(()=>cymaticsTest.drawer());await drawer.waitFor({state:'visible'});assert.equal(await drawer.locator('[data-drawer-evolution]').count(),await page.evaluate(async()=>{const {EVOLUTION_CATALOG}=await import('/js/evolution-drawer-settings.js');return EVOLUTION_CATALOG.length;}));assert.equal(await drawer.locator('[data-drawer-evolution=spiral]').count(),1);assert.equal(await drawer.locator('[data-drawer-slot="15"][data-drawer-evolution=cymatics]').count(),1);await tap(drawer.locator('[data-cancel]'));await drawer.waitFor({state:'hidden'});
+ if(!process.env.CYMATICS_THEME_ONLY){
+  await reveal(button);await page.evaluate(()=>cymaticsTest.drawer());await drawer.waitFor({state:'visible'});assert.equal(await drawer.locator('[data-drawer-evolution]').count(),await page.evaluate(async()=>{const {EVOLUTION_CATALOG}=await import('/js/evolution-drawer-settings.js');return EVOLUTION_CATALOG.length;}));assert.equal(await drawer.locator('[data-drawer-evolution=spiral]').count(),1);assert.equal(await drawer.locator('[data-drawer-slot="15"][data-drawer-evolution=cymatics]').count(),1);await tap(drawer.locator('[data-cancel]'));await drawer.waitFor({state:'hidden'});
+ }
  if(!Object.keys(process.env).some(key=>/^CYMATICS_.*_ONLY$/.test(key)))await assign('cymatics');
  await reveal(button);
  await page.evaluate(async()=>{
@@ -44,22 +46,20 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   }
   theme.applySimulationTheme('blue');
  });
- assert.equal(await button.getAttribute('data-cymatics-map'),'circular');
+ assert.equal(await button.getAttribute('data-cymatics-map'),'cosmic');
  const interferenceIcon=button.locator('[data-cymatics-map-icon=interference]');
- assert(await button.locator('[data-cymatics-map-icon=circular]').isVisible());
+ assert(await button.locator('[data-cymatics-map-icon=cosmic]').isVisible());
  assert.equal(await interferenceIcon.locator('path').getAttribute('d'),'M3.5 9.5C7.5 5.5 9 9 12 12s4.5 6.5 8.5 2.5M3.5 14.5C7.5 18.5 9 15 12 12s4.5-6.5 8.5-2.5');
  const circularIcon=button.locator('[data-cymatics-map-icon=circular]');
  const cosmologicalIcon=button.locator('[data-cymatics-map-icon=cosmic]');
- const hz='M4 6v12M11 6v12M4 12h7M14 10h6l-6 8h6';
- assert.equal(await circularIcon.locator('path').getAttribute('d'),hz);
- assert.equal(await cosmologicalIcon.locator('path').getAttribute('d'),hz);
- assert.match(await cosmologicalIcon.locator('path').getAttribute('transform'),/scale\(\.65\)/);
- assert.equal(await cosmologicalIcon.locator('circle').count(),1);
+ assert.equal(await circularIcon.locator('path').count(),1);
+ assert.equal(await circularIcon.locator('circle').getAttribute('r'),'9.5');
+ assert.deepEqual(await cosmologicalIcon.locator('circle').evaluateAll(circles=>circles.map(circle=>circle.getAttribute('r'))),['9.5','5.2','1.35']);
  for(const [map,icon] of [['interference',interferenceIcon],['circular',circularIcon],['cosmic',cosmologicalIcon]]){
   assert.equal(await dialog.locator('[data-cymatics-map="'+map+'"] svg').innerHTML(),await icon.innerHTML());
  }
  await tap(button);
- assert.equal((await state()).rules.resonanceVersion,3);
+ assert.equal((await state()).rules.resonanceVersion,6);
  assert.equal(await button.locator('svg:visible').evaluate(e=>getComputedStyle(e).strokeWidth),'2.5px');
  if(process.env.CYMATICS_THEME_ONLY){console.log(JSON.stringify({config,themePassed:true}));await context.close();continue;}
 const initial=await state();assert.equal(await button.getAttribute('aria-pressed'),'true');
@@ -235,7 +235,7 @@ const initial=await state();assert.equal(await button.getAttribute('aria-pressed
    const name=await button.getAttribute('data-cymatics-map');
    assert.equal(await icon.getAttribute('data-cymatics-map-icon'),name);
    const artwork=await icon.innerHTML();
-   assert(artwork.includes('<path'));
+   assert.match(artwork, /<(path|circle)\b/);
    assert.equal(artwork,await dialog.locator('[data-cymatics-map="'+name+'"] svg').innerHTML());
    const captured=await button.evaluate(async node=>{
     const {captureMacroActivityIcon}=await import('./js/macro-activity.js');
