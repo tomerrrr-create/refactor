@@ -58,6 +58,9 @@ try {
   assert.deepEqual(await page.locator('.technician-learning-links > button strong').allTextContents(),['Interactive Guide','Reference']);
   assert.equal(await page.locator('.technician-learning-links > button svg').count(),2);
   assert(await page.locator('#technicianDialog > .technician-footer #btnTechnicianStudio').isVisible());
+  const menuBackground=await page.locator('#technicianDialog').evaluate(e=>getComputedStyle(e).backgroundImage);
+  assert(menuBackground.includes('rgb(40, 37, 30)')&&menuBackground.includes('rgb(23, 25, 24)'), 'Debug uses its original panel colors');
+  assert.equal(await page.locator('#btnReopenOpeningChoice').evaluate(e=>getComputedStyle(e).color),'rgb(213, 170, 72)');
   const updateColor=await page.locator('#btnTechnicianUpdate').evaluate(e=>getComputedStyle(e).color);
   assert.equal(updateColor,'rgb(255, 140, 0)','Update uses New-York Autumn orange');
   assert.equal(await page.locator('#technicianStartupTitle').count(),0);

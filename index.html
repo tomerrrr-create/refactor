@@ -298,7 +298,7 @@
               </svg>
           </button>
 
-          <button id="btnTutorial" class="ctrl">
+          <button id="btnTutorial" class="ctrl" type="button" aria-haspopup="dialog" aria-controls="helpChoiceDialog">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <text class="control-lettermark" x="12" y="17.5" text-anchor="middle">WTF</text>
               </svg>
@@ -593,7 +593,7 @@
 </button>
 
 
-          <button id="btnEvolutionHelp" class="ctrl" type="button" data-i18n-title="evolution_layout_help" aria-label="Help" aria-controls="helpModal"></button>
+          <button id="btnEvolutionHelp" class="ctrl" type="button" data-i18n-title="evolution_layout_help" aria-label="Help" aria-haspopup="dialog" aria-controls="helpChoiceDialog"></button>
 
           <button id="btnToggleSimMode" class="ctrl">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" 
@@ -840,8 +840,20 @@
     </div>
   </div>
 
+  <dialog id="helpChoiceDialog" class="help-choice-dialog" aria-labelledby="helpChoiceTitle">
+    <h2 id="helpChoiceTitle" class="sr-only" data-debug-text="help_choice_title">Help</h2>
+    <button id="btnHelpChoiceClose" type="button" class="modal-dismiss" data-i18n-title="saveModal_close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <button id="btnHelpStartGuide" type="button" class="help-choice-start" aria-controls="startupIntro">
+      <span data-debug-text="help_choice_start">Start Interactive Guide</span>
+    </button>
+    <p id="helpChoiceUnavailable" class="help-choice-note" hidden></p>
+    <button id="btnHelpControlsRules" type="button" class="help-choice-reference" aria-controls="helpModal" data-debug-text="help_choice_reference">Controls and Rules</button>
+  </dialog>
+
   <div id="helpModal" class="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-4 z-50">
-    <div id="helpModalContentWrapper" class="relative bg-[#1c1c1c] rounded-lg p-6 w-full max-w-md max-h-[80vh] flex flex-col">
+    <div id="helpModalContentWrapper" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" class="relative bg-[#1c1c1c] rounded-lg p-6 w-full max-w-md max-h-[80vh] flex flex-col">
        <button id="btnLangToggle" class="absolute top-3 left-3 text-gray-400 hover:text-white text-sm font-bold"></button>
        <button id="btnHelpModalClose" class="absolute top-2 right-2 text-gray-400 hover:text-white">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>

@@ -3646,7 +3646,8 @@ function handlePointerDownCtrl(e) {
         updateResizeButtonUI();
         dom.btnSave.title = getText('tooltip_save');
         updateBreatheEvoButtonUI();
-        dom.btnTutorial.title = getText('tooltip_tutorial');
+        dom.btnTutorial.title = getText('help_choice_title');
+        dom.btnTutorial.setAttribute('aria-label', getText('help_choice_title'));
         document.getElementById('btnEvolutionHelp').title = getText('evolution_layout_help');
         document.getElementById('btnEvolutionHelp').setAttribute('aria-label', getText('evolution_layout_help'));
         updateGameOfLifeButtonUI();
@@ -8401,11 +8402,11 @@ dom.btnPalette.addEventListener('contextmenu', event => {
         dom.btnBrushMode.addEventListener('click', (e) => handleCtrlClick(e, toggleBrushMode));
         dom.btnUndo.addEventListener('click', (e) => handleCtrlClick(e, undo));
         dom.btnRedo.addEventListener('click', (e) => handleCtrlClick(e, redo));
-        dom.btnTutorial.addEventListener('click', (e) => handleCtrlClick(e, modals.openHelpModal));
+        dom.btnTutorial.addEventListener('click', (e) => handleCtrlClick(e, () => modals.openHelpChoice(dom.btnTutorial)));
         const evolutionHelp = document.getElementById('btnEvolutionHelp');
         evolutionHelp.appendChild(dom.btnResetBoard.querySelector('svg').cloneNode(true));
         bindPickerGestures(evolutionHelp, {
-            onTap: modals.openHelpModal,
+            onTap: () => modals.openHelpChoice(evolutionHelp),
             onOpen: () => modals.openTechnicianMenu(evolutionHelp),
             canInteract: () => evolutionOrientedLayout && isSimModeActive && !isBreathing,
             beforeStart: hideLongPressDisplay

@@ -799,6 +799,51 @@ body {
     color:#efdaa4;
     font:400 clamp(22px,5.5vw,28px)/1.2 Georgia, 'Times New Roman', serif;
 }
+/* The control-panel help entry offers a short path to either kind of help. */
+.help-choice-dialog {
+    position:fixed; inset:0; margin:auto;
+    box-sizing:border-box; width:min(360px, calc(100vw - 32px));
+    max-height:calc(100dvh - 32px); overflow:auto;
+    padding:48px 22px 16px;
+    border:1px solid #bc9b576b; border-radius:20px;
+    background:radial-gradient(ellipse at 48% 0%, #44341c, #171611 75%);
+    color:#f5dfb4;
+    box-shadow:0 20px 64px #000a;
+    text-align:center;
+}
+.help-choice-dialog[open] {
+    display:flex; flex-direction:column; align-items:stretch; gap:9px;
+    animation:help-choice-enter 220ms ease-out both;
+}
+.help-choice-dialog::backdrop { background:#000c; }
+.help-choice-dialog .modal-dismiss { color:#e5cc97; }
+.help-choice-start {
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    min-height:58px; padding:10px 13px;
+    border:1px solid #eecd8a; border-radius:12px;
+    color:#24190b; background:linear-gradient(128deg,#ffe6aa,#d7ae64);
+    font:inherit; font-weight:700; line-height:1.25; text-wrap:balance;
+    box-shadow:0 6px 20px #dda75038;
+    cursor:pointer;
+}
+.help-choice-start svg { flex:none; width:24px; height:24px; }
+.help-choice-start:enabled:hover { background:#ffe6aa; }
+.help-choice-start:disabled { opacity:.55; box-shadow:none; cursor:default; }
+.help-choice-reference {
+    align-self:center; min-height:44px; padding:5px 12px; border:0; border-radius:6px;
+    color:#ddc89e; background:transparent; cursor:pointer;
+    font:inherit; font-size:13px; line-height:1.3; text-decoration:underline; text-underline-offset:3px;
+}
+.help-choice-reference:hover { color:#fff0c8; }
+.help-choice-note { margin:0; color:#d6c5a6; font-size:12px; line-height:1.4; }
+.help-choice-dialog button:focus-visible { outline:2px solid #ffe8a4; outline-offset:3px; }
+@keyframes help-choice-enter {
+    from { opacity:0; translate:0 5px; }
+    to { opacity:1; translate:0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .help-choice-dialog[open] { animation:none; }
+}
 .help-interactive-guide {
     position:relative;
     isolation:isolate;
@@ -2520,7 +2565,6 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     --technician-peach:#f4a460;
     --technician-gold:#daa520;
     --technician-orange:#ff8c00;
-    --technician-divider:color-mix(in srgb, var(--technician-peach) 38%, var(--technician-bark));
     width: min(480px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
     height: min(80vh, 720px);
@@ -2528,8 +2572,8 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     max-height: min(80dvh, 720px);
     overflow: hidden;
     border-radius: 20px;
-    border-color: var(--technician-divider);
-    background:radial-gradient(ellipse at top, color-mix(in srgb, var(--technician-clay) 45%, var(--technician-bark)), var(--technician-bark) 72%);
+    border-color: rgba(196, 162, 99, .28);
+    background: radial-gradient(ellipse at top, #28251e 0, #171918 60%);
     box-shadow: 0 24px 80px #0009;
 }
 #technicianDialog[open] { display: flex; flex-direction: column; }
@@ -2559,38 +2603,7 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     #technicianSettingsScroll::-webkit-scrollbar-thumb:hover { background: #927a4e; }
 }
 
-/* Keep the autumn colors local to actions and states in the Debug menu. */
-#technicianDialog .technician-header { border-color:var(--technician-divider); }
-#technicianDialog :is(.technician-sigil, .modal-dismiss, .technician-badge) { color:var(--technician-gold); }
-#technicianDialog .modal-dismiss { background:var(--technician-bark); }
-#technicianDialog :is(.technician-settings-card, .profile-actions) {
-    border-color:var(--technician-divider);
-    background:color-mix(in srgb, var(--technician-clay) 24%, var(--technician-bark));
-}
-#technicianDialog :is(.technician-option-heading bdi, .technician-reset-button, .profile-actions button, .profile-choice, .profile-dot, .init-reset, .drawer-name-options button) {
-    color:var(--technician-peach);
-}
-#technicianDialog :is(.technician-badge, .technician-reset-button, .profile-actions button, .profile-choice, .init-reset, .drawer-name-options button) {
-    border-color:var(--technician-divider);
-}
-#technicianDialog :is(.technician-reset-button, .profile-actions button, .profile-choice) {
-    background:color-mix(in srgb, var(--technician-clay) 36%, var(--technician-bark));
-}
-#technicianDialog :is(.technician-reset-button, .profile-actions button, .profile-choice):hover,
-#technicianDialog :is(.profile-choice, .drawer-name-options button)[aria-pressed="true"] {
-    border-color:var(--technician-gold);
-    background:color-mix(in srgb, var(--technician-gold) 15%, var(--technician-bark));
-}
-#technicianDialog .technician-option[aria-expanded="true"] .technician-option-heading {
-    border-color:var(--technician-gold);
-    background:color-mix(in srgb, var(--technician-gold) 14%, var(--technician-bark));
-    box-shadow:0 0 0 8px color-mix(in srgb, var(--technician-gold) 14%, var(--technician-bark));
-}
-#technicianDialog .technician-option[aria-expanded="true"] bdi { color:var(--technician-peach); text-shadow:none; }
-#technicianDialog .init-save {
-    color:var(--technician-bark); background:var(--technician-orange); border-color:var(--technician-orange); font-weight:650;
-}
-#technicianDialog .init-save:hover { background:var(--technician-peach); }
+/* New-York Autumn accents belong only to the four featured actions. */
 #technicianDialog #btnTechnicianUpdate {
     color:var(--technician-orange); font-weight:600;
     border-color:color-mix(in srgb, var(--technician-orange) 67%, var(--technician-bark));
@@ -2605,26 +2618,22 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     background:color-mix(in srgb, var(--technician-red) 28%, var(--technician-bark));
 }
 #technicianDialog #btnTechnicianOrigin:hover { border-color:var(--technician-coral); }
-#technicianDialog :is(button, summary, .technician-switch):focus-visible {
+#technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin):focus-visible {
     outline:2px solid var(--technician-peach); outline-offset:3px;
 }
-#technicianDialog .technician-switch:checked {
-    border-color:var(--technician-gold);
-    background:color-mix(in srgb, var(--technician-gold) 23%, var(--technician-bark));
-}
-#technicianDialog .technician-switch:checked::before { background:var(--technician-gold); }
 .technician-footer {
     flex-shrink:0; display:flex; justify-content:flex-start;
-    padding:0 26px; border-top:1px solid var(--technician-divider); direction:ltr;
+    padding:0 26px; border-top:1px solid #ae955836; direction:ltr;
 }
 .technician-studio-link {
     display:inline-flex; align-items:center; gap:5px; min-height:44px;
     padding:0 4px; border:0; border-radius:4px; background:transparent;
-    color:var(--technician-peach); font:inherit; font-size:12px; cursor:pointer;
-    text-decoration:underline; text-underline-offset:3px; text-decoration-color:color-mix(in srgb, var(--technician-peach) 65%, transparent);
+    color:#c3ac70; font:inherit; font-size:12px; cursor:pointer;
+    text-decoration:underline; text-underline-offset:3px; text-decoration-color:#c3ac7080;
 }
-.technician-studio-link svg { width:13px; height:13px; color:var(--technician-gold); }
-.technician-studio-link:hover { color:var(--technician-gold); }
+.technician-studio-link svg { width:13px; height:13px; }
+.technician-studio-link:hover { color:#e3c677; }
+.technician-studio-link:focus-visible { outline:2px solid #ffe7a0; outline-offset:2px; }
 @media (max-width:430px) {
     .technician-learning-copy strong { min-block-size:2.4em; }
 }
