@@ -102,7 +102,7 @@ const OPALINE_TRANCE_DRAWER_LAYOUT = Object.freeze([
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map', 'fibonacci', 'pulseSparks'
 ]);
-const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
+const GOLDEN_MIDNIGHT_DRAWER_LAYOUT = Object.freeze([
     'sandpile', 'contour', 'gameOfLife', 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
     null, 'tree', 'network', 'dla', null,
@@ -112,9 +112,19 @@ const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map', 'pulseSparks', 'turing', 'fibonacci'
 ]);
+const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
+    'spiral', 'sandpile', 'gameOfLife', 'brightnessEvo', 'islands',
+    'contour', 'gravitationalSort', null, 'erosion', 'magnet',
+    'cymatics', 'ink', null, 'network', 'dla',
+    'nudgeBrighter', null, null, null, 'tree',
+    null, 'crystal', 'apollonian', 'voronoi', null,
+    null, 'polyrhythmCircles', null, 'polyrhythm', null,
+    // Stockpile, in display order.
+    'breathe', 'octagonal', 'pinwheel-map', 'pulseSparks', 'turing', 'fibonacci'
+]);
 // Independent of incremental defaults upgrades: this release deliberately resets only profile 1.
 export const PROFILE_ONE_STARTUP_VERSION = 1;
-export const PROFILE_ONE_EVOLUTION_LAYOUT_VERSION = 3;
+export const PROFILE_ONE_EVOLUTION_LAYOUT_VERSION = 4;
 
 function chiFlowPresetSlots(sources, reachPercent) {
     return sources.map(name => ({
@@ -144,7 +154,7 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     const first = validateProfileSnapshot(initial);
     if (!legacySecond) upgradeSortCycleDefaults(first.settings);
     // Keep profile-specific factory layouts out of the shared baseline.
-    if ([FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT, OPALINE_TRANCE_DRAWER_LAYOUT, PROFILE_ONE_DRAWER_LAYOUT].some(layout => equal(first.settings.evolutionSlots, layout))) {
+    if ([FORMER_PROFILE_ONE_DRAWER_LAYOUT, FOCUS_264_DRAWER_LAYOUT, OPALINE_TRANCE_DRAWER_LAYOUT, GOLDEN_MIDNIGHT_DRAWER_LAYOUT, PROFILE_ONE_DRAWER_LAYOUT].some(layout => equal(first.settings.evolutionSlots, layout))) {
         delete first.settings.evolutionSlots;
         delete first.settings.evolutionTessellationHomes;
         if (equal(first.settings.simulationPreferences?.circularCycle, PROFILE_CIRCLE_CYCLE)) {
@@ -717,7 +727,7 @@ export function createProfileState(initial, storage) {
             const usedOlderDefault = state.profileOneEvolutionLayoutVersion < 2 &&
                 (!evolutionSlots || equal(evolutionSlots,FOCUS_264_DRAWER_LAYOUT) || equal(evolutionSlots,formerDualLayout));
             if (!Object.keys(evolutionTessellationHomes??{}).length &&
-                (usedOlderDefault || equal(evolutionSlots,OPALINE_TRANCE_DRAWER_LAYOUT))) {
+                (usedOlderDefault || [OPALINE_TRANCE_DRAWER_LAYOUT, GOLDEN_MIDNIGHT_DRAWER_LAYOUT].some(layout=>equal(evolutionSlots,layout)))) {
                 settings.evolutionSlots=[...PROFILE_ONE_DRAWER_LAYOUT];
             }
         }

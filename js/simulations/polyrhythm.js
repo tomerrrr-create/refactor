@@ -9,7 +9,7 @@ export const POLYRHYTHM_MAX_PERIMETER_WIDTH = 4;
 export const DEFAULT_POLYRHYTHM_ROTATION = Object.freeze({size:2,skipPercent:0,direction:'clockwise',steps:1});
 
 export const DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE = Object.freeze({enabled:true,size:10});
-export const DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE = Object.freeze({enabled:true,size:1});
+export const DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE = Object.freeze({enabled:false,size:2});
 
 export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE) {
     if (typeof value?.enabled !== 'boolean' || !Number.isInteger(value.size) ||
@@ -21,7 +21,7 @@ export function validatePolyrhythmUnifiedBlockSize(value = DEFAULT_POLYRHYTHM_UN
 
 export const DEFAULT_POLYRHYTHM_BLOCK_GROUPS = Object.freeze({
     squares:Object.freeze({...DEFAULT_POLYRHYTHM_UNIFIED_BLOCK_SIZE,disableShift:false,centerBlocks:true,perimeterWidth:1}),
-    circles:Object.freeze({...DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,disableShift:true,centerBlocks:true,perimeterWidth:1})
+    circles:Object.freeze({...DEFAULT_POLYRHYTHM_CIRCLE_BLOCK_SIZE,disableShift:false,centerBlocks:true,perimeterWidth:1})
 });
 
 function validPerimeterWidth(value) {
@@ -46,21 +46,18 @@ const originalPresets = [
     { name:'echoes', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:DEFAULT_POLYRHYTHM_ROTATION, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, paletteTone:'single', enabled:false },
     { name:'chord', ratio:DEFAULT_POLYRHYTHM_RATIO, rotation:{...DEFAULT_POLYRHYTHM_ROTATION,size:8}, blendSharedBeat:true, reduceFlicker:false, smoothTransition:false, rotationFramesOnly:true, noIntermediateColors:true, blockRotationOnly:true, paletteInfluence:true, paletteTone:'repel', enabled:true }
 ];
-const circlePresetSources = [1,0,3];
+const circlePresetDefaults = {
+    ratio:DEFAULT_POLYRHYTHM_RATIO,
+    rotation:{...DEFAULT_POLYRHYTHM_ROTATION,disableShift:true},
+    blendSharedBeat:false, reduceFlicker:false, smoothTransition:false,
+    rotationFramesOnly:false, noIntermediateColors:true,
+    paletteInfluence:true, paletteAlternate:true, enabled:false, enabledInDualMode:true
+};
 export const POLYRHYTHM_PRESETS = Object.freeze([
     ...originalPresets,
-    ...circlePresetSources.map(index=>({
-        ...originalPresets[index],
-        name:originalPresets[index].name+'Circle',
-        rotation:{...originalPresets[index].rotation,size:1,disableShift:true},
-        blendSharedBeat:false,
-        reduceFlicker:false,
-        smoothTransition:false,
-        rotationFramesOnly:false,
-        ...(index===3 ? {circularMean:true,paletteAlternate:true} : {}),
-        enabled:false,
-        enabledInDualMode:true
-    }))
+    {...circlePresetDefaults,name:'weaveCircle',circularMean:true,paletteTone:'blockFarthest'},
+    {...circlePresetDefaults,name:'standardCircle'},
+    {...circlePresetDefaults,name:'chordCircle',paletteTone:'cycle'}
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','repel','single','blockSingle','blockFarthest']);
 // Keep preset indices stable in saved cycles while ordering the toolbar separately.
@@ -79,8 +76,10 @@ export function resolvePolyrhythmBlockGroups(settings, slots) {
         const first=POLYRHYTHM_CYCLE.find(index=>polyrhythmUnifiedBlockGroup(index)===key);
         const {rotation,blockRotationOnly}=slots[first];
         const {enabled,size}=legacySizes[key]??defaults;
-        return [key,{...defaults,enabled,size,
-            disableShift:polyrhythmDisablesBlockShift({...rotation,size:enabled && blockRotationOnly ? size : rotation.size}),
+        const disableShift = settings.cycles?.polyrhythm || legacySizes[key]
+            ? polyrhythmDisablesBlockShift({...rotation,size:enabled && blockRotationOnly ? size : rotation.size})
+            : defaults.disableShift;
+        return [key,{...defaults,enabled,size,disableShift,
             centerBlocks:settings.polyrhythmCenterBlocks??defaults.centerBlocks}];
     }));
 }

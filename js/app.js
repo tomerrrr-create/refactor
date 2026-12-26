@@ -54,7 +54,7 @@ import { recordWindWave, isWindCommand, validateWindCommand, prepareWindMacro, c
 import { DEFAULT_EVOLUTION_TUNING, INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { initializeSimulationTheme, getSimulationTheme, applySimulationTheme, SIMULATION_PLAYBACK_THEME, setSimulationRunning } from './simulation-theme.js';
 import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode } from './opening-choice.js';
-import { initializeIntroPreferences, createStartupIntro } from './startup-intro.js';
+import { initializeIntroPreferences, createStartupIntro, tutorialGravityRanks } from './startup-intro.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
 import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, recordIslandsBoard, restoreIslandsBoard, ISLANDS_OIL_RULES } from './simulations/islands.js';
@@ -383,6 +383,10 @@ function getMagnetRecordingRules() { return magnetRecordingRules(magnetRules, ef
 let chiFlowRules = cloneChiFlowRules(C.defaultChiFlowRules);
 let personalChiFlowRules = cloneChiFlowRules(chiFlowRules);
 let chiFlowMode = 'personal';
+let tutorialChiFlowElectric = false;
+function getActiveChiFlowRules() {
+    return tutorialChiFlowElectric ? C.CHI_FLOW_PRESETS.Electric : chiFlowRules;
+}
 const defaultChiCycle = [C.defaultChiFlowRules, C.CHI_FLOW_PRESETS.Ripples, C.CHI_FLOW_PRESETS.Nova];
 let chiFlowCycle = loadEvolutionCycle('colorGridChiCycleMembership', defaultChiCycle);
 let chiFlowSources;
@@ -1603,8 +1607,9 @@ function handlePaletteSwitch(backwards = false) {
         });
         // Record the newly resolved pull range when a live Chi palette changes.
         // Playback receives ordinary absolute rule snapshots, never percentages.
+        const activeChiRules = getActiveChiFlowRules();
         if (!isExecutingMacroCommand && armedSimulation === 'sandpile' &&
-            (chiFlowRules.reach === 0 || Number.isInteger(chiFlowRules.reachOffset) || Number.isInteger(chiFlowRules.reachPercent))) {
+            (activeChiRules.reach === 0 || Number.isInteger(activeChiRules.reachOffset) || Number.isInteger(activeChiRules.reachPercent))) {
             window.logArtEvent('Chi Flow Mode Changed', JSON.stringify({ ...getChiFlowRecordingRules(), mode: chiFlowMode }));
         }
       }
@@ -1822,7 +1827,7 @@ case 'magnet':
     break;
 
 case 'sandpile': 
-    nextState = Simulations.generateSandpile(boardState, palette(), chiFlowRules).nextBoardState; 
+    nextState = Simulations.generateSandpile(boardState, palette(), getActiveChiFlowRules()).nextBoardState;
     boardState = nextState; 
     break;
 
@@ -1985,7 +1990,7 @@ case 'magnet':
 
 
                 case 'sandpile': 
-    boardState = Simulations.generateSandpile(boardState, palette(), chiFlowRules).nextBoardState; 
+    boardState = Simulations.generateSandpile(boardState, palette(), getActiveChiFlowRules()).nextBoardState;
     break;
 
 case 'turing':
@@ -2586,7 +2591,7 @@ function restoreCycleMode(simulation, mode) {
             const shared=Object.fromEntries(['genetics','deadColor'].filter(key=>Object.hasOwn(gameOfLifeRules,key)).map(key=>[key,gameOfLifeRules[key]]));
             gameOfLifeMode=mode;gameOfLifeRules={...cloneGameOfLifeRules(gameOfLifeCycle[['personal','shuffle','coral'].indexOf(mode)]),...shared};break;
         }
-        case 'sandpile':chiFlowMode=mode;chiFlowRules=cloneChiFlowRules(chiFlowCycle[['personal','ripples','nova'].indexOf(mode)]);break;
+        case 'sandpile':tutorialChiFlowElectric=false;chiFlowMode=mode;chiFlowRules=cloneChiFlowRules(chiFlowCycle[['personal','ripples','nova'].indexOf(mode)]);break;
         case 'islands':setManualIslandsMode(mode);break;
         case 'contour':saveCracksSettings(getCracksMaterial(),{...getCracksGrowth(),area:mode});break;
         case 'cymatics':{
@@ -2732,6 +2737,7 @@ function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry 
 
     if(typeof cycleMemory!=='undefined'&&cycleMemory.active())rememberCurrentCycle();
     polyrhythmTransition=null;
+    tutorialChiFlowElectric = false;
     const currentlyArmed = armedSimulation;
     const isTogglingOff = currentlyArmed === simulationName && fibonacciEntry === undefined;
 
@@ -3098,6 +3104,7 @@ if (simulationName === 'magnet') {
       function getWorkspaceSettings() {
         const { polygonFlowPhase, pulseState, ...spiralPreferences } = spiralRules;
         const { polygonFlowPhase: gravityPhase, lineStrength, ...gravityPreferences } = gravitationalSortRules;
+        const customPolyrhythmCycle = JSON.stringify(polyrhythmSlots) !== JSON.stringify(defaultPolyrhythmCycle);
         return {
             simulationPreferences: {
                 cycleLayoutVersion: 1, gravityCycleVersion: GRAVITY_CYCLE_VERSION, gravityCycle: [...gravityCycle], geometricFlowCycle: [...geometricFlowCycle],
@@ -3134,10 +3141,10 @@ if (simulationName === 'magnet') {
                 bloom: isSoftBloom, bloomIntensity: softBloomIntensity },
             brush: { size: brushSize, ...(brushShape === 'circle' ? {} : { shape: brushShape }), mode: isContinuousBrushOn ? 'continuous' : isBrushModeOn ? 'paint' : 'copy', symmetry: symmetryMode },
             pulseControlPresets,
-            ...(JSON.stringify(polyrhythmBlockGroups)===JSON.stringify(DEFAULT_POLYRHYTHM_BLOCK_GROUPS)
-                ? {} : {polyrhythmBlockGroups}),
+            ...(customPolyrhythmCycle || JSON.stringify(polyrhythmBlockGroups)!==JSON.stringify(DEFAULT_POLYRHYTHM_BLOCK_GROUPS)
+                ? {polyrhythmBlockGroups} : {}),
             cycles: { gameOfLife: gameOfLifeCycle.map(cloneGameOfLifeRules), chiFlow: chiFlowCycle.map(cloneChiFlowRules),
-                ...(JSON.stringify(polyrhythmSlots)===JSON.stringify(defaultPolyrhythmCycle)?{}:{polyrhythm:polyrhythmSlots}),
+                ...(customPolyrhythmCycle ? {polyrhythm:polyrhythmSlots} : {}),
                 ...(JSON.stringify(pulseCycle)===JSON.stringify(defaultPulseCycle)?{}:{pulseSparks:validatePulseCycle(pulseCycle)}) },
             rules: { gravity: gravityPreferences, spiral: spiralPreferences, magnet: { ...magnetRules },
                 erosion: { ...erosionRules }, dla: { ...dlaRules }, contour: { ...contourRules, lineColor:'brush' }, turing: { ...turingRules },
@@ -3547,6 +3554,52 @@ function updateMacroPaletteButtonUI(paletteIndex) {
         return prepareBoardForSimMode(options);
       }
 
+      function initializeTutorialBoard() {
+        finishBrushGesture();
+        if (windMode) setWindMode(false);
+        if (!isSimModeActive) toggleSimMode({ immediate: true });
+        else resetArmedState();
+
+        const demoPalette = C.PALETTES.findIndex(entry => entry.originalName === 'Golden Midnight Extended');
+        if (demoPalette >= 0) activePaletteIndex = demoPalette;
+        currentSortMethod = 'luminance';
+        n = 249;
+        separatorPx = 0;
+        selectedRelativeSeparator = 0;
+        separatorBeforeRelative = { width: 0, snapshot: false };
+        separatorIsSnapshot = false;
+        initializeBoardAndCanvas(true);
+        const colors = palette();
+        const reversed = sortCataloguePalette(C.PALETTES[activePaletteIndex], 'reversed');
+        const ranks = tutorialGravityRanks(n, reversed, colors);
+        boardState.forEach((tile, index) => {
+            tile.k = tile.v = ranks[index];
+        });
+
+        brushSize = 3;
+        brushShape = 'circle';
+        symmetryMode = 'off';
+        isRainbowModeActive = false;
+        selectedColorIndex = colors.length - 1;
+        selectedColor = colors[selectedColorIndex];
+        setBrushMode(true, true);
+        updateSymmetryUI();
+        updatePaletteHeader();
+        updateSortButtonUI();
+        updateColorPickerButtonUI();
+        updateGlowEffect();
+        applySeparator();
+
+        history = [];
+        future = [];
+        artRecipeLog = [];
+        historyRecipeCursor = 0;
+        nextHistoryActionId = 1;
+        hasPerformedInitialAutofill = true;
+        updateUndoRedoButtons();
+        logCurrentStateAsInit();
+      }
+
       function brushHoldColorIndex(colors) {
         return luminanceAnchorPreference.enabled()
             ? firstLuminanceIndex(colors, C.PALETTES[activePaletteIndex].originalColors)
@@ -3824,6 +3877,7 @@ const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, d
       }
       
       function resetArmedState() {
+        tutorialChiFlowElectric = false;
         if(typeof cycleMemory!=='undefined'&&cycleMemory.active())rememberCurrentCycle();
         armedSimulation = null;
         updateNudgeButtonUI();
@@ -4719,7 +4773,7 @@ function getChiFlowRecordingRules() {
     const recorded = rules => ({ awakening: [...rules.awakening], flow: [...rules.flow],
         reach: resolveChiReach(rules, paletteLen()) });
     const slots = chiFlowCycle.map(recorded);
-    return { ...recorded(chiFlowRules), cycleMode: chiFlowMode,
+    return { ...recorded(getActiveChiFlowRules()), cycleMode: chiFlowMode,
         personalRules: recorded(personalChiFlowRules), cycleSlots: slots,
         cycleSources: normalizeCycleSources(chiFlowSources, slots, C.CHI_FLOW_PRESETS) };
 }
@@ -4733,7 +4787,7 @@ function updateChiFlowButtonUI() {
     dom.btnSandpile.querySelectorAll('[data-chi-star]').forEach((star, index) => {
         star.style.display = index < stars ? '' : 'none';
     });
-    const source = chiFlowSources[['personal', 'ripples', 'nova'].indexOf(chiFlowMode)];
+    const source = tutorialChiFlowElectric ? 'Electric' : chiFlowSources[['personal', 'ripples', 'nova'].indexOf(chiFlowMode)];
     const preset = C.CHI_FLOW_PRESETS[source] ? source :
         Object.entries(C.CHI_FLOW_PRESETS).find(([, rules]) => JSON.stringify(rules) === JSON.stringify(chiFlowRules))?.[0];
     const name = preset ? getText('chi_preset_' + preset.toLowerCase()) : getText('cycle_custom');
@@ -4751,6 +4805,7 @@ function setPersonalChiFlowRules(rules) {
 }
 
 function setChiFlowCycle(slots, index, sources = chiFlowSources, yoursRules = personalChiFlowRules) {
+    tutorialChiFlowElectric = false;
     chiFlowCycle = normalizeEvolutionCycle(slots, defaultChiCycle);
     chiFlowSources = normalizeCycleSources(sources, chiFlowCycle, C.CHI_FLOW_PRESETS);
     personalChiFlowRules = cloneChiFlowRules(yoursRules);
@@ -4765,6 +4820,7 @@ function setChiFlowCycle(slots, index, sources = chiFlowSources, yoursRules = pe
 }
 
 function restoreChiFlowRules(snapshot) {
+    tutorialChiFlowElectric = false;
     chiFlowRules = cloneChiFlowRules(snapshot);
     chiFlowMode = ['ripples', 'nova'].includes(snapshot.cycleMode) ? snapshot.cycleMode : 'personal';
     // Older recordings have one personal snapshot and two fixed preset shortcuts.
@@ -4779,6 +4835,7 @@ function restoreChiFlowRules(snapshot) {
 
 function cycleChiFlowMode() {
     if (isLifePlaying && armedSimulation !== 'sandpile') return;
+    tutorialChiFlowElectric = false;
     const current = armedSimulation === 'sandpile' ? chiFlowMode : 'off';
     const next = nextEvolutionMode(current, ['off', 'personal', 'ripples', 'nova']);
     if (next === 'off') {
@@ -5867,9 +5924,9 @@ function updateGravitationalSortButtonUI() {
     updateSpiralButtonUI();
 }
 
-function cycleGravitationalSortMode() {
+function cycleGravitationalSortMode(direction) {
     const current = activeEvolutionControl() === 'gravitationalSort' ? gsMode : 'off';
-    const next = nextGravityMode(current, gravityCycle, isLifePlaying);
+    const next = direction ?? nextGravityMode(current, gravityCycle, isLifePlaying);
     if (next === current) return;
     window.logArtEvent('Gravitational Sort Mode', next);
     if (next === 'off') {
@@ -7798,20 +7855,56 @@ else if (action.eventName === 'Invert Colors') {
         softBloom = createSoftBloom(dom.boardCanvas, document.getElementById('boardBloom'));
         softBloom.setIntensity(softBloomIntensity);
         softBloom.setEnabled(isSoftBloom);
-        const openIntroColors = () => modals.openColorPickerModal();
-        const openIntroPalettes = () => modals.openPaletteModal();
+        function playIntroEvolution(simulation, select) {
+            if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || (isLifePlaying && armedSimulation === 'breathe')) return;
+            if (isLifePlaying && !matchesEvolutionControl(simulation)) pauseLife();
+            select();
+            if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
+        }
         const startupIntro = createStartupIntro({
-            board: dom.board, controls: dom.controlsContainer, color: dom.btnColorPicker,
-            palette: dom.btnPalette, gravity:dom.btnGravitationalSort, step:dom.btnStepForward, play:dom.btnPlayPauseLife,
-            sort:dom.btnCycleSort, symmetry:dom.btnSymmetry, undo:dom.btnUndo, redo:dom.btnRedo, magnet:dom.btnMagnetModes,
-            prepare:()=>{if(windMode)setWindMode(false);if(!isSimModeActive)toggleSimMode({immediate:true});},
-            getText, read:()=>({gravity:armedSimulation==='gravitationalSort',magnet:armedSimulation==='magnet',
-                sort:currentSortMethod,symmetry:symmetryMode,history:history.length,future:future.length,playing:isLifePlaying,edits:artRecipeLog.length,
-                drawing:artRecipeLog.findLastIndex(line=>line.includes(' DRAW_STROKE -> '))}),
-            showMagnet:()=>{for(let i=0;i<3&&dom.btnMagnetModes.hasAttribute('data-evolution-page-hidden');i++)evolutionDrawer.swipePage(-1);},
-            showGravity:()=>{for(let i=0;i<3&&dom.btnGravitationalSort.hasAttribute('data-evolution-page-hidden');i++)evolutionDrawer.swipePage(-1);},
-            colorPicker: dom.colorPickerModal,
-            palettePicker: dom.paletteModal, openColors: openIntroColors, openPalettes: openIntroPalettes
+            board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort, gravity: dom.btnGravitationalSort,
+            actionIcons: { animate: dom.btnSandpile.querySelector('svg'), gravity: document.getElementById('iconGsUp') },
+            prepare: () => {
+                if (windMode) setWindMode(false);
+                if (!isSimModeActive) toggleSimMode({ immediate: true });
+            },
+            startChiFlow: () => playIntroEvolution('sandpile', () => {
+                if (armedSimulation !== 'sandpile') armSimulation('sandpile');
+                if (tutorialChiFlowElectric) return;
+                tutorialChiFlowElectric = true;
+                updateChiFlowButtonUI();
+                recordLiveSimulationRules('sandpile');
+            }),
+            startGravity: () => playIntroEvolution('gravitationalSort', () => cycleGravitationalSortMode('up')),
+            showGravity: () => {
+                for (let i = 0; i < 3 && dom.btnGravitationalSort.hasAttribute('data-evolution-page-hidden'); i++) {
+                    evolutionDrawer.swipePage(-1);
+                }
+            },
+            onEnd: () => {
+                if (!tutorialChiFlowElectric) return;
+                tutorialChiFlowElectric = false;
+                updateChiFlowButtonUI();
+                recordLiveSimulationRules('sandpile');
+            },
+            clearBoard: () => {
+                if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return;
+                if (isLifePlaying) pauseLife();
+                goDarkAction();
+                if (!isBrushModeOn) setBrushMode(true, true);
+                if (!isRainbowModeActive && selectedColorIndex <= 0) {
+                    const colors = palette();
+                    selectedColor = sortColorsArray(colors, 'luminance').at(-1);
+                    selectedColorIndex = colors.indexOf(selectedColor);
+                    updateGlowEffect();
+                    updateColorPickerButtonUI();
+                }
+            },
+            getText, read: () => ({
+                simulation: activeEvolutionControl(), sort: currentSortMethod, playing: isLifePlaying,
+                electric: tutorialChiFlowElectric, gravityDirection: gsMode,
+                drawing: artRecipeLog.findLastIndex(line => line.includes(' DRAW_STROKE -> '))
+            })
         });
         const contextForModals = {
             isStartupIntroActive: startupIntro.active,
@@ -8320,8 +8413,7 @@ updateBrightnessEvoButtonUI();
             if (!canInitializeEvolutionBoard() || isAnimating || isBreathing) return;
             modals.closeHelpModal();
             dom.technicianDialog.close();
-            finishBrushGesture();
-            // Keep the current board, palette, brush and history for this lesson.
+            initializeTutorialBoard();
             startupIntro.start();
         });
 
@@ -8350,8 +8442,8 @@ updateBrightnessEvoButtonUI();
 
 const canCyclePaletteColors = () => !isBreathing && !(isLifePlaying && armedSimulation === 'breathe');
 bindPickerGestures(dom.btnPalette, {
-    onTap: () => {switchPalette();startupIntro.notify('palette-tap');},
-    onOpen: () => startupIntro.openPicker(dom.btnPalette, openIntroPalettes),
+    onTap: () => switchPalette(),
+    onOpen: () => modals.openPaletteModal(),
     onSwipeDown: () => initializeEvolutionBoard({ randomize: true, boardSize: DEFAULT_SIM_INIT.boardSize, useBrushAnchor: true }),
     canSwipeDown: () => !isAnimating && canInitializeEvolutionBoard(),
     onHold: switchPaletteGroup, onSwipeSide: cyclePaletteBrushSize,
@@ -8359,7 +8451,7 @@ bindPickerGestures(dom.btnPalette, {
     holdMs: C.LONG_PRESS_SHOW_MS
 });
 dom.btnPalette.addEventListener('contextmenu', event => {
-    if (!isRightMouseClick(event) || dom.btnPalette.disabled || !canCyclePaletteColors() || startupIntro.active()) return;
+    if (!isRightMouseClick(event) || dom.btnPalette.disabled || !canCyclePaletteColors()) return;
     event.preventDefault();
     switchPalette(true);
 });
@@ -8500,18 +8592,18 @@ initializeBrushPickerNavigation({
     }
 });
 dom.btnColorPicker.addEventListener('contextmenu', event => {
-    if (!isRightMouseClick(event) || dom.btnColorPicker.disabled || windMode || !canCyclePaletteColors() || startupIntro.active()) return;
+    if (!isRightMouseClick(event) || dom.btnColorPicker.disabled || windMode || !canCyclePaletteColors()) return;
     event.preventDefault();
     handleColorPickerClick(true);
 });
 bindPickerGestures(dom.btnColorPicker, {
     onTap: () => {
         if (windMode) { setWindMode(false); return; }
-        if (!(isLifePlaying && armedSimulation === 'breathe')) {handleColorPickerClick();startupIntro.notify('color-tap');}
+        if (!(isLifePlaying && armedSimulation === 'breathe')) handleColorPickerClick();
     },
     onOpen: () => {
         if (windMode) setWindMode(false);
-        startupIntro.openPicker(dom.btnColorPicker, openIntroColors);
+        modals.openColorPickerModal();
     },
     canSwipeSide: () => !windMode,
     onSwipeSide: direction => {cyclePaletteBrushSize(direction, dom.btnColorPicker);},
@@ -8528,8 +8620,6 @@ bindPickerGestures(dom.btnColorPicker, {
         selectedColor = colors[selectedColorIndex];
         isRainbowModeActive = false;
         updateGlowEffect(); updateColorPickerButtonUI();
-        startupIntro.notify('color-hold');
-        return startupIntro.active();
     },
     onExtendedHold: () => {
         if (windMode || (isLifePlaying && armedSimulation === 'breathe')) return;
@@ -8612,7 +8702,8 @@ dom.btnWind.addEventListener('keydown', event => {
         });
         const evolutionPickers = [
             [dom.btnGameOfLife, 'gameOfLife', cycleGameOfLifeMode, modals.openGolSettingsModal],
-            [dom.btnGravitationalSort, 'gravitationalSort', cycleGravitationalSortMode, modals.openGravitationalSortSettingsModal],
+            [dom.btnGravitationalSort, 'gravitationalSort',
+                () => cycleGravitationalSortMode(startupIntro.teachesSideways() && gsMode === 'up' ? 'right' : undefined), modals.openGravitationalSortSettingsModal],
             [dom.btnContour, 'contour', toggleCracksSimulation, modals.openCracksSettingsModal],
             [dom.btnSpiral, 'spiral', cycleSpiralMode, modals.openSpiralSettingsModal],
             [dom.btnMagnetModes, 'magnet', cycleMagnetMode, modals.openMagnetSettingsModal],
@@ -8661,7 +8752,7 @@ dom.btnWind.addEventListener('keydown', event => {
         const evolutionPickerButtons = new Set([...evolutionPickers.map(([button]) => button), dom.btnContoursAction]);
         const canPrepareEvolution = simulation => isSimModeActive && isLifePlaying && !isBreathing &&
             !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand &&
-            !startupIntro.active() && !evolutionExplanation.isOpen() &&
+            !evolutionExplanation.isOpen() &&
             experimentalSimulations.visible(simulation) && !matchesEvolutionControl(simulation);
         const simulationStripPlayToggle = document.getElementById('simulationStripAutoplayToggle');
         simulationStripPlayToggle.checked = simulationStripAutoplay;
@@ -8711,7 +8802,7 @@ dom.btnWind.addEventListener('keydown', event => {
             button.addEventListener('contextmenu', event => {
                 if (!isRightMouseClick(event) || button.disabled || !isSimModeActive || !isLifePlaying ||
                     isBreathing || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand ||
-                    startupIntro.active() || evolutionExplanation.isOpen() ||
+                    evolutionExplanation.isOpen() ||
                     !experimentalSimulations.visible(simulation) || matchesEvolutionControl(simulation)) return;
                 event.preventDefault();
                 previewEvolutionMode(simulation);
