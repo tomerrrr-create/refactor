@@ -246,7 +246,7 @@ test('single-cell blocks preserve pair swaps and round-trip as a preset and unif
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,8,0,1],[4,8,1,0,1],[4,8,1,0,1],[4,8,1,0,1]
+  [4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,2,0,1]
  ]);
  const settings=defaultWorkspaceSettings();
  slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,blockRotationOnly:true,enabled:true};
@@ -316,7 +316,7 @@ test('cycle membership is independent of editable slots and requires one enabled
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>{
   const group=DEFAULT_POLYRHYTHM_BLOCK_GROUPS[polyrhythmUnifiedBlockGroup(index)];
   return polyrhythmGroupRotation(slots[index],group).size;
- }),[10,10,10,1,1,1,10]);
+ }),[10,10,10,2,2,2,10]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
@@ -342,10 +342,10 @@ test('block groups keep their own controls and retain individual preset sizes an
  const groups=structuredClone(DEFAULT_POLYRHYTHM_BLOCK_GROUPS);
  assert.deepEqual(resolvePolyrhythmBlockGroups(settings,slots),{
   squares:{enabled:true,size:10,disableShift:false,centerBlocks:true,perimeterWidth:1},
-  circles:{enabled:true,size:1,disableShift:true,centerBlocks:true,perimeterWidth:1}
+  circles:{enabled:false,size:2,disableShift:false,centerBlocks:true,perimeterWidth:1}
  });
  Object.assign(groups.squares,{size:17,disableShift:true,centerBlocks:true,perimeterWidth:3});
- Object.assign(groups.circles,{size:6,disableShift:false,centerBlocks:false});
+ Object.assign(groups.circles,{enabled:true,size:6,disableShift:false,centerBlocks:false});
  settings.polyrhythmBlockGroups=groups;
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
  assert.deepEqual(resolvePolyrhythmBlockGroups(restored,slots),groups);
@@ -509,7 +509,7 @@ test('rendering and checkpoints retain active palette mean mode, with one color 
  assert.deepEqual(defaults.map(slot=>!!slot.paletteInfluence),[true,true,false,true,true,true,true]);
  assert.deepEqual(defaults.map(slot=>[!!slot.circularMean,slot.paletteTone??'towardMean',!!slot.paletteAlternate]),[
   [false,'cycle',true],[true,'towardMean',true],[false,'single',false],[false,'repel',false],
-  [true,'towardMean',true],[false,'cycle',true],[true,'repel',true]
+  [true,'blockFarthest',true],[false,'towardMean',true],[false,'cycle',true]
  ]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=defaults.map((slot,i)=>i===0?{...slot,paletteInfluence:true,circularMean:true,paletteTone:'single'}:slot);

@@ -206,7 +206,7 @@ try {
   assert.equal(await page.locator('[data-help-for="btnVoronoiCells"]').count(),1);
   await activate('#btnHelpModalClose');
   await page.evaluate(()=>document.getElementById('btnShowIntroStartMenu').click());
-  await page.waitForFunction(()=>document.getElementById('startupIntro').dataset.stage==='palette-tap');
+  await page.waitForFunction(()=>document.getElementById('startupIntro').dataset.stage==='draw');
   await activate('#startupIntroSkip');
   assert(await page.locator('#startupIntro').isHidden(),'interactive Tutorial still opens and dismisses');
   assert.deepEqual(errors,[]);

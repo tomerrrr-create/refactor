@@ -13,7 +13,7 @@ const fn = name => source.match(new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\
 const personal = { awakening: [1, 2], flow: [3, 6], reach: 3 };
 function harness() {
     const c = vm.createContext({ resolveChiReach, paletteLen: () => 64, C: { CHI_FLOW_PRESETS: presets }, chiFlowRules: plain(personal), personalChiFlowRules: plain(personal), chiFlowMode: 'personal',
-        armedSimulation: null, isLifePlaying: false, isExecutingMacroCommand: false, window: {}, artRecipeLog: [], currentGenerationCount: 0, armCalls: 0 });
+        tutorialChiFlowElectric: false, armedSimulation: null, isLifePlaying: false, isExecutingMacroCommand: false, window: {}, artRecipeLog: [], currentGenerationCount: 0, armCalls: 0 });
     c.defaultChiCycle = [plain(personal), plain(presets.Ripples), plain(presets.Nova)];
     c.chiFlowCycle = c.defaultChiCycle.map(plain);
     c.localStorage = { setItem() {} };
@@ -26,7 +26,7 @@ function harness() {
     c.currentSortMethod = 'luminance';
     const logger = source.indexOf('window.logArtEvent = function');
     vm.runInContext(source.slice(logger, source.indexOf('// ------------------------------------------', logger)), c);
-    vm.runInContext(['cloneChiFlowRules', 'getChiFlowRecordingRules', 'setPersonalChiFlowRules', 'setChiFlowCycle', 'restoreChiFlowRules', 'cycleChiFlowMode', 'nextEvolutionMode'].map(fn).join('\n'), c);
+    vm.runInContext(['cloneChiFlowRules', 'getActiveChiFlowRules', 'getChiFlowRecordingRules', 'setPersonalChiFlowRules', 'setChiFlowCycle', 'restoreChiFlowRules', 'cycleChiFlowMode', 'nextEvolutionMode'].map(fn).join('\n'), c);
     vm.runInContext(source.slice(source.indexOf('function applyMacroRules('), source.indexOf('function executeMacroAction(')), c);
     vm.runInContext(source.slice(source.indexOf('function getHistorySettings('), source.indexOf('function toggleMacroFullScreen(')), c);
     vm.runInContext(source.slice(source.indexOf('function executeMacroAction('), source.indexOf('        async function initializeApp(')), c);

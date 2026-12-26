@@ -828,7 +828,6 @@ function openColorPickerModal(targetTileIndex = null, { guardOpeningClick = fals
     app.setColorPickerPage(!app.isRainbowModeActive() && selectedColorIndex >= 0
         ? Math.floor(selectedColorIndex / app.C.COLORS_PER_PAGE) : 0);
     renderColorPickerContent();
-    document.getElementById('btnColorPickerPalette').disabled = Boolean(app.isStartupIntroActive?.());
     app.dom.colorPickerModal.classList.add('modal-visible');
     document.getElementById('btnColorPickerCloseTop').focus({ preventScroll: true });
 }
@@ -848,7 +847,7 @@ function openPaletteModal({ guardOpeningClick = false } = {}) {
 }
 
 function openPalettesFromColorPicker() {
-    if (app.isBreathing() || app.isStartupIntroActive?.()) return;
+    if (app.isBreathing()) return;
     transitionPickerDialog({ from: app.dom.colorPickerModal, to: app.dom.paletteModal,
         close: closeColorPickerModal, open: openPaletteModal });
 }
@@ -869,7 +868,6 @@ function populatePaletteModal() {
         allowCurrentSelection: app.isSelectingMacroPalette(),
         currentPreviewHost: document.getElementById('paletteCurrentPreview'),
         onCurrent() {
-            if (app.isStartupIntroActive?.()) return;
             transitionPickerDialog({ from: app.dom.paletteModal, to: app.dom.colorPickerModal,
                 close: closePaletteModal,
                 open: () => openColorPickerModal(null, { returnFocus: app.dom.btnPalette }) });
@@ -879,8 +877,6 @@ function populatePaletteModal() {
             closePaletteModal();
         }
     });
-    const preview = document.getElementById('palette-current-preview');
-    if (preview) preview.disabled = Boolean(app.isStartupIntroActive?.());
 }
 
 function updateStartupPalettePreview() {
