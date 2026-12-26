@@ -57,7 +57,7 @@ export const POLYRHYTHM_PRESETS = Object.freeze([
     ...originalPresets,
     {...circlePresetDefaults,name:'weaveCircle',circularMean:true,paletteTone:'blockFarthest'},
     {...circlePresetDefaults,name:'standardCircle'},
-    {...circlePresetDefaults,name:'chordCircle',paletteTone:'cycle'}
+    {...circlePresetDefaults,name:'chordCircle',rotation:{...circlePresetDefaults.rotation,size:1},blockRotationOnly:true,paletteTone:'cycle'}
 ]);
 export const POLYRHYTHM_PALETTE_TONES = Object.freeze(['towardMean','cycle','repel','single','blockSingle','blockFarthest']);
 // Keep preset indices stable in saved cycles while ordering the toolbar separately.
