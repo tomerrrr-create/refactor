@@ -46,8 +46,21 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
    const spotlight=page.locator(target);
    assert(await spotlight.evaluate((e,z)=>Number(getComputedStyle(e).zIndex)>z,shade.zIndex));
    assert.equal(await page.locator('.startup-intro-spotlight').count(),1);
-   assert.equal(await spotlight.evaluate(e=>e.classList.contains('startup-intro-frame')),['pause','palette'].includes(id));
-   assert.equal(await spotlight.evaluate(e=>e.classList.contains('startup-intro-glow')),id==='sort');
+   const shouldPulse=['sort','pause','palette','invert','random','undo'].includes(id);
+   assert.equal(await page.locator('.startup-intro-pulse').count(),Number(shouldPulse));
+   if(shouldPulse){
+    const accent=await spotlight.evaluate(e=>{
+     const icon=getComputedStyle(e.querySelector('svg, .glyph'));
+     const halo=getComputedStyle(e,'::before');
+     return {iconAnimation:icon.animationName,haloAnimation:halo.animationName,scale:Number(icon.scale),haloPointerEvents:halo.pointerEvents,
+      outline:e.matches(':focus-visible')?'focus':getComputedStyle(e).outlineStyle};
+    });
+    assert.equal(accent.iconAnimation,'startup-intro-icon-pulse');
+    assert.equal(accent.haloAnimation,'startup-intro-halo');
+    assert(accent.scale>=1.19);
+    assert.equal(accent.haloPointerEvents,'none');
+    assert(['focus','none'].includes(accent.outline));
+   }
    await spotlight.click({trial:true});
    assert(await panel.evaluate(e=>document.getElementById('board').getBoundingClientRect().bottom<=e.getBoundingClientRect().top));
    await page.locator('#startupIntroSkip').click({trial:true});
@@ -116,6 +129,14 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert.equal(gravityRun.gravityDirection,'up');assert(!gravityRun.electric);
  assert.equal(gravityRun.logs.filter(v=>v.includes(' PAUSE -> ')).length,chiRun.logs.filter(v=>v.includes(' PAUSE -> ')).length+1);
  await tap('#btnGravitationalSort');await phase('sort');
+ const sortBird=page.locator('#sortIconGroup path').first();
+ assert.equal(await sortBird.evaluate(e=>getComputedStyle(e).stroke),'rgb(255, 228, 161)');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.deepEqual(await page.locator('#btnCycleSort').evaluate(e=>({
+  animation:getComputedStyle(e.querySelector('svg')).animationName,scale:getComputedStyle(e.querySelector('svg')).scale,
+  halo:getComputedStyle(e,'::before').animationName
+ })),{animation:'none',scale:'1.2',halo:'none'});
+ await page.emulateMedia({reducedMotion:'no-preference'});
  const sideways=await state();assert.equal(sideways.gravityDirection,'right');assert(sideways.playing);
  assert.equal(sideways.sort,gravityRun.sort);
  assert.equal(sideways.logs.filter(v=>v.includes(' PAUSE -> ')).length,gravityRun.logs.filter(v=>v.includes(' PAUSE -> ')).length);
@@ -171,10 +192,11 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const [cardX,cardY]=await center('#startupIntroCard'),[boardX,boardY]=await center('#board');
  assert(Math.abs(cardX-boardX)<=2&&Math.abs(cardY-boardY)<=2,'the closing card is centered on the board');
  await drag('#btnPalette',0,-48);await page.locator('#paletteModal.modal-visible').waitFor();
- await tap('#btnPaletteModalClose');await phase('finish');
+ await page.keyboard.press('Escape');
+ await page.locator('#paletteModal').waitFor({state:'hidden'});await phase('finish');
  await tap('#startupIntroAction');
  assert(await page.locator('#startupIntro').isHidden());assert(!(await state()).playing);
- assert.equal(await page.locator('.startup-intro-target').count(),0);
+ assert.equal(await page.locator('.startup-intro-target,.startup-intro-pulse').count(),0);
  const expected=await state(),recipe=await page.evaluate(()=>introCheck.recipe());
  assert(recipe.includes('DRAW_STROKE')&&recipe.includes(sorted.sort));
  if(!process.env.INTRO_SKIP_REPLAY){

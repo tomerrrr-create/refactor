@@ -50,7 +50,7 @@ export function createStartupIntro({
         flow: { target: board, spot: gravity, action: 'gravity', run: startGravity, square: true, shortcut: true },
         gravity: { target: board, spot: gravity, action: 'gravity', run: startGravity, square: true, shortcut: true },
         sideways: { target: gravity, spot: gravity },
-        sort: { target: sort, spot: sort, glow: true },
+        sort: { target: sort, spot: sort, pulse: true },
         magnet: { target: board, spot: magnet, action: 'magnet', run: startMagnet, square: true, shortcut: true },
         anchor: { target: brush, action: 'anchor', run: selectAnchor },
         magnetDraw: { target: board },
@@ -58,11 +58,11 @@ export function createStartupIntro({
         life: { target: board, action: 'life', run: startLife },
         brightness: { target: board, spot: brightness, action: 'brightness', run: startBrightness, square: true, shortcut: true },
         contrast: { target: brightness, spot: brightness, action: 'contrast', run: switchToContrast, toolbarOnly: true },
-        pause: { target: play, spot: play, frame: true },
-        palette: { target: palette, spot: palette, frame: true },
-        invert: { target: invert, spot: invert },
-        random: { target: random, spot: random },
-        undo: { target: undo, spot: undo },
+        pause: { target: play, spot: play, pulse: true },
+        palette: { target: palette, spot: palette, pulse: true },
+        invert: { target: invert, spot: invert, pulse: true },
+        random: { target: random, spot: random, pulse: true },
+        undo: { target: undo, spot: undo, pulse: true },
         finish: { target: palette, action: 'done', run: dismiss }
     };
 
@@ -92,7 +92,7 @@ export function createStartupIntro({
     function restoreTarget() {
         if (!target) return;
         target.classList.remove('startup-intro-target');
-        spotlight?.classList.remove('startup-intro-spotlight', 'startup-intro-glow', 'startup-intro-frame');
+        spotlight?.classList.remove('startup-intro-spotlight', 'startup-intro-pulse');
         spotlight = undefined;
         if (describedBy === null) target.removeAttribute('aria-describedby');
         else target.setAttribute('aria-describedby', describedBy);
@@ -119,8 +119,7 @@ export function createStartupIntro({
         if (step.spot?.getClientRects().length) {
             spotlight = step.spot;
             spotlight.classList.add('startup-intro-spotlight');
-            spotlight.classList.toggle('startup-intro-glow', Boolean(step.glow));
-            spotlight.classList.toggle('startup-intro-frame', Boolean(step.frame));
+            spotlight.classList.toggle('startup-intro-pulse', Boolean(step.pulse));
         }
         controls.classList.toggle('startup-intro-dimmed', Boolean(spotlight));
         brush.classList.toggle('startup-intro-target', next === 'finish');
