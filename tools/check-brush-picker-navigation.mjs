@@ -94,17 +94,18 @@ try {
  if(process.env.PICKER_SEPARATOR_ONLY){assert.deepEqual(errors,[]);console.log(JSON.stringify({config,separatorsPassed:true}));await context.close();continue;}
  await page.evaluate(()=>pickerNavTest.play());await page.waitForTimeout(200);assert((await state()).playing);const gen=(await state()).gen;await sort.click();assert((await state()).playing);await page.waitForTimeout(200);assert((await state()).gen>gen,'sorting during simulation does not stop it');await page.evaluate(()=>pickerNavTest.pause());
  const snapshot=await state();await page.screenshot({path:path.join(artifacts,config.lang+'.png')});
- await pal.click();await page.waitForTimeout(450);assert(await page.locator('#paletteModal').isVisible());assert(!(await page.locator('#colorPickerModal').isVisible()),'palette navigation closes the color picker');
+ const paletteModal=page.locator('#paletteModal'), colorModal=page.locator('#colorPickerModal');
+ await pal.click();await paletteModal.waitFor();await colorModal.waitFor({state:'hidden'});
  const inks=await page.locator('#paletteModal .palette-group-tab').evaluateAll(es=>es.map(e=>({active:e.getAttribute('aria-selected')==='true',color:getComputedStyle(e.querySelector('.palette-group-symbol')).color})));
  assert(inks.every(e=>e.color===(e.active?'rgb(241, 216, 134)':'rgb(104, 109, 101)')),'active gold stays unchanged and inactive categories are darker');
  const footer=page.locator('#palette-current-summary');assert.equal(await footer.evaluate(e=>e.tagName),'DIV');assert.equal(await footer.locator('.palette-current-label').count(),0);
  const footerBefore=await state();assert(await page.locator('#palette-apply').isDisabled());
- await page.locator('#palette-current-preview').focus();await page.keyboard.press('Space');await page.waitForTimeout(450);assert(await page.locator('#colorPickerModal').isVisible(),'header keyboard activation opens colors');assert.deepEqual(await state(),footerBefore,'navigation never applies a draft');await pal.click();await page.waitForTimeout(450);
+ await page.locator('#palette-current-preview').focus();await page.keyboard.press('Space');await colorModal.waitFor();await paletteModal.waitFor({state:'hidden'});assert.deepEqual(await state(),footerBefore,'navigation never applies a draft');await pal.click();await paletteModal.waitFor();await colorModal.waitFor({state:'hidden'});
  await page.screenshot({path:path.join(artifacts,config.lang+'-palette-footer.png')});
  const choices=page.locator('#paletteModalGrid [data-palette-index]');
  // Choose another visible palette using the actual picker cards.
  const cards=page.locator('#paletteModalGrid .palette-choice');
- if(await cards.count()>1){const next=page.locator('#paletteModalGrid .palette-choice:not(.is-current)').first();await next.click();await page.locator('#palette-apply').click();await page.waitForTimeout(450);assert(!(await page.locator('#paletteModal').isVisible()));}
+ if(await cards.count()>1){const next=page.locator('#paletteModalGrid .palette-choice:not(.is-current)').first();await next.click();await page.locator('#palette-apply').click();await paletteModal.waitFor({state:'hidden'});}
  else{await page.locator('#btnPaletteModalClose').click();}
  await page.evaluate(()=>pickerNavTest.open());await page.waitForTimeout(300);assert(await pal.getAttribute('aria-label'));assert.equal((await state()).size,snapshot.size);assert.equal((await state()).shape,snapshot.shape);
  assert.equal(await page.locator('#colorPickerModal [id="sortIconGroup"]').count(),0,'mirrored SVG has no duplicate IDs');assert.deepEqual(errors,[]);
