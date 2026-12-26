@@ -242,13 +242,14 @@ function closeColorPickerModal() {
     colorPickerReturnFocus?.focus({ preventScroll: true });
 }
 
-let technicianHelpReturnFocus = null;
+let helpReturnFocus = null;
+let helpChoiceReturnFocus = null;
 
 function closeHelpModal() {
     colorOrderGuide.close();
     app.dom.helpModal.classList.remove('modal-visible');
-    technicianHelpReturnFocus?.focus({ preventScroll: true });
-    technicianHelpReturnFocus = null;
+    helpReturnFocus?.focus({ preventScroll: true });
+    helpReturnFocus = null;
     app.resetWasLongPress(); // <-- תוספת תיקון הבאג
 }
 
@@ -846,10 +847,30 @@ function openColorPickerModal(targetTileIndex = null, { guardOpeningClick = fals
     document.getElementById('btnColorPickerCloseTop').focus({ preventScroll: true });
 }
 
-function openHelpModal() {
+function openHelpChoice(trigger) {
+    const dialog = document.getElementById('helpChoiceDialog');
+    if (dialog.open) return;
+    helpChoiceReturnFocus = trigger;
+    dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
+    const start = document.getElementById('btnHelpStartGuide');
+    const note = document.getElementById('helpChoiceUnavailable');
+    start.disabled = !app.canStartTutorial();
+    note.hidden = !start.disabled;
+    if (start.disabled) {
+        note.textContent = app.getText(app.isStartupIntroActive() ? 'help_choice_already_active' : 'help_choice_unavailable');
+    }
+    dialog.showModal();
+    (start.disabled ? document.getElementById('btnHelpControlsRules') : start).focus({ preventScroll: true });
+}
+
+function openHelpModal({ returnFocus = document.activeElement } = {}) {
+    helpReturnFocus = returnFocus;
     activeHelpTab = app.isSimulationMode() ? 'evolution' : 'creation';
     populateHelpModal();
     app.dom.helpModal.classList.add('modal-visible');
+    requestAnimationFrame(() => {
+        if (app.dom.helpModal.classList.contains('modal-visible')) app.dom.btnHelpModalClose.focus({ preventScroll: true });
+    });
 }
 
 function openPaletteModal({ guardOpeningClick = false } = {}) {
@@ -2273,21 +2294,76 @@ export function initializeModals(appContext) {
     });
 
     document.getElementById('btnTechnicianHelp').addEventListener('click', () => {
-        technicianHelpReturnFocus = technicianReturnFocus.closest('#helpModal')
+        const returnFocus = technicianReturnFocus.closest('#helpModal')
             ? (app.isSimulationMode() ? app.dom.btnToggleSimMode : app.dom.btnTutorial) : technicianReturnFocus;
         app.dom.technicianDialog.close();
-        openHelpModal();
-        requestAnimationFrame(async () => {
-            await Promise.allSettled(app.dom.helpModal.getAnimations().map(animation => animation.finished));
-            if (app.dom.helpModal.classList.contains('modal-visible')) {
-                app.dom.btnHelpModalClose.focus({ preventScroll: true });
-            }
-        });
+        openHelpModal({ returnFocus });
     });
 
-    // Help Modal
+    const helpChoice = document.getElementById('helpChoiceDialog');
+    const guideStart = document.getElementById('btnHelpStartGuide');
+    const helpChoiceSymbols = document.getElementById('helpChoiceSymbols');
+    for (const [selector, part] of [
+        ['#btnGameOfLife > svg'],
+        ['#btnTree > svg', '.tree-f-icon'],
+        ['#iconGsUp'],
+        ['#btnNetwork > .network-spatial-icon'],
+        ['#btnBrightnessEvo > svg', '[data-brightness-icon="brightness"]']
+    ]) {
+        const source = document.querySelector(selector);
+        const icon = source.cloneNode(!part);
+        icon.removeAttribute('id');
+        icon.removeAttribute('style');
+        if (part) icon.append(source.querySelector(part).cloneNode(true));
+        helpChoiceSymbols.append(icon);
+    }
+    guideStart.addEventListener('click', () => {
+        if (!app.canStartTutorial()) return;
+        helpChoice.close();
+        app.openStartupTutorial();
+    });
+    document.getElementById('btnHelpControlsRules').addEventListener('click', () => {
+        const returnFocus = helpChoiceReturnFocus;
+        helpChoice.close();
+        openHelpModal({ returnFocus });
+    });
+    const isHelpChoiceBackdrop = event => {
+        if (event.target !== helpChoice) return false;
+        const { left, top, right, bottom } = helpChoice.getBoundingClientRect();
+        return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+    };
+    // A tap handled on pointerup can also send its synthetic click to the new dialog.
+    let helpChoiceHasPointerDown = false;
+    let helpChoicePointerDownOutside = false;
+    helpChoice.addEventListener('pointerdown', event => {
+        helpChoiceHasPointerDown = true;
+        helpChoicePointerDownOutside = isHelpChoiceBackdrop(event);
+    });
+    helpChoice.addEventListener('click', event => {
+        if (event.detail !== 0 && !helpChoiceHasPointerDown) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+    helpChoice.addEventListener('click', event => {
+        if (helpChoicePointerDownOutside && isHelpChoiceBackdrop(event)) helpChoice.close();
+    });
+    helpChoice.addEventListener('close', () => {
+        if (helpChoice.open) return;
+        helpChoiceHasPointerDown = false;
+        helpChoicePointerDownOutside = false;
+        if (!app.isStartupIntroActive() && !app.dom.helpModal.classList.contains('modal-visible')) {
+            helpChoiceReturnFocus?.focus({ preventScroll: true });
+        }
+        helpChoiceReturnFocus = null;
+    });
+
+    // Written reference.
     app.dom.btnHelpModalClose.addEventListener('click', closeHelpModal);
     app.dom.helpModal.addEventListener('click', (e) => { if (e.target === app.dom.helpModal) { closeHelpModal(); } });
+    app.dom.helpModal.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); closeHelpModal(); }
+    });
 
     // A held touch can synthesize a click on the newly opened picker. A new
     // pointerdown is a deliberate interaction; the opening release is not.
@@ -2771,6 +2847,7 @@ return {
         openErosionSettingsModal,
         ...evolutionTuningModals,
         openColorPickerModal,
+        openHelpChoice,
         openHelpModal,
         closeHelpModal,
         openPaletteModal,

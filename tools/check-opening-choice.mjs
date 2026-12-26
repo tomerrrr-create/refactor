@@ -585,10 +585,15 @@ try {
         assert.equal(held.brushSize, held.settings.brushSize);
         assert.equal(held.separator, 0);
 
-        const reopen = page.locator('#btnReopenOpeningChoice');
+        const reopen = page.locator('#technicianIntroEntry #btnReopenOpeningChoice');
+        const revealReopen = async () => {
+            await tap(page.locator('#btnConfigureAbTest'));
+            await tap(page.locator('#technicianIntroEntry > summary'));
+            assert(await reopen.isVisible());
+        };
         await page.evaluate(() => openingTest.openTechnicians());
-        assert(await page.locator('.technician-reset-actions #btnReopenOpeningChoice').isVisible());
-        assert.equal(await page.locator('#abTestSettings #btnReopenOpeningChoice').count(), 0);
+        assert(await reopen.isHidden());
+        await revealReopen();
         await tap(reopen);
         assert(await choice.isVisible(), 'Technicians can open the dialog with the automatic prompt off');
         assert(await choice.evaluate(dialog => dialog === document.activeElement));
@@ -617,6 +622,7 @@ try {
             }, [group, count]);
             const beforeMine = await state();
             assert.equal(beforeMine.paletteGroup, group);
+            await revealReopen();
             await tap(reopen);
             await tap(choice.locator('[data-opening-choice=evolve]'));
             await tap(continueButton);

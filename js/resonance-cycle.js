@@ -4,7 +4,7 @@ import { loadToolbarCycle, orderToolbarCycle, persistToolbarCycle } from './tool
 
 export const RESONANCE_CYCLE_VERSIONS = RESONANCE_MAPS.map(name => CYMATICS_RESONANCE_MAPS[name]);
 export const LEGACY_RESONANCE_CYCLE_VERSIONS = ['interference', 'heart', 'grid', 'diagonal', 'clouds'].map(name => CYMATICS_RESONANCE_MAPS[name]);
-export const DEFAULT_RESONANCE_CYCLE = Object.freeze([CYMATICS_RESONANCE_MAPS.cosmic,CYMATICS_RESONANCE_MAPS.circular]);
+export const DEFAULT_RESONANCE_CYCLE = Object.freeze(RESONANCE_CYCLE_VERSIONS.slice(0, 2));
 const PREVIOUS_DEFAULT = [3,4,1,7,6];
 const STORAGE_KEY = 'colorGridResonanceCycleV3';
 

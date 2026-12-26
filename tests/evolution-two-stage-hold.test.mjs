@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {bindPickerGestures} from '../js/picker-gestures.js';
 import {defaultEvolutionCycleMode} from '../js/evolution-mode-memory.js';
+import {CYMATICS_RESONANCE_MAPS} from '../js/cymatics-settings.js';
 const source=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
 function harness(t,type,{prepare=false,tutorial=false}={}){
  const original={document:globalThis.document,window:globalThis.window,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout};t.after(()=>Object.assign(globalThis,original));
@@ -34,7 +35,8 @@ for(const type of ['mouse','touch']){
 }
 test('defaults describe first cycle choices, with Nudge directions sharing one default',()=>{
  assert.equal(defaultEvolutionCycleMode('pulseSparks'),'interactions');
- assert.equal(defaultEvolutionCycleMode('gravitationalSort'),'up');assert.equal(defaultEvolutionCycleMode('cymatics'),6);
+ assert.equal(defaultEvolutionCycleMode('gravitationalSort'),'up');
+ assert.equal(defaultEvolutionCycleMode('cymatics'),CYMATICS_RESONANCE_MAPS.circular);
  assert.equal(defaultEvolutionCycleMode('nudgeDarker'),'nudgeBrighter');assert.equal(defaultEvolutionCycleMode('turing'),undefined);
 });
 
