@@ -69,12 +69,14 @@ try {
   const cardsBounds=await page.locator('.technician-learning-links').boundingBox();
   const abTestBounds=await page.locator('#btnConfigureAbTest').boundingBox();
   assert(updateBounds.y>=cardsBounds.y+cardsBounds.height && updateBounds.y+updateBounds.height<=abTestBounds.y);
-  assert.equal(updateBounds.width,cardsBounds.width,'Update spans both cards');
+  assert(updateBounds.width<cardsBounds.width && updateBounds.height>=44,'Update is compact with a full touch target');
+  assert(Math.abs(updateBounds.x+updateBounds.width/2-cardsBounds.x-cardsBounds.width/2)<1,'Update is centered beneath the learning cards');
+  assert(await update.locator('svg').isVisible());
   for(const [id,fill,ink] of [
    ['btnShowIntroStartMenu','rgb(234, 210, 154)','rgb(36, 28, 16)'],
    ['btnTechnicianHelp','rgb(43, 43, 40)','rgb(251, 247, 236)'],
    ['btnTechnicianUpdate','rgb(29, 28, 24)','rgb(240, 232, 215)'],
-   ['btnTechnicianOrigin','rgb(36, 32, 32)','rgb(244, 214, 208)']
+   ['btnTechnicianOrigin','rgb(139, 58, 58)','rgb(255, 245, 236)']
   ]){
    const appearance=await page.locator('#'+id).evaluate(e=>{
     const style=getComputedStyle(e);

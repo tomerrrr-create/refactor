@@ -1990,7 +1990,7 @@ button, .ctrl {
 }
 .technician-reset-button.reset-complete svg { animation: workspace-reset-orbit .9s ease-in-out; }
 #workspaceResetStatus { margin: 10px 0 0; }
-#technicianUpdateStatus { margin:8px 0 0; text-align:start; }
+#technicianUpdateStatus { margin:8px 0 0; text-align:center; }
 #technicianUpdateStatus:empty { display:none; }
 
 #workspaceResetStatus:empty { display: none; }
@@ -2610,10 +2610,11 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 }
 #technicianDialog #btnShowIntroStartMenu { border-color:#e7ce96; background:#ead29a; color:#241c10; }
 #btnTechnicianHelp small { color:#ddd7c9; }
-.technician-update { margin-block-end:18px; }
+.technician-update { margin-block-end:18px; text-align:center; }
 #btnTechnicianUpdate {
-    display:flex; align-items:center; gap:10px;
-    width:100%; min-height:44px; padding:6px 11px;
+    display:inline-flex; align-items:center; justify-content:center; gap:9px;
+    min-height:44px; padding-block:6px;
+    padding-inline:8px 14px;
     border:1px solid #736345; border-radius:10px;
     background:#1d1c18; color:#f0e8d7;
     font:inherit; font-weight:600; text-align:start; cursor:pointer;
@@ -2624,7 +2625,7 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     border-radius:7px; color:#ecd49a; background:#3b3221;
 }
 .technician-update-icon svg { width:18px; height:18px; }
-#technicianDialog #btnTechnicianOrigin { background:#242020; border-color:#8e6862; color:#f4d6d0; }
+#technicianDialog #btnTechnicianOrigin { background:#8b3a3a; border-color:#8b3a3a; color:#fff5ec; }
 #btnReopenOpeningChoice { width:100%; justify-content:flex-start; text-align:start; margin-block-start:8px; }
 #btnReopenOpeningChoice svg { flex:none; width:19px; height:19px; }
 @media (hover:hover) and (pointer:fine) {
