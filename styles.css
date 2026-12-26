@@ -842,14 +842,10 @@ body {
 }
 .help-choice-symbols svg { width:clamp(21px, 7vw, 29px); height:auto; }
 .help-choice-symbols svg:is(:first-child, :last-child) { color:#b7a584; translate:0 6px; }
-.help-choice-symbols svg:nth-child(3) {
-    box-sizing:content-box; padding:9px; width:29px;
-    border:1px solid #e8c17b52; border-radius:50%;
-    background:#e8c17b10; color:#f6d77f;
-    box-shadow:0 0 24px #efbe5c24;
-}
+.help-choice-symbols .tree-f-icon { color:#cfce9d; }
+.help-choice-symbols .network-spatial-icon { color:#b7c9bd; }
 .help-choice-start {
-    display:flex; align-items:center; justify-content:center; gap:10px;
+    display:flex; align-items:center; justify-content:center;
     min-height:58px; padding:10px 13px;
     border:1px solid #eecd8a; border-radius:12px;
     color:#24190b; background:linear-gradient(128deg,#ffe6aa,#d7ae64);
@@ -857,7 +853,6 @@ body {
     box-shadow:0 6px 20px #dda75038;
     cursor:pointer;
 }
-.help-choice-start svg { flex:none; width:24px; height:24px; }
 .help-choice-start:enabled:hover { background:#ffe6aa; }
 .help-choice-start:disabled { opacity:.55; box-shadow:none; cursor:default; }
 .help-choice-reference {
@@ -1995,9 +1990,8 @@ button, .ctrl {
 }
 .technician-reset-button.reset-complete svg { animation: workspace-reset-orbit .9s ease-in-out; }
 #workspaceResetStatus { margin: 10px 0 0; }
-#technicianUpdateStatus { flex-shrink:0; margin:8px 18px 0; text-align:center; }
+#technicianUpdateStatus { margin:8px 0 0; text-align:start; }
 #technicianUpdateStatus:empty { display:none; }
-#btnTechnicianUpdate:disabled { opacity: .6; cursor: default; }
 
 #workspaceResetStatus:empty { display: none; }
 @keyframes workspace-reset-orbit { from { transform: rotate(-180deg); opacity: .4; } to { transform: rotate(0); opacity: 1; } }
@@ -2582,7 +2576,7 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 #technicianDialog > .modal-dismiss-bar { flex-shrink: 0; }
 .technician-header {
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
+    grid-template-columns: 42px minmax(0, 1fr);
     column-gap: 10px;
     align-items: center; flex-shrink: 0;
     padding: 14px 54px 14px 22px;
@@ -2594,7 +2588,7 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 .technician-header #technicianTitle { margin:0; }
 #btnTechnicianCloseTop { right:auto; inset-inline-end:8px; }
 @media (max-width:390px) {
-    .technician-header { grid-template-columns:28px minmax(0, 1fr) auto; column-gap:7px; padding-inline-start:12px; }
+    .technician-header { grid-template-columns:28px minmax(0, 1fr); column-gap:7px; padding-inline-start:12px; }
     .technician-header .technician-sigil { font-size:32px; }
     .technician-header #technicianTitle { font-size:21px; }
 }
@@ -2610,17 +2604,26 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     #technicianSettingsScroll::-webkit-scrollbar-thumb:hover { background: #927a4e; }
 }
 
-#technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin, #btnReopenOpeningChoice) {
+#technicianDialog :is(.technician-learning-card, #btnTechnicianOrigin, #btnReopenOpeningChoice) {
     border:1px solid #77736a; border-radius:12px;
     background:#2b2b28; color:#fbf7ec;
 }
 #technicianDialog #btnShowIntroStartMenu { border-color:#e7ce96; background:#ead29a; color:#241c10; }
 #btnTechnicianHelp small { color:#ddd7c9; }
-#technicianDialog #btnTechnicianUpdate {
-    min-height:44px; padding:6px 9px; gap:5px;
-    font-weight:600;
+.technician-update { margin-block-end:18px; }
+#btnTechnicianUpdate {
+    display:flex; align-items:center; gap:10px;
+    width:100%; min-height:44px; padding:6px 11px;
+    border:1px solid #736345; border-radius:10px;
+    background:#1d1c18; color:#f0e8d7;
+    font:inherit; font-weight:600; text-align:start; cursor:pointer;
 }
-#btnTechnicianUpdate svg { flex:none; width:16px; height:16px; }
+#btnTechnicianUpdate:disabled { opacity:.6; cursor:default; }
+.technician-update-icon {
+    display:grid; place-items:center; flex:none; width:28px; height:28px;
+    border-radius:7px; color:#ecd49a; background:#3b3221;
+}
+.technician-update-icon svg { width:18px; height:18px; }
 #technicianDialog #btnTechnicianOrigin { background:#242020; border-color:#8e6862; color:#f4d6d0; }
 #btnReopenOpeningChoice { width:100%; justify-content:flex-start; text-align:start; margin-block-start:8px; }
 #btnReopenOpeningChoice svg { flex:none; width:19px; height:19px; }

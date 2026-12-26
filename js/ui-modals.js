@@ -2302,13 +2302,19 @@ export function initializeModals(appContext) {
 
     const helpChoice = document.getElementById('helpChoiceDialog');
     const guideStart = document.getElementById('btnHelpStartGuide');
-    guideStart.prepend(document.querySelector('#btnShowIntroStartMenu > svg').cloneNode(true));
     const helpChoiceSymbols = document.getElementById('helpChoiceSymbols');
-    for (const selector of ['#btnGameOfLife > svg', '#btnSandpile > svg', '#iconGsUp', '#iconModeMagnet', '#btnBrightnessEvo > svg']) {
-        const icon = document.querySelector(selector).cloneNode(true);
+    for (const [selector, part] of [
+        ['#btnGameOfLife > svg'],
+        ['#btnTree > svg', '.tree-f-icon'],
+        ['#iconGsUp'],
+        ['#btnNetwork > .network-spatial-icon'],
+        ['#btnBrightnessEvo > svg', '[data-brightness-icon="brightness"]']
+    ]) {
+        const source = document.querySelector(selector);
+        const icon = source.cloneNode(!part);
         icon.removeAttribute('id');
         icon.removeAttribute('style');
-        icon.querySelector('[data-brightness-icon="contrast"]')?.remove();
+        if (part) icon.append(source.querySelector(part).cloneNode(true));
         helpChoiceSymbols.append(icon);
     }
     guideStart.addEventListener('click', () => {

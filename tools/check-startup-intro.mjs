@@ -82,6 +82,11 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await chooser.waitFor({state:'visible'});
  assert.equal(await chooser.locator('button').count(),2,'the chooser has just the two help actions');
  assert.equal(await chooser.locator('#helpChoiceSymbols > svg:visible').count(),5);
+ assert.equal(await chooser.locator('#helpChoiceSymbols .tree-f-icon:visible').count(),1);
+ assert.equal(await chooser.locator('#helpChoiceSymbols .network-spatial-icon:visible path').count(),2);
+ assert.equal(await chooser.locator('#helpChoiceSymbols > svg').nth(2).evaluate(node=>getComputedStyle(node).borderRadius),'0px');
+ assert.equal(await chooser.locator('#btnHelpStartGuide svg').count(),0);
+ assert.equal(await chooser.locator('#btnHelpStartGuide').innerText(),touch?'להעיר את הקנבס':'Awaken the canvas');
  assert.deepEqual(await chooser.locator('#helpChoiceSymbols > svg').nth(2).locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),
   await page.locator('#iconGsUp path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))));
  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#helpChoiceDialog')).opacity==='1');

@@ -63,15 +63,17 @@ try {
   const reopen=page.locator('#technicianIntroEntry #btnReopenOpeningChoice');
   assert.equal(await reopen.count(),1);
   assert(await reopen.isHidden());
-  const headerUpdate=page.locator('.technician-header #btnTechnicianUpdate');
-  assert(await headerUpdate.isVisible());
-  const updateBounds=await headerUpdate.boundingBox();
-  const closeBounds=await page.locator('#btnTechnicianCloseTop').boundingBox();
-  assert(updateBounds.x+updateBounds.width<=closeBounds.x,'Update and Close have separate targets');
+  const update=page.locator('.technician-update #btnTechnicianUpdate');
+  assert(await update.isVisible());
+  const updateBounds=await update.boundingBox();
+  const cardsBounds=await page.locator('.technician-learning-links').boundingBox();
+  const abTestBounds=await page.locator('#btnConfigureAbTest').boundingBox();
+  assert(updateBounds.y>=cardsBounds.y+cardsBounds.height && updateBounds.y+updateBounds.height<=abTestBounds.y);
+  assert.equal(updateBounds.width,cardsBounds.width,'Update spans both cards');
   for(const [id,fill,ink] of [
    ['btnShowIntroStartMenu','rgb(234, 210, 154)','rgb(36, 28, 16)'],
    ['btnTechnicianHelp','rgb(43, 43, 40)','rgb(251, 247, 236)'],
-   ['btnTechnicianUpdate','rgb(43, 43, 40)','rgb(251, 247, 236)'],
+   ['btnTechnicianUpdate','rgb(29, 28, 24)','rgb(240, 232, 215)'],
    ['btnTechnicianOrigin','rgb(36, 32, 32)','rgb(244, 214, 208)']
   ]){
    const appearance=await page.locator('#'+id).evaluate(e=>{
