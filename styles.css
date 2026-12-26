@@ -803,14 +803,17 @@ body {
     position:relative;
     isolation:isolate;
     overflow:hidden;
-    flex:none;
+    flex:0 1 auto;
+    max-width:54%;
     min-height:44px;
-    padding:0 14px;
+    padding:6px 12px;
     border:1px solid #d7b77999;
     border-radius:9px;
     color:#f9e5b3;
     background:#302616;
     font:inherit;
+    line-height:1.25;
+    text-wrap:balance;
     cursor:pointer;
 }
 .help-interactive-guide:disabled { opacity:.55; cursor:default; }
@@ -1902,33 +1905,45 @@ button, .ctrl {
 .technician-reset-button svg { width: 23px; height: 23px; }
 .technician-reset-button:hover { color: #ffe7a0; box-shadow: 0 0 20px #b28b3626; }
 .technician-reset-button:focus-visible { outline: 2px solid #ffe7a0; outline-offset: 3px; }
-.technician-learning-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-block-end:22px; }
-.technician-tutorial-button {
-  position:relative; display:grid; grid-template-rows:32px minmax(32px,auto); align-content:center; justify-items:center; gap:8px;
-  box-sizing:border-box; width:100%; min-width:0; min-height:96px; padding:12px 6px;
-  border:1px solid #b28b3617; border-radius:2px;
-  background:radial-gradient(ellipse at 50% 0,#b28b3609,transparent 75%);
-  color:#c4c0b2; font-family:inherit; font-weight:400; font-size:11px; line-height:1.3; cursor:pointer;
-  transition:border-color .2s, color .2s;
+.technician-learning-links {
+    display:grid; grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:10px; margin-block-end:18px;
 }
-.technician-tutorial-button::before, .technician-tutorial-button::after { content:''; position:absolute; width:9px; height:9px; pointer-events:none; border-color:#bda26966; border-style:solid; }
-.technician-tutorial-button::before { top:-1px; inset-inline-start:-1px; border-width:1px 0 0 1px; }
-.technician-tutorial-button::after { bottom:-1px; inset-inline-end:-1px; border-width:0 1px 1px 0; }
-.technician-tutorial-button:dir(rtl)::before { border-width:1px 1px 0 0; }
-.technician-tutorial-button:dir(rtl)::after { border-width:0 0 1px 1px; }
-.technician-tutorial-button span { align-self:center; min-width:0; overflow-wrap:anywhere; }
-.technician-tutorial-button svg { width:30px; height:30px; color:var(--gold); }
-.technician-tutorial-button:focus-visible { outline:1px solid #e3c677; outline-offset:4px; }
-@media (hover:hover) { .technician-tutorial-button:hover { color:#e6ddc4; border-color:#b28b3659; } }
-.technician-tutorial-button:active { background-color:#d5aa480c; }
+.technician-learning-card {
+    display:grid; justify-items:start; align-content:start; gap:13px;
+    box-sizing:border-box; min-width:0; min-height:124px; padding:16px 14px;
+    border:1px solid var(--technician-card-edge); border-radius:12px;
+    background:var(--technician-card-surface);
+    color:var(--technician-peach); font:inherit; text-align:start; cursor:pointer;
+    transition:background .2s, border-color .2s;
+}
+#btnShowIntroStartMenu {
+    --technician-card-edge:color-mix(in srgb, var(--technician-gold) 55%, var(--technician-bark));
+    --technician-card-surface:linear-gradient(150deg, color-mix(in srgb, var(--technician-clay) 65%, var(--technician-bark)), var(--technician-bark));
+    --technician-card-icon:var(--technician-gold);
+}
+#btnTechnicianHelp {
+    --technician-card-edge:color-mix(in srgb, var(--technician-slate) 60%, var(--technician-peach));
+    --technician-card-surface:linear-gradient(150deg, color-mix(in srgb, var(--technician-slate) 62%, var(--technician-bark)), var(--technician-bark));
+    --technician-card-icon:var(--technician-peach);
+}
+.technician-learning-card svg { width:29px; height:29px; color:var(--technician-card-icon); }
+.technician-learning-copy { display:grid; gap:4px; min-width:0; }
+.technician-learning-copy strong { font-size:15px; font-weight:650; line-height:1.2; text-wrap:balance; }
+.technician-learning-copy small {
+    color:color-mix(in srgb, var(--technician-peach) 78%, var(--technician-slate));
+    font-size:12px; line-height:1.3;
+}
+@media (hover:hover) {
+    .technician-learning-card:hover { border-color:var(--technician-card-icon); }
+}
+.technician-learning-card:active { background:color-mix(in srgb, var(--technician-card-icon) 22%, var(--technician-bark)); }
 .technician-reset-button.reset-complete svg { animation: workspace-reset-orbit .9s ease-in-out; }
 #workspaceResetStatus { margin: 10px 0 0; }
 .technician-update-section .init-settings-note { margin: 8px 0 0; }
 .technician-update-section .init-settings-note:empty { margin: 0; }
 #btnTechnicianUpdate:disabled { opacity: .6; cursor: default; }
-#btnTechnicianUpdate { background:#98d6bb; border-color:#98d6bb; color:#10251c; font-weight:500; box-shadow:0 0 18px #98d6bb15; }
-#btnTechnicianUpdate:hover { background:#b1e5ce; color:#10251c; box-shadow:0 0 22px #98d6bb25; }
-#btnTechnicianUpdate:focus-visible { outline-color:#d4ffea; }
+
 #workspaceResetStatus:empty { display: none; }
 @keyframes workspace-reset-orbit { from { transform: rotate(-180deg); opacity: .4; } to { transform: rotate(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .technician-reset-button.reset-complete svg { animation: none; } }
@@ -2496,6 +2511,16 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 /* Technician settings share the picker's bounded frame, retaining their
    existing type and control sizes. Only the settings body scrolls. */
 #technicianDialog {
+    /* New-York Autumn palette swatches. The darker blends keep titles legible. */
+    --technician-bark:#190f0b;
+    --technician-clay:#5d4037;
+    --technician-slate:#37474f;
+    --technician-red:#8b3a3a;
+    --technician-coral:#ff7f50;
+    --technician-peach:#f4a460;
+    --technician-gold:#daa520;
+    --technician-orange:#ff8c00;
+    --technician-divider:color-mix(in srgb, var(--technician-peach) 38%, var(--technician-bark));
     width: min(480px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
     height: min(80vh, 720px);
@@ -2503,8 +2528,8 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     max-height: min(80dvh, 720px);
     overflow: hidden;
     border-radius: 20px;
-    border-color: rgba(196, 162, 99, .28);
-    background: radial-gradient(ellipse at top, #28251e 0, #171918 60%);
+    border-color: var(--technician-divider);
+    background:radial-gradient(ellipse at top, color-mix(in srgb, var(--technician-clay) 45%, var(--technician-bark)), var(--technician-bark) 72%);
     box-shadow: 0 24px 80px #0009;
 }
 #technicianDialog[open] { display: flex; flex-direction: column; }
@@ -2532,6 +2557,79 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     #technicianSettingsScroll::-webkit-scrollbar-track { background: transparent; }
     #technicianSettingsScroll::-webkit-scrollbar-thumb { background: #62533a; border-radius: 999px; }
     #technicianSettingsScroll::-webkit-scrollbar-thumb:hover { background: #927a4e; }
+}
+
+/* Keep the autumn colors local to actions and states in the Debug menu. */
+#technicianDialog .technician-header { border-color:var(--technician-divider); }
+#technicianDialog :is(.technician-sigil, .modal-dismiss, .technician-badge) { color:var(--technician-gold); }
+#technicianDialog .modal-dismiss { background:var(--technician-bark); }
+#technicianDialog :is(.technician-settings-card, .profile-actions) {
+    border-color:var(--technician-divider);
+    background:color-mix(in srgb, var(--technician-clay) 24%, var(--technician-bark));
+}
+#technicianDialog :is(.technician-option-heading bdi, .technician-reset-button, .profile-actions button, .profile-choice, .profile-dot, .init-reset, .drawer-name-options button) {
+    color:var(--technician-peach);
+}
+#technicianDialog :is(.technician-badge, .technician-reset-button, .profile-actions button, .profile-choice, .init-reset, .drawer-name-options button) {
+    border-color:var(--technician-divider);
+}
+#technicianDialog :is(.technician-reset-button, .profile-actions button, .profile-choice) {
+    background:color-mix(in srgb, var(--technician-clay) 36%, var(--technician-bark));
+}
+#technicianDialog :is(.technician-reset-button, .profile-actions button, .profile-choice):hover,
+#technicianDialog :is(.profile-choice, .drawer-name-options button)[aria-pressed="true"] {
+    border-color:var(--technician-gold);
+    background:color-mix(in srgb, var(--technician-gold) 15%, var(--technician-bark));
+}
+#technicianDialog .technician-option[aria-expanded="true"] .technician-option-heading {
+    border-color:var(--technician-gold);
+    background:color-mix(in srgb, var(--technician-gold) 14%, var(--technician-bark));
+    box-shadow:0 0 0 8px color-mix(in srgb, var(--technician-gold) 14%, var(--technician-bark));
+}
+#technicianDialog .technician-option[aria-expanded="true"] bdi { color:var(--technician-peach); text-shadow:none; }
+#technicianDialog .init-save {
+    color:var(--technician-bark); background:var(--technician-orange); border-color:var(--technician-orange); font-weight:650;
+}
+#technicianDialog .init-save:hover { background:var(--technician-peach); }
+#technicianDialog #btnTechnicianUpdate {
+    color:var(--technician-orange); font-weight:600;
+    border-color:color-mix(in srgb, var(--technician-orange) 67%, var(--technician-bark));
+    background:color-mix(in srgb, var(--technician-orange) 12%, var(--technician-bark));
+}
+#technicianDialog #btnTechnicianUpdate:enabled:hover {
+    color:var(--technician-peach);
+    background:color-mix(in srgb, var(--technician-orange) 21%, var(--technician-bark));
+}
+#technicianDialog #btnTechnicianOrigin {
+    color:var(--technician-coral); border-color:var(--technician-red);
+    background:color-mix(in srgb, var(--technician-red) 28%, var(--technician-bark));
+}
+#technicianDialog #btnTechnicianOrigin:hover { border-color:var(--technician-coral); }
+#technicianDialog :is(button, summary, .technician-switch):focus-visible {
+    outline:2px solid var(--technician-peach); outline-offset:3px;
+}
+#technicianDialog .technician-switch:checked {
+    border-color:var(--technician-gold);
+    background:color-mix(in srgb, var(--technician-gold) 23%, var(--technician-bark));
+}
+#technicianDialog .technician-switch:checked::before { background:var(--technician-gold); }
+.technician-footer {
+    flex-shrink:0; display:flex; justify-content:flex-start;
+    padding:0 26px; border-top:1px solid var(--technician-divider); direction:ltr;
+}
+.technician-studio-link {
+    display:inline-flex; align-items:center; gap:5px; min-height:44px;
+    padding:0 4px; border:0; border-radius:4px; background:transparent;
+    color:var(--technician-peach); font:inherit; font-size:12px; cursor:pointer;
+    text-decoration:underline; text-underline-offset:3px; text-decoration-color:color-mix(in srgb, var(--technician-peach) 65%, transparent);
+}
+.technician-studio-link svg { width:13px; height:13px; color:var(--technician-gold); }
+.technician-studio-link:hover { color:var(--technician-gold); }
+@media (max-width:430px) {
+    .technician-learning-copy strong { min-block-size:2.4em; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .technician-learning-card { transition:none; }
 }
 
 /* Palette picker: load only one group into the scrollable colour catalogue. */

@@ -22,7 +22,7 @@ const groups={
  technicianModesEntry:['simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
  technicianIntroEntry:['openingChoiceToggle','introShowToggle'],
  technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
- technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','patternsExperimentToggle','patternsCombinedExperimentToggle','pulseShowPulsesToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
+ technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','polyrhythmCirclesExperimentToggle','patternsExperimentToggle','patternsCombinedExperimentToggle','turingRuntimeHistoryToggle','pulseShowPulsesToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
 };
 try {
  for (const touch of [false,true]) {
@@ -55,8 +55,11 @@ try {
   await tap(page.locator('[data-profile-dot="0"]'));
   await tap(page.locator('#btnConfigureSettings'));
   assert(await page.locator('#profileControls').isHidden());
-  assert.deepEqual(await page.locator('.technician-learning-links > button span').allTextContents(),['Tutorial','Encyclopedia','Studio']);
-  assert.equal(await page.locator('.technician-learning-links > button svg').count(),3);
+  assert.deepEqual(await page.locator('.technician-learning-links > button strong').allTextContents(),['Interactive Guide','Reference']);
+  assert.equal(await page.locator('.technician-learning-links > button svg').count(),2);
+  assert(await page.locator('#technicianDialog > .technician-footer #btnTechnicianStudio').isVisible());
+  const updateColor=await page.locator('#btnTechnicianUpdate').evaluate(e=>getComputedStyle(e).color);
+  assert.equal(updateColor,'rgb(255, 140, 0)','Update uses New-York Autumn orange');
   assert.equal(await page.locator('#technicianStartupTitle').count(),0);
   await page.screenshot({path:'/tmp/technician-cards-'+(touch?'touch':'mouse')+'.png'});
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
