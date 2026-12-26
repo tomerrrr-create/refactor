@@ -47,9 +47,14 @@ try{for(const touch of [false,true]){
  assert.equal(await page.locator('#helpModal').evaluate(e=>e.classList.contains('modal-visible')),false,'upward swipe does not also open help');
  assert.deepEqual(await state(),helpBefore);
  const cards=await page.locator('.technician-learning-links > button').evaluateAll(buttons=>buttons.map(b=>({id:b.id,rect:b.getBoundingClientRect().toJSON(),overflow:b.scrollWidth>b.clientWidth+1})));
- assert.deepEqual(cards.map(c=>c.id),['btnShowIntroStartMenu','btnTechnicianHelp','btnTechnicianStudio']);
- assert(cards.every(c=>Math.abs(c.rect.y-cards[0].rect.y)<1&&Math.abs(c.rect.width-cards[0].rect.width)<1&&c.rect.width>=44&&!c.overflow),'three equal cards share one row');
- await page.screenshot({path:'/tmp/technician-three-cards-'+touch+'.png'});
+ assert.deepEqual(cards.map(c=>c.id),['btnShowIntroStartMenu','btnTechnicianHelp']);
+ assert(cards.every(c=>Math.abs(c.rect.y-cards[0].rect.y)<1&&Math.abs(c.rect.width-cards[0].rect.width)<1&&c.rect.width>=44&&!c.overflow),'two equal cards share one row');
+ const studioLink=page.locator('#technicianDialog > .technician-footer #btnTechnicianStudio');
+ const studioBounds=await studioLink.boundingBox();
+ const dialogBounds=await page.locator('#technicianDialog').boundingBox();
+ assert(studioBounds.x < dialogBounds.x+dialogBounds.width/3,'Studio is physically left in both directions');
+ assert(studioBounds.y>dialogBounds.y+dialogBounds.height-60,'Studio stays at the bottom');
+ await page.screenshot({path:'/tmp/technician-learning-cards-'+touch+'.png'});
  // A small same-origin receiver verifies only the app handoff, without loading Studio's engine.
  await context.route('**/studio/**',route=>route.fulfill({contentType:'text/html',body:`<script>
  const token=location.hash.slice('#transfer='.length);

@@ -1,3 +1,4 @@
+import { SORT_MODES } from './colors.js';
 import { bindPickerGestures } from './picker-gestures.js';
 
 const SHOW_INTRO_KEY = 'colorGridIntroShow';
@@ -31,18 +32,53 @@ export function initializeIntroPreferences() {
     return { showIntro: showIntro.checked };
 }
 
+function fillFinaleSymbols(art, sortSymbols) {
+    const symbols = [
+        ['tornado', '#btnInk [data-vortices-icon="flow"]'],
+        ['squares', '#btnPolyrhythm > svg', '[data-polyrhythm-icon="1"]'],
+        ['diamond', '#iconSpiralRadial'],
+        ['circles', '#btnPolyrhythm > svg', '[data-polyrhythm-icon="4"]'],
+        ['tree', '#btnTree > svg', '.tree-f-icon']
+    ];
+    for (const [name, selector, part] of symbols) {
+        const source = document.querySelector(selector);
+        const icon = source.cloneNode(!part);
+        if (part) {
+            const glyph = source.querySelector(part).cloneNode(true);
+            glyph.removeAttribute('display');
+            icon.append(glyph);
+        }
+        icon.removeAttribute('id');
+        icon.removeAttribute('style');
+        icon.dataset.finaleSymbol = name;
+        art.append(icon);
+    }
+    for (const { method, icon } of SORT_MODES) {
+        const symbol = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        symbol.setAttribute('viewBox', '0 0 24 24');
+        symbol.dataset.finaleSort = method;
+        symbol.innerHTML = icon;
+        sortSymbols.append(symbol);
+    }
+}
+
 export function createStartupIntro({
     board, controls, sort, gravity, chi, magnet, brush, brightness, play, palette, invert, random, undo,
     actionIcons, read, prepare, startChiFlow, startGravity, startMagnet, selectAnchor,
-    startLife, startBrightness, switchToContrast, revealControl, onEnd, getText
+    startLife, startBrightness, switchToContrast, revealControl, onEnd, onComplete, getText
 }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
     const action = document.getElementById('startupIntroAction');
     const skip = document.getElementById('startupIntroSkip');
+    const finaleArt = document.getElementById('startupIntroFinaleArt');
+    const finaleTitle = document.getElementById('startupIntroFinaleTitle');
+    const finaleSort = document.getElementById('startupIntroSortSymbols');
+    const finaleNote = document.getElementById('startupIntroFinaleNote');
+    fillFinaleSymbols(finaleArt, finaleSort);
     let stage, baseline, entryFocus, frame = 0, advanceTimer = 0, ready = false;
-    let target, spotlight, describedBy;
+    let target, spotlight, describedBy, inertBefore;
     const pointers = new Set();
     const active = () => stage !== undefined;
     const stages = {
@@ -63,7 +99,7 @@ export function createStartupIntro({
         invert: { target: invert, spot: invert, pulse: true },
         random: { target: random, spot: random, pulse: true },
         undo: { target: undo, spot: undo, pulse: true },
-        finish: { target: palette, action: 'done', run: dismiss }
+        finish: { target: board, action: 'done', run: complete }
     };
 
     function positionLabel() {
@@ -104,6 +140,32 @@ export function createStartupIntro({
         (action.hidden ? target : action).focus({ preventScroll: true });
     }
 
+    function setFinale(active) {
+        for (const element of [finaleArt, finaleTitle, finaleSort, finaleNote]) element.hidden = !active;
+        skip.hidden = active;
+        controls.classList.toggle('startup-intro-finale-dim', active);
+        if (active) {
+            inertBefore = { controls: controls.inert, board: board.inert };
+            controls.inert = board.inert = true;
+            card.setAttribute('role', 'dialog');
+            card.setAttribute('aria-modal', 'true');
+            card.setAttribute('aria-labelledby', finaleTitle.id);
+            card.setAttribute('aria-describedby', instruction.id);
+            action.setAttribute('aria-describedby', finaleNote.id);
+            finaleTitle.textContent = getText('intro_finish_title');
+            finaleNote.textContent = getText('intro_finish_reset');
+        } else {
+            if (inertBefore) {
+                controls.inert = inertBefore.controls;
+                board.inert = inertBefore.board;
+                inertBefore = undefined;
+            }
+            controls.classList.remove('startup-intro-finale-reveal');
+            action.removeAttribute('aria-describedby');
+            for (const name of ['role', 'aria-modal', 'aria-labelledby', 'aria-describedby']) card.removeAttribute(name);
+        }
+    }
+
     function showStage(next) {
         window.clearTimeout(advanceTimer);
         advanceTimer = 0;
@@ -122,10 +184,10 @@ export function createStartupIntro({
             spotlight.classList.toggle('startup-intro-pulse', Boolean(step.pulse));
         }
         controls.classList.toggle('startup-intro-dimmed', Boolean(spotlight));
-        brush.classList.toggle('startup-intro-target', next === 'finish');
+        setFinale(next === 'finish');
         describedBy = target.getAttribute('aria-describedby');
         target.setAttribute('aria-describedby', [describedBy, instruction.id].filter(Boolean).join(' '));
-        target.classList.add('startup-intro-target');
+        if (next !== 'finish') target.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + next);
         action.hidden = !step.action || (step.toolbarOnly && targetVisible);
         action.classList.toggle('startup-intro-square-action', Boolean(step.square));
@@ -147,7 +209,7 @@ export function createStartupIntro({
             }
         }
         positionLabel();
-        if (ready && hadActionFocus) focus();
+        if (ready && (hadActionFocus || next === 'finish')) focus();
     }
 
     function nextStage() {
@@ -196,20 +258,39 @@ export function createStartupIntro({
     }
 
     function handleKeys(event) {
+        if (stage === 'finish' && event.key === 'Tab') {
+            event.preventDefault();
+            action.focus({ preventScroll: true });
+        }
         if (event.key !== 'Escape' || document.querySelector('dialog[open], .modal-visible')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        dismiss();
+        if (stage === 'finish') complete();
+        else dismiss();
     }
 
-    function dismiss() {
+    async function complete() {
+        if (!ready || stage !== 'finish') return;
+        ready = false;
+        const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        onComplete();
+        if (motion) {
+            controls.classList.add('startup-intro-finale-reveal');
+            const exit = card.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .97 }], { duration: 420, easing: 'ease-in-out', fill: 'forwards' });
+            await exit.finished.catch(() => {});
+            dismiss(play);
+            exit.cancel();
+        } else dismiss(play);
+    }
+
+    function dismiss(returnTo) {
         if (!active()) return;
         const hadFocus = guide.contains(document.activeElement);
         window.clearTimeout(advanceTimer);
         cancelAnimationFrame(frame);
         advanceTimer = frame = 0;
         restoreTarget();
-        brush.classList.remove('startup-intro-target');
+        setFinale(false);
         controls.classList.remove('startup-intro-dimmed');
         stage = target = undefined;
         ready = false;
@@ -225,14 +306,14 @@ export function createStartupIntro({
         document.removeEventListener('click', scheduleCheck);
         onEnd();
         if (hadFocus) {
-            const returnTarget = entryFocus !== document.body && entryFocus?.getClientRects().length
-                ? entryFocus : sort;
+            const returnTarget = returnTo ?? (entryFocus !== document.body && entryFocus?.getClientRects().length
+                ? entryFocus : sort);
             returnTarget.focus({ preventScroll: true });
         }
     }
 
     bindPickerGestures(action, { canInteract: () => ready, onTap: () => stages[stage]?.run?.() });
-    bindPickerGestures(skip, { canInteract: active, onTap: dismiss });
+    bindPickerGestures(skip, { canInteract: () => active() && stage !== 'finish', onTap: () => dismiss() });
 
     function start({ deferFocus = false } = {}) {
         if (active()) return;
