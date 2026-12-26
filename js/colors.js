@@ -21,7 +21,7 @@ export const LUMINANCE_SORT_ICON = '<path d="M3.5 5.5Q3.5 4.2 5 4Q5.3 3 6.5 3H10
 export const SORT_MODES = [
     { method: 'luminance', icon: LUMINANCE_SORT_ICON },
     { method: 'dark-rainbow', icon: '<path d="M3 17A9 9 0 0 1 20.46 13.92 M20.86 15.44A9 9 0 0 1 21 17 M5 18A7 7 0 0 1 18.58 15.61 M18.89 16.78A7 7 0 0 1 19 18 M7 19a5 5 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>' },
-    { method: 'reversed', icon: '<path fill="currentColor" stroke="none" d="M12.95 2.45c.16 2.82.09 5.26-.36 7a.59.59 0 0 1-1.18 0c-.05-1.87.4-4.34 1.54-7ZM11.35 21.65c-.23-2.83-.15-5.17.06-7.1a.59.59 0 0 1 1.18 0c.05 1.91-.32 4.27-1.24 7.1ZM5 7.8c2.12.73 3.94 1.51 5.07 2.35a.54.54 0 0 1-.57.91C8.17 10.55 6.55 9.36 5 7.8ZM19.2 7.35c-1.53 1.58-3.25 2.81-4.75 3.53a.54.54 0 0 1-.57-.91c1.2-.92 3.25-1.8 5.32-2.62ZM5 16.2c1.55-1.56 3.17-2.75 4.5-3.26a.54.54 0 0 1 .57.91C8.94 14.69 7.12 15.47 5 16.2ZM19.2 16.65c-2.07-.82-4.12-1.7-5.32-2.62a.54.54 0 0 1 .57-.91c1.5.72 3.22 1.95 4.75 3.53Z"/>' },
+    { method: 'reversed', icon: '<circle cx="12" cy="12" r="2" fill="#fff" stroke="none"/>' },
     { method: 'center-out', icon: '<path d="M3 12Q12 3 21 12Q12 21 3 12Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>' },
     { method: 'temperature', icon: '<path d="M14 3l-4 5 5 4-6 5 2 4" fill="none" stroke="currentColor" stroke-width="1.2"/>' },
     { method: 'outside-in', icon: '<path d="M3 10Q12 19 21 10 M7 13l-1.5 2 M12 14.5V17 M17 13l1.5 2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>' },

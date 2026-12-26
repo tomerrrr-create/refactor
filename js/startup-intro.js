@@ -31,24 +31,39 @@ export function initializeIntroPreferences() {
     return { showIntro: showIntro.checked };
 }
 
-export function createStartupIntro({ board, controls, sort, gravity, actionIcons, read, prepare, startChiFlow, startGravity, showGravity, clearBoard, onEnd, getText }) {
+export function createStartupIntro({
+    board, controls, sort, gravity, chi, magnet, brush, brightness, play, palette, invert, random, undo,
+    actionIcons, read, prepare, startChiFlow, startGravity, startMagnet, selectAnchor,
+    startLife, startBrightness, switchToContrast, revealControl, onEnd, getText
+}) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
     const action = document.getElementById('startupIntroAction');
-    const clear = document.getElementById('startupIntroClear');
     const skip = document.getElementById('startupIntroSkip');
     let stage, baseline, entryFocus, frame = 0, advanceTimer = 0, ready = false;
-    let target, describedBy;
+    let target, spotlight, describedBy;
     const pointers = new Set();
     const active = () => stage !== undefined;
     const stages = {
-        draw: { target: board, action: 'animate', run: startChiFlow },
-        flow: { target: board, action: 'gravity', run: startGravity },
-        gravity: { target: board, action: 'gravity', run: startGravity },
-        sideways: { target: gravity },
-        sort: { target: sort },
-        finish: { target: sort, action: 'done', run: dismiss }
+        draw: { target: board, spot: chi, action: 'animate', run: startChiFlow, square: true, shortcut: true },
+        flow: { target: board, spot: gravity, action: 'gravity', run: startGravity, square: true, shortcut: true },
+        gravity: { target: board, spot: gravity, action: 'gravity', run: startGravity, square: true, shortcut: true },
+        sideways: { target: gravity, spot: gravity },
+        sort: { target: sort, spot: sort, pulse: true },
+        magnet: { target: board, spot: magnet, action: 'magnet', run: startMagnet, square: true, shortcut: true },
+        anchor: { target: brush, action: 'anchor', run: selectAnchor },
+        magnetDraw: { target: board },
+        magnetModes: { target: magnet, spot: magnet, action: 'continue', run: () => showStage('life') },
+        life: { target: board, action: 'life', run: startLife },
+        brightness: { target: board, spot: brightness, action: 'brightness', run: startBrightness, square: true, shortcut: true },
+        contrast: { target: brightness, spot: brightness, action: 'contrast', run: switchToContrast, toolbarOnly: true },
+        pause: { target: play, spot: play, pulse: true },
+        palette: { target: palette, spot: palette, pulse: true },
+        invert: { target: invert, spot: invert, pulse: true },
+        random: { target: random, spot: random, pulse: true },
+        undo: { target: undo, spot: undo, pulse: true },
+        finish: { target: palette, action: 'done', run: dismiss }
     };
 
     function positionLabel() {
@@ -60,13 +75,15 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         const panel = controls.getBoundingClientRect();
         let left = bounds.left + (bounds.width - card.offsetWidth) / 2;
         let top = Math.max(boardBounds.bottom + 8, bounds.top - card.offsetHeight - 10);
-        if (top < panel.bottom && top + card.offsetHeight > panel.top) {
-            top = panel.bottom + 8 + card.offsetHeight <= height
-                ? panel.bottom + 8 : panel.top - card.offsetHeight - 8;
-        }
-        if (boardBounds.left > card.offsetWidth + 20) {
+        if (stage === 'finish') {
+            left = boardBounds.left + (boardBounds.width - card.offsetWidth) / 2;
+            top = boardBounds.top + (boardBounds.height - card.offsetHeight) / 2;
+        } else if (boardBounds.left > card.offsetWidth + 20) {
             left = boardBounds.left - card.offsetWidth - 12;
             top = bounds.top + (bounds.height - card.offsetHeight) / 2;
+        } else if (top < panel.bottom && top + card.offsetHeight > panel.top) {
+            top = panel.bottom + 8 + card.offsetHeight <= height
+                ? panel.bottom + 8 : panel.top - card.offsetHeight - 8;
         }
         card.style.left = Math.max(8, Math.min(width - card.offsetWidth - 8, left)) + 'px';
         card.style.top = Math.max(8, Math.min(height - card.offsetHeight - 8, top)) + 'px';
@@ -75,6 +92,8 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
     function restoreTarget() {
         if (!target) return;
         target.classList.remove('startup-intro-target');
+        spotlight?.classList.remove('startup-intro-spotlight', 'startup-intro-pulse');
+        spotlight = undefined;
         if (describedBy === null) target.removeAttribute('aria-describedby');
         else target.setAttribute('aria-describedby', describedBy);
     }
@@ -88,31 +107,45 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
     function showStage(next) {
         window.clearTimeout(advanceTimer);
         advanceTimer = 0;
-        const hadActionFocus = document.activeElement === action || document.activeElement === clear;
+        const hadActionFocus = document.activeElement === action;
         restoreTarget();
         stage = next;
         baseline = read();
         const step = stages[next];
-        if (next === 'sideways') showGravity();
+        if (step.spot) revealControl(step.spot);
+        const targetVisible = step.target.getClientRects().length > 0;
         guide.dataset.stage = next;
-        target = step.target;
+        target = targetVisible ? step.target : board;
+        if (step.spot?.getClientRects().length) {
+            spotlight = step.spot;
+            spotlight.classList.add('startup-intro-spotlight');
+            spotlight.classList.toggle('startup-intro-pulse', Boolean(step.pulse));
+        }
+        controls.classList.toggle('startup-intro-dimmed', Boolean(spotlight));
+        brush.classList.toggle('startup-intro-target', next === 'finish');
         describedBy = target.getAttribute('aria-describedby');
         target.setAttribute('aria-describedby', [describedBy, instruction.id].filter(Boolean).join(' '));
-        if (next !== 'finish') target.classList.add('startup-intro-target');
+        target.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + next);
-        action.hidden = !step.action;
-        if (step.action) {
+        action.hidden = !step.action || (step.toolbarOnly && targetVisible);
+        action.classList.toggle('startup-intro-square-action', Boolean(step.square));
+        if (!action.hidden) {
             const label = getText('intro_action_' + step.action);
             const icon = actionIcons[step.action]?.cloneNode(true);
             action.replaceChildren(label);
             if (icon) {
                 icon.removeAttribute('id');
+                icon.style.removeProperty('display');
                 icon.setAttribute('aria-hidden', 'true');
-                icon.querySelectorAll('[data-chi-star]').forEach(star => star.remove());
-                action.prepend(icon);
+                icon.querySelectorAll('[data-chi-star], [data-brightness-icon="contrast"]').forEach(detail => detail.remove());
+                if (step.square) {
+                    const tile = document.createElement('span');
+                    tile.className = 'startup-intro-action-tile';
+                    tile.append(icon);
+                    action.append(tile);
+                } else action.prepend(icon);
             }
         }
-        clear.hidden = next !== 'draw';
         positionLabel();
         if (ready && hadActionFocus) focus();
     }
@@ -126,7 +159,20 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
             if (stage === 'flow' && state.drawing > baseline.drawing) return 'gravity';
         }
         if (stage === 'sideways' && gravityRunning && state.gravityDirection === 'right') return 'sort';
-        if (stage === 'sort' && gravityRunning && state.sort !== baseline.sort) return 'finish';
+        if (stage === 'sort' && gravityRunning && state.sort !== baseline.sort) return 'magnet';
+        const magnetRunning = state.playing && state.simulation === 'magnet';
+        if (stage === 'magnet' && magnetRunning) return 'anchor';
+        if (stage === 'anchor' && magnetRunning && state.anchorSelections > baseline.anchorSelections) return 'magnetDraw';
+        if (stage === 'magnetDraw' && magnetRunning && state.drawing > baseline.drawing) return 'magnetModes';
+        if (stage === 'life' && state.playing && state.simulation === 'gameOfLife') return 'brightness';
+        const brightnessRunning = state.playing && state.simulation === 'brightnessEvo';
+        if (stage === 'brightness' && brightnessRunning && state.brightness === 'brightness') return 'contrast';
+        if (stage === 'contrast' && brightnessRunning && state.brightness === 'contrast') return 'pause';
+        if (stage === 'pause' && !state.playing) return 'palette';
+        if (stage === 'palette' && state.palette !== baseline.palette) return 'invert';
+        if (stage === 'invert' && state.invert > baseline.invert) return 'random';
+        if (stage === 'random' && state.random > baseline.random) return 'undo';
+        if (stage === 'undo' && state.undo > baseline.undo) return 'finish';
     }
 
     function checkAction() {
@@ -163,6 +209,8 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         cancelAnimationFrame(frame);
         advanceTimer = frame = 0;
         restoreTarget();
+        brush.classList.remove('startup-intro-target');
+        controls.classList.remove('startup-intro-dimmed');
         stage = target = undefined;
         ready = false;
         guide.hidden = true;
@@ -184,7 +232,6 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
     }
 
     bindPickerGestures(action, { canInteract: () => ready, onTap: () => stages[stage]?.run?.() });
-    bindPickerGestures(clear, { canInteract: () => ready && stage === 'draw', onTap: clearBoard });
     bindPickerGestures(skip, { canInteract: active, onTap: dismiss });
 
     function start({ deferFocus = false } = {}) {
@@ -192,7 +239,6 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         entryFocus = document.activeElement;
         prepare();
         guide.hidden = false;
-        clear.textContent = getText('intro_action_clear');
         skip.textContent = getText('intro_skip');
         showStage('draw');
         window.addEventListener('resize', positionLabel);
@@ -205,5 +251,13 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         if (!deferFocus) focus();
     }
 
-    return { start, focus, active, teachesSideways: () => stage === 'sideways' };
+    function activateControl(button) {
+        const step = stages[stage];
+        if (!ready || !step?.shortcut || button !== step.spot) return false;
+        step.run();
+        return true;
+    }
+
+    return { start, focus, active, activateControl, teachesSideways: () => stage === 'sideways',
+        teachesAnchor: () => stage === 'anchor' };
 }

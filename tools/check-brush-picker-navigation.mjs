@@ -28,6 +28,7 @@ try {
  sim:()=>{isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');armSimulation('gameOfLife');updateSimulationUtilityControl();},
  play:()=>togglePlayPauseLife(),pause:pauseLife,
  count:size=>{activePaletteIndex=C.PALETTES.findIndex(p=>p.colors.length===size);updatePaletteHeader();modals.openColorPickerModal();},
+ undo:()=>undo(),group:()=>C.PALETTE_GROUPS.find(group=>group.indexes.includes(activePaletteIndex)).indexes, paletteColors:()=>[...palette()],
  page:()=>colorPickerPage,pages:size=>{activePaletteIndex=C.PALETTES.findIndex(p=>size==='large'?p.colors.length>80:p.originalName==='Journey');updatePaletteHeader();modals.openColorPickerModal();},mainUtility:swapSimulationUtilityControl,mainSymmetry:cycleSymmetryMode
  };initializeApp().then(()=>pickerNavTest.ready=true);`);
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.pickerNavTest?.ready);await page.waitForTimeout(500);
@@ -48,6 +49,25 @@ try {
  const boxes=await Promise.all([sort,pal,sym].map(b=>b.boundingBox()));assert(boxes[0].x<boxes[1].x&&boxes[1].x<boxes[2].x,'physical left sort / center palette / right symmetry in every language');assert(boxes.every(b=>b.width>=44&&b.height>=44));
  assert.equal(await page.locator('.brush-picker-navigation').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
  assert(!(await page.locator('#btnColorPageNext').isVisible()));assert(!(await page.locator('#btnColorPagePrevious').isVisible()));
+ const paletteBack=page.locator('#btnBrushPalettePrevious'),paletteForward=page.locator('#btnBrushPaletteNext');
+ const closeTop=page.locator('#btnColorPickerCloseTop');
+ const headerBoxes=await Promise.all([sort,paletteBack,pal,paletteForward,sym,closeTop].map(button=>button.boundingBox()));
+ assert(headerBoxes.slice(0,-1).every((box,i)=>box.x+box.width<=headerBoxes[i+1].x+.5),'physical navigation targets do not overlap');
+ const initialPalette=await state();
+ const group=await page.evaluate(()=>pickerNavTest.group());
+ const groupIndex=group.indexOf(initialPalette.palette);
+ const headerTap=button=>mobile?button.tap():button.click();
+ await headerTap(paletteBack);
+ assert.equal((await state()).palette,group[(groupIndex-1+group.length)%group.length]);
+ assert(await page.locator('#colorPickerModal').isVisible());
+ assert.equal(await page.evaluate(()=>pickerNavTest.page()),0);
+ assert.deepEqual(await page.locator('#colorPickerSwatches button[data-color]').evaluateAll(es=>es.map(e=>e.dataset.color)),
+  (await page.evaluate(()=>pickerNavTest.paletteColors())).slice(0,24));
+ await paletteForward.focus();await page.keyboard.press('Enter');
+ assert.equal((await state()).palette,initialPalette.palette);
+ assert.equal((await state()).logs.slice(initialPalette.logs.length).filter(line=>line.includes(' Palette Change -> ')).length,2);
+ await page.evaluate(()=>{pickerNavTest.undo();pickerNavTest.undo();pickerNavTest.open();});
+ assert.deepEqual((await state()).colors,initialPalette.colors,'Undo restores the artwork after palette browsing');
  const shortHeight=await page.locator('.brush-picker-panel').evaluate(e=>e.getBoundingClientRect().height);
  await page.evaluate(()=>pickerNavTest.pages('large'));await page.waitForTimeout(200);
  const previous=page.locator('#btnColorPagePrevious'),next=page.locator('#btnColorPageNext');assert(await previous.isVisible());assert(await next.isVisible());
