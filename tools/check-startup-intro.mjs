@@ -1,4 +1,4 @@
-// Native gestures, live simulation handoff and macro replay for the short tutorial.
+// Native gestures, live simulation handoff and macro replay for the interactive tutorial.
 import {fileURLToPath} from 'node:url';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -8,8 +8,9 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 let app=await readFile(root+'js/app.js','utf8');
 app=app.replace('      initializeApp();',`window.introCheck={
  tech:()=>modals.openTechnicianMenu(),
+ fillColors:()=>{let rank=0;Math.random=()=>(rank++%paletteLen()+.5)/paletteLen();},
  fixRandom:()=>{Math.random=()=>.25;gravityCycle=['up','center_x'];},
- state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,brushSize,paletteName:C.PALETTES[activePaletteIndex].originalName,gravityDirection:gsMode,electric:tutorialChiFlowElectric,chi:cloneChiFlowRules(getActiveChiFlowRules()),chiCycle:chiFlowCycle.map(cloneChiFlowRules),history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
+ state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,brushSize,anchor:norm(Math.max(0,magnetAnchorIndex(palette(),magnetRules,C.PALETTES[activePaletteIndex].originalColors))),brightness:brightnessEvoMode,paletteSize:paletteLen(),paletteName:C.PALETTES[activePaletteIndex].originalName,gravityDirection:gsMode,electric:tutorialChiFlowElectric,chi:cloneChiFlowRules(getActiveChiFlowRules()),chiCycle:chiFlowCycle.map(cloneChiFlowRules),history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
  replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;settingsProfiles.beginReplay();isMacroLoaded=true;playMacro();},
  done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded,recipe:async()=>await createArtRecipeFile().text()
 };initializeApp().then(()=>introCheck.ready=true);`);
@@ -103,11 +104,55 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const sideways=await state();assert.equal(sideways.gravityDirection,'right');assert(sideways.playing);
  assert.equal(sideways.sort,gravityRun.sort);
  assert.equal(sideways.logs.filter(v=>v.includes(' PAUSE -> ')).length,gravityRun.logs.filter(v=>v.includes(' PAUSE -> ')).length);
- await tap('#btnCycleSort');await phase('finish');
+ await tap('#btnCycleSort');await phase('magnet');
  const sorted=await state();assert.notEqual(sorted.sort,gravityRun.sort);assert(sorted.playing);assert.equal(sorted.gravityDirection,'right');
+ assert(await page.locator('#startupIntroAction svg').isVisible());
+ await tap('#startupIntroAction');await phase('anchor');
+ const magnet=await state();assert.equal(magnet.active,'magnet');assert(magnet.playing);
+ const brush=page.locator('#btnColorPicker');
+ if(touch){
+  const c=await context.newCDPSession(page);
+  const b=await brush.boundingBox();
+  await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});
+  await page.waitForTimeout(1300);
+  await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await c.detach();
+ }else{
+  await brush.hover();await page.mouse.down();await page.waitForTimeout(1300);await page.mouse.up();
+ }
+ await phase('magnetDraw');
+ assert.equal((await state()).brush,magnet.anchor);
+ await draw(.47);await phase('life');
+ assert((await state()).logs.slice(magnet.logs.length).some(v=>v.includes(' DRAW_STROKE -> ')));
+ await tap('#startupIntroAction');await phase('brightness');
+ assert.equal((await state()).active,'gameOfLife');assert((await state()).playing);
+ await tap('#startupIntroAction');await phase('contrast');
+ assert.equal((await state()).brightness,'brightness');
+ await tap('#btnBrightnessEvo');await phase('pause');
+ assert.equal((await state()).brightness,'contrast');assert((await state()).playing);
+ await tap('#btnPlayPauseLife');await phase('palette');
+ assert(!(await state()).playing);
+ const oldPalette=(await state()).paletteName;
+ await tap('#btnPalette');await phase('invert');
+ assert.notEqual((await state()).paletteName,oldPalette);
+ await tap('#btnInvert');await phase('random');
+ const beforeRandom=await state();
+ await page.evaluate(()=>introCheck.fillColors());
+ await tap('#btnRandom');await phase('undo');
+ await page.evaluate(()=>introCheck.fixRandom());
+ const random=await state();
+ assert.equal(random.paletteName,beforeRandom.paletteName);
+ assert.equal(new Set(random.colors).size,random.paletteSize);
+ assert.equal(random.history,beforeRandom.history+1);
+ await tap('#btnUndo');await phase('finish');
+ assert.deepEqual((await state()).colors,beforeRandom.colors);
+ assert.equal((await state()).future,1);
+ assert.equal(await page.locator('#btnPalette.startup-intro-target,#btnColorPicker.startup-intro-target').count(),2);
+ await drag('#btnPalette',0,-48);await page.locator('#paletteModal.modal-visible').waitFor();
+ await tap('#btnPaletteModalClose');await phase('finish');
  await tap('#startupIntroAction');
- assert(await page.locator('#startupIntro').isHidden());assert((await state()).playing);
- await tap('#btnPlayPauseLife');
+ assert(await page.locator('#startupIntro').isHidden());assert(!(await state()).playing);
+ assert.equal(await page.locator('.startup-intro-target').count(),0);
  const expected=await state(),recipe=await page.evaluate(()=>introCheck.recipe());
  assert(recipe.includes('DRAW_STROKE')&&recipe.includes(sorted.sort));
  if(!process.env.INTRO_SKIP_REPLAY){

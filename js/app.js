@@ -7740,9 +7740,26 @@ else if (action.eventName === 'Invert Colors') {
             select();
             if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
         }
+        let introAnchorSelections = 0;
+        function selectIntroAnchor() {
+            const colors = palette();
+            selectedColorIndex = norm(Math.max(0, magnetAnchorIndex(colors, magnetRules, C.PALETTES[activePaletteIndex].originalColors)));
+            selectedColor = colors[selectedColorIndex];
+            isRainbowModeActive = false;
+            if (!isBrushModeOn) setBrushMode(true, true);
+            updateGlowEffect();
+            updateColorPickerButtonUI();
+            introAnchorSelections++;
+        }
         const startupIntro = createStartupIntro({
             board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort, gravity: dom.btnGravitationalSort,
-            actionIcons: { animate: dom.btnSandpile.querySelector('svg'), gravity: document.getElementById('iconGsUp') },
+            brush: dom.btnColorPicker, brightness: dom.btnBrightnessEvo, play: dom.btnPlayPauseLife,
+            palette: dom.btnPalette, invert: dom.btnInvert, random: dom.btnRandom, undo: dom.btnUndo,
+            actionIcons: {
+                animate: dom.btnSandpile.querySelector('svg'), gravity: document.getElementById('iconGsUp'),
+                magnet: document.getElementById('iconModeFieldCosmicMagnet'), life: dom.btnGameOfLife.querySelector('svg'),
+                brightness: dom.btnBrightnessEvo.querySelector('svg')
+            },
             prepare: () => {
                 if (windMode) setWindMode(false);
                 if (!isSimModeActive) toggleSimMode({ immediate: true });
@@ -7755,8 +7772,29 @@ else if (action.eventName === 'Invert Colors') {
                 recordLiveSimulationRules('sandpile');
             }),
             startGravity: () => playIntroEvolution('gravitationalSort', () => cycleGravitationalSortMode('up')),
-            showGravity: () => {
-                for (let i = 0; i < 3 && dom.btnGravitationalSort.hasAttribute('data-evolution-page-hidden'); i++) {
+            startMagnet: () => playIntroEvolution('magnet', () => {
+                if (armedSimulation !== 'magnet') cycleMagnetMode();
+            }),
+            selectAnchor: selectIntroAnchor,
+            startLife: () => playIntroEvolution('gameOfLife', () => {
+                if (armedSimulation !== 'gameOfLife') cycleGameOfLifeMode();
+            }),
+            startBrightness: () => playIntroEvolution('brightnessEvo', () => {
+                if (armedSimulation !== 'brightnessEvo' || brightnessEvoMode === 'off') cycleBrightnessEvoMode();
+                else if (brightnessEvoMode === 'contrast') {
+                    if (isLifePlaying) cycleBrightnessEvoMode();
+                    else {
+                        armSimulation(null);
+                        cycleBrightnessEvoMode();
+                    }
+                }
+            }),
+            switchToContrast: () => playIntroEvolution('brightnessEvo', () => {
+                if (armedSimulation !== 'brightnessEvo') cycleBrightnessEvoMode();
+                if (brightnessEvoMode === 'brightness') cycleBrightnessEvoMode();
+            }),
+            revealControl: button => {
+                for (let i = 0; i < 3 && button.hasAttribute('data-evolution-page-hidden'); i++) {
                     evolutionDrawer.swipePage(-1);
                 }
             },
@@ -7782,7 +7820,11 @@ else if (action.eventName === 'Invert Colors') {
             getText, read: () => ({
                 simulation: activeEvolutionControl(), sort: currentSortMethod, playing: isLifePlaying,
                 electric: tutorialChiFlowElectric, gravityDirection: gsMode,
-                drawing: artRecipeLog.findLastIndex(line => line.includes(' DRAW_STROKE -> '))
+                anchorSelections: introAnchorSelections, brightness: brightnessEvoMode, palette: activePaletteIndex,
+                drawing: artRecipeLog.findLastIndex(line => line.includes(' DRAW_STROKE -> ')),
+                invert: artRecipeLog.findLastIndex(line => line.includes(' Invert Colors -> ')),
+                random: artRecipeLog.findLastIndex(line => line.endsWith(' -- -> Palette Randomized')),
+                undo: artRecipeLog.findLastIndex(line => line.includes(' UNDO -> '))
             })
         });
         const contextForModals = {
@@ -8487,6 +8529,10 @@ bindPickerGestures(dom.btnColorPicker, {
     canOpen: () => !(isLifePlaying && armedSimulation === 'breathe'),
     onHold: () => {
         if (windMode || (isLifePlaying && armedSimulation === 'breathe')) return;
+        if (startupIntro.teachesAnchor()) {
+            selectIntroAnchor();
+            return;
+        }
         const colors = palette();
         selectedColorIndex = brushHoldColorIndex(colors);
         selectedColor = colors[selectedColorIndex];
@@ -8494,7 +8540,7 @@ bindPickerGestures(dom.btnColorPicker, {
         updateGlowEffect(); updateColorPickerButtonUI();
     },
     onExtendedHold: () => {
-        if (windMode || (isLifePlaying && armedSimulation === 'breathe')) return;
+        if (startupIntro.teachesAnchor() || windMode || (isLifePlaying && armedSimulation === 'breathe')) return;
         selectedColor = null;
         selectedColorIndex = -1;
         isRainbowModeActive = true;

@@ -31,7 +31,11 @@ export function initializeIntroPreferences() {
     return { showIntro: showIntro.checked };
 }
 
-export function createStartupIntro({ board, controls, sort, gravity, actionIcons, read, prepare, startChiFlow, startGravity, showGravity, clearBoard, onEnd, getText }) {
+export function createStartupIntro({
+    board, controls, sort, gravity, brush, brightness, play, palette, invert, random, undo,
+    actionIcons, read, prepare, startChiFlow, startGravity, startMagnet, selectAnchor,
+    startLife, startBrightness, switchToContrast, revealControl, clearBoard, onEnd, getText
+}) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
@@ -48,7 +52,18 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         gravity: { target: board, action: 'gravity', run: startGravity },
         sideways: { target: gravity, dimControls: true },
         sort: { target: sort, dimControls: true },
-        finish: { target: sort, action: 'done', run: dismiss }
+        magnet: { target: board, action: 'magnet', run: startMagnet },
+        anchor: { target: brush, action: 'anchor', run: selectAnchor },
+        magnetDraw: { target: board },
+        life: { target: board, action: 'life', run: startLife },
+        brightness: { target: board, action: 'brightness', run: startBrightness },
+        contrast: { target: brightness, reveal: true, action: 'contrast', run: switchToContrast },
+        pause: { target: play },
+        palette: { target: palette },
+        invert: { target: invert },
+        random: { target: random },
+        undo: { target: undo },
+        finish: { target: palette, action: 'done', run: dismiss }
     };
 
     function positionLabel() {
@@ -93,23 +108,26 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         stage = next;
         baseline = read();
         const step = stages[next];
-        if (next === 'sideways') showGravity();
+        if (next === 'sideways' || step.reveal) revealControl(step.target);
+        const targetVisible = step.target.getClientRects().length > 0;
         guide.dataset.stage = next;
         controls.classList.toggle('startup-intro-dimmed', Boolean(step.dimControls));
-        target = step.target;
+        target = targetVisible ? step.target : board;
+        brush.classList.toggle('startup-intro-target', next === 'finish');
         describedBy = target.getAttribute('aria-describedby');
         target.setAttribute('aria-describedby', [describedBy, instruction.id].filter(Boolean).join(' '));
-        if (next !== 'finish') target.classList.add('startup-intro-target');
+        target.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + next);
-        action.hidden = !step.action;
-        if (step.action) {
+        action.hidden = !step.action || (next === 'contrast' && targetVisible);
+        if (!action.hidden) {
             const label = getText('intro_action_' + step.action);
             const icon = actionIcons[step.action]?.cloneNode(true);
             action.replaceChildren(label);
             if (icon) {
                 icon.removeAttribute('id');
+                icon.style.removeProperty('display');
                 icon.setAttribute('aria-hidden', 'true');
-                icon.querySelectorAll('[data-chi-star]').forEach(star => star.remove());
+                icon.querySelectorAll('[data-chi-star], [data-brightness-icon="contrast"]').forEach(detail => detail.remove());
                 action.prepend(icon);
             }
         }
@@ -127,7 +145,20 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
             if (stage === 'flow' && state.drawing > baseline.drawing) return 'gravity';
         }
         if (stage === 'sideways' && gravityRunning && state.gravityDirection === 'right') return 'sort';
-        if (stage === 'sort' && gravityRunning && state.sort !== baseline.sort) return 'finish';
+        if (stage === 'sort' && gravityRunning && state.sort !== baseline.sort) return 'magnet';
+        const magnetRunning = state.playing && state.simulation === 'magnet';
+        if (stage === 'magnet' && magnetRunning) return 'anchor';
+        if (stage === 'anchor' && magnetRunning && state.anchorSelections > baseline.anchorSelections) return 'magnetDraw';
+        if (stage === 'magnetDraw' && magnetRunning && state.drawing > baseline.drawing) return 'life';
+        if (stage === 'life' && state.playing && state.simulation === 'gameOfLife') return 'brightness';
+        const brightnessRunning = state.playing && state.simulation === 'brightnessEvo';
+        if (stage === 'brightness' && brightnessRunning && state.brightness === 'brightness') return 'contrast';
+        if (stage === 'contrast' && brightnessRunning && state.brightness === 'contrast') return 'pause';
+        if (stage === 'pause' && !state.playing) return 'palette';
+        if (stage === 'palette' && state.palette !== baseline.palette) return 'invert';
+        if (stage === 'invert' && state.invert > baseline.invert) return 'random';
+        if (stage === 'random' && state.random > baseline.random) return 'undo';
+        if (stage === 'undo' && state.undo > baseline.undo) return 'finish';
     }
 
     function checkAction() {
@@ -164,6 +195,7 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         cancelAnimationFrame(frame);
         advanceTimer = frame = 0;
         restoreTarget();
+        brush.classList.remove('startup-intro-target');
         controls.classList.remove('startup-intro-dimmed');
         stage = target = undefined;
         ready = false;
@@ -207,5 +239,6 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         if (!deferFocus) focus();
     }
 
-    return { start, focus, active, teachesSideways: () => stage === 'sideways' };
+    return { start, focus, active, teachesSideways: () => stage === 'sideways',
+        teachesAnchor: () => stage === 'anchor' };
 }
