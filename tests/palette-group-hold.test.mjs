@@ -18,6 +18,7 @@ function harness(index = 2) {
         activePaletteIndex: index, currentSortMethod: 'luminance', isAnimating: false,
         isSelectingMacroPalette: false, isMacroLoaded: false, isMacroPlaying: false, isExecutingMacroCommand: false,
         armedSimulation: null, isBreathing: false, isLifePlaying: false, hasPerformedInitialAutofill: false,
+        getActiveChiFlowRules() { return { reach: 1 }; },
         boardState: [{ k: 263, v: 263, isGold: false }, { k: 263, v: 263, isGold: true }],
         performance: { now: () => 0 }, dom: { btnPalette: { addEventListener() {} } }, modals: { openPaletteModal(options) { opened.push(options || {}); }, openColorPickerModal(target, options) { opened.push({colorPicker:true,target,options}); } },
         DEFAULT_SIM_INIT: { boardSize: 249 },
