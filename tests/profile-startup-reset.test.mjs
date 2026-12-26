@@ -4,23 +4,30 @@ import {createProfileState, factoryProfileSnapshot, loadProfileStartup, PROFILE_
 import {STARTUP_PROFILE_KEY, saveStartupProfile} from '../js/startup-profile.js';
 const clone=structuredClone;
 function disk(){const data=new Map();return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};}
-function previous(storage,selected=2){
- const profiles=[0,1,2].map(index=>{const saved=factoryProfileSnapshot(index,{legacyOrder:true});
+function previous(storage,selected=2,{legacy=false}={}){
+ const currentStorage=disk();
+ createProfileState(initial(),currentStorage);
+ const {defaultsVersion}=JSON.parse(currentStorage.getItem(PROFILE_STORAGE_KEY));
+ const profiles=[0,1,2].map(index=>{const saved=factoryProfileSnapshot(index,{legacyOrder:legacy});
   saved.settings.startup.boardSize=[101,35,55][index];saved.settings.startup.paletteName='Hearts';
   saved.settings.brush.size=5;saved.settings.evolutionTuning.dla.batchSize=330;
   const draft=clone(saved);draft.settings.startup.sortMethod='reversed';
   return {saved,draft};});
- const old={version:1,defaultsVersion:18,selected,profiles};
+ const old={version:1,defaultsVersion:legacy?18:defaultsVersion,selected,profiles};
  storage.setItem(PROFILE_STORAGE_KEY,JSON.stringify(old));storage.setItem(STARTUP_PROFILE_KEY,String(selected));return old;
 }
 const initial=()=>factoryProfileSnapshot(0);
 test('factory profiles retain their board defaults and all use direct startup',()=>{
- const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
- formerTwo.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
- assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
- for(const [index,formerIndex] of [[1,0],[2,2]]){
-  const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;
-  assert.deepEqual(factoryProfileSnapshot(index),former);
+ const expectedBoards=[
+  {boardSize:249,separatorPx:0,interfaceMode:'simulation',brushColor:'first'},
+  {boardSize:21,separatorPx:2,interfaceMode:'creative',brushColor:'none'},
+  {boardSize:15,separatorPx:0,interfaceMode:'simulation',brushColor:'lightest'}
+ ];
+ for(const [index,expected] of expectedBoards.entries()){
+  const {startup}=factoryProfileSnapshot(index).settings;
+  const {boardSize,separatorPx,interfaceMode,brushColor}=startup;
+  assert.deepEqual({boardSize,separatorPx,interfaceMode,brushColor},expected);
+  assert.equal(startup.skipOpeningChoice,true);
  }
 });
 for(const selected of [0,1,2])test(`reset replaces saved and draft profile 1, preserves profiles 2/3 and selects profile 1 (previously ${selected+1})`,()=>{
@@ -35,6 +42,18 @@ for(const selected of [0,1,2])test(`reset replaces saved and draft profile 1, pr
  state.replace(changed);state.select(2);saveStartupProfile(2,storage);
  const reopened=createProfileState(initial(),storage);
  assert.deepEqual(reopened.draft(0),changed);assert.equal(reopened.selected,2);assert.equal(reopened.openingProfile,2);
+});
+test('legacy defaults are upgraded without overwriting custom settings in profiles 2 and 3',()=>{
+ const storage=disk(),old=previous(storage,2,{legacy:true});
+ createProfileState(initial(),storage);
+ const {profiles}=JSON.parse(storage.getItem(PROFILE_STORAGE_KEY));
+ assert.deepEqual(profiles[1],old.profiles[1]);
+ for(const kind of ['saved','draft']){
+  const expected=clone(old.profiles[2][kind]);
+  expected.settings.evolutionSlots=factoryProfileSnapshot(2).settings.evolutionSlots;
+  expected.settings.simulationPreferences.circularCycle=['turbine2','flow','black_hole'];
+  assert.deepEqual(profiles[2][kind],expected);
+ }
 });
 test('startup migration happens before the first board is resolved; fresh startup also uses profile 1',()=>{
  for(const existing of [false,true]){const storage=disk();if(existing)previous(storage);

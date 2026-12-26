@@ -22,7 +22,7 @@ function harness(seed=123){
         if(action.eventName==='PAUSE') context.pauseLife();
         else if(action.eventName==='DRAW_STROKE') for(const {i,k} of JSON.parse(action.details)) Object.assign(context.boardState[i],{k,v:k,isGold:false});
     };
-    vm.runInContext(source.slice(source.indexOf('      function gameLoop('),source.indexOf('      function stepForward(')),context);
+    vm.runInContext(source.slice(source.indexOf('      function usesPolyrhythmPaletteFrames('),source.indexOf('      function stepForward(')),context);
     vm.runInContext(source.slice(source.indexOf('function applyMacroRules('),source.indexOf('function executeMacroAction(')),context);
     return context;
 }

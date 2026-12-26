@@ -85,6 +85,7 @@ test('simulation initialization preserves current symmetry by default and honors
         for (const configured of [undefined, 'off', 'horizontal', 'kaleidoscope']) for (const playing of [false,true]) {
             const events=[];
             const context = vm.createContext({
+                polyrhythmState: null,
                 cracksState:{version:3,n:249,roots:16,steps:5000,tips:[],pendingSeed:null,rainbowTrail:{0:'f'.repeat(64)}},
                 symmetryMode: current, n: 249, separatorPx: 3, selectedRelativeSeparator: 3,
                 separatorIsSnapshot: true, selectedColorIndex: -1, selectedColor: null,

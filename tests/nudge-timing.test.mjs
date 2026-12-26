@@ -28,7 +28,7 @@ function harness({direction = 'nudgeBrighter', stored = null, blockedStorage = f
     context.loadNudgeSettings = () => loadNudgeSettings(context.localStorage);
     vm.runInContext(source.slice(source.indexOf('const savedNudgeSettings'),source.indexOf('// --- Macro Replay System Variables')),context);
     vm.runInContext(source.slice(source.indexOf('function applyNudgeLogic('),source.indexOf('      function nudgeColors(')),context);
-    vm.runInContext(source.slice(source.indexOf('      function gameLoop('),source.indexOf('      function stepForward(')),context);
+    vm.runInContext(source.slice(source.indexOf('      function usesPolyrhythmPaletteFrames('),source.indexOf('      function stepForward(')),context);
     vm.runInContext(source.slice(source.indexOf('function applyMacroRules('),source.indexOf('function executeMacroAction(')),context);
     context.executeMacroAction=action=>{
         if(action.eventName==='NUDGE_SPEED') context.applyNudgeTiming(action.details);

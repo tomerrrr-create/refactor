@@ -13,7 +13,8 @@ function harness(size = 149) {
         boardState: Array.from({ length: size * size }, (_, i) => i % 2).map(k => ({ k, v: k, isGold: false, prevK: null })),
         palette: () => ['#000000', '#ffffff'], norm: k => k % 2,
         hexToRgb, lerp, performance: { now: () => 0 }, C: {}, ctx: screen,
-        canvas: { clientWidth: 720, clientHeight: 720 },
+        canvas: { clientWidth: 720, clientHeight: 720, classList: { toggle() {} } },
+        polyrhythmTransition: null, polyrhythmPaletteFrameVisible: false, polyrhythmDisplayHistory: null,
         document: { createElement: () => ({ width: 0, height: 0, getContext: () => ({
             createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {}
         }) }) }
