@@ -3680,10 +3680,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #controlsContainer > .startup-intro-target:not(.startup-intro-spotlight) {
     filter:drop-shadow(0 0 5px #edbc5877);
 }
-#btnColorPicker.startup-intro-target[aria-describedby~="startupIntroInstruction"] {
-    outline:1px solid #c5a568;
-    outline-offset:-3px;
-}
 #controlsContainer > .startup-intro-target:focus-visible,
 #controlsContainer > .startup-intro-spotlight:focus-visible { outline:2px solid #f5d998; outline-offset:2px; }
 #controlsContainer > .startup-intro-pulse {

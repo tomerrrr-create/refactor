@@ -52,7 +52,7 @@ export function createStartupIntro({
         sideways: { target: gravity, spot: gravity },
         sort: { target: sort, spot: sort, pulse: true },
         magnet: { target: board, spot: magnet, action: 'magnet', run: startMagnet, square: true, shortcut: true },
-        anchor: { target: brush, action: 'anchor', run: selectAnchor },
+        anchor: { target: brush, spot: brush, action: 'anchor', run: selectAnchor, pulse: true },
         magnetDraw: { target: board },
         magnetModes: { target: magnet, spot: magnet, action: 'continue', run: () => showStage('life') },
         life: { target: board, action: 'life', run: startLife },

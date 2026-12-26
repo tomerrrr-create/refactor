@@ -34,7 +34,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
   assert(await page.locator('#startupIntroCard').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'instruction fits viewport '+id);
   const target={
    draw:'#btnSandpile',flow:'#btnGravitationalSort',gravity:'#btnGravitationalSort',sideways:'#btnGravitationalSort',
-   sort:'#btnCycleSort',magnet:'#btnMagnetModes',magnetModes:'#btnMagnetModes',
+   sort:'#btnCycleSort',magnet:'#btnMagnetModes',anchor:'#btnColorPicker',magnetModes:'#btnMagnetModes',
    brightness:'#btnBrightnessEvo',contrast:'#btnBrightnessEvo',pause:'#btnPlayPauseLife',palette:'#btnPalette',
    invert:'#btnInvert',random:'#btnRandom',undo:'#btnUndo'
   }[id];
@@ -46,7 +46,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
    const spotlight=page.locator(target);
    assert(await spotlight.evaluate((e,z)=>Number(getComputedStyle(e).zIndex)>z,shade.zIndex));
    assert.equal(await page.locator('.startup-intro-spotlight').count(),1);
-   const shouldPulse=['sort','pause','palette','invert','random','undo'].includes(id);
+   const shouldPulse=['sort','anchor','pause','palette','invert','random','undo'].includes(id);
    assert.equal(await page.locator('.startup-intro-pulse').count(),Number(shouldPulse));
    if(shouldPulse){
     const accent=await spotlight.evaluate(e=>{
