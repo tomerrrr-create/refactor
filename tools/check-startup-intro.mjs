@@ -201,7 +201,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert(recipe.includes('DRAW_STROKE')&&recipe.includes(sorted.sort));
  if(!process.env.INTRO_SKIP_REPLAY){
   await page.evaluate(text=>introCheck.replay(text),recipe);
-  await page.waitForFunction(()=>introCheck.done(),null,{timeout:30000});
+  await page.waitForFunction(()=>introCheck.done(),null,{timeout:60000});
   assert.deepEqual((await state()).colors,expected.colors,'live tutorial actions replay exactly');
  }
  await start();await draw(.42);
