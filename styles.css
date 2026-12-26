@@ -683,7 +683,14 @@ body {
 @keyframes save-reset-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .save-reset-dialog[open] { animation: none; } }
 
+/* Technicians and Save use the same solid New-York Autumn tiles. */
+:is(#btnSaveProjectIdea, #btnShowIntroStartMenu) { --action-tile-surface: #cd853f; }
+:is(#btnSaveLogger, #btnTechnicianHelp) { --action-tile-surface: #607d8b; }
+:is(#btnResetLogger, #btnTechnicianUpdate) { --action-tile-surface: #c2a14a; }
+:is(#btnLoadProjectIdea, #btnTechnicianOrigin) { --action-tile-surface: #8b3a3a; }
+
 .save-tile {
+  background-color: var(--action-tile-surface);
   width: 90px;
   height: 90px;
   border-radius: 12px;
@@ -1955,34 +1962,18 @@ button, .ctrl {
     gap:10px; margin-block-end:18px;
 }
 .technician-learning-card {
-    display:grid; justify-items:start; align-content:start; gap:13px;
-    box-sizing:border-box; min-width:0; min-height:124px; padding:16px 14px;
-    border:1px solid var(--technician-card-edge); border-radius:12px;
-    background:var(--technician-card-surface);
-    color:var(--technician-peach); font:inherit; text-align:start; cursor:pointer;
-    transition:background .2s, border-color .2s;
+    display:grid; justify-items:center; align-content:center; gap:9px;
+    box-sizing:border-box; min-width:0; min-height:108px; padding:12px 9px;
+    font:inherit; text-align:center; cursor:pointer;
 }
-#btnShowIntroStartMenu {
-    --technician-card-edge:color-mix(in srgb, var(--technician-gold) 55%, var(--technician-bark));
-    --technician-card-surface:linear-gradient(150deg, color-mix(in srgb, var(--technician-clay) 65%, var(--technician-bark)), var(--technician-bark));
-    --technician-card-icon:var(--technician-gold);
-}
-#btnTechnicianHelp {
-    --technician-card-edge:color-mix(in srgb, var(--technician-slate) 60%, var(--technician-peach));
-    --technician-card-surface:linear-gradient(150deg, color-mix(in srgb, var(--technician-slate) 62%, var(--technician-bark)), var(--technician-bark));
-    --technician-card-icon:var(--technician-peach);
-}
-.technician-learning-card svg { width:29px; height:29px; color:var(--technician-card-icon); }
-.technician-learning-copy { display:grid; gap:4px; min-width:0; }
+.technician-learning-card svg { width:27px; height:27px; stroke-width:1.65; }
+.technician-learning-copy { display:grid; gap:3px; min-width:0; }
 .technician-learning-copy strong { font-size:15px; font-weight:650; line-height:1.2; text-wrap:balance; }
-.technician-learning-copy small {
-    color:color-mix(in srgb, var(--technician-peach) 78%, var(--technician-slate));
-    font-size:12px; line-height:1.3;
+.technician-learning-copy small { font-size:12px; line-height:1.3; text-wrap:balance; }
+@media (max-width:380px) {
+    .technician-learning-card { align-content:start; }
+    .technician-learning-copy strong { min-block-size:2.4em; align-content:center; }
 }
-@media (hover:hover) {
-    .technician-learning-card:hover { border-color:var(--technician-card-icon); }
-}
-.technician-learning-card:active { background:color-mix(in srgb, var(--technician-card-icon) 22%, var(--technician-bark)); }
 .technician-reset-button.reset-complete svg { animation: workspace-reset-orbit .9s ease-in-out; }
 #workspaceResetStatus { margin: 10px 0 0; }
 .technician-update-section .init-settings-note { margin: 8px 0 0; }
@@ -2556,15 +2547,6 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 /* Technician settings share the picker's bounded frame, retaining their
    existing type and control sizes. Only the settings body scrolls. */
 #technicianDialog {
-    /* New-York Autumn palette swatches. The darker blends keep titles legible. */
-    --technician-bark:#190f0b;
-    --technician-clay:#5d4037;
-    --technician-slate:#37474f;
-    --technician-red:#8b3a3a;
-    --technician-coral:#ff7f50;
-    --technician-peach:#f4a460;
-    --technician-gold:#daa520;
-    --technician-orange:#ff8c00;
     width: min(480px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
     height: min(80vh, 720px);
@@ -2603,23 +2585,25 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     #technicianSettingsScroll::-webkit-scrollbar-thumb:hover { background: #927a4e; }
 }
 
-/* New-York Autumn accents belong only to the four featured actions. */
-#technicianDialog #btnTechnicianUpdate {
-    color:var(--technician-orange); font-weight:600;
-    border-color:color-mix(in srgb, var(--technician-orange) 67%, var(--technician-bark));
-    background:color-mix(in srgb, var(--technician-orange) 12%, var(--technician-bark));
+#technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin) {
+    border:0; border-radius:12px;
+    background:var(--action-tile-surface); color:#090909;
+    transition:translate .2s ease-out, box-shadow .2s ease-out;
 }
-#technicianDialog #btnTechnicianUpdate:enabled:hover {
-    color:var(--technician-peach);
-    background:color-mix(in srgb, var(--technician-orange) 21%, var(--technician-bark));
+#technicianDialog :is(#btnTechnicianUpdate, #btnTechnicianOrigin) { font-weight:650; }
+#technicianDialog #btnTechnicianOrigin { color:#fff5ec; }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+    #technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin):enabled:hover {
+        translate:0 -2px; box-shadow:0 6px 12px #0005;
+    }
 }
-#technicianDialog #btnTechnicianOrigin {
-    color:var(--technician-coral); border-color:var(--technician-red);
-    background:color-mix(in srgb, var(--technician-red) 28%, var(--technician-bark));
-}
-#technicianDialog #btnTechnicianOrigin:hover { border-color:var(--technician-coral); }
 #technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin):focus-visible {
-    outline:2px solid var(--technician-peach); outline-offset:3px;
+    outline:2px solid #ffe7a0; outline-offset:3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    #technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin) {
+        transition:none;
+    }
 }
 .technician-footer {
     flex-shrink:0; display:flex; justify-content:flex-start;
@@ -2634,13 +2618,6 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 .technician-studio-link svg { width:13px; height:13px; }
 .technician-studio-link:hover { color:#e3c677; }
 .technician-studio-link:focus-visible { outline:2px solid #ffe7a0; outline-offset:2px; }
-@media (max-width:430px) {
-    .technician-learning-copy strong { min-block-size:2.4em; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .technician-learning-card { transition:none; }
-}
-
 /* Palette picker: load only one group into the scrollable colour catalogue. */
 #paletteModal .palette-picker-panel, #startupPaletteDialog.palette-picker-panel {
     max-width: 480px;

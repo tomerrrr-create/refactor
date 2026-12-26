@@ -61,9 +61,21 @@ try {
   const menuBackground=await page.locator('#technicianDialog').evaluate(e=>getComputedStyle(e).backgroundImage);
   assert(menuBackground.includes('rgb(40, 37, 30)')&&menuBackground.includes('rgb(23, 25, 24)'), 'Debug uses its original panel colors');
   assert.equal(await page.locator('#btnReopenOpeningChoice').evaluate(e=>getComputedStyle(e).color),'rgb(213, 170, 72)');
-  const updateColor=await page.locator('#btnTechnicianUpdate').evaluate(e=>getComputedStyle(e).color);
-  assert.equal(updateColor,'rgb(255, 140, 0)','Update uses New-York Autumn orange');
+  for(const [id,saveId,ink] of [
+   ['btnShowIntroStartMenu','btnSaveProjectIdea','rgb(9, 9, 9)'],
+   ['btnTechnicianHelp','btnSaveLogger','rgb(9, 9, 9)'],
+   ['btnTechnicianUpdate','btnResetLogger','rgb(9, 9, 9)'],
+   ['btnTechnicianOrigin','btnLoadProjectIdea','rgb(255, 245, 236)']
+  ]){
+   const fill=await page.locator('#'+saveId).evaluate(e=>getComputedStyle(e).backgroundColor);
+   const appearance=await page.locator('#'+id).evaluate(e=>{
+    const style=getComputedStyle(e);
+    return {fill:style.backgroundColor,ink:style.color,image:style.backgroundImage,radius:style.borderRadius};
+   });
+   assert.deepEqual(appearance,{fill,ink,image:'none',radius:'12px'},id+' uses a solid Save tile color and contrasting text');
+  }
   assert.equal(await page.locator('#technicianStartupTitle').count(),0);
+  await page.locator('#technicianSettingsScroll').evaluate(e=>{e.scrollTop=0;});
   await page.screenshot({path:'/tmp/technician-cards-'+(touch?'touch':'mouse')+'.png'});
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
   const settings=await page.evaluate(()=>abTest.settings());
