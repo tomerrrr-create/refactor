@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
+import { SORT_MODES } from '../js/colors.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../',import.meta.url));
 let app=await readFile(root+'js/app.js','utf8');
@@ -39,7 +40,8 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
    invert:'#btnInvert',random:'#btnRandom',undo:'#btnUndo'
   }[id];
   const shade=await dimming();
-  assert.equal(shade.visible,Boolean(target),'dimming matches the step '+id);
+  assert.equal(shade.visible,Boolean(target)||id==='finish','dimming matches the step '+id);
+  if(id==='finish')assert.equal(shade.color,'rgba(0, 0, 0, 0.95)');
   if(target){
    assert.equal(shade.color,'rgba(0, 0, 0, 0.7)');
    assert.equal(shade.pointerEvents,'none');
@@ -187,18 +189,41 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await tap('#btnUndo');await phase('finish');
  assert.deepEqual((await state()).colors,beforeRandom.colors);
  assert.equal((await state()).future,1);
- assert.equal(await page.locator('#btnPalette.startup-intro-target,#btnColorPicker.startup-intro-target').count(),2);
- const center=id=>page.locator(id).evaluate(e=>{const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2];});
- const [cardX,cardY]=await center('#startupIntroCard'),[boardX,boardY]=await center('#board');
- assert(Math.abs(cardX-boardX)<=2&&Math.abs(cardY-boardY)<=2,'the closing card is centered on the board');
- await drag('#btnPalette',0,-48);await page.locator('#paletteModal.modal-visible').waitFor();
- await page.locator('#btnPaletteModalClose').press('Escape');
- await page.locator('#paletteModal').waitFor({state:'hidden'});await phase('finish');
- await tap('#startupIntroAction');
- assert(await page.locator('#startupIntro').isHidden());assert(!(await state()).playing);
- assert.equal(await page.locator('.startup-intro-target,.startup-intro-pulse').count(),0);
+ assert(await page.locator('#controlsContainer').evaluate(e=>e.inert));
+ assert(await page.locator('#board').evaluate(e=>e.inert));
+ assert.equal(await page.locator('#startupIntroCard').getAttribute('aria-modal'),'true');
+ assert.deepEqual(await page.locator('#startupIntroSortSymbols [data-finale-sort]').evaluateAll(icons=>icons.map(icon=>icon.dataset.finaleSort)),SORT_MODES.map(({method})=>method));
+ assert.deepEqual(await page.locator('[data-finale-symbol]').evaluateAll(icons=>icons.map(icon=>icon.dataset.finaleSymbol)),['tornado','squares','diamond','circles','tree']);
+ await page.locator('#startupIntroCard').evaluate(e=>Promise.allSettled(e.getAnimations().map(a=>a.finished)));
+ assert(await page.locator('#startupIntroCard').evaluate(card=>{
+  const rect=card.getBoundingClientRect(),board=document.getElementById('board').getBoundingClientRect();
+  const left=Math.max(8,Math.min(document.documentElement.clientWidth-rect.width-8,board.left+(board.width-rect.width)/2));
+  const top=Math.max(8,Math.min(innerHeight-rect.height-8,board.top+(board.height-rect.height)/2));
+  return Math.abs(rect.left-left)<=2&&Math.abs(rect.top-top)<=2;
+ }),'the closing card is centered on the board within the viewport');
  const expected=await state(),recipe=await page.evaluate(()=>introCheck.recipe());
  assert(recipe.includes('DRAW_STROKE')&&recipe.includes(sorted.sort));
+
+ await tap('#startupIntroAction');
+ await page.locator('#startupIntro').waitFor({state:'hidden'});
+ const fresh=await state();
+ assert.equal(fresh.active,'gravitationalSort');
+ assert.equal(fresh.gravityDirection,'up');
+ assert.equal(fresh.gen,0);
+ assert(!fresh.playing);
+ assert.equal(fresh.history,expected.history);
+ assert.equal(fresh.future,expected.future);
+ assert.deepEqual(fresh.logs,expected.logs);
+ assert.equal(fresh.paletteName,expected.paletteName);
+ assert.equal(fresh.sort,expected.sort);
+ assert.equal(fresh.brush,expected.brush);
+ assert.equal(fresh.brushSize,expected.brushSize);
+ assert.equal(fresh.brightness,'off');
+ assert.deepEqual(fresh.colors,expected.colors,'the closing action preserves the current artwork');
+ assert.equal(await page.locator('#controlsContainer[inert],#board[inert],.startup-intro-finale-dim,.startup-intro-target,.startup-intro-pulse').count(),0);
+ await drag('#btnPalette',0,-48);await page.locator('#paletteModal.modal-visible').waitFor();
+ await page.locator('#btnPaletteModalClose').press('Escape');
+ await page.locator('#paletteModal').waitFor({state:'hidden'});
  if(!process.env.INTRO_SKIP_REPLAY){
   await page.evaluate(text=>introCheck.replay(text),recipe);
   await page.waitForFunction(()=>introCheck.done(),null,{timeout:60000});
