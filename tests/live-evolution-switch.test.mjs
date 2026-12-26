@@ -29,7 +29,7 @@ function harness() {
         C:{PALETTES:[{originalColors:[]}]}, activePaletteIndex:0, palette:()=>[], getCracksBrush:()=>({color:null,rainbow:false}), getCracksGrowth:()=>({branchChance:65,branchInterval:11,curvature:100}), getCracksMaterial:()=>({enabled:false,strength:40}), dom, window: {}, artRecipeLog: [], isMacroLoaded: false, isExecutingMacroCommand: false,
         setSimulationRunning(value) { c.runningAppearance = value; }, isLifePlaying: false, isBreathing: false, armedSimulation: null, currentGenerationCount: 0, currentSortMethod: 'luminance',
         boardState: [{k: 1}, {k: 2}], simulationStartState: null, simulationHasBrushInput: false,
-        animationFrameId: null, history: [], queued: [], brushFinishes: 0,
+        animationFrameId: null, polyrhythmPaletteFrameVisible: false, history: [], queued: [], brushFinishes: 0,
         Simulations: {resetMagnetCaches() {}, resetGravitationalSortCaches() {}},
         brightnessEvoMode: 'off', dlaMode: 'off', breatheEvoMode: 'off', gsMode: 'off', spiralMode: 'off', magnetMode: 'off',
         turingState: null, TURING_INTRO_VERSION, replayTuringRules:null, replayTuringVersion:1, replayTuringHistory:false, turingRuntimeHistoryEnabled:false, spiralRules: {method: 'b'}, gravitationalSortRules: {direction: 'up'},
@@ -50,7 +50,7 @@ function harness() {
         createIslandsSession: () => ({mode:'classic',seed:42,state:42,steps:0}), logIslandsSessionStart() {},
         restoreIslandsSession: r => ({...r}), syncDlaCrystalState() {}, initializeDla() {} });
     for (const name of ['updateUndoRedoButtons','updateBrightnessEvoButtonUI','updateDlaButtonUI','updateErosionButtonUI',
-        'updateBreatheEvoButtonUI','updateGravitationalSortButtonUI','updateSpiralButtonUI','updateMagnetButtonUI',
+        'updateBreatheEvoButtonUI','updatePolyrhythmButtonUI','updateGravitationalSortButtonUI','updateSpiralButtonUI','updateMagnetButtonUI',
         'updateBrushAnchorIndicator','updateGameOfLifeButtonUI','updateChiFlowButtonUI','updateIslandsButtonUI','updateNudgeButtonUI']) c[name] = () => {};
     c.gameLoop = () => { c.currentGenerationCount++; c.animationFrameId = c.requestAnimationFrame(c.gameLoop); };
     vm.runInContext(section('let replayMagnetCombinedField =', 'let chiFlowRules ='), c);

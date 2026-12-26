@@ -28,7 +28,7 @@ function harness() {
         modals: {}, window: { logArtEvent() {} }, n: 1, separatorPx: 0,
         updateGlowEffect() {}, updateColorPickerButtonUI() {}, updatePaletteHeader() {},
         updateSortButtonUI() {}, updateSeparatorButtonUI() {}, updateErosionButtonUI() {}, applySeparator() {}, updateSymmetryUI() {}, renderToScreen() {},
-        getText: key => key, spiralMode: 'off', spiralRules: {}, fibonacciState: null, armedSimulation: null
+        getText: key => key, spiralMode: 'off', spiralRules: {}, fibonacciState: null, polyrhythmState: null, isLifePlaying: false, armedSimulation: null
     });
     vm.runInContext(excerpt('function palette()', 'function getErosionRecordingRules()'), ctx);
     vm.runInContext('function restoreSeparatorWidth(value) { separatorPx = value; } function fitCurrentSeparator() {}', ctx);
