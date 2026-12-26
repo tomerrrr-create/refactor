@@ -246,7 +246,7 @@ test('single-cell blocks preserve pair swaps and round-trip as a preset and unif
 test('each Polyrhythm slot round-trips its own controls and display preference',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  assert.deepEqual(slots.map(s=>[s.ratio.horizontal,s.ratio.vertical,s.rotation.size,s.rotation.skipPercent,s.rotation.steps]),[
-  [4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,2,0,1]
+  [4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,8,0,1],[4,8,2,0,1],[4,8,2,0,1],[4,8,1,0,1]
  ]);
  const settings=defaultWorkspaceSettings();
  slots[1]={ratio:{horizontal:3,vertical:11},rotation:{size:4,skipPercent:8,steps:3},blendSharedBeat:false,reduceFlicker:false,smoothTransition:false,rotationFramesOnly:false,blockRotationOnly:true,enabled:true};
@@ -294,6 +294,41 @@ test('The Default preset rotates without pair swaps and colors only on alternate
  assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(state))),state);
 });
 
+test('the third Circular preset cycles colors every other turn without moving single-cell blocks',()=>{
+ const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
+ const circularCycle=POLYRHYTHM_CYCLE.filter(index=>slots[index].enabledInDualMode);
+ const index=circularCycle[2];
+ const slot=slots[index];
+ assert.equal(POLYRHYTHM_PRESETS[index].name,'chordCircle');
+ assert.equal(slot.blockRotationOnly,true);
+ assert.equal(slot.paletteTone,'cycle');
+ assert.equal(slot.circularMean,undefined);
+ assert.equal(slot.paletteAlternate,true);
+
+ const group=DEFAULT_POLYRHYTHM_BLOCK_GROUPS.circles;
+ const rotation=polyrhythmGroupRotation(slot,group);
+ assert.deepEqual(rotation,{size:1,skipPercent:0,direction:'clockwise',steps:1,disableShift:false});
+ const board=makeBoard(3);
+ const initial=colors(board);
+ const state=createPolyrhythmState(3,slot.ratio,false,rotation,0,'linear',slot.paletteTone,{
+  ...slot,presetIndex:index,centerBlocks:group.centerBlocks,perimeterWidth:group.perimeterWidth
+ });
+ for(let generation=1;generation<=4;generation++){
+  runPolyrhythmGeneration(3,board,state,undefined,9);
+  if(generation<4) assert.deepEqual(colors(board),initial);
+ }
+ assert.notDeepEqual(colors(board),initial);
+ assert.deepEqual(restorePolyrhythmState(JSON.parse(JSON.stringify(state))),state);
+
+ // An explicitly saved cycle still retains its own slot settings.
+ slots[index]={...slot,rotation:{...slot.rotation,size:2},blockRotationOnly:undefined};
+ const settings=defaultWorkspaceSettings();
+ settings.cycles.polyrhythm=slots;
+ const saved=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).cycles.polyrhythm[index];
+ assert.equal(saved.rotation.size,2);
+ assert.equal(saved.blockRotationOnly,undefined);
+});
+
 test('current three-slot exports gain Chord without changing saved settings',()=>{
  const slots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
  const previous=slots.slice(0,3);
@@ -316,7 +351,7 @@ test('cycle membership is independent of editable slots and requires one enabled
  assert.deepEqual(POLYRHYTHM_CYCLE.map(index=>{
   const group=DEFAULT_POLYRHYTHM_BLOCK_GROUPS[polyrhythmUnifiedBlockGroup(index)];
   return polyrhythmGroupRotation(slots[index],group).size;
- }),[10,10,10,2,2,2,10]);
+ }),[10,10,10,2,2,1,10]);
  const settings=defaultWorkspaceSettings();
  settings.cycles.polyrhythm=slots;
  slots[0].enabled=false;
