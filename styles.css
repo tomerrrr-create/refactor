@@ -811,19 +811,43 @@ body {
     position:fixed; inset:0; margin:auto;
     box-sizing:border-box; width:min(360px, calc(100vw - 32px));
     max-height:calc(100dvh - 32px); overflow:auto;
-    padding:48px 22px 16px;
+    padding:16px 22px 12px;
     border:1px solid #bc9b576b; border-radius:20px;
     background:radial-gradient(ellipse at 48% 0%, #44341c, #171611 75%);
     color:#f5dfb4;
     box-shadow:0 20px 64px #000a;
     text-align:center;
+    opacity:0; translate:0 8px;
+    pointer-events:none;
+    transition:opacity 220ms ease, translate 220ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
 }
 .help-choice-dialog[open] {
     display:flex; flex-direction:column; align-items:stretch; gap:9px;
-    animation:help-choice-enter 220ms ease-out both;
+    opacity:1; translate:0 0;
+    pointer-events:auto;
 }
-.help-choice-dialog::backdrop { background:#000c; }
-.help-choice-dialog .modal-dismiss { color:#e5cc97; }
+.help-choice-dialog::backdrop {
+    background:#000c; opacity:0; pointer-events:none;
+    transition:opacity 220ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
+}
+.help-choice-dialog[open]::backdrop { opacity:1; pointer-events:auto; }
+@starting-style {
+    .help-choice-dialog[open] { opacity:0; translate:0 8px; }
+    .help-choice-dialog[open]::backdrop { opacity:0; }
+}
+.help-choice-symbols {
+    display:flex; justify-content:center; align-items:center; gap:clamp(8px, 3vw, 15px);
+    min-height:60px; direction:ltr;
+    color:#d7b87d;
+}
+.help-choice-symbols svg { width:clamp(21px, 7vw, 29px); height:auto; }
+.help-choice-symbols svg:is(:first-child, :last-child) { color:#b7a584; translate:0 6px; }
+.help-choice-symbols svg:nth-child(3) {
+    box-sizing:content-box; padding:9px; width:29px;
+    border:1px solid #e8c17b52; border-radius:50%;
+    background:#e8c17b10; color:#f6d77f;
+    box-shadow:0 0 24px #efbe5c24;
+}
 .help-choice-start {
     display:flex; align-items:center; justify-content:center; gap:10px;
     min-height:58px; padding:10px 13px;
@@ -844,12 +868,8 @@ body {
 .help-choice-reference:hover { color:#fff0c8; }
 .help-choice-note { margin:0; color:#d6c5a6; font-size:12px; line-height:1.4; }
 .help-choice-dialog button:focus-visible { outline:2px solid #ffe8a4; outline-offset:3px; }
-@keyframes help-choice-enter {
-    from { opacity:0; translate:0 5px; }
-    to { opacity:1; translate:0 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-    .help-choice-dialog[open] { animation:none; }
+    .help-choice-dialog, .help-choice-dialog::backdrop { transition:none; }
 }
 .help-interactive-guide {
     position:relative;

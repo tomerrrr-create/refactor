@@ -80,6 +80,28 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await tap(helpControl);
  const chooser=page.locator('#helpChoiceDialog');
  await chooser.waitFor({state:'visible'});
+ assert.equal(await chooser.locator('button').count(),2,'the chooser has just the two help actions');
+ assert.equal(await chooser.locator('#helpChoiceSymbols > svg:visible').count(),5);
+ assert.deepEqual(await chooser.locator('#helpChoiceSymbols > svg').nth(2).locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),
+  await page.locator('#iconGsUp path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))));
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('#helpChoiceDialog')).opacity==='1');
+ await chooser.evaluate(dialog=>dialog.addEventListener('transitionrun',function onFade(event){
+  if(event.propertyName!=='opacity'||event.pseudoElement||dialog.open)return;
+  dialog.dataset.fadedOut='true';
+  dialog.removeEventListener('transitionrun',onFade);
+ }));
+ if(touch)await page.touchscreen.tap(4,4);else await page.mouse.click(4,4);
+ await chooser.waitFor({state:'hidden'});
+ assert.equal(await chooser.getAttribute('data-faded-out'),'true','outside dismissal plays the exit fade');
+ assert.equal(await page.locator(helpControl).evaluate(e=>document.activeElement===e),true);
+ assert.deepEqual(await state(),baseline,'outside dismissal leaves the board and simulation intact');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await tap(helpControl);
+ assert.equal(await chooser.evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
+ await page.keyboard.press('Escape');
+ await chooser.waitFor({state:'hidden'});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await tap(helpControl);
  assert(await page.locator('#btnHelpStartGuide').isEnabled());
  assert(await page.locator('#helpModal').isHidden());
  await tap('#btnHelpControlsRules');
@@ -92,7 +114,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await tap('#btnHelpModalClose');await page.locator('#helpModal').waitFor({state:'hidden'});
  assert.equal(await page.locator(helpControl).evaluate(e=>document.activeElement===e),true);
  await tap(helpControl);await tap('#btnHelpStartGuide');await phase('draw');
- assert(await chooser.isHidden());
+ await chooser.waitFor({state:'hidden'});
  assert.equal(await page.locator('#startupIntroCard button:visible').count(),1);
  assert(await page.locator('#startupIntroAction .startup-intro-action-tile').isVisible());
  assert(!await page.locator('#helpModal').evaluate(e=>e.classList.contains('modal-visible')));

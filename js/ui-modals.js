@@ -2303,6 +2303,14 @@ export function initializeModals(appContext) {
     const helpChoice = document.getElementById('helpChoiceDialog');
     const guideStart = document.getElementById('btnHelpStartGuide');
     guideStart.prepend(document.querySelector('#btnShowIntroStartMenu > svg').cloneNode(true));
+    const helpChoiceSymbols = document.getElementById('helpChoiceSymbols');
+    for (const selector of ['#btnGameOfLife > svg', '#btnSandpile > svg', '#iconGsUp', '#iconModeMagnet', '#btnBrightnessEvo > svg']) {
+        const icon = document.querySelector(selector).cloneNode(true);
+        icon.removeAttribute('id');
+        icon.removeAttribute('style');
+        icon.querySelector('[data-brightness-icon="contrast"]')?.remove();
+        helpChoiceSymbols.append(icon);
+    }
     guideStart.addEventListener('click', () => {
         if (!app.canStartTutorial()) return;
         helpChoice.close();
@@ -2313,10 +2321,18 @@ export function initializeModals(appContext) {
         helpChoice.close();
         openHelpModal({ returnFocus });
     });
-    document.getElementById('btnHelpChoiceClose').addEventListener('click', () => helpChoice.close());
+    const isHelpChoiceBackdrop = event => {
+        if (event.target !== helpChoice) return false;
+        const { left, top, right, bottom } = helpChoice.getBoundingClientRect();
+        return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+    };
     // A tap handled on pointerup can also send its synthetic click to the new dialog.
     let helpChoiceHasPointerDown = false;
-    helpChoice.addEventListener('pointerdown', () => { helpChoiceHasPointerDown = true; });
+    let helpChoicePointerDownOutside = false;
+    helpChoice.addEventListener('pointerdown', event => {
+        helpChoiceHasPointerDown = true;
+        helpChoicePointerDownOutside = isHelpChoiceBackdrop(event);
+    });
     helpChoice.addEventListener('click', event => {
         if (event.detail !== 0 && !helpChoiceHasPointerDown) {
             event.preventDefault();
@@ -2324,12 +2340,12 @@ export function initializeModals(appContext) {
         }
     }, true);
     helpChoice.addEventListener('click', event => {
-        if (event.target !== helpChoice) return;
-        const rect = helpChoice.getBoundingClientRect();
-        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) helpChoice.close();
+        if (helpChoicePointerDownOutside && isHelpChoiceBackdrop(event)) helpChoice.close();
     });
     helpChoice.addEventListener('close', () => {
+        if (helpChoice.open) return;
         helpChoiceHasPointerDown = false;
+        helpChoicePointerDownOutside = false;
         if (!app.isStartupIntroActive() && !app.dom.helpModal.classList.contains('modal-visible')) {
             helpChoiceReturnFocus?.focus({ preventScroll: true });
         }
