@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-const c = vm.createContext({});
+const c = vm.createContext({ structuredClone });
 for (const file of ['evolution-cycle-settings.js', 'preset-cycle-membership.js']) {
     vm.runInContext(readFileSync(new URL('../js/' + file, import.meta.url), 'utf8').replace(/^import .*;\n/m, '').replaceAll('export ', ''), c);
 }
