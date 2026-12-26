@@ -7988,6 +7988,9 @@ else if (action.eventName === 'Invert Colors') {
                 brushSize = size; brushShape = shape; settingsProfiles?.scheduleCapture();
             },
             switchToPalette: index => switchToPalette(index, { adapt: true }),
+            getAdjacentPaletteIndex: backwards => backwards
+                ? getPrevPaletteIndex(activePaletteIndex)
+                : getNextPaletteIndex(activePaletteIndex),
             getGameOfLifeRules: () => gameOfLifeRules, setGameOfLifeRules: setPersonalGameOfLifeRules,
             getGameOfLifeCycle: () => ({ slots: gameOfLifeCycle.map(cloneGameOfLifeRules), sources: [...gameOfLifeSources], yoursRules: cloneGameOfLifeRules(personalGameOfLifeRules), index: ['personal', 'shuffle', 'coral'].indexOf(gameOfLifeMode) }),
             setGameOfLifeCycle: (slots, index, sources, yoursRules, genetics = gameOfLifeRules.genetics || 'rgb', deadColor = gameOfLifeRules.deadColor || 'current') => {

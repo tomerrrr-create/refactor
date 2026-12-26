@@ -2658,8 +2658,26 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
     min-height: 0; overflow: hidden; border: 1px solid #b89a5745; border-radius: 16px;
     color: #eaeaea; background: #151715; padding: 0;
 }
-.brush-picker-heading { position: relative; flex-shrink: 0; padding: 10px 48px; border-bottom: 1px solid #b89a572b; }
-.brush-picker-navigation { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.brush-picker-heading { position: relative; flex-shrink: 0; padding: 10px 0; border-bottom: 1px solid #b89a572b; }
+.brush-picker-navigation { display: flex; align-items: center; justify-content: center; gap: clamp(2px, calc(2vw - 4px), 4px); }
+.brush-palette-arrow {
+    display:grid; place-items:center; flex:none;
+    width:clamp(26px, calc(8vw + 1px), 34px); height:44px;
+    padding:0; border:0; border-radius:8px;
+    color:#d9be7d; background:transparent; cursor:pointer; touch-action:manipulation;
+}
+.brush-palette-arrow svg {
+    display:block; width:19px; height:19px; padding:2px;
+    box-sizing:border-box; border:1px solid #b89a5759; border-radius:50%;
+    background:#d5aa480c;
+}
+.brush-palette-arrow:disabled { opacity:.35; cursor:default; }
+.brush-palette-arrow:enabled:is(:hover, :focus-visible) svg {
+    color:#ffdfa0; border-color:#d7b779; background:#d5aa4826;
+}
+@media (max-width:360px) {
+    #colorPickerModal #btnColorPickerCloseTop { width:32px; height:36px; right:3px; padding:7px; }
+}
 .brush-picker-control { position: relative; display: flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 7px; border: 0; background: transparent; color: #d5aa48; border-radius: 6px; cursor: pointer; touch-action: none !important; }
 .brush-picker-control:hover { background: #d5aa4810; }
 .brush-picker-control > svg { width: 24px; height: 24px; }

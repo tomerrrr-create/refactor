@@ -795,7 +795,13 @@
       <header class="brush-picker-heading">
       <div class="brush-picker-navigation" dir="ltr">
         <button id="btnColorPickerSort" type="button" class="brush-picker-control"></button>
+        <button id="btnBrushPalettePrevious" type="button" class="brush-palette-arrow">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg>
+        </button>
         <h2 id="brushPickerTitle"><button id="btnColorPickerPalette" type="button" class="brush-picker-control" aria-haspopup="dialog" aria-controls="paletteModal"><span id="colorPickerPaletteName" aria-hidden="true"></span></button></h2>
+        <button id="btnBrushPaletteNext" type="button" class="brush-palette-arrow">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
+        </button>
         <button id="btnColorPickerSymmetry" type="button" class="brush-picker-control"></button>
       </div>
       <button id="btnColorPickerCloseTop" type="button" class="modal-dismiss" data-i18n-title="saveModal_close">
@@ -814,6 +820,7 @@
         </div>
 
 
+<span id="brushPaletteStatus" class="sr-only" role="status"></span>
 <span id="colorPickerPageStatus" class="sr-only" role="status" aria-live="polite"></span>
         <section class="brush-picker-tools">
           <div class="brush-controls">

@@ -609,6 +609,8 @@ export const translations = {
   palette_groups: {"en": "Palette groups", "he": "קבוצות פלטות", "ru": "Группы палитр", "nl": "Paletgroepen"},
   palette_colors: {"en": "colors", "he": "צבעים", "ru": "цветов", "nl": "kleuren"},
   palette_current: {"en": "Current:", "he": "נוכחית:", "ru": "Текущая:", "nl": "Huidig:"},
+  brush_palette_previous: {en:'Previous palette',he:'הפלטה הקודמת',ru:'Предыдущая палитра',nl:'Vorig palet'},
+  brush_palette_next: {en:'Next palette',he:'הפלטה הבאה',ru:'Следующая палитра',nl:'Volgend palet'},
   brush_page_previous: { en: "Previous colors", he: "עמוד הצבעים הקודם", ru: "Предыдущие цвета", nl: "Vorige kleuren" },
   brush_page_next: { en: "Next colors", he: "עמוד הצבעים הבא", ru: "Следующие цвета", nl: "Volgende kleuren" },
   palette_items: {"en": "items", "he": "פלטות", "ru": "палитр", "nl": "paletten"},

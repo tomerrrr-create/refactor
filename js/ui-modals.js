@@ -710,6 +710,11 @@ function selectRainbow() {
     app.dom.colorPickerSwatches.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
 }
 
+const brushPaletteArrows = [
+    { id: 'btnBrushPalettePrevious', backwards: true, label: 'brush_palette_previous' },
+    { id: 'btnBrushPaletteNext', backwards: false, label: 'brush_palette_next' }
+];
+
 function renderColorPickerContent() {
     const currentPalette = app.C.PALETTES[app.getActivePaletteIndex()];
     const colors = app.getPaletteColors();
@@ -731,6 +736,14 @@ function renderColorPickerContent() {
     paletteButton.setAttribute('aria-label', paletteLabel);
     paletteButton.title = paletteLabel;
     document.getElementById('brushPickerTitle').setAttribute('aria-label', app.getText('brush_picker_title') + ' — ' + getPaletteDisplayName(currentPalette));
+    for (const { id, backwards, label } of brushPaletteArrows) {
+        const button = document.getElementById(id);
+        const adjacent = app.getAdjacentPaletteIndex(backwards);
+        const destination = getPaletteDisplayName(app.C.PALETTES[adjacent]);
+        button.disabled = adjacent === app.getActivePaletteIndex() || app.isSelectingMacroPalette();
+        button.title = app.getText(label) + ' — ' + destination;
+        button.setAttribute('aria-label', button.title);
+    }
     document.getElementById('colorPickerPageStatus').textContent = totalPages > 1 ? app.getText('brush_color_page').replace('{n}', currentPage + 1) : '';
 
     app.dom.colorPickerSwatches.innerHTML = '';
@@ -824,6 +837,7 @@ function openColorPickerModal(targetTileIndex = null, { guardOpeningClick = fals
     colorPickerHoldOpeningClick = guardOpeningClick;
     if (!app.dom.colorPickerModal.classList.contains('modal-visible')) colorPickerReturnFocus = returnFocus;
     app.pointerState.longPressTarget = targetTileIndex;
+    document.getElementById('brushPaletteStatus').textContent = '';
     const selectedColorIndex = app.getSelectedColorIndex();
     app.setColorPickerPage(!app.isRainbowModeActive() && selectedColorIndex >= 0
         ? Math.floor(selectedColorIndex / app.C.COLORS_PER_PAGE) : 0);
@@ -1738,6 +1752,18 @@ export function initializeModals(appContext) {
     compactColorPicker = createCompactColorPicker({modal:app.dom.colorPickerModal,grid:app.dom.colorPickerSwatches,
         toggle:document.getElementById('compactColorsToggle'),onChange:renderColorPickerContent});
     app.dom.colorPickerSwatches.addEventListener('wheel', handlePaletteWheel, { passive: false });
+    for (const { id, backwards } of brushPaletteArrows) {
+        document.getElementById(id).addEventListener('click', () => {
+            const current = app.getActivePaletteIndex();
+            const adjacent = app.getAdjacentPaletteIndex(backwards);
+            if (current === adjacent || app.isBreathing() || app.isSelectingMacroPalette()) return;
+            app.switchToPalette(adjacent);
+            app.setColorPickerPage(0);
+            renderColorPickerContent();
+            app.dom.colorPickerSwatches.closest('.brush-picker-body').scrollTop = 0;
+            document.getElementById('brushPaletteStatus').textContent = getPaletteDisplayName(app.C.PALETTES[adjacent]);
+        });
+    }
     for (const [id, forward] of [['btnColorPagePrevious', false], ['btnColorPageNext', true]]) {
         document.getElementById(id).addEventListener('click', () => {
             if (compactColorPicker?.enabled() || app.C.PALETTES[app.getActivePaletteIndex()].colors.length <= app.C.COLORS_PER_PAGE) return;
