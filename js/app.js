@@ -7753,7 +7753,8 @@ else if (action.eventName === 'Invert Colors') {
         }
         const startupIntro = createStartupIntro({
             board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort, gravity: dom.btnGravitationalSort,
-            brush: dom.btnColorPicker, brightness: dom.btnBrightnessEvo, play: dom.btnPlayPauseLife,
+            chi: dom.btnSandpile, magnet: dom.btnMagnetModes, brush: dom.btnColorPicker,
+            brightness: dom.btnBrightnessEvo, play: dom.btnPlayPauseLife,
             palette: dom.btnPalette, invert: dom.btnInvert, random: dom.btnRandom, undo: dom.btnUndo,
             actionIcons: {
                 animate: dom.btnSandpile.querySelector('svg'), gravity: document.getElementById('iconGsUp'),
@@ -7804,19 +7805,6 @@ else if (action.eventName === 'Invert Colors') {
                 updateChiFlowButtonUI();
                 recordLiveSimulationRules('sandpile');
             },
-            clearBoard: () => {
-                if (isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return;
-                if (isLifePlaying) pauseLife();
-                goDarkAction();
-                if (!isBrushModeOn) setBrushMode(true, true);
-                if (!isRainbowModeActive && selectedColorIndex <= 0) {
-                    const colors = palette();
-                    selectedColor = sortColorsArray(colors, 'luminance').at(-1);
-                    selectedColorIndex = colors.indexOf(selectedColor);
-                    updateGlowEffect();
-                    updateColorPickerButtonUI();
-                }
-            },
             getText, read: () => ({
                 simulation: activeEvolutionControl(), sort: currentSortMethod, playing: isLifePlaying,
                 electric: tutorialChiFlowElectric, gravityDirection: gsMode,
@@ -7827,7 +7815,16 @@ else if (action.eventName === 'Invert Colors') {
                 undo: artRecipeLog.findLastIndex(line => line.includes(' UNDO -> '))
             })
         });
+        const canStartTutorial = () => canInitializeEvolutionBoard() && !isAnimating && !isBreathing && !startupIntro.active();
+        function openStartupTutorial() {
+            if (!canStartTutorial()) return;
+            modals.closeHelpModal();
+            dom.technicianDialog.close();
+            initializeTutorialBoard();
+            startupIntro.start();
+        }
         const contextForModals = {
+            canStartTutorial, openStartupTutorial,
             isStartupIntroActive: startupIntro.active,
             canBrowseEvolutionPreset: simulation => ['gameOfLife','sandpile'].includes(simulation) &&
                 isSimModeActive && armedSimulation === simulation && !isBreathing &&
@@ -8323,13 +8320,7 @@ updateBrightnessEvoButtonUI();
             onPointerUp(e);
         });
         
-        document.getElementById('btnShowIntroStartMenu').addEventListener('click', () => {
-            if (!canInitializeEvolutionBoard() || isAnimating || isBreathing) return;
-            modals.closeHelpModal();
-            dom.technicianDialog.close();
-            initializeTutorialBoard();
-            startupIntro.start();
-        });
+        document.getElementById('btnShowIntroStartMenu').addEventListener('click', openStartupTutorial);
 
         dom.btnRandom.addEventListener('click', (e) => handleCtrlClick(e, randomizeAll));
         dom.macroOverlay.addEventListener('click', (e) => handleCtrlClick(e, stopMacro));
@@ -8684,7 +8675,10 @@ dom.btnWind.addEventListener('keydown', event => {
                 previewEvolutionMode(simulation);
             });
             bindPickerGestures(button, {
-                onTap: () => handleEvolutionTap(simulation, onTap), onOpen,
+                onTap: () => {
+                    if (!startupIntro.activateControl(button)) handleEvolutionTap(simulation, onTap);
+                },
+                onOpen,
                 onSwipeSide: ['gameOfLife','sandpile'].includes(simulation) ? direction => modals.browseEvolutionPreset(simulation,direction) : undefined,
                 canSwipeSide: () => contextForModals.canBrowseEvolutionPreset(simulation) && !evolutionExplanation.isOpen(),
                 onSwipeSideFallback: evolutionDrawer.swipePage,

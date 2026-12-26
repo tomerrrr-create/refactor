@@ -32,16 +32,23 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const phase=async id=>{
   await page.waitForFunction(id=>document.getElementById('startupIntro').dataset.stage===id,id).catch(async error=>{console.error('Expected stage',id,'actual',await page.locator('#startupIntro').getAttribute('data-stage'));await page.screenshot({path:'/tmp/intro-failure-'+touch+'.png'});throw error;});
   assert(await page.locator('#startupIntroCard').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'instruction fits viewport '+id);
-  const target=id==='sideways'?'#btnGravitationalSort':id==='sort'?'#btnCycleSort':null;
+  const target={
+   draw:'#btnSandpile',flow:'#btnGravitationalSort',gravity:'#btnGravitationalSort',sideways:'#btnGravitationalSort',
+   sort:'#btnCycleSort',magnet:'#btnMagnetModes',magnetModes:'#btnMagnetModes',
+   brightness:'#btnBrightnessEvo',contrast:'#btnBrightnessEvo',pause:'#btnPlayPauseLife',palette:'#btnPalette',
+   invert:'#btnInvert',random:'#btnRandom',undo:'#btnUndo'
+  }[id];
   const shade=await dimming();
   assert.equal(shade.visible,Boolean(target),'dimming matches the step '+id);
   if(target){
    assert.equal(shade.color,'rgba(0, 0, 0, 0.7)');
    assert.equal(shade.pointerEvents,'none');
-   for(const button of [target,'#btnPlayPauseLife']){
-    assert(await page.locator(button).evaluate((e,z)=>Number(getComputedStyle(e).zIndex)>z,shade.zIndex));
-    await page.locator(button).click({trial:true});
-   }
+   const spotlight=page.locator(target);
+   assert(await spotlight.evaluate((e,z)=>Number(getComputedStyle(e).zIndex)>z,shade.zIndex));
+   assert.equal(await page.locator('.startup-intro-spotlight').count(),1);
+   assert.equal(await spotlight.evaluate(e=>e.classList.contains('startup-intro-frame')),['pause','palette'].includes(id));
+   assert.equal(await spotlight.evaluate(e=>e.classList.contains('startup-intro-glow')),id==='sort');
+   await spotlight.click({trial:true});
    assert(await panel.evaluate(e=>document.getElementById('board').getBoundingClientRect().bottom<=e.getBoundingClientRect().top));
    await page.locator('#startupIntroSkip').click({trial:true});
   }
@@ -54,7 +61,15 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const start=async()=>{await page.evaluate(()=>introCheck.tech());await tap('#btnShowIntroStartMenu');await phase('draw');};
  assert(await page.locator('#startupIntro').isHidden(), 'normal opening does not launch the tutorial');
  const baseline=await state();assert.equal(baseline.n,249);
- await start();
+ const helpControl=await page.locator('#btnEvolutionHelp').isVisible()?'#btnEvolutionHelp':'#btnTutorial';
+ await tap(helpControl);
+ if(!await page.locator('.help-interactive-guide').isVisible()) await tap('#helpTabEvolution');
+ assert(await page.locator('.help-evolution-guide-header').getByRole('heading').isVisible());
+ assert.equal(await page.locator('.help-interactive-guide').evaluate(e=>getComputedStyle(e,'::before').animationName),'help-guide-shimmer');
+ await tap('.help-interactive-guide');await phase('draw');
+ assert.equal(await page.locator('#startupIntroCard button:visible').count(),1);
+ assert(await page.locator('#startupIntroAction .startup-intro-action-tile').isVisible());
+ assert(!await page.locator('#helpModal').evaluate(e=>e.classList.contains('modal-visible')));
  assert.deepEqual(await page.locator('#startupIntroAction svg circle').evaluateAll(dots=>dots.map(dot=>dot.outerHTML)),
   await page.locator('#btnSandpile [data-chi-particles] circle').evaluateAll(dots=>dots.map(dot=>dot.outerHTML)));
  assert.equal(await page.locator('#startupIntroAction svg').getAttribute('aria-hidden'),'true');
@@ -86,7 +101,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  }
  await draw(.38);
  assert((await state()).logs.some(v=>v.includes(' DRAW_STROKE -> ')));
- await tap('#startupIntroAction');await phase('flow');
+ await tap('#btnSandpile');await phase('flow');
  const chiRun=await state();assert.equal(chiRun.active,'sandpile');assert(chiRun.playing);
  assert(chiRun.electric);assert.deepEqual(chiRun.chi,{awakening:[3,4,5,6,7,8],flow:[1],reach:0});
  assert.deepEqual(chiRun.chiCycle,demo.chiCycle,'Electric does not replace a personal preset');
@@ -107,7 +122,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await tap('#btnCycleSort');await phase('magnet');
  const sorted=await state();assert.notEqual(sorted.sort,gravityRun.sort);assert(sorted.playing);assert.equal(sorted.gravityDirection,'right');
  assert(await page.locator('#startupIntroAction svg').isVisible());
- await tap('#startupIntroAction');await phase('anchor');
+ await tap('#btnMagnetModes');await phase('anchor');
  const magnet=await state();assert.equal(magnet.active,'magnet');assert(magnet.playing);
  const brush=page.locator('#btnColorPicker');
  if(touch){
@@ -122,11 +137,15 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  }
  await phase('magnetDraw');
  assert.equal((await state()).brush,magnet.anchor);
- await draw(.47);await phase('life');
+ await draw(.47);await phase('magnetModes');
+ const firstMagnetMode=await page.locator('#btnMagnetModes').getAttribute('aria-label');
+ await tap('#btnMagnetModes');await phase('magnetModes');
+ assert.notEqual(await page.locator('#btnMagnetModes').getAttribute('aria-label'),firstMagnetMode);
+ await tap('#startupIntroAction');await phase('life');
  assert((await state()).logs.slice(magnet.logs.length).some(v=>v.includes(' DRAW_STROKE -> ')));
  await tap('#startupIntroAction');await phase('brightness');
  assert.equal((await state()).active,'gameOfLife');assert((await state()).playing);
- await tap('#startupIntroAction');await phase('contrast');
+ await tap('#btnBrightnessEvo');await phase('contrast');
  assert.equal((await state()).brightness,'brightness');
  await tap('#btnBrightnessEvo');await phase('pause');
  assert.equal((await state()).brightness,'contrast');assert((await state()).playing);
@@ -148,6 +167,9 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert.deepEqual((await state()).colors,beforeRandom.colors);
  assert.equal((await state()).future,1);
  assert.equal(await page.locator('#btnPalette.startup-intro-target,#btnColorPicker.startup-intro-target').count(),2);
+ const center=id=>page.locator(id).evaluate(e=>{const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2];});
+ const [cardX,cardY]=await center('#startupIntroCard'),[boardX,boardY]=await center('#board');
+ assert(Math.abs(cardX-boardX)<=2&&Math.abs(cardY-boardY)<=2,'the closing card is centered on the board');
  await drag('#btnPalette',0,-48);await page.locator('#paletteModal.modal-visible').waitFor();
  await tap('#btnPaletteModalClose');await phase('finish');
  await tap('#startupIntroAction');
@@ -160,11 +182,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
   await page.waitForFunction(()=>introCheck.done(),null,{timeout:30000});
   assert.deepEqual((await state()).colors,expected.colors,'live tutorial actions replay exactly');
  }
- await start();await tap('#startupIntroClear');
- await page.waitForFunction(()=>new Set(introCheck.state().colors).size===1);
- await phase('draw');
- await draw(.42);
- assert(new Set((await state()).colors).size>1,'the brush remains visible on a cleared board');
+ await start();await draw(.42);
  await tap('#startupIntroAction');await page.keyboard.press('Escape');
  await page.waitForTimeout(300);assert(await page.locator('#startupIntro').isHidden());
  assert((await state()).playing,'Escape dismisses the guide and leaves the run active');

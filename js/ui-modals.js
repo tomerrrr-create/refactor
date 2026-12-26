@@ -1032,6 +1032,16 @@ function createEvolutionGuide() {
     introTitle.tabIndex = -1;
     introTitle.className = 'help-evolution-guide-title';
     introTitle.textContent = app.getText('help_how_it_works');
+    const header = document.createElement('header');
+    header.className = 'help-evolution-guide-header';
+    const guideButton = document.createElement('button');
+    guideButton.type = 'button';
+    guideButton.className = 'help-interactive-guide';
+    guideButton.setAttribute('aria-controls', 'startupIntro');
+    guideButton.textContent = app.getText('help_interactive_guide');
+    guideButton.disabled = !app.canStartTutorial();
+    guideButton.addEventListener('click', app.openStartupTutorial);
+    header.append(introTitle, guideButton);
     const introSteps = document.createElement('ol');
     introSteps.className = 'help-evolution-steps';
     introSteps.setAttribute('role', 'list');
@@ -1087,7 +1097,7 @@ function createEvolutionGuide() {
         }
         introSteps.appendChild(step);
     }
-    evolutionIntro.append(introTitle, introSteps, createHelpJump('help_evolution_to_drawing', 'creation', 'help-creation-draw'));
+    evolutionIntro.append(header, introSteps, createHelpJump('help_evolution_to_drawing', 'creation', 'help-creation-draw'));
     return evolutionIntro;
 }
 

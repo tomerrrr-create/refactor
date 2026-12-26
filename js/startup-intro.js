@@ -32,37 +32,37 @@ export function initializeIntroPreferences() {
 }
 
 export function createStartupIntro({
-    board, controls, sort, gravity, brush, brightness, play, palette, invert, random, undo,
+    board, controls, sort, gravity, chi, magnet, brush, brightness, play, palette, invert, random, undo,
     actionIcons, read, prepare, startChiFlow, startGravity, startMagnet, selectAnchor,
-    startLife, startBrightness, switchToContrast, revealControl, clearBoard, onEnd, getText
+    startLife, startBrightness, switchToContrast, revealControl, onEnd, getText
 }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
     const instruction = document.getElementById('startupIntroInstruction');
     const action = document.getElementById('startupIntroAction');
-    const clear = document.getElementById('startupIntroClear');
     const skip = document.getElementById('startupIntroSkip');
     let stage, baseline, entryFocus, frame = 0, advanceTimer = 0, ready = false;
-    let target, describedBy;
+    let target, spotlight, describedBy;
     const pointers = new Set();
     const active = () => stage !== undefined;
     const stages = {
-        draw: { target: board, action: 'animate', run: startChiFlow },
-        flow: { target: board, action: 'gravity', run: startGravity },
-        gravity: { target: board, action: 'gravity', run: startGravity },
-        sideways: { target: gravity, dimControls: true },
-        sort: { target: sort, dimControls: true },
-        magnet: { target: board, action: 'magnet', run: startMagnet },
+        draw: { target: board, spot: chi, action: 'animate', run: startChiFlow, square: true, shortcut: true },
+        flow: { target: board, spot: gravity, action: 'gravity', run: startGravity, square: true, shortcut: true },
+        gravity: { target: board, spot: gravity, action: 'gravity', run: startGravity, square: true, shortcut: true },
+        sideways: { target: gravity, spot: gravity },
+        sort: { target: sort, spot: sort, glow: true },
+        magnet: { target: board, spot: magnet, action: 'magnet', run: startMagnet, square: true, shortcut: true },
         anchor: { target: brush, action: 'anchor', run: selectAnchor },
         magnetDraw: { target: board },
+        magnetModes: { target: magnet, spot: magnet, action: 'continue', run: () => showStage('life') },
         life: { target: board, action: 'life', run: startLife },
-        brightness: { target: board, action: 'brightness', run: startBrightness },
-        contrast: { target: brightness, reveal: true, action: 'contrast', run: switchToContrast },
-        pause: { target: play },
-        palette: { target: palette },
-        invert: { target: invert },
-        random: { target: random },
-        undo: { target: undo },
+        brightness: { target: board, spot: brightness, action: 'brightness', run: startBrightness, square: true, shortcut: true },
+        contrast: { target: brightness, spot: brightness, action: 'contrast', run: switchToContrast, toolbarOnly: true },
+        pause: { target: play, spot: play, frame: true },
+        palette: { target: palette, spot: palette, frame: true },
+        invert: { target: invert, spot: invert },
+        random: { target: random, spot: random },
+        undo: { target: undo, spot: undo },
         finish: { target: palette, action: 'done', run: dismiss }
     };
 
@@ -75,13 +75,15 @@ export function createStartupIntro({
         const panel = controls.getBoundingClientRect();
         let left = bounds.left + (bounds.width - card.offsetWidth) / 2;
         let top = Math.max(boardBounds.bottom + 8, bounds.top - card.offsetHeight - 10);
-        if (top < panel.bottom && top + card.offsetHeight > panel.top) {
-            top = panel.bottom + 8 + card.offsetHeight <= height
-                ? panel.bottom + 8 : panel.top - card.offsetHeight - 8;
-        }
-        if (boardBounds.left > card.offsetWidth + 20) {
+        if (stage === 'finish') {
+            left = boardBounds.left + (boardBounds.width - card.offsetWidth) / 2;
+            top = boardBounds.top + (boardBounds.height - card.offsetHeight) / 2;
+        } else if (boardBounds.left > card.offsetWidth + 20) {
             left = boardBounds.left - card.offsetWidth - 12;
             top = bounds.top + (bounds.height - card.offsetHeight) / 2;
+        } else if (top < panel.bottom && top + card.offsetHeight > panel.top) {
+            top = panel.bottom + 8 + card.offsetHeight <= height
+                ? panel.bottom + 8 : panel.top - card.offsetHeight - 8;
         }
         card.style.left = Math.max(8, Math.min(width - card.offsetWidth - 8, left)) + 'px';
         card.style.top = Math.max(8, Math.min(height - card.offsetHeight - 8, top)) + 'px';
@@ -90,6 +92,8 @@ export function createStartupIntro({
     function restoreTarget() {
         if (!target) return;
         target.classList.remove('startup-intro-target');
+        spotlight?.classList.remove('startup-intro-spotlight', 'startup-intro-glow', 'startup-intro-frame');
+        spotlight = undefined;
         if (describedBy === null) target.removeAttribute('aria-describedby');
         else target.setAttribute('aria-describedby', describedBy);
     }
@@ -103,22 +107,29 @@ export function createStartupIntro({
     function showStage(next) {
         window.clearTimeout(advanceTimer);
         advanceTimer = 0;
-        const hadActionFocus = document.activeElement === action || document.activeElement === clear;
+        const hadActionFocus = document.activeElement === action;
         restoreTarget();
         stage = next;
         baseline = read();
         const step = stages[next];
-        if (next === 'sideways' || step.reveal) revealControl(step.target);
+        if (step.spot) revealControl(step.spot);
         const targetVisible = step.target.getClientRects().length > 0;
         guide.dataset.stage = next;
-        controls.classList.toggle('startup-intro-dimmed', Boolean(step.dimControls));
         target = targetVisible ? step.target : board;
+        if (step.spot?.getClientRects().length) {
+            spotlight = step.spot;
+            spotlight.classList.add('startup-intro-spotlight');
+            spotlight.classList.toggle('startup-intro-glow', Boolean(step.glow));
+            spotlight.classList.toggle('startup-intro-frame', Boolean(step.frame));
+        }
+        controls.classList.toggle('startup-intro-dimmed', Boolean(spotlight));
         brush.classList.toggle('startup-intro-target', next === 'finish');
         describedBy = target.getAttribute('aria-describedby');
         target.setAttribute('aria-describedby', [describedBy, instruction.id].filter(Boolean).join(' '));
         target.classList.add('startup-intro-target');
         instruction.textContent = getText('intro_step_' + next);
-        action.hidden = !step.action || (next === 'contrast' && targetVisible);
+        action.hidden = !step.action || (step.toolbarOnly && targetVisible);
+        action.classList.toggle('startup-intro-square-action', Boolean(step.square));
         if (!action.hidden) {
             const label = getText('intro_action_' + step.action);
             const icon = actionIcons[step.action]?.cloneNode(true);
@@ -128,10 +139,14 @@ export function createStartupIntro({
                 icon.style.removeProperty('display');
                 icon.setAttribute('aria-hidden', 'true');
                 icon.querySelectorAll('[data-chi-star], [data-brightness-icon="contrast"]').forEach(detail => detail.remove());
-                action.prepend(icon);
+                if (step.square) {
+                    const tile = document.createElement('span');
+                    tile.className = 'startup-intro-action-tile';
+                    tile.append(icon);
+                    action.append(tile);
+                } else action.prepend(icon);
             }
         }
-        clear.hidden = next !== 'draw';
         positionLabel();
         if (ready && hadActionFocus) focus();
     }
@@ -149,7 +164,7 @@ export function createStartupIntro({
         const magnetRunning = state.playing && state.simulation === 'magnet';
         if (stage === 'magnet' && magnetRunning) return 'anchor';
         if (stage === 'anchor' && magnetRunning && state.anchorSelections > baseline.anchorSelections) return 'magnetDraw';
-        if (stage === 'magnetDraw' && magnetRunning && state.drawing > baseline.drawing) return 'life';
+        if (stage === 'magnetDraw' && magnetRunning && state.drawing > baseline.drawing) return 'magnetModes';
         if (stage === 'life' && state.playing && state.simulation === 'gameOfLife') return 'brightness';
         const brightnessRunning = state.playing && state.simulation === 'brightnessEvo';
         if (stage === 'brightness' && brightnessRunning && state.brightness === 'brightness') return 'contrast';
@@ -218,7 +233,6 @@ export function createStartupIntro({
     }
 
     bindPickerGestures(action, { canInteract: () => ready, onTap: () => stages[stage]?.run?.() });
-    bindPickerGestures(clear, { canInteract: () => ready && stage === 'draw', onTap: clearBoard });
     bindPickerGestures(skip, { canInteract: active, onTap: dismiss });
 
     function start({ deferFocus = false } = {}) {
@@ -226,7 +240,6 @@ export function createStartupIntro({
         entryFocus = document.activeElement;
         prepare();
         guide.hidden = false;
-        clear.textContent = getText('intro_action_clear');
         skip.textContent = getText('intro_skip');
         showStage('draw');
         window.addEventListener('resize', positionLabel);
@@ -239,6 +252,13 @@ export function createStartupIntro({
         if (!deferFocus) focus();
     }
 
-    return { start, focus, active, teachesSideways: () => stage === 'sideways',
+    function activateControl(button) {
+        const step = stages[stage];
+        if (!ready || !step?.shortcut || button !== step.spot) return false;
+        step.run();
+        return true;
+    }
+
+    return { start, focus, active, activateControl, teachesSideways: () => stage === 'sideways',
         teachesAnchor: () => stage === 'anchor' };
 }
