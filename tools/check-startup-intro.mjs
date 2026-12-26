@@ -192,7 +192,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const [cardX,cardY]=await center('#startupIntroCard'),[boardX,boardY]=await center('#board');
  assert(Math.abs(cardX-boardX)<=2&&Math.abs(cardY-boardY)<=2,'the closing card is centered on the board');
  await drag('#btnPalette',0,-48);await page.locator('#paletteModal.modal-visible').waitFor();
- await page.keyboard.press('Escape');
+ await page.locator('#btnPaletteModalClose').press('Escape');
  await page.locator('#paletteModal').waitFor({state:'hidden'});await phase('finish');
  await tap('#startupIntroAction');
  assert(await page.locator('#startupIntro').isHidden());assert(!(await state()).playing);
