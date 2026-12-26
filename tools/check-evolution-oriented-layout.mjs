@@ -36,6 +36,10 @@ try{for(const touch of [false,true]){
  await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);await historyPositions(false);
  const creation=await state();await setFlag(true);assert.deepEqual((await state()).tiles,creation.tiles);assert.deepEqual((await state()).logs,creation.logs);
  await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);await historyPositions(false);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
+ await tap('#btnTutorial');await page.locator('#helpChoiceDialog[open]').waitFor();
+ await tap('#btnHelpControlsRules');await page.locator('#helpModal.modal-visible').waitFor();
+ assert.equal(await page.locator('#helpTabCreation').getAttribute('aria-selected'),'true');
+ await tap('#btnHelpModalClose');await page.locator('#helpModal').waitFor({state:'hidden'});
  await swipe('#btnDark',0,45);await page.waitForTimeout(150);assert.equal((await state()).mode,false,'Creation Go Dark swipe is unchanged');
  await tap('#btnToggleSimMode');await page.waitForFunction(()=>layoutTest.state().mode);await page.waitForTimeout(600);
  await position('#btnDark',4,9);await historyPositions(true);await position('#btnEvolutionHelp',3,1);assert(!(await page.locator('#btnToggleSimMode').isVisible()));
@@ -64,7 +68,7 @@ try{for(const touch of [false,true]){
  const popupPromise=page.waitForEvent('popup');await tap('#btnTechnicianStudio');const popup=await popupPromise;
  await popup.waitForFunction(()=>document.body.dataset.received==='true');assert(new URL(popup.url()).pathname.endsWith('/studio/'));await popup.close();await page.bringToFront();
  assert.deepEqual(await state(),helpBefore,'Studio export leaves artwork and playback unchanged');
- await tap('#btnEvolutionHelp');await page.locator('#helpModal.modal-visible').waitFor();assert.deepEqual(await state(),helpBefore);assert.equal(await page.locator('dialog[open]').count(),0,'help does not launch Studio');await tap('#btnHelpModalClose');
+ await tap('#btnEvolutionHelp');await page.locator('#helpChoiceDialog[open]').waitFor();await tap('#btnHelpControlsRules');await page.locator('#helpModal.modal-visible').waitFor();assert.deepEqual(await state(),helpBefore);assert.equal(await page.locator('dialog[open]').count(),0,'help does not launch Studio');await tap('#btnHelpModalClose');
  await page.evaluate(()=>layoutTest.fixture());const drawing=await state();await tap('#btnDark');await page.waitForFunction(()=>layoutTest.state().tiles.every(t=>t[0]===0));assert.equal((await state()).flag,true);
  await tap('#btnUndo');assert.deepEqual((await state()).tiles,drawing.tiles);assert.equal((await state()).flag,true);
  await tap('#btnRedo');assert((await state()).tiles.every(t=>t[0]===0));assert.equal((await state()).flag,true);

@@ -96,7 +96,7 @@ test('factory sort defaults upgrade once and preserve edited profiles and legacy
     assert.deepEqual(upgraded.draft(0).settings.sortCycle, DEFAULT_SORT_CYCLE);
     assert.deepEqual(upgraded.draft(1).settings.sortCycle, custom);
     assert.deepEqual(upgraded.draft(2).settings.sortCycle, DEFAULT_SORT_CYCLE);
-    assert.deepEqual(upgraded.draft(0).settings.simulationPreferences.resonanceCycle,[6,3]);
+    assert.deepEqual(upgraded.draft(0).settings.simulationPreferences.resonanceCycle,[3,6]);
     assert.deepEqual(upgraded.draft(1).settings.simulationPreferences.resonanceCycle,[3,7]);
     assert.equal(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).defaultsVersion, 26);
     const oldCycle = change(upgraded.draft(), settings => { settings.sortCycle = [...LEGACY_DEFAULT_SORT_CYCLE]; });

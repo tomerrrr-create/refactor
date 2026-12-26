@@ -58,9 +58,34 @@ try {
   assert.deepEqual(await page.locator('.technician-learning-links > button strong').allTextContents(),['Interactive Guide','Reference']);
   assert.equal(await page.locator('.technician-learning-links > button svg').count(),2);
   assert(await page.locator('#technicianDialog > .technician-footer #btnTechnicianStudio').isVisible());
-  const updateColor=await page.locator('#btnTechnicianUpdate').evaluate(e=>getComputedStyle(e).color);
-  assert.equal(updateColor,'rgb(255, 140, 0)','Update uses New-York Autumn orange');
+  const menuBackground=await page.locator('#technicianDialog').evaluate(e=>getComputedStyle(e).backgroundImage);
+  assert(menuBackground.includes('rgb(40, 37, 30)')&&menuBackground.includes('rgb(23, 25, 24)'), 'Debug uses its original panel colors');
+  const reopen=page.locator('#technicianIntroEntry #btnReopenOpeningChoice');
+  assert.equal(await reopen.count(),1);
+  assert(await reopen.isHidden());
+  const update=page.locator('.technician-update #btnTechnicianUpdate');
+  assert(await update.isVisible());
+  const updateBounds=await update.boundingBox();
+  const cardsBounds=await page.locator('.technician-learning-links').boundingBox();
+  const abTestBounds=await page.locator('#btnConfigureAbTest').boundingBox();
+  assert(updateBounds.y>=cardsBounds.y+cardsBounds.height && updateBounds.y+updateBounds.height<=abTestBounds.y);
+  assert(updateBounds.width<cardsBounds.width && updateBounds.height>=44,'Update is compact with a full touch target');
+  assert(Math.abs(updateBounds.x+updateBounds.width/2-cardsBounds.x-cardsBounds.width/2)<1,'Update is centered beneath the learning cards');
+  assert(await update.locator('svg').isVisible());
+  for(const [id,fill,ink] of [
+   ['btnShowIntroStartMenu','rgb(234, 210, 154)','rgb(36, 28, 16)'],
+   ['btnTechnicianHelp','rgb(43, 43, 40)','rgb(251, 247, 236)'],
+   ['btnTechnicianUpdate','rgb(29, 28, 24)','rgb(240, 232, 215)'],
+   ['btnTechnicianOrigin','rgb(139, 58, 58)','rgb(255, 245, 236)']
+  ]){
+   const appearance=await page.locator('#'+id).evaluate(e=>{
+    const style=getComputedStyle(e);
+    return {fill:style.backgroundColor,ink:style.color};
+   });
+   assert.deepEqual(appearance,{fill,ink});
+  }
   assert.equal(await page.locator('#technicianStartupTitle').count(),0);
+  await page.locator('#technicianSettingsScroll').evaluate(e=>{e.scrollTop=0;});
   await page.screenshot({path:'/tmp/technician-cards-'+(touch?'touch':'mouse')+'.png'});
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
   const settings=await page.evaluate(()=>abTest.settings());
@@ -71,6 +96,13 @@ try {
    assert.deepEqual(await page.locator('#'+id+' input[type=checkbox]').evaluateAll(es=>es.map(e=>e.id)),controls);
    const summary=page.locator('#'+id+' > summary');
    if(touch)await tap(summary);else {await summary.focus();await page.keyboard.press('Enter');}
+   if(id==='technicianIntroEntry'){
+    await tap(reopen);
+    await page.locator('#openingChoiceDialog[open]').waitFor();
+    await tap(page.locator('#btnCloseReopenedOpeningChoice'));
+    await page.locator('#openingChoiceDialog').waitFor({state:'hidden'});
+    assert(await reopen.isVisible(),'closing the startup choices returns to Startup & Intro');
+   }
    if(id==='technicianFeaturesEntry'){
     assert(await page.locator('#treeExperimentToggle').isHidden());
     await tap(page.locator('#btnConfigureTree'));
