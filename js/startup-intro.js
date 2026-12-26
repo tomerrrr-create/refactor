@@ -46,8 +46,8 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         draw: { target: board, action: 'animate', run: startChiFlow },
         flow: { target: board, action: 'gravity', run: startGravity },
         gravity: { target: board, action: 'gravity', run: startGravity },
-        sideways: { target: gravity },
-        sort: { target: sort },
+        sideways: { target: gravity, dimControls: true },
+        sort: { target: sort, dimControls: true },
         finish: { target: sort, action: 'done', run: dismiss }
     };
 
@@ -95,6 +95,7 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         const step = stages[next];
         if (next === 'sideways') showGravity();
         guide.dataset.stage = next;
+        controls.classList.toggle('startup-intro-dimmed', Boolean(step.dimControls));
         target = step.target;
         describedBy = target.getAttribute('aria-describedby');
         target.setAttribute('aria-describedby', [describedBy, instruction.id].filter(Boolean).join(' '));
@@ -163,6 +164,7 @@ export function createStartupIntro({ board, controls, sort, gravity, actionIcons
         cancelAnimationFrame(frame);
         advanceTimer = frame = 0;
         restoreTarget();
+        controls.classList.remove('startup-intro-dimmed');
         stage = target = undefined;
         ready = false;
         guide.hidden = true;

@@ -23,7 +23,28 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.introCheck?.ready);await page.evaluate(()=>introCheck.fixRandom());
  const state=()=>page.evaluate(()=>introCheck.state()),tap=id=>touch?page.locator(id).tap():page.locator(id).click();
- const phase=async id=>{await page.waitForFunction(id=>document.getElementById('startupIntro').dataset.stage===id,id).catch(async error=>{console.error('Expected stage',id,'actual',await page.locator('#startupIntro').getAttribute('data-stage'));await page.screenshot({path:'/tmp/intro-failure-'+touch+'.png'});throw error;});assert(await page.locator('#startupIntroCard').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'instruction fits viewport '+id);};
+ const panel=page.locator('#controlsContainer');
+ const dimming=()=>panel.evaluate(e=>{
+  const shade=getComputedStyle(e,'::after');
+  return {visible:shade.content!=='none',color:shade.backgroundColor,pointerEvents:shade.pointerEvents,zIndex:Number(shade.zIndex)};
+ });
+ const phase=async id=>{
+  await page.waitForFunction(id=>document.getElementById('startupIntro').dataset.stage===id,id).catch(async error=>{console.error('Expected stage',id,'actual',await page.locator('#startupIntro').getAttribute('data-stage'));await page.screenshot({path:'/tmp/intro-failure-'+touch+'.png'});throw error;});
+  assert(await page.locator('#startupIntroCard').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'instruction fits viewport '+id);
+  const target=id==='sideways'?'#btnGravitationalSort':id==='sort'?'#btnCycleSort':null;
+  const shade=await dimming();
+  assert.equal(shade.visible,Boolean(target),'dimming matches the step '+id);
+  if(target){
+   assert.equal(shade.color,'rgba(0, 0, 0, 0.7)');
+   assert.equal(shade.pointerEvents,'none');
+   for(const button of [target,'#btnPlayPauseLife']){
+    assert(await page.locator(button).evaluate((e,z)=>Number(getComputedStyle(e).zIndex)>z,shade.zIndex));
+    await page.locator(button).click({trial:true});
+   }
+   assert(await panel.evaluate(e=>document.getElementById('board').getBoundingClientRect().bottom<=e.getBoundingClientRect().top));
+   await page.locator('#startupIntroSkip').click({trial:true});
+  }
+ };
  async function drag(id,dx,dy){
   await page.locator(id).click({trial:true});const b=await page.locator(id).boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
   if(touch){const c=await context.newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/6,y:y+dy*i/6}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}
@@ -104,7 +125,12 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert((await state()).playing,'Escape dismisses the guide and leaves the run active');
  assert(!(await state()).electric,'Electric override ends when skipping the tutorial');
  await tap('#btnPlayPauseLife');
- await start();await tap('#startupIntroSkip');assert(await page.locator('#startupIntro').isHidden());
+ await start();
+ await tap('#startupIntroAction');await phase('flow');
+ await tap('#startupIntroAction');await phase('sideways');
+ await tap('#startupIntroSkip');assert(await page.locator('#startupIntro').isHidden());
+ assert(!(await dimming()).visible,'skipping a highlighted step restores the panel');
+ await tap('#btnPlayPauseLife');
  await page.evaluate(()=>localStorage.setItem('colorGridIntroShow','true'));
  await page.reload();await page.waitForFunction(()=>window.introCheck?.ready);await phase('draw');
  assert.equal((await state()).n,249);assert(new Set((await state()).colors).size>1,'opt-in keeps the normal startup artwork');
