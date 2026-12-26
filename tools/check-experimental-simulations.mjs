@@ -81,7 +81,7 @@ try{for(const touch of [false,true]){
   section.querySelectorAll('input[type=checkbox], #evolutionDrawerLayout, #technicianDrawerNames'),control=>control.id
  )),['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle','evolutionDrawerLayout','technicianDrawerNames']);
  assert.equal(await names.getByRole('group').count(),3);
- assert.equal(await page.locator('.technician-reset-actions #btnReopenOpeningChoice').count(),1);
+ assert.equal(await page.locator('#abTestSettings #technicianIntroEntry #btnReopenOpeningChoice').count(),1);
  const abTextColors = () => page.locator('#abTestSettings').evaluate(section => Array.from(
   section.querySelectorAll('h3, h4, legend, [data-debug-text], #technicianDrawerNames button, label[for]'),element=>getComputedStyle(element).color
  ));

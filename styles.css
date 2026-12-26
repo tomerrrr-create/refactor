@@ -683,11 +683,11 @@ body {
 @keyframes save-reset-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .save-reset-dialog[open] { animation: none; } }
 
-/* Technicians and Save use the same solid New-York Autumn tiles. */
-:is(#btnSaveProjectIdea, #btnShowIntroStartMenu) { --action-tile-surface: #cd853f; }
-:is(#btnSaveLogger, #btnTechnicianHelp) { --action-tile-surface: #607d8b; }
-:is(#btnResetLogger, #btnTechnicianUpdate) { --action-tile-surface: #c2a14a; }
-:is(#btnLoadProjectIdea, #btnTechnicianOrigin) { --action-tile-surface: #8b3a3a; }
+/* New-York Autumn fills for the Save tiles. */
+#btnSaveProjectIdea { --action-tile-surface: #cd853f; }
+#btnSaveLogger { --action-tile-surface: #607d8b; }
+#btnResetLogger { --action-tile-surface: #c2a14a; }
+#btnLoadProjectIdea { --action-tile-surface: #8b3a3a; }
 
 .save-tile {
   background-color: var(--action-tile-surface);
@@ -1970,7 +1970,6 @@ button, .ctrl {
 @media (hover: hover) and (pointer: fine) { .cycle-slot-button:hover, .cycle-reset-dot:enabled:hover { background: #d5aa4814; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cycle-slot-button { transition: none; } }
 
-.technician-primary-actions { display: grid; gap: 12px; margin-block-end: 22px; }
 .technician-reset-section { text-align: center; }
 .technician-reset-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .technician-reset-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 9px 18px; border: 1px solid #b28b3659; border-radius: 999px; background: radial-gradient(ellipse at center, #b28b3619, #090a09); color: #d5aa48; font: inherit; font-size: 13px; cursor: pointer; transition: box-shadow .3s ease, color .3s ease; }
@@ -1996,8 +1995,8 @@ button, .ctrl {
 }
 .technician-reset-button.reset-complete svg { animation: workspace-reset-orbit .9s ease-in-out; }
 #workspaceResetStatus { margin: 10px 0 0; }
-.technician-update-section .init-settings-note { margin: 8px 0 0; }
-.technician-update-section .init-settings-note:empty { margin: 0; }
+#technicianUpdateStatus { flex-shrink:0; margin:8px 18px 0; text-align:center; }
+#technicianUpdateStatus:empty { display:none; }
 #btnTechnicianUpdate:disabled { opacity: .6; cursor: default; }
 
 #workspaceResetStatus:empty { display: none; }
@@ -2583,16 +2582,22 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 #technicianDialog > .modal-dismiss-bar { flex-shrink: 0; }
 .technician-header {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    grid-template-areas: "sigil title";
-    column-gap: 14px;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    column-gap: 10px;
     align-items: center; flex-shrink: 0;
-    padding: 14px 54px 14px 26px;
+    padding: 14px 54px 14px 22px;
+    padding-inline: 22px 54px;
     border-bottom: 1px solid #ae955836;
     text-align: start;
 }
-.technician-header .technician-sigil { grid-area: sigil; text-align: center; }
-.technician-header #technicianTitle { grid-area: title; margin: 0; }
+.technician-header .technician-sigil { text-align:center; }
+.technician-header #technicianTitle { margin:0; }
+#btnTechnicianCloseTop { right:auto; inset-inline-end:8px; }
+@media (max-width:390px) {
+    .technician-header { grid-template-columns:28px minmax(0, 1fr) auto; column-gap:7px; padding-inline-start:12px; }
+    .technician-header .technician-sigil { font-size:32px; }
+    .technician-header #technicianTitle { font-size:21px; }
+}
 #technicianSettingsScroll {
     flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     padding: 22px 26px 24px;
@@ -2605,25 +2610,27 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
     #technicianSettingsScroll::-webkit-scrollbar-thumb:hover { background: #927a4e; }
 }
 
-#technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin) {
-    border:0; border-radius:12px;
-    background:var(--action-tile-surface); color:#090909;
-    transition:translate .2s ease-out, box-shadow .2s ease-out;
+#technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin, #btnReopenOpeningChoice) {
+    border:1px solid #77736a; border-radius:12px;
+    background:#2b2b28; color:#fbf7ec;
 }
-#technicianDialog :is(#btnTechnicianUpdate, #btnTechnicianOrigin) { font-weight:650; }
-#technicianDialog #btnTechnicianOrigin { color:#fff5ec; }
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-    #technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin):enabled:hover {
-        translate:0 -2px; box-shadow:0 6px 12px #0005;
+#technicianDialog #btnShowIntroStartMenu { border-color:#e7ce96; background:#ead29a; color:#241c10; }
+#btnTechnicianHelp small { color:#ddd7c9; }
+#technicianDialog #btnTechnicianUpdate {
+    min-height:44px; padding:6px 9px; gap:5px;
+    font-weight:600;
+}
+#btnTechnicianUpdate svg { flex:none; width:16px; height:16px; }
+#technicianDialog #btnTechnicianOrigin { background:#242020; border-color:#8e6862; color:#f4d6d0; }
+#btnReopenOpeningChoice { width:100%; justify-content:flex-start; text-align:start; margin-block-start:8px; }
+#btnReopenOpeningChoice svg { flex:none; width:19px; height:19px; }
+@media (hover:hover) and (pointer:fine) {
+    #technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin, #btnReopenOpeningChoice):enabled:hover {
+        box-shadow:inset 0 0 0 1px currentColor;
     }
 }
-#technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin):focus-visible {
+#technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin, #btnReopenOpeningChoice):focus-visible {
     outline:2px solid #ffe7a0; outline-offset:3px;
-}
-@media (prefers-reduced-motion: reduce) {
-    #technicianDialog :is(.technician-learning-card, #btnTechnicianUpdate, #btnTechnicianOrigin) {
-        transition:none;
-    }
 }
 .technician-footer {
     flex-shrink:0; display:flex; justify-content:flex-start;

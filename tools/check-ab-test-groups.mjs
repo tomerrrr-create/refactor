@@ -60,19 +60,25 @@ try {
   assert(await page.locator('#technicianDialog > .technician-footer #btnTechnicianStudio').isVisible());
   const menuBackground=await page.locator('#technicianDialog').evaluate(e=>getComputedStyle(e).backgroundImage);
   assert(menuBackground.includes('rgb(40, 37, 30)')&&menuBackground.includes('rgb(23, 25, 24)'), 'Debug uses its original panel colors');
-  assert.equal(await page.locator('#btnReopenOpeningChoice').evaluate(e=>getComputedStyle(e).color),'rgb(213, 170, 72)');
-  for(const [id,saveId,ink] of [
-   ['btnShowIntroStartMenu','btnSaveProjectIdea','rgb(9, 9, 9)'],
-   ['btnTechnicianHelp','btnSaveLogger','rgb(9, 9, 9)'],
-   ['btnTechnicianUpdate','btnResetLogger','rgb(9, 9, 9)'],
-   ['btnTechnicianOrigin','btnLoadProjectIdea','rgb(255, 245, 236)']
+  const reopen=page.locator('#technicianIntroEntry #btnReopenOpeningChoice');
+  assert.equal(await reopen.count(),1);
+  assert(await reopen.isHidden());
+  const headerUpdate=page.locator('.technician-header #btnTechnicianUpdate');
+  assert(await headerUpdate.isVisible());
+  const updateBounds=await headerUpdate.boundingBox();
+  const closeBounds=await page.locator('#btnTechnicianCloseTop').boundingBox();
+  assert(updateBounds.x+updateBounds.width<=closeBounds.x,'Update and Close have separate targets');
+  for(const [id,fill,ink] of [
+   ['btnShowIntroStartMenu','rgb(234, 210, 154)','rgb(36, 28, 16)'],
+   ['btnTechnicianHelp','rgb(43, 43, 40)','rgb(251, 247, 236)'],
+   ['btnTechnicianUpdate','rgb(43, 43, 40)','rgb(251, 247, 236)'],
+   ['btnTechnicianOrigin','rgb(36, 32, 32)','rgb(244, 214, 208)']
   ]){
-   const fill=await page.locator('#'+saveId).evaluate(e=>getComputedStyle(e).backgroundColor);
    const appearance=await page.locator('#'+id).evaluate(e=>{
     const style=getComputedStyle(e);
-    return {fill:style.backgroundColor,ink:style.color,image:style.backgroundImage,radius:style.borderRadius};
+    return {fill:style.backgroundColor,ink:style.color};
    });
-   assert.deepEqual(appearance,{fill,ink,image:'none',radius:'12px'},id+' uses a solid Save tile color and contrasting text');
+   assert.deepEqual(appearance,{fill,ink});
   }
   assert.equal(await page.locator('#technicianStartupTitle').count(),0);
   await page.locator('#technicianSettingsScroll').evaluate(e=>{e.scrollTop=0;});
@@ -86,6 +92,13 @@ try {
    assert.deepEqual(await page.locator('#'+id+' input[type=checkbox]').evaluateAll(es=>es.map(e=>e.id)),controls);
    const summary=page.locator('#'+id+' > summary');
    if(touch)await tap(summary);else {await summary.focus();await page.keyboard.press('Enter');}
+   if(id==='technicianIntroEntry'){
+    await tap(reopen);
+    await page.locator('#openingChoiceDialog[open]').waitFor();
+    await tap(page.locator('#btnCloseReopenedOpeningChoice'));
+    await page.locator('#openingChoiceDialog').waitFor({state:'hidden'});
+    assert(await reopen.isVisible(),'closing the startup choices returns to Startup & Intro');
+   }
    if(id==='technicianFeaturesEntry'){
     assert(await page.locator('#treeExperimentToggle').isHidden());
     await tap(page.locator('#btnConfigureTree'));
