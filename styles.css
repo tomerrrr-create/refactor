@@ -3762,7 +3762,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .startup-intro { position:fixed; inset:0; z-index:30; color:#eee7d4; pointer-events:none; }
 .startup-intro[hidden] { display:none; }
 #board.startup-intro-target { outline:1px solid #69604e; }
-#controlsContainer.startup-intro-dimmed::after {
+#controlsContainer:is(.startup-intro-dimmed, .startup-intro-finale-dim)::after {
   content:'';
   position:absolute;
   inset:0;
@@ -3774,6 +3774,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   clip-path:inset(0 -100vmax);
   pointer-events:none;
 }
+#controlsContainer.startup-intro-finale-dim::after {
+    --intro-dim-color:rgb(0 0 0 / 95%);
+    transition:opacity 420ms ease-out;
+}
+#controlsContainer.startup-intro-finale-reveal::after { opacity:0; }
 #controlsContainer > .startup-intro-spotlight { z-index:31; }
 #controlsContainer > .startup-intro-target:not(.startup-intro-spotlight) {
     filter:drop-shadow(0 0 5px #edbc5877);
@@ -3861,19 +3866,135 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 #startupIntroAction:hover .startup-intro-action-tile { border-color:#ffe4a6; }
 #startupIntroAction .startup-intro-action-tile svg { width:65%; height:65%; }
+/* Finale artwork reuses the board's actual sort and evolution symbols. */
 .startup-intro[data-stage="finish"] .startup-intro-card {
-    width:min(460px, calc(100vw - 32px));
+    width:min(480px, calc(100vw - 28px));
+    max-height:calc(100dvh - 20px);
+    overflow:auto;
+    overscroll-behavior:contain;
     box-sizing:border-box;
-    padding:clamp(16px, 4vw, 28px);
-    border-color:#e8c16d77;
-    background:radial-gradient(ellipse at top, #322819, #171612fa 72%);
-    box-shadow:0 12px 40px #000a;
+    padding:clamp(16px, 4vw, 30px);
+    border-color:#dfb66c8a;
+    border-radius:22px;
+    background:
+        radial-gradient(ellipse at 50% 6%, #56401f 0%, transparent 54%),
+        radial-gradient(ellipse at 100% 45%, #233b38 0%, transparent 51%),
+        #171511;
+    box-shadow:inset 0 1px #ffe4a43b, 0 20px 70px #080504c9;
+    pointer-events:auto;
+    animation:startup-finale-enter 440ms cubic-bezier(.2,.75,.25,1) both;
+}
+.startup-intro-finale-art:not([hidden]) {
+    --finale-symbol:clamp(24px, 5.8vw, 38px);
+    position:relative;
+    isolation:isolate;
+    display:grid;
+    grid-template-columns:1fr 1fr 1.6fr 1fr 1fr;
+    align-items:center;
+    justify-items:center;
+    height:clamp(66px, 14dvh, 106px);
+    margin:0 auto 8px;
+    max-width:350px;
+    direction:ltr;
+}
+.startup-intro-finale-art::before, .startup-intro-finale-art::after {
+    content:'';
+    position:absolute;
+    z-index:-1;
+    inset:18% 8%;
+    border:1px solid #e6b97233;
+    border-radius:50%;
+    transform:rotate(-8deg);
+    pointer-events:none;
+}
+.startup-intro-finale-art::after { inset:28% 2%; border-color:#83b8a630; transform:rotate(7deg); }
+.startup-intro-finale-art svg {
+    width:var(--finale-symbol); height:var(--finale-symbol);
+    margin-top:10px;
+    color:#edbc81;
+    filter:drop-shadow(0 0 7px #ffc5756b);
+    animation:startup-finale-symbol 600ms cubic-bezier(.2,.75,.25,1) both;
+}
+.startup-intro-finale-art [data-finale-symbol="diamond"] {
+    width:calc(var(--finale-symbol) * 1.65); height:calc(var(--finale-symbol) * 1.65);
+    margin-top:0;
+    color:#ffe2a5;
+    filter:drop-shadow(0 0 12px #edbd69a0);
+}
+.startup-intro-finale-art :is([data-finale-symbol="squares"], [data-finale-symbol="circles"]) {
+    margin-top:-16px;
+    color:#a6d4bc;
+    filter:drop-shadow(0 0 6px #9de4c460);
+    animation-delay:80ms;
+}
+.startup-intro-finale-art :is([data-finale-symbol="tornado"], [data-finale-symbol="tree"]) { animation-delay:145ms; }
+.startup-intro-finale-art .vortices-tornado-badge { display:inline; }
+#startupIntroFinaleTitle {
+    margin:0 auto 9px;
+    max-width:19ch;
+    color:#ffedc8;
+    font:500 clamp(22px, 5.3vw, 34px)/1.13 Georgia, 'Times New Roman', serif;
+    text-wrap:balance;
 }
 .startup-intro[data-stage="finish"] #startupIntroInstruction {
-    margin-top:0;
-    font-size:clamp(17px, 3.7vw, 23px);
-    line-height:1.45;
+    margin:0 auto;
+    max-width:36ch;
+    color:#e4d4b7;
+    font-size:clamp(14px, 3.5vw, 16px);
+    line-height:1.55;
     text-wrap:pretty;
+}
+.startup-intro-sort-symbols:not([hidden]) {
+    display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); justify-items:center;
+    max-width:360px; gap:6px;
+    margin:16px auto 4px; padding:12px 8px;
+    border-block:1px solid #b5a27833;
+    color:#d8b778;
+    direction:ltr;
+}
+.startup-intro-sort-symbols svg { width:16px; height:16px; }
+.startup-intro-sort-symbols svg:nth-child(3n + 2) { color:#9fc5b3; }
+.startup-intro[data-stage="finish"] #startupIntroAction:not([hidden]) {
+    padding:9px 24px;
+    border-color:#f3d18d;
+    border-radius:999px;
+    background:linear-gradient(135deg, #ffe6ae, #d1a45e);
+    color:#24180a;
+    font-weight:700;
+    box-shadow:0 6px 22px #f4bc6a36;
+}
+.startup-intro[data-stage="finish"] #startupIntroAction:hover { background:#ffe5ad; }
+#startupIntroFinaleNote {
+    margin:9px 0 0;
+    color:#c2b293;
+    font-size:12px;
+    line-height:1.4;
+}
+#startupIntroSkip[hidden] { display:none; }
+@keyframes startup-finale-enter {
+    from { opacity:0; scale:.98; }
+    to { opacity:1; scale:1; }
+}
+@keyframes startup-finale-symbol {
+    from { opacity:0; translate:0 5px; }
+    to { opacity:1; translate:0 0; }
+}
+@media (max-width:420px) {
+    .startup-intro[data-stage="finish"] .startup-intro-card { padding:14px 16px; }
+    .startup-intro-finale-art:not([hidden]) { height:68px; }
+    .startup-intro-sort-symbols:not([hidden]) {
+        grid-template-columns:repeat(6, minmax(0, 1fr)); max-width:240px;
+        margin-block-start:10px; padding-block:8px;
+    }
+}
+@media (max-height:430px) {
+    .startup-intro-finale-art:not([hidden]) { height:62px; }
+    .startup-intro-sort-symbols:not([hidden]) { margin-block-start:10px; padding-block:7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #controlsContainer.startup-intro-finale-dim::after { transition:none; }
+    .startup-intro[data-stage="finish"] .startup-intro-card,
+    .startup-intro-finale-art svg { animation:none; }
 }
 @media (max-width:620px) and (max-height:720px) {
     .startup-intro-card:has(.startup-intro-square-action) { width:206px; padding:8px 12px; }

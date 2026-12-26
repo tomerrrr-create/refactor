@@ -7751,6 +7751,9 @@ else if (action.eventName === 'Invert Colors') {
             updateColorPickerButtonUI();
             introAnchorSelections++;
         }
+        function revealIntroControl(button) {
+            for (let i = 0; i < 3 && button.hasAttribute('data-evolution-page-hidden'); i++) evolutionDrawer.swipePage(-1);
+        }
         const startupIntro = createStartupIntro({
             board: dom.board, controls: dom.controlsContainer, sort: dom.btnCycleSort, gravity: dom.btnGravitationalSort,
             chi: dom.btnSandpile, magnet: dom.btnMagnetModes, brush: dom.btnColorPicker,
@@ -7794,10 +7797,17 @@ else if (action.eventName === 'Invert Colors') {
                 if (armedSimulation !== 'brightnessEvo') cycleBrightnessEvoMode();
                 if (brightnessEvoMode === 'brightness') cycleBrightnessEvoMode();
             }),
-            revealControl: button => {
-                for (let i = 0; i < 3 && button.hasAttribute('data-evolution-page-hidden'); i++) {
-                    evolutionDrawer.swipePage(-1);
-                }
+            revealControl: revealIntroControl,
+            onComplete: () => {
+                if (isMacroLoaded || isMacroPlaying) stopMacro();
+                pauseLife();
+                resetArmedState();
+                cycleMemory.clear();
+                cycleMemoryAfterReplay = false;
+                resetAllEvolutionCycles();
+                currentGenerationCount = 0;
+                armSimulation('gravitationalSort', { gravityEntry: gravityCycle[0] });
+                revealIntroControl(dom.btnGravitationalSort);
             },
             onEnd: () => {
                 if (!tutorialChiFlowElectric) return;
