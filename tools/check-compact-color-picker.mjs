@@ -11,7 +11,7 @@ app=app.replace('      initializeApp();',`window.compactTest={
  palette:count=>switchToPalette(C.PALETTES.findIndex(p=>p.colors.length===count)),
  open:()=>modals.openColorPickerModal(),tech:()=>modals.openTechnicianMenu(),
  state:()=>({selected:selectedColorIndex,rainbow:isRainbowModeActive,palette:activePaletteIndex,settings:getWorkspaceSettings(),board:boardState.map(t=>t.k),log:artRecipeLog.length}),
- expected:color=>palette().indexOf(color)
+ colors:()=>[...palette()],expected:color=>palette().indexOf(color)
 };initializeApp().then(()=>compactTest.ready=true);`);
 for(const ms of [5000,1500,2000])app=app.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
 const server=createServer(async(req,res)=>{try{const f=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html');res.end(f==='js/app.js'?app:await readFile(root+f));}catch{res.writeHead(404);res.end();}});
@@ -24,8 +24,13 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  const open=()=>page.evaluate(()=>compactTest.open()),state=()=>page.evaluate(()=>compactTest.state());
  const grid=page.locator('#colorPickerSwatches'),buttons=grid.locator('button');
  const close=()=>page.locator('#btnColorPickerCloseTop').click();
- const toggle=async value=>{await page.evaluate(()=>compactTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#compactColorsToggle').setChecked(value);await page.locator('#btnTechnicianCloseTop').click();};
- await open();assert.equal(await buttons.count(),265,'fresh browser defaults to all colors');assert(await page.locator('#compactColorsToggle').isChecked());await close();await toggle(false);
+ const toggle=async value=>{await page.evaluate(()=>compactTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#technicianColorEntry summary').click();await page.locator('#compactColorsToggle').setChecked(value);await page.locator('#btnTechnicianCloseTop').click();};
+ await open();assert.equal(await buttons.count(),265,'fresh browser defaults to all colors');assert(await page.locator('#compactColorsToggle').isChecked());const startingPalette=(await state()).palette;
+ if(cfg.width<600)await page.locator('#btnBrushPaletteNext').tap();else await page.locator('#btnBrushPaletteNext').click();
+ assert.notEqual((await state()).palette,startingPalette);
+ assert.deepEqual(await grid.locator('[data-color]').evaluateAll(es=>es.map(e=>e.dataset.color)),await page.evaluate(()=>compactTest.colors()));
+ await page.locator('#btnBrushPalettePrevious').click();assert.equal((await state()).palette,startingPalette);
+ await close();await toggle(false);
  await open();await page.locator('#btnColorPageNext').waitFor({state:'visible'});assert.equal(await buttons.count(),25);await close();
  await page.waitForTimeout(400);const before=await state();await toggle(true);assert.deepEqual(await state(),before,'toggle does not change artwork/settings/logger');await open();
  assert.equal(await buttons.count(),265);assert(!(await page.locator('#btnColorPageNext').isVisible()));
@@ -88,5 +93,5 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  const blocked=await browser.newContext({serviceWorkers:'block'});
  await blocked.addInitScript(()=>{for(const method of ['getItem','setItem']){const original=Storage.prototype[method];Storage.prototype[method]=function(key,...rest){if(key==='colorGridCompactColorPicker')throw new Error('Storage denied');return original.call(this,key,...rest);};}});
  const fallback=await blocked.newPage(),storageErrors=[];fallback.on('pageerror',e=>storageErrors.push(e.message));
- await fallback.goto(base);await fallback.waitForFunction(()=>window.compactTest?.ready);await fallback.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await fallback.evaluate(()=>compactTest.tech());await fallback.locator('#btnConfigureAbTest').click();await fallback.locator('#compactColorsToggle').uncheck();await fallback.locator('#compactColorsToggle').check();await fallback.locator('#btnTechnicianCloseTop').click();await fallback.evaluate(()=>compactTest.open());assert(await fallback.locator('#colorPickerModal').evaluate(e=>e.classList.contains('compact-colors')));await fallback.reload();await fallback.waitForFunction(()=>window.compactTest?.ready);assert.equal(await fallback.locator('#compactColorsToggle').isChecked(),true,'unavailable storage keeps enabled default on next visit');assert.deepEqual(storageErrors,[]);console.log('PASS storage unavailable fallback');await blocked.close();
+ await fallback.goto(base);await fallback.waitForFunction(()=>window.compactTest?.ready);await fallback.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await fallback.evaluate(()=>compactTest.tech());await fallback.locator('#btnConfigureAbTest').click();await fallback.locator('#technicianColorEntry summary').click();await fallback.locator('#compactColorsToggle').uncheck();await fallback.locator('#compactColorsToggle').check();await fallback.locator('#btnTechnicianCloseTop').click();await fallback.evaluate(()=>compactTest.open());assert(await fallback.locator('#colorPickerModal').evaluate(e=>e.classList.contains('compact-colors')));await fallback.reload();await fallback.waitForFunction(()=>window.compactTest?.ready);assert.equal(await fallback.locator('#compactColorsToggle').isChecked(),true,'unavailable storage keeps enabled default on next visit');assert.deepEqual(storageErrors,[]);console.log('PASS storage unavailable fallback');await blocked.close();
 }finally{await browser.close();server.close();}

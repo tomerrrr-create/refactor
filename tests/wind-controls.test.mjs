@@ -25,9 +25,10 @@ test('Symmetry gestures are unavailable during Wind and retain their normal beha
  assert.deepEqual(events,['cycle','symmetry','symmetry']);
 });
 test('color control exits Wind on tap or before opening the picker and otherwise retains brush actions',()=>{
- let gestures;const events=[],c=vm.createContext({dom:{btnColorPicker:{}},windMode:false,isBreathing:false,isLifePlaying:false,armedSimulation:null,
+ let gestures,teachingAnchor=false,anchorSelections=0;const events=[],c=vm.createContext({dom:{btnColorPicker:{}},windMode:false,isBreathing:false,isLifePlaying:false,armedSimulation:null,
  selectedColorIndex:3,selectedColor:'color3',isRainbowModeActive:false,
  C:{LONG_PRESS_SHOW_MS:600},hideLongPressDisplay(){},palette:()=>['color0'],luminanceAnchorPreference:{enabled:()=>false},
+ startupIntro:{teachesAnchor:()=>teachingAnchor},selectIntroAnchor:()=>{anchorSelections++;},
  handleColorPickerClick:()=>events.push('color'),modals:{openColorPickerModal:()=>events.push('color-settings')},
  setWindMode(enabled){c.windMode=enabled;events.push('wind-off');},
  updateGlowEffect(){},updateColorPickerButtonUI(){},bindPickerGestures:(button,options)=>{gestures=options;}});
@@ -36,7 +37,9 @@ test('color control exits Wind on tap or before opening the picker and otherwise
  const start=source.indexOf('bindPickerGestures(dom.btnColorPicker,');
  vm.runInContext(source.slice(start,source.indexOf('bindPickerGestures(dom.btnWind,',start)),c);
  assert.equal(typeof gestures.onSwipeDown,'function');gestures.onTap();gestures.onOpen();
- gestures.onHold();assert.equal(c.selectedColorIndex,0);gestures.onExtendedHold();assert(c.isRainbowModeActive);
+ teachingAnchor=true;gestures.onHold();gestures.onExtendedHold();
+ assert.equal(anchorSelections,1);assert.equal(c.selectedColorIndex,3);assert(!c.isRainbowModeActive);
+ teachingAnchor=false;gestures.onHold();assert.equal(c.selectedColorIndex,0);gestures.onExtendedHold();assert(c.isRainbowModeActive);
  c.windMode=true;c.isLifePlaying=true;c.armedSimulation='islands';assert(gestures.canInteract());assert(gestures.canOpen());
  gestures.onTap();assert(!c.windMode);assert(c.isRainbowModeActive);assert(c.isLifePlaying);
  c.windMode=true;gestures.onOpen();assert(!c.windMode);assert(c.isLifePlaying);
