@@ -2770,14 +2770,20 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #colorPickerModal .brush-picker-panel {
     display: flex; flex-direction: column; position: relative; box-sizing: border-box;
     width: min(340px, calc(100vw - 48px)); max-height: 82vh; max-height: 82dvh;
-    min-height: 0; overflow: hidden; border: 1px solid #b89a5745; border-radius: 16px;
+    min-height: 0; overflow: visible; border: 1px solid #b89a5745; border-radius: 16px;
     color: #eaeaea; background: #151715; padding: 0;
 }
 .brush-picker-heading { position: relative; flex-shrink: 0; padding: 10px 0; border-bottom: 1px solid #b89a572b; }
-.brush-picker-navigation { display: flex; align-items: center; justify-content: center; gap: clamp(2px, calc(2vw - 4px), 4px); }
+.brush-picker-navigation {
+    display:grid; align-items:center; width:100%; padding-inline:10px;
+    grid-template-columns:minmax(44px,1fr) repeat(3,44px) minmax(44px,1fr);
+    gap:clamp(2px, calc(2vw - 4px), 4px);
+}
+#btnBrushPalettePrevious { justify-self:start; }
+#btnBrushPaletteNext { justify-self:end; }
 .brush-palette-arrow {
     display:grid; place-items:center; flex:none;
-    width:clamp(26px, calc(8vw + 1px), 34px); height:44px;
+    width:44px; height:38px;
     padding:0; border:0; border-radius:8px;
     color:#d9be7d; background:transparent; cursor:pointer; touch-action:manipulation;
 }
@@ -2790,15 +2796,17 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .brush-palette-arrow:enabled:is(:hover, :focus-visible) svg {
     color:#ffdfa0; border-color:#d7b779; background:#d5aa4826;
 }
-@media (max-width:360px) {
-    #colorPickerModal #btnColorPickerCloseTop { width:32px; height:36px; right:3px; padding:7px; }
+#btnColorPickerCloseTop {
+    top:-23px; right:-10px; width:40px; height:40px; padding:10px;
+    border:1px solid #b89a5766; background:#151715; color:#e2cc9d;
 }
+#btnColorPickerCloseTop:hover { background:#29251b; }
 .brush-picker-control { position: relative; display: flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 7px; border: 0; background: transparent; color: #d5aa48; border-radius: 6px; cursor: pointer; touch-action: none !important; }
 .brush-picker-control:hover { background: #d5aa4810; }
 .brush-picker-control > svg { width: 24px; height: 24px; }
 .brush-picker-control .picker-gap-value { position: absolute; right: 7px; bottom: 5px; padding: 0 2px; background: #000; color: #fff; font: 11px/12px sans-serif; }
 .brush-picker-heading h2 { margin: 0; text-align: center; font-size: 19px; font-weight: 500; }
-.brush-picker-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px; scrollbar-width: thin; scrollbar-color: #756342 transparent; }
+.brush-picker-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; overscroll-behavior: contain; padding: 18px 22px; scrollbar-width: thin; scrollbar-color: #756342 transparent; }
 .brush-picker-tools { border-top: 1px solid #b89a572b; margin-top: 12px; padding-top: 14px; }
 .brush-shape-options, .brush-size-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
 .brush-shape-options button, .brush-size-options button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 0; border: 1px solid #b89a5730; border-radius: 8px; padding: 7px; color: #bfc0b5; background: #ffffff03; font: inherit; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
@@ -4016,10 +4024,29 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 @media (max-width:620px) and (max-height:720px) {
     .startup-intro-card:has(.startup-intro-square-action) { width:206px; padding:8px 12px; }
 }
+#appContainer.startup-intro-scroll {
+    min-height:0; height:100dvh; overflow-y:auto; overscroll-behavior:contain;
+    scrollbar-width:none; touch-action:pan-y;
+}
+.startup-intro-scroll :is(#board, #controlsContainer) { touch-action:none; }
+.startup-intro-card.startup-intro-dock {
+    position:static; margin:8px auto 0; color:#eee7d4;
+    display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:10px;
+    box-sizing:border-box; width:min(100%, 360px); padding:7px 10px;
+    text-align:start;
+}
+.startup-intro-dock #startupIntroInstruction { margin:0; font-size:12px; line-height:1.4; }
+.startup-intro-dock #startupIntroAction.startup-intro-square-action:not([hidden]) {
+    gap:3px; margin:0; padding:0 3px; font-size:11px; line-height:1.2;
+}
+.startup-intro-dock .startup-intro-action-tile { width:34px; border-radius:7px; }
 #startupIntroAction [data-chi-particles] { stroke-width:2.5; }
 .startup-intro-actions button,.startup-intro-skip { touch-action:manipulation; pointer-events:auto; }
 .startup-intro-actions button:focus-visible,.startup-intro-skip:focus-visible { outline:2px solid #c5a568; outline-offset:3px; }
 .startup-intro-skip { position:absolute; top:max(12px,env(safe-area-inset-top)); inset-inline-end:12px; min-height:44px; padding:0 13px; border:1px solid #c5a56855; border-radius:8px; background:#171612; color:inherit; font:inherit; cursor:pointer; pointer-events:auto; }
+.startup-intro-has-dock .startup-intro-skip {
+    top:max(2px, env(safe-area-inset-top)); min-height:28px; padding-inline:10px;
+}
 
 [data-smart-sources][hidden] { display:none; }
 [data-smart-sources]:not([hidden]) { display:flex; align-items:center; gap:12px; min-height:44px; margin:12px 0; color:#d1d5db; font-size:14px; cursor:pointer; }

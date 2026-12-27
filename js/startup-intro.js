@@ -69,6 +69,7 @@ export function createStartupIntro({
 }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
+    const app = controls.closest('#appContainer');
     const instruction = document.getElementById('startupIntroInstruction');
     const action = document.getElementById('startupIntroAction');
     const skip = document.getElementById('startupIntroSkip');
@@ -102,8 +103,28 @@ export function createStartupIntro({
         finish: { target: board, action: 'done', run: complete }
     };
 
+    function setLessonDock(docked) {
+        if (card.classList.contains('startup-intro-dock') === docked) return;
+        const focused = document.activeElement;
+        const restoreFocus = card.contains(focused);
+        card.classList.toggle('startup-intro-dock', docked);
+        guide.classList.toggle('startup-intro-has-dock', docked);
+        if (docked) {
+            controls.after(card);
+            app.classList.add('startup-intro-scroll');
+        } else {
+            app.scrollTop = 0;
+            app.classList.remove('startup-intro-scroll');
+            guide.insertBefore(card, skip);
+        }
+        if (restoreFocus) focused.focus({ preventScroll: true });
+    }
+
     function positionLabel() {
         if (!active()) return;
+        const docked = (stage === 'magnet' || stage === 'brightness') && window.innerWidth < 768;
+        setLessonDock(docked);
+        if (docked) return;
         const boardBounds = board.getBoundingClientRect();
         const bounds = target.getBoundingClientRect();
         const width = document.documentElement.clientWidth;
@@ -285,12 +306,13 @@ export function createStartupIntro({
 
     function dismiss(returnTo) {
         if (!active()) return;
-        const hadFocus = guide.contains(document.activeElement);
+        const hadFocus = guide.contains(document.activeElement) || card.contains(document.activeElement);
         window.clearTimeout(advanceTimer);
         cancelAnimationFrame(frame);
         advanceTimer = frame = 0;
         restoreTarget();
         setFinale(false);
+        setLessonDock(false);
         controls.classList.remove('startup-intro-dimmed');
         stage = target = undefined;
         ready = false;

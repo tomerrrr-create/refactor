@@ -77,7 +77,7 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  await buttons.nth(200).focus();await page.keyboard.press('Enter');assert(await buttons.nth(200).getAttribute('aria-pressed')==='true','keyboard selection');
  if(cfg.width<600)await buttons.nth(0).tap();else await buttons.nth(0).click();assert((await state()).rainbow,'Rainbow still works');
  await page.screenshot({path:'/tmp/compact-color-picker/'+cfg.lang+'.png'});
- await close();await toggle(false);await open();assert.equal(await buttons.count(),25);assert(await page.locator('#btnColorPageNext').isVisible());const firstPageColor=await buttons.nth(1).getAttribute('data-color');await page.locator('#btnColorPageNext').click();assert.notEqual(await buttons.nth(1).getAttribute('data-color'),firstPageColor,'legacy arrows still page');
+ await close();await toggle(false);await open();assert.equal(await buttons.count(),25);await page.locator('#btnColorPageNext').waitFor({state:'visible'});const firstPageColor=await buttons.nth(1).getAttribute('data-color');await page.locator('#btnColorPageNext').click();assert.notEqual(await buttons.nth(1).getAttribute('data-color'),firstPageColor,'legacy arrows still page');
  await close();await page.evaluate(()=>compactTest.palette(23));await open();
  const normal=buttons.nth(21);if(cfg.width<600)await normal.tap();else await normal.click();
  assert.equal(await normal.getAttribute('aria-pressed'),'true');assert.notEqual(await normal.evaluate(e=>getComputedStyle(e,'::before').boxShadow),'none','normal 23-color view retains selection frame');
