@@ -30,9 +30,49 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
   const shade=getComputedStyle(e,'::after');
   return {visible:shade.content!=='none',color:shade.backgroundColor,pointerEvents:shade.pointerEvents,zIndex:Number(shade.zIndex)};
  });
+ const artPosition=()=>page.evaluate(()=>{
+  const board=document.querySelector('#board').getBoundingClientRect();
+  const controls=document.querySelector('#controlsContainer').getBoundingClientRect();
+  const scroll=document.querySelector('#appContainer').scrollTop;
+  return [board.left,board.top+scroll,board.width,board.height,controls.top+scroll,controls.left];
+ });
+ let beforeDock;
  const phase=async id=>{
   await page.waitForFunction(id=>document.getElementById('startupIntro').dataset.stage===id,id).catch(async error=>{console.error('Expected stage',id,'actual',await page.locator('#startupIntro').getAttribute('data-stage'));await page.screenshot({path:'/tmp/intro-failure-'+touch+'.png'});throw error;});
-  assert(await page.locator('#startupIntroCard').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'instruction fits viewport '+id);
+  const docked=touch&&(id==='magnet'||id==='brightness');
+  assert(await page.locator('#startupIntroCard').evaluate((e,docked)=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&(docked||r.top>=0&&r.bottom<=innerHeight);},docked),'instruction fits viewport horizontally, with scrolling available for docked cards '+id);
+  if(id==='sort'||id==='life')beforeDock=await artPosition();
+  if(id==='magnet'||id==='brightness'){
+   const layout=await page.locator('#startupIntroCard').evaluate(card=>{
+    const art=document.querySelector('#board').getBoundingClientRect();
+    const hint=card.getBoundingClientRect();
+    const panel=document.querySelector('#controlsContainer').getBoundingClientRect();
+    const skip=document.querySelector('#startupIntroSkip').getBoundingClientRect();
+    const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    return {clearOfBoard:!intersects(hint,art),clearOfControls:!intersects(hint,panel),
+     boardVisible:art.top>=0&&art.bottom<=innerHeight&&art.left>=0&&art.right<=innerWidth,
+     belowControls:hint.top>=panel.bottom+7,skipClear:!intersects(skip,art),
+     icon:card.querySelector('.startup-intro-action-tile').getBoundingClientRect().width,
+     needsScroll:hint.bottom>innerHeight};
+   });
+   assert(layout.clearOfBoard&&layout.clearOfControls&&layout.boardVisible,`${id} leaves the canvas and controls visible: ${JSON.stringify(layout)}`);
+   if(docked){
+    assert(layout.belowControls&&layout.skipClear&&layout.icon<=34,`${id} sits below the controls without covering the canvas`);
+    assert.deepEqual(await artPosition(),beforeDock,`${id} preserves the position and size of the canvas and control panel`);
+    if(layout.needsScroll){
+     const cdp=await context.newCDPSession(page);
+     const y=await page.evaluate(()=>innerHeight-52);
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y}]});
+     for(let i=1;i<=5;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:8,y:y-i*20}]});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     await cdp.detach();
+     await page.waitForFunction(()=>document.querySelector('#appContainer').scrollTop>0);
+    }
+   }
+   await page.locator('#startupIntroAction').click({trial:true});
+  }else{
+   assert.equal(await page.locator('.startup-intro-dock, .startup-intro-scroll').count(),0,'other stages use their own layout');
+  }
   const target={
    draw:'#btnSandpile',flow:'#btnGravitationalSort',gravity:'#btnGravitationalSort',sideways:'#btnGravitationalSort',
    sort:'#btnCycleSort',magnet:'#btnMagnetModes',anchor:'#btnColorPicker',magnetModes:'#btnMagnetModes',
@@ -86,7 +126,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert.equal(await chooser.locator('#helpChoiceSymbols .network-spatial-icon:visible path').count(),2);
  assert.equal(await chooser.locator('#helpChoiceSymbols > svg').nth(2).evaluate(node=>getComputedStyle(node).borderRadius),'0px');
  assert.equal(await chooser.locator('#btnHelpStartGuide svg').count(),0);
- assert.equal(await chooser.locator('#btnHelpStartGuide').innerText(),touch?'להעיר את הקנבס':'Awaken the canvas');
+ assert.equal(await chooser.locator('#btnHelpStartGuide').innerText(),touch?'להתחיל הדרכה':'Start Tutorial');
  assert.deepEqual(await chooser.locator('#helpChoiceSymbols > svg').nth(2).locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),
   await page.locator('#iconGsUp path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))));
  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#helpChoiceDialog')).opacity==='1');
@@ -183,7 +223,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await tap('#btnCycleSort');await phase('magnet');
  const sorted=await state();assert.notEqual(sorted.sort,gravityRun.sort);assert(sorted.playing);assert.equal(sorted.gravityDirection,'right');
  assert(await page.locator('#startupIntroAction svg').isVisible());
- await tap('#btnMagnetModes');await phase('anchor');
+ await tap(touch?'#startupIntroAction':'#btnMagnetModes');await phase('anchor');
  const magnet=await state();assert.equal(magnet.active,'magnet');assert(magnet.playing);
  const brush=page.locator('#btnColorPicker');
  if(touch){
@@ -206,7 +246,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert((await state()).logs.slice(magnet.logs.length).some(v=>v.includes(' DRAW_STROKE -> ')));
  await tap('#startupIntroAction');await phase('brightness');
  assert.equal((await state()).active,'gameOfLife');assert((await state()).playing);
- await tap('#btnBrightnessEvo');await phase('contrast');
+ await tap(touch?'#startupIntroAction':'#btnBrightnessEvo');await phase('contrast');
  assert.equal((await state()).brightness,'brightness');
  await tap('#btnBrightnessEvo');await phase('pause');
  assert.equal((await state()).brightness,'contrast');assert((await state()).playing);
