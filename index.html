@@ -798,15 +798,15 @@
     <div class="brush-picker-panel" role="dialog" aria-modal="true" aria-labelledby="brushPickerTitle">
       <header class="brush-picker-heading">
       <div class="brush-picker-navigation" dir="ltr">
-        <button id="btnColorPickerSort" type="button" class="brush-picker-control"></button>
         <button id="btnBrushPalettePrevious" type="button" class="brush-palette-arrow">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg>
         </button>
+        <button id="btnColorPickerSort" type="button" class="brush-picker-control"></button>
         <h2 id="brushPickerTitle"><button id="btnColorPickerPalette" type="button" class="brush-picker-control" aria-haspopup="dialog" aria-controls="paletteModal"><span id="colorPickerPaletteName" aria-hidden="true"></span></button></h2>
+        <button id="btnColorPickerSymmetry" type="button" class="brush-picker-control"></button>
         <button id="btnBrushPaletteNext" type="button" class="brush-palette-arrow">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
         </button>
-        <button id="btnColorPickerSymmetry" type="button" class="brush-picker-control"></button>
       </div>
       <button id="btnColorPickerCloseTop" type="button" class="modal-dismiss" data-i18n-title="saveModal_close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
@@ -843,10 +843,7 @@
   <dialog id="helpChoiceDialog" class="help-choice-dialog" aria-labelledby="helpChoiceTitle">
     <h2 id="helpChoiceTitle" class="sr-only" data-debug-text="help_choice_title">Help</h2>
     <div id="helpChoiceSymbols" class="help-choice-symbols" aria-hidden="true"></div>
-    <button id="btnHelpStartGuide" type="button" class="help-choice-start" aria-controls="startupIntro" aria-describedby="helpChoiceStartDescription">
-      <span data-debug-text="help_choice_awaken">Awaken the canvas</span>
-    </button>
-    <span id="helpChoiceStartDescription" hidden data-debug-text="help_choice_start">Start Interactive Guide</span>
+    <button id="btnHelpStartGuide" type="button" class="help-choice-start" aria-controls="startupIntro" data-debug-text="help_choice_start">Start Tutorial</button>
     <p id="helpChoiceUnavailable" class="help-choice-note" hidden></p>
     <button id="btnHelpControlsRules" type="button" class="help-choice-reference" aria-controls="helpModal" data-debug-text="help_choice_reference">Controls and Rules</button>
   </dialog>

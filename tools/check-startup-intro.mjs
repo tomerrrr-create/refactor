@@ -86,7 +86,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert.equal(await chooser.locator('#helpChoiceSymbols .network-spatial-icon:visible path').count(),2);
  assert.equal(await chooser.locator('#helpChoiceSymbols > svg').nth(2).evaluate(node=>getComputedStyle(node).borderRadius),'0px');
  assert.equal(await chooser.locator('#btnHelpStartGuide svg').count(),0);
- assert.equal(await chooser.locator('#btnHelpStartGuide').innerText(),touch?'להעיר את הקנבס':'Awaken the canvas');
+ assert.equal(await chooser.locator('#btnHelpStartGuide').innerText(),touch?'להתחיל הדרכה':'Start Tutorial');
  assert.deepEqual(await chooser.locator('#helpChoiceSymbols > svg').nth(2).locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),
   await page.locator('#iconGsUp path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))));
  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#helpChoiceDialog')).opacity==='1');
