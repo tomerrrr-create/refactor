@@ -33,6 +33,24 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  const phase=async id=>{
   await page.waitForFunction(id=>document.getElementById('startupIntro').dataset.stage===id,id).catch(async error=>{console.error('Expected stage',id,'actual',await page.locator('#startupIntro').getAttribute('data-stage'));await page.screenshot({path:'/tmp/intro-failure-'+touch+'.png'});throw error;});
   assert(await page.locator('#startupIntroCard').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'instruction fits viewport '+id);
+  if(id==='magnet'||id==='brightness'){
+   const layout=await page.locator('#startupIntroCard').evaluate(card=>{
+    const art=document.querySelector('#board').getBoundingClientRect();
+    const hint=card.getBoundingClientRect();
+    const panel=document.querySelector('#controlsContainer').getBoundingClientRect();
+    const skip=document.querySelector('#startupIntroSkip').getBoundingClientRect();
+    const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    return {clearOfBoard:!intersects(hint,art),clearOfControls:!intersects(hint,panel),
+     boardVisible:art.top>=0&&art.bottom<=innerHeight&&art.left>=0&&art.right<=innerWidth,
+     docked:card.classList.contains('startup-intro-dock'),skipClear:!intersects(skip,art),
+     icon:card.querySelector('.startup-intro-action-tile').getBoundingClientRect().width};
+   });
+   assert(layout.clearOfBoard&&layout.clearOfControls&&layout.boardVisible,`${id} leaves the canvas and controls visible: ${JSON.stringify(layout)}`);
+   if(touch)assert(layout.docked&&layout.skipClear&&layout.icon<=34,`${id} uses compact controls outside the canvas on phone`);
+   await page.locator('#startupIntroAction').click({trial:true});
+  }else{
+   assert.equal(await page.locator('.startup-intro-dock, .startup-intro-dock-controls').count(),0,'other stages use their own layout');
+  }
   const target={
    draw:'#btnSandpile',flow:'#btnGravitationalSort',gravity:'#btnGravitationalSort',sideways:'#btnGravitationalSort',
    sort:'#btnCycleSort',magnet:'#btnMagnetModes',anchor:'#btnColorPicker',magnetModes:'#btnMagnetModes',
@@ -183,7 +201,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await tap('#btnCycleSort');await phase('magnet');
  const sorted=await state();assert.notEqual(sorted.sort,gravityRun.sort);assert(sorted.playing);assert.equal(sorted.gravityDirection,'right');
  assert(await page.locator('#startupIntroAction svg').isVisible());
- await tap('#btnMagnetModes');await phase('anchor');
+ await tap(touch?'#startupIntroAction':'#btnMagnetModes');await phase('anchor');
  const magnet=await state();assert.equal(magnet.active,'magnet');assert(magnet.playing);
  const brush=page.locator('#btnColorPicker');
  if(touch){
@@ -206,7 +224,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert((await state()).logs.slice(magnet.logs.length).some(v=>v.includes(' DRAW_STROKE -> ')));
  await tap('#startupIntroAction');await phase('brightness');
  assert.equal((await state()).active,'gameOfLife');assert((await state()).playing);
- await tap('#btnBrightnessEvo');await phase('contrast');
+ await tap(touch?'#startupIntroAction':'#btnBrightnessEvo');await phase('contrast');
  assert.equal((await state()).brightness,'brightness');
  await tap('#btnBrightnessEvo');await phase('pause');
  assert.equal((await state()).brightness,'contrast');assert((await state()).playing);
