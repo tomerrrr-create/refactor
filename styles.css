@@ -404,8 +404,6 @@ body {
 .app-shell {
   width: min(85vmin, 720px);
 }
-.board-frame { max-width:var(--intro-dock-board-width, none); margin-inline:auto; }
-#controlsContainer.startup-intro-dock-controls { margin-top:var(--intro-dock-gap); }
 #boardOverlay {
     transition: opacity 350ms ease-in-out;
 }
@@ -4026,9 +4024,15 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 @media (max-width:620px) and (max-height:720px) {
     .startup-intro-card:has(.startup-intro-square-action) { width:206px; padding:8px 12px; }
 }
+#appContainer.startup-intro-scroll {
+    min-height:0; height:100dvh; overflow-y:auto; overscroll-behavior:contain;
+    scrollbar-width:none; touch-action:pan-y;
+}
+.startup-intro-scroll :is(#board, #controlsContainer) { touch-action:none; }
 .startup-intro-card.startup-intro-dock {
+    position:static; margin:8px auto 0; color:#eee7d4;
     display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:10px;
-    box-sizing:border-box; width:min(360px, calc(100vw - 24px)); padding:7px 10px;
+    box-sizing:border-box; width:min(100%, 360px); padding:7px 10px;
     text-align:start;
 }
 .startup-intro-dock #startupIntroInstruction { margin:0; font-size:12px; line-height:1.4; }
@@ -4040,7 +4044,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .startup-intro-actions button,.startup-intro-skip { touch-action:manipulation; pointer-events:auto; }
 .startup-intro-actions button:focus-visible,.startup-intro-skip:focus-visible { outline:2px solid #c5a568; outline-offset:3px; }
 .startup-intro-skip { position:absolute; top:max(12px,env(safe-area-inset-top)); inset-inline-end:12px; min-height:44px; padding:0 13px; border:1px solid #c5a56855; border-radius:8px; background:#171612; color:inherit; font:inherit; cursor:pointer; pointer-events:auto; }
-.startup-intro:has(.startup-intro-dock) .startup-intro-skip {
+.startup-intro-has-dock .startup-intro-skip {
     top:max(2px, env(safe-area-inset-top)); min-height:28px; padding-inline:10px;
 }
 

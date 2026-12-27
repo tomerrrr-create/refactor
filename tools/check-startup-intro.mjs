@@ -30,9 +30,18 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
   const shade=getComputedStyle(e,'::after');
   return {visible:shade.content!=='none',color:shade.backgroundColor,pointerEvents:shade.pointerEvents,zIndex:Number(shade.zIndex)};
  });
+ const artPosition=()=>page.evaluate(()=>{
+  const board=document.querySelector('#board').getBoundingClientRect();
+  const controls=document.querySelector('#controlsContainer').getBoundingClientRect();
+  const scroll=document.querySelector('#appContainer').scrollTop;
+  return [board.left,board.top+scroll,board.width,board.height,controls.top+scroll,controls.left];
+ });
+ let beforeDock;
  const phase=async id=>{
   await page.waitForFunction(id=>document.getElementById('startupIntro').dataset.stage===id,id).catch(async error=>{console.error('Expected stage',id,'actual',await page.locator('#startupIntro').getAttribute('data-stage'));await page.screenshot({path:'/tmp/intro-failure-'+touch+'.png'});throw error;});
-  assert(await page.locator('#startupIntroCard').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'instruction fits viewport '+id);
+  const docked=touch&&(id==='magnet'||id==='brightness');
+  assert(await page.locator('#startupIntroCard').evaluate((e,docked)=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&(docked||r.top>=0&&r.bottom<=innerHeight);},docked),'instruction fits viewport horizontally, with scrolling available for docked cards '+id);
+  if(id==='sort'||id==='life')beforeDock=await artPosition();
   if(id==='magnet'||id==='brightness'){
    const layout=await page.locator('#startupIntroCard').evaluate(card=>{
     const art=document.querySelector('#board').getBoundingClientRect();
@@ -42,14 +51,27 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
     const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
     return {clearOfBoard:!intersects(hint,art),clearOfControls:!intersects(hint,panel),
      boardVisible:art.top>=0&&art.bottom<=innerHeight&&art.left>=0&&art.right<=innerWidth,
-     docked:card.classList.contains('startup-intro-dock'),skipClear:!intersects(skip,art),
-     icon:card.querySelector('.startup-intro-action-tile').getBoundingClientRect().width};
+     belowControls:hint.top>=panel.bottom+7,skipClear:!intersects(skip,art),
+     icon:card.querySelector('.startup-intro-action-tile').getBoundingClientRect().width,
+     needsScroll:hint.bottom>innerHeight};
    });
    assert(layout.clearOfBoard&&layout.clearOfControls&&layout.boardVisible,`${id} leaves the canvas and controls visible: ${JSON.stringify(layout)}`);
-   if(touch)assert(layout.docked&&layout.skipClear&&layout.icon<=34,`${id} uses compact controls outside the canvas on phone`);
+   if(docked){
+    assert(layout.belowControls&&layout.skipClear&&layout.icon<=34,`${id} sits below the controls without covering the canvas`);
+    assert.deepEqual(await artPosition(),beforeDock,`${id} preserves the position and size of the canvas and control panel`);
+    if(layout.needsScroll){
+     const cdp=await context.newCDPSession(page);
+     const y=await page.evaluate(()=>innerHeight-52);
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y}]});
+     for(let i=1;i<=5;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:8,y:y-i*20}]});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     await cdp.detach();
+     await page.waitForFunction(()=>document.querySelector('#appContainer').scrollTop>0);
+    }
+   }
    await page.locator('#startupIntroAction').click({trial:true});
   }else{
-   assert.equal(await page.locator('.startup-intro-dock, .startup-intro-dock-controls').count(),0,'other stages use their own layout');
+   assert.equal(await page.locator('.startup-intro-dock, .startup-intro-scroll').count(),0,'other stages use their own layout');
   }
   const target={
    draw:'#btnSandpile',flow:'#btnGravitationalSort',gravity:'#btnGravitationalSort',sideways:'#btnGravitationalSort',

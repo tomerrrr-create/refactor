@@ -69,7 +69,7 @@ export function createStartupIntro({
 }) {
     const guide = document.getElementById('startupIntro');
     const card = document.getElementById('startupIntroCard');
-    const boardFrame = board.parentElement;
+    const app = controls.closest('#appContainer');
     const instruction = document.getElementById('startupIntroInstruction');
     const action = document.getElementById('startupIntroAction');
     const skip = document.getElementById('startupIntroSkip');
@@ -103,36 +103,28 @@ export function createStartupIntro({
         finish: { target: board, action: 'done', run: complete }
     };
 
-    function clearLessonDock() {
-        card.classList.remove('startup-intro-dock');
-        controls.classList.remove('startup-intro-dock-controls');
-        controls.style.removeProperty('--intro-dock-gap');
-        boardFrame.style.removeProperty('--intro-dock-board-width');
-    }
-
-    function dockLesson(boardBounds, panel, height) {
-        card.classList.add('startup-intro-dock');
-        const gap = card.offsetHeight + 16;
-        if (panel.top - boardBounds.bottom < gap) {
-            const zoom = parseFloat(getComputedStyle(controls).zoom) || 1;
-            controls.style.setProperty('--intro-dock-gap', `${Math.ceil(gap / zoom)}px`);
-            controls.classList.add('startup-intro-dock-controls');
+    function setLessonDock(docked) {
+        if (card.classList.contains('startup-intro-dock') === docked) return;
+        const focused = document.activeElement;
+        const restoreFocus = card.contains(focused);
+        card.classList.toggle('startup-intro-dock', docked);
+        guide.classList.toggle('startup-intro-has-dock', docked);
+        if (docked) {
+            controls.after(card);
+            app.classList.add('startup-intro-scroll');
+        } else {
+            app.scrollTop = 0;
+            app.classList.remove('startup-intro-scroll');
+            guide.insertBefore(card, skip);
         }
-        // Reserve room for the card and controls together when the viewport is tight.
-        const overflow = controls.getBoundingClientRect().bottom + 8 - height;
-        if (overflow > 0) {
-            boardFrame.style.setProperty('--intro-dock-board-width', `${Math.max(1, boardBounds.width - Math.ceil(overflow))}px`);
-        }
-        const boardAfter = board.getBoundingClientRect();
-        return {
-            left: boardAfter.left + (boardAfter.width - card.offsetWidth) / 2,
-            top: boardAfter.bottom + 8
-        };
+        if (restoreFocus) focused.focus({ preventScroll: true });
     }
 
     function positionLabel() {
         if (!active()) return;
-        clearLessonDock();
+        const docked = (stage === 'magnet' || stage === 'brightness') && window.innerWidth < 768;
+        setLessonDock(docked);
+        if (docked) return;
         const boardBounds = board.getBoundingClientRect();
         const bounds = target.getBoundingClientRect();
         const width = document.documentElement.clientWidth;
@@ -146,8 +138,6 @@ export function createStartupIntro({
         } else if (boardBounds.left > card.offsetWidth + 20) {
             left = boardBounds.left - card.offsetWidth - 12;
             top = bounds.top + (bounds.height - card.offsetHeight) / 2;
-        } else if (stage === 'magnet' || stage === 'brightness') {
-            ({ left, top } = dockLesson(boardBounds, panel, height));
         } else if (top < panel.bottom && top + card.offsetHeight > panel.top) {
             top = panel.bottom + 8 + card.offsetHeight <= height
                 ? panel.bottom + 8 : panel.top - card.offsetHeight - 8;
@@ -316,13 +306,13 @@ export function createStartupIntro({
 
     function dismiss(returnTo) {
         if (!active()) return;
-        const hadFocus = guide.contains(document.activeElement);
+        const hadFocus = guide.contains(document.activeElement) || card.contains(document.activeElement);
         window.clearTimeout(advanceTimer);
         cancelAnimationFrame(frame);
         advanceTimer = frame = 0;
         restoreTarget();
         setFinale(false);
-        clearLessonDock();
+        setLessonDock(false);
         controls.classList.remove('startup-intro-dimmed');
         stage = target = undefined;
         ready = false;
