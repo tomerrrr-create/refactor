@@ -27,7 +27,7 @@ const simulations = {
     polyrhythmCircles: ['polyrhythm_circles','btnPolyrhythmCircles'],
     tree: ['help_tree','btnTree'],
     oil: ['help_oil','iconIslandsOil'],
-    ink: ['help_ink','btnInk'],
+    ink: ['help_ink','btnColorVortices'],
     ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,'btnInk']])),
     'geometric-pinwheel': ['spiral_b', 'btnSpiral'],
     contour: ['help_contour', 'btnContour'], cymatics: ['help_cymatics', 'btnCymatics'],

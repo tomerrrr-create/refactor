@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {INITIAL_NETWORK_RULES,validateNetworkRules,createNetworkState,restoreNetworkState,validateNetworkSnapshot,runNetworkGeneration} from '../js/simulations/network.js';
+import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules,createNetworkState,restoreNetworkState,validateNetworkSnapshot,runNetworkGeneration} from '../js/simulations/network.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings} from '../js/workspace-settings.js';
 import {DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots} from '../js/evolution-drawer-settings.js';
 const palette=Array.from({length:64},(_,k)=>'#'+(k*221991).toString(16).padStart(6,'0'));
 function artwork(n){return Array.from({length:n*n},(_,i)=>{const x=i%n,y=Math.floor(i/n);let k=0;for(const[a,b,color]of [[.2,.25,60],[.75,.3,46],[.35,.75,32],[.8,.8,55]])if((x-a*n)**2+(y-b*n)**2<5)k=color;return {k,v:k,id:i,isGold:i===0};});}
-const step=(board,state,rules=INITIAL_NETWORK_RULES,pal=palette)=>runNetworkGeneration({n:state.n,currentBoardState:board,currentPalette:pal,networkRules:rules},state);
+const step=(board,state,rules=DEFAULT_NETWORK_PREFERENCES,pal=palette)=>runNetworkGeneration({n:state.n,currentBoardState:board,currentPalette:pal,networkRules:rules},state);
 test('Network validates bounded versioned state, rules and checkpoint ownership',()=>{
- assert.deepEqual(validateNetworkRules(),INITIAL_NETWORK_RULES);
+ assert.deepEqual(validateNetworkRules(),DEFAULT_NETWORK_PREFERENCES);
  for(const bad of [{growth:101},{branching:-1},{persistence:NaN},{growth:'60'},{extra:3}])assert.throws(()=>validateNetworkRules(bad));
  for(const n of [1,2,61,327])assert.deepEqual(restoreNetworkState(JSON.parse(JSON.stringify(createNetworkState(n)))),createNetworkState(n));
  const n=31,state=createNetworkState(n),board=artwork(n);for(let f=0;f<30;f++)step(board,state);
  const copy=restoreNetworkState(JSON.parse(JSON.stringify(state)));assert.deepEqual(copy,state);copy.palette[0]='#ffffff';assert.notDeepEqual(copy.palette,state.palette);
  for(const bad of [{...state,networkVersion:2},{...state,n:328},{...state,frame:-1},{...state,agents:[{id:-1}]},{...state,trails:[[0,1,0,1200]]},{...state,trails:[[3,1,0,10],[3,1,0,20]]}])assert.throws(()=>restoreNetworkState(bad));
- assert.doesNotThrow(()=>validateNetworkSnapshot({networkVersion:1,rules:INITIAL_NETWORK_RULES,state}));
+ assert.doesNotThrow(()=>validateNetworkSnapshot({networkVersion:1,rules:DEFAULT_NETWORK_PREFERENCES,state}));
 });
 test('threads grow in source pigments, preserve sparse painted patches and gold, and reinforce',()=>{
  const n=61,board=artwork(n),original=structuredClone(board),state=createNetworkState(n);
@@ -38,15 +38,15 @@ test('live strokes create new source patches and erasing the board leaves no gho
  const index=20*n+20;board[index].k=board[index].v=63;step(board,state);assert(state.sources.some(s=>s[1]===20&&s[2]===20&&s[3]===63));
  board.forEach(t=>{if(!t.isGold)t.k=t.v=0;});for(let f=0;f<20;f++)step(board,state);assert.equal(state.sources.length,0);assert.equal(state.agents.length,0);assert.equal(state.trails.length,0);assert(board.every(t=>t.k===0));
 });
-test('branching and sorting change structure; growth zero and tiny protected boards stay safe',()=>{
+test('branching changes structure, sorting preserves it; growth zero and tiny protected boards stay safe',()=>{
  const n=41,a=artwork(n),b=structuredClone(a),sa=createNetworkState(n),sb=createNetworkState(n);
- for(let f=0;f<140;f++){step(a,sa,{...INITIAL_NETWORK_RULES,branching:0});step(b,sb,{...INITIAL_NETWORK_RULES,branching:100});}assert(sb.nextId>sa.nextId);assert.notDeepEqual(a.map(t=>t.k),b.map(t=>t.k));
+ for(let f=0;f<140;f++){step(a,sa,{...DEFAULT_NETWORK_PREFERENCES,branching:0});step(b,sb,{...DEFAULT_NETWORK_PREFERENCES,branching:100});}assert(sb.nextId>sa.nextId);assert.notDeepEqual(a.map(t=>t.k),b.map(t=>t.k));
  const c=artwork(n),d=structuredClone(c),sc=createNetworkState(n),sd=createNetworkState(n);d.forEach(t=>t.k=t.v=63-t.k);
- for(let f=0;f<120;f++){step(c,sc);step(d,sd,INITIAL_NETWORK_RULES,[...palette].reverse());}assert.notDeepEqual(c.map(t=>t.k),d.map(t=>63-t.k));
- for(const n of [1,2,31]){const board=artwork(n),before=structuredClone(board),state=createNetworkState(n);for(let f=0;f<10;f++)step(board,state,{...INITIAL_NETWORK_RULES,growth:0});assert.deepEqual(board,before);}
+ for(let f=0;f<120;f++){step(c,sc);step(d,sd,DEFAULT_NETWORK_PREFERENCES,[...palette].reverse());}assert.deepEqual(c.map(t=>t.k),d.map(t=>63-t.k));
+ for(const n of [1,2,31]){const board=artwork(n),before=structuredClone(board),state=createNetworkState(n);for(let f=0;f<10;f++)step(board,state,{...DEFAULT_NETWORK_PREFERENCES,growth:0});assert.deepEqual(board,before);}
 });
 test('optional Network preferences and older layouts retain their previous assignments',()=>{
- const settings=defaultWorkspaceSettings();assert(!Object.hasOwn(settings.rules,'network'));settings.rules.network={growth:80,branching:90,persistence:30};assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.network,settings.rules.network);
+ const settings=defaultWorkspaceSettings();assert(!Object.hasOwn(settings.rules,'network'));settings.rules.network={growth:80,branching:90,persistence:30};assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.network,{...settings.rules.network,mode:'spatial'});
  const legacy=[...DEFAULT_EVOLUTION_LAYOUT];[legacy[12],legacy[25]]=[legacy[25],legacy[12]];
  for(const removed of [['network'],['network','oil'],['network','oil','ink']]){const old=legacy.slice(0,20).map(id=>id==='tree'||removed.includes(id)?null:id);const migrated=validateEvolutionSlots(old);for(let i=0;i<old.length;i++)if(old[i]!==null)assert.equal(migrated[i],old[i]);assert(migrated.includes('network'));}
 });

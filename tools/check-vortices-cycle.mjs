@@ -147,7 +147,7 @@ try {
             continue;
         }
         const order=CIRCULAR_TOOLBAR_MODES;
-        const defaultOrder=DEFAULT_VORTICES_CYCLE;
+        const defaultOrder=(await state()).settings.simulationPreferences?.circularCycle ?? DEFAULT_VORTICES_CYCLE;
         await showDrawerOf(hub);
         assert(await page.locator(hub).isVisible());
         await page.evaluate(()=>circularTest.openTech());
@@ -160,14 +160,14 @@ try {
         await tap(hub);await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
         assert.deepEqual(await cycleMenu.locator('input').evaluateAll(nodes=>nodes.map(input=>input.value)),order);
         assert.deepEqual(await cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value)),defaultOrder);
-        assert.equal(await cycleMenu.locator('[data-mode=circular], [data-mode=cosmic]').count(),0);
+        assert.equal(await cycleMenu.locator('[data-mode=circular], [data-mode=cosmic], [data-mode=flow]').count(),0);
         await dialogAction(cycleDialog+' button[data-mode="a"]');
         await dialogAction(cycleDialog+' [type=submit]');
         await cycleMenu.waitFor({state:'hidden'});
         assert.equal((await state()).mode,'a','a parked mode can be selected without adding it to the cycle');
         await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
         assert(!(await checkbox('a').isChecked()));
-        await checkbox('black_hole').check();await checkbox('a').check();await checkbox('tornado').check();
+        await checkbox('black_hole').check();await checkbox('left').check();await checkbox('a').check();await checkbox('tornado').check();
         await dialogAction(cycleDialog+' [type=submit]');
         await cycleMenu.waitFor({state:'hidden'});
         await page.evaluate(()=>circularTest.enter());
@@ -178,7 +178,7 @@ try {
             assert.equal(selected.mode,mode);
             assert.deepEqual(selected.project.tiles,before,'selecting a paused mode preserves the board');
             assert.equal(await page.locator(hub).getAttribute('aria-pressed'),'true');
-            assert.deepEqual(await page.locator(hub+' svg:visible').evaluateAll(ns=>ns.map(n=>n.dataset.vorticesIcon)),[mode==='tornado'?'flow':mode]);
+            assert.deepEqual(await page.locator(hub+' svg:visible').evaluateAll(ns=>ns.map(n=>n.dataset.vorticesIcon)),[mode]);
             if (mode==='a') {
                 assert.notEqual(await page.locator(hub+' svg:visible path').getAttribute('d'),
                     await page.locator('#iconGsCircle path').getAttribute('d'));
@@ -191,18 +191,10 @@ try {
                 assert.equal(selected.project.gravityRules.strength,.6);
                 assert.equal(selected.settings.rules.gravity.strength,.25);
             }
-            if (mode==='flow') {
-                await swipeUp(hub);
-                assert(await page.locator('#inkSettingsDialog').isVisible());
-                assert.equal(await page.locator('#ink-flow').inputValue(),'75');
-                await dialogAction('#inkSettingsDialog [data-cancel]');
-            }
-           if (mode!=='flow') {
-                await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
-                assert.deepEqual(await cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value)),order);
-                await dialogAction(cycleDialog+' [data-cancel]');
-                await cycleMenu.waitFor({state:'hidden'});
-            }
+            await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
+            assert.deepEqual(await cycleMenu.locator('input:checked').evaluateAll(nodes=>nodes.map(input=>input.value)),order);
+            await dialogAction(cycleDialog+' [data-cancel]');
+            await cycleMenu.waitFor({state:'hidden'});
         }
         await tap(hub);assert.equal((await state()).control,null);
         const geometric = '#btnSpiral';

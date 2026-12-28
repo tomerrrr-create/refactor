@@ -5,16 +5,12 @@ import {DEFAULT_INK_PREFERENCES} from './simulations/ink.js';
 const preset = (id, rules, copy) => Object.freeze({id,rules:Object.freeze(rules),copy:Object.freeze(copy)});
 export const FLUID_PRESETS = Object.freeze({
     ink:Object.freeze([
-        preset('balanced',{flow:65,swirl:65,viscosity:25},[
-            ['Balanced','A mix of upward drift and curling currents.'],['מאוזן','שילוב של ציפה וזרמים מסתחררים.'],['Баланс','Сочетание подъёма и завихрений.'],['In balans','Een combinatie van opwaartse drift en wervels.']]),
-        preset('gentle',{flow:30,swirl:25,viscosity:80},[
-            ['Gentle current','Slower pigment transport with calmer local motion.'],['זרימה עדינה','תזוזת צבע איטית יותר ותנועה מקומית רגועה.'],['Тихое течение','Медленное перемещение и спокойное движение.'],['Zachte stroming','Langzamer kleurtransport met rustige lokale beweging.']]),
         preset('whirlpools',DEFAULT_INK_PREFERENCES,[
             ['Whirlpools','Strong curl around color boundaries, with little smoothing.'],['מערבולות','סחרור חזק בגבולות הצבע, עם מעט ריסון מקומי.'],['Водовороты','Сильные завихрения на границах цветов, мало сглаживания.'],['Draaikolken','Sterke wervels langs kleurgrenzen, met weinig demping.']]),
-        preset('rising',{flow:100,swirl:10,viscosity:45},[
-            ['Rising pigments','Emphasizes rank-driven buoyancy over curling.'],['צבעים צפים','מדגיש ציפה לפי סדר המיון, עם מעט סחרור.'],['Подъём цветов','Подъём по порядку сортировки, минимум завихрений.'],['Stijgende kleuren','Benadrukt drijfkracht volgens de sortering boven wervels.']]),
+        preset('balanced',{flow:65,swirl:65,viscosity:25},[
+            ['Balanced','A mix of upward drift and curling currents.'],['מאוזן','שילוב של ציפה וזרמים מסתחררים.'],['Баланс','Сочетание подъёма и завихрений.'],['In balans','Een combinatie van opwaartse drift en wervels.']]),
         preset('thick',{flow:55,swirl:55,viscosity:100},[
-            ['Thick ink','More smoothing between adjacent currents; colors stay distinct.'],['דיו סמיך','ריסון חזק של הבדלים בין זרמים סמוכים; הגוונים אינם מתערבבים.'],['Густые чернила','Больше сглаживания соседних течений; цвета не смешиваются.'],['Dikke inkt','Meer demping tussen naburige stromen; kleuren blijven gescheiden.']])
+            ['Thick Ink','More smoothing between adjacent currents; colors stay distinct.'],['דיו סמיך','ריסון חזק של הבדלים בין זרמים סמוכים; הגוונים אינם מתערבבים.'],['Густые чернила','Больше сглаживания соседних течений; цвета не смешиваются.'],['Dikke inkt','Meer demping tussen naburige stromen; kleuren blijven gescheiden.']])
     ]),
     oil:Object.freeze([
         preset('balanced',{tension:80,drift:20,mobility:70},[

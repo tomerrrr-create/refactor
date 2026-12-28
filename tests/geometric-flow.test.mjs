@@ -78,14 +78,14 @@ test('the three defaults migrate together while explicit current cycle membershi
         gravityCycleVersion: GRAVITY_CYCLE_VERSION,
         gravityCycle: ['up', 'right', 'horizontal_gravity', 'vertical_gravity', 'center_x'],
         geometricFlowCycle: ['radial', 'down', 'pinwheel'],
-        circularCycle: ['turbine2', 'flow', 'left', 'black_hole']
+        circularCycle: ['turbine2', 'left', 'black_hole']
     });
     const custom = { ...settings, simulationPreferences: {
         ...migrated, gravityCycle: ['vertical_gravity'], geometricFlowCycle: ['radial', 'down'], circularCycle: ['black_hole']
     }};
     assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(custom)), custom);
-    assert.equal(nextVorticesMode('flow', DEFAULT_VORTICES_CYCLE, false), 'left');
-    assert.deepEqual(DEFAULT_VORTICES_CYCLE, ['turbine2', 'flow', 'left']);
+    assert.equal(nextVorticesMode('turbine2', DEFAULT_VORTICES_CYCLE, false), 'left');
+    assert.deepEqual(DEFAULT_VORTICES_CYCLE, ['turbine2', 'left']);
     assert.equal(nextVorticesMode('left', DEFAULT_VORTICES_CYCLE, false), 'off');
     assert.equal(nextVorticesMode('left', DEFAULT_VORTICES_CYCLE, true), 'turbine2');
 });

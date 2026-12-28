@@ -17,10 +17,35 @@ try{for(const touch of [false,true]){
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));
  const boot=async reload=>{await(reload?page.reload():page.goto(base));await page.waitForFunction(()=>window.inkTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));};
  const state=()=>page.evaluate(()=>inkTest.state()),tap=async s=>touch?page.locator(s).tap():page.locator(s).click();
- const selectFlow=async()=>{await tap('#btnInk');await tap('#btnInk');assert.equal((await state()).armed,'ink');};
+ const reveal=async id=>{
+  const button=page.locator(id);
+  for (let pageIndex=0;pageIndex<3 && await button.isHidden();pageIndex++) {
+   await tap('#btnEvolutionDrawerInternal');
+   await page.waitForTimeout(350);
+  }
+  assert(await button.isVisible(),id+' is present in the drawer');
+ };
+ const selectFlow=async()=>{await reveal('#btnColorVortices');await tap('#btnColorVortices');assert.equal((await state()).armed,'ink');};
  const open=async()=>{await page.evaluate(()=>inkTest.open());await page.locator('#inkSettingsDialog').waitFor({state:'visible'});await page.waitForTimeout(240);};
  const replay=async text=>{await page.evaluate(text=>inkTest.replay(text),text);await page.waitForFunction(()=>inkTest.done(),null,{timeout:20000});return state();};
- await boot(false);await page.evaluate(()=>inkTest.setup());assert.equal(await page.locator('#btnInk').getAttribute('data-evolution-slot'),'8');assert(await page.locator('#btnInk').isVisible());await selectFlow();assert.equal(await page.locator('#btnInk').getAttribute('aria-pressed'),'true');
+ await boot(false);await page.evaluate(()=>inkTest.setup());
+ await reveal('#btnInk');
+ await tap('#btnInk');
+ assert.equal((await state()).armed,'gravitationalSort');
+ await tap('#btnInk');
+ assert.notEqual((await state()).armed,'ink');
+ await page.evaluate(()=>inkTest.setup());
+ await selectFlow();
+ assert.equal(await page.locator('#btnColorVortices').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#btnInk').getAttribute('aria-pressed'),'false');
+ assert.deepEqual((await state()).rules,{flow:75,swirl:100,viscosity:15});
+ await tap('#btnColorVortices');assert.deepEqual((await state()).rules,{flow:65,swirl:65,viscosity:25});
+ await tap('#btnColorVortices');assert.deepEqual((await state()).rules,{flow:55,swirl:55,viscosity:100});
+ await tap('#btnColorVortices');assert.equal((await state()).armed,null);
+ await selectFlow();
+ await open();
+ assert.deepEqual(await page.locator('#inkSettingsDialog [data-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.preset)),['whirlpools','balanced','thick']);
+ await page.locator('#inkSettingsDialog [data-cancel]').click();
  const before=await state();await tap('#btnStepForward');const stepped=await state();assert.equal(stepped.runtime.frame,1);await tap('#btnUndo');assert.deepEqual((await state()).tiles,before.tiles);assert.equal((await state()).runtime.frame,0);await tap('#btnRedo');assert.deepEqual((await state()).runtime,stepped.runtime);
  const firstRecipe=(await state()).logs.join('\n');const firstPlayed=await replay(firstRecipe);assert.deepEqual(firstPlayed.tiles,stepped.tiles);assert.deepEqual(firstPlayed.runtime,stepped.runtime);
  await open();await page.locator('#ink-flow').fill('80');await page.locator('#inkSettingsDialog [data-cancel]').click();assert.equal((await state()).personal.flow,75);
@@ -31,8 +56,8 @@ try{for(const touch of [false,true]){
  const liveRecipe=live.logs.join('\n');await tap('#btnUndo');await tap('#btnRedo');assert.deepEqual((await state()).tiles,live.tiles);assert.deepEqual((await state()).runtime,live.runtime);const recipe=(await state()).logs.join('\n');const played=await replay(recipe);assert.deepEqual(played.tiles,live.tiles);assert.deepEqual(played.runtime,live.runtime);
  assert.deepEqual((await replay(liveRecipe)).tiles,live.tiles,'unresolved live replay is exact too');
  const project=await page.evaluate(()=>inkTest.project());await tap('#btnStepForward');await page.evaluate(p=>inkTest.restore(p),JSON.parse(JSON.stringify(project)));assert.deepEqual((await state()).runtime,project.inkState.state);assert.deepEqual((await state()).tiles,live.tiles);
- await page.evaluate(()=>inkTest.setup());await selectFlow();await tap('#btnStepForward');await tap('#btnTuring');
- assert.equal((await state()).armed,'turing');await selectFlow();assert.equal((await state()).runtime.frame,0);
+ await page.evaluate(()=>inkTest.setup());await selectFlow();await tap('#btnStepForward');await reveal('#btnDla');await tap('#btnDla');
+ assert.equal((await state()).armed,'dla');await selectFlow();assert.equal((await state()).runtime.frame,0);
  const mixed=await state();const mixedPlayed=await replay(mixed.logs.join('\n'));assert.deepEqual(mixedPlayed.tiles,mixed.tiles);assert.deepEqual(mixedPlayed.runtime,mixed.runtime);
  await open();await page.screenshot({path:path.join(artifacts,touch?'touch-settings.png':'desktop-settings.png')});await page.locator('#inkSettingsDialog [data-cancel]').click();
  // Visual sample begins with the user's existing pigments, rather than a generated object.

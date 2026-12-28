@@ -4,7 +4,7 @@ import {POLYRHYTHM_PRESETS,validatePolyrhythmCycle,validatePolyrhythmRatio,valid
 import {validateTreePreferences} from './tree-settings.js';
 import { isGoldenWaveSourceCount } from './simulations/golden-waves.js';
 import { GRAVITY_DIRECTIONS, GRAVITY_MODES, DEFAULT_GRAVITY_CYCLE, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, GRAVITY_TOOLBAR_MODES, migrateGravityCycle, normalizeGravityToolbarCycle } from './gravity-cycle.js';
-import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules} from './simulations/network.js';
+import {DEFAULT_NETWORK_PREFERENCES,migrateNetworkPreferences} from './simulations/network.js';
 import {INITIAL_OIL_RULES,validateOilRules} from './simulations/oil.js';
 import {DEFAULT_INK_PREFERENCES,validateInkRules} from './simulations/ink.js';
 import {INITIAL_CYMATICS_RULES,migrateCymaticsPreferences,validateCymaticsFrequencies,validateCymaticsStrengths} from './cymatics-settings.js';
@@ -69,7 +69,7 @@ function validateSimulationPreferences(value) {
         gravityCycle: previousLayout ? GRAVITY_MODES : GRAVITY_TOOLBAR_MODES,
         geometricFlowCycle: legacyCycle ? [...geometricModes, ...LINE_GRAVITY_MODES] : geometricModes,
         resonanceCycle: legacyFamilies ? LEGACY_RESONANCE_CYCLE_VERSIONS : RESONANCE_CYCLE_VERSIONS,
-        circularCycle: legacyFamilies ? LEGACY_CIRCULAR_TOOLBAR_MODES : CIRCULAR_TOOLBAR_MODES
+        circularCycle: legacyFamilies ? LEGACY_CIRCULAR_TOOLBAR_MODES : [...CIRCULAR_TOOLBAR_MODES, 'flow']
     })) {
         if (!Object.hasOwn(value, key)) continue;
         const ordered = orderToolbarCycle(value[key], modes);
@@ -206,7 +206,7 @@ function mergeKnown(defaults, overrides, path = '') {
         if (path === 'cycles' && key === 'polyrhythm') { result[key]=validatePolyrhythmCycle(value); continue; }
         if (path === 'cycles' && key === 'pulseSparks') { result[key]=validatePulseCycle(value); continue; }
         if (path === 'rules' && key === 'pulseSparks') { result[key]=validatePulsePreferences(value); continue; }
-        if (path === 'rules' && key === 'network') { result[key]=validateNetworkRules(value); continue; }
+        if (path === 'rules' && key === 'network') { result[key]=migrateNetworkPreferences(value); continue; }
         if (path === 'rules' && key === 'oil') { result[key]=validateOilRules(value); continue; }
         if (path === 'rules' && key === 'ink') { result[key]=validateInkRules(value); continue; }
         if (path === 'rules' && key === 'cymatics') { result[key] = migrateCymaticsPreferences(value); continue; }

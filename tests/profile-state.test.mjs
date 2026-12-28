@@ -1,4 +1,4 @@
-import { parkTessellationModes, placePolyrhythmCircles } from '../js/evolution-drawer-settings.js';
+import { validateEvolutionSlots, parkTessellationModes, placePolyrhythmCircles } from '../js/evolution-drawer-settings.js';
 import { INITIAL_CRACKS_GROWTH, DEFAULT_CRACKS_GROWTH } from '../js/cracks-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from '../js/evolution-tuning.js';
 import { POLYRHYTHM_PRESETS, validatePolyrhythmCycle } from '../js/simulations/polyrhythm.js';
@@ -224,7 +224,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.simulationStripAutoplay = false;
     expected.evolutionOrientedLayout = true;
     expected.evolutionSlots = factoryProfileSnapshot(0).settings.evolutionSlots;
-    expected.simulationPreferences = { circularCycle: ['turbine2', 'flow', 'black_hole'], cycleLayoutVersion: 1, gravityCycleVersion: 3 };
+    expected.simulationPreferences = { circularCycle: ['turbine2', 'black_hole'], cycleLayoutVersion: 1, gravityCycleVersion: 3 };
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
     Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation', skipOpeningChoice:true });
@@ -452,7 +452,7 @@ test('profile 3 update preserves other profiles and explicit personal initializa
     assert.equal(state.draft(2).settings.simulationInit.symmetry, 'off');
     profiles[0].draft.settings.evolutionOrientedLayout=true;
     profiles[0].draft.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
-    profiles[0].draft.settings.simulationPreferences.circularCycle=['turbine2','flow','black_hole'];
+    profiles[0].draft.settings.simulationPreferences.circularCycle=['turbine2','black_hole'];
     assert.deepEqual(state.draft(0), profiles[0].draft); assert.deepEqual(state.draft(1), profiles[1].draft);
     state.persist(); const stored = JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
     assert.equal(stored.profiles[2].saved.settings.startup.boardSize, 15);
@@ -595,7 +595,7 @@ test('version 11 updates former profile-one defaults without losing custom draft
     assert.deepEqual(saved.profiles[0].saved.settings.startup,factoryProfileSnapshot(0,{legacyOrder:true}).settings.startup);
     profiles[0].draft.settings.evolutionOrientedLayout=true;
     profiles[0].draft.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
-    profiles[0].draft.settings.simulationPreferences.circularCycle=['turbine2','flow','black_hole'];
+    profiles[0].draft.settings.simulationPreferences.circularCycle=['turbine2','black_hole'];
     assert.deepEqual(state.draft(),profiles[0].draft);
     assert.deepEqual(state.draft(1),profiles[1].draft);assert.deepEqual(state.draft(2),withCurrentProfileThreeDefaults(profiles[2].draft));
     assert.deepEqual(saved.profiles[0].saved.settings.cycles.gameOfLife,factoryProfileSnapshot(0, {legacyOrder:true}).settings.cycles.gameOfLife);
@@ -731,7 +731,7 @@ test('older profiles adopt browser simulation preferences once and keep later pr
 test('factory profiles retain legacy board settings with current layout and chooser defaults',()=>{
  const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
  formerTwo.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
- formerTwo.settings.simulationPreferences.circularCycle=['turbine2','flow','black_hole'];
+ formerTwo.settings.simulationPreferences.circularCycle=['turbine2','black_hole'];
  assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
  for(const [index,formerIndex] of [[1,0],[2,2]]){
   const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;
@@ -787,11 +787,11 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   'dla','crystal',null,'voronoi','turing',
   'breathe','octagonal','pinwheel-map','fibonacci','pulseSparks'
  ];
- assert.deepEqual(factory[0].settings.evolutionSlots,jasmineLayout);
- assert.deepEqual(factory[2].settings.evolutionSlots,oldFirst);
+ assert.deepEqual(factory[0].settings.evolutionSlots,validateEvolutionSlots(jasmineLayout));
+ assert.deepEqual(factory[2].settings.evolutionSlots,validateEvolutionSlots(oldFirst));
  const fresh=createProfileState(initial(),storage());
- assert.deepEqual(fresh.draft(0).settings.evolutionSlots,jasmineLayout);
- assert.deepEqual(fresh.draft(2).settings.evolutionSlots,oldFirst);
+ assert.deepEqual(fresh.draft(0).settings.evolutionSlots,validateEvolutionSlots(jasmineLayout));
+ assert.deepEqual(fresh.draft(2).settings.evolutionSlots,validateEvolutionSlots(oldFirst));
 
  const profiles=factory.map(snapshot=>({saved:structuredClone(snapshot),draft:structuredClone(snapshot)}));
  profiles[0].saved.settings.evolutionSlots=oldFirst;
@@ -810,9 +810,9 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
  const upgraded=createProfileState(initial(),disk);
  assert.deepEqual(upgraded.draft(0),factory[0]);
  assert.deepEqual(upgraded.draft(1),profiles[1].draft);
- assert.deepEqual(upgraded.draft(2),profiles[2].draft);
+ assert.deepEqual(upgraded.draft(2),validateProfileSnapshot(profiles[2].draft));
  const persisted=JSON.parse(disk.getItem(PROFILE_STORAGE_KEY));
- const newCombined=parkTessellationModes(oldFirst);
+ const newCombined=parkTessellationModes(validateEvolutionSlots(oldFirst));
  assert.deepEqual(persisted.profiles[2].saved.settings.evolutionSlots,newCombined.slots);
  assert.deepEqual(persisted.profiles[2].saved.settings.evolutionTessellationHomes ?? {},newCombined.homes);
  assert.deepEqual(createProfileState(initial(),disk).draft(0),factory[0]);
@@ -829,9 +829,9 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   selected:0,profiles
  }));
  const current=createProfileState(initial(),disk);
- assert.deepEqual(current.draft(0).settings.evolutionSlots,custom);
+ assert.deepEqual(current.draft(0).settings.evolutionSlots,validateEvolutionSlots(custom));
  assert.equal(current.draft(0).settings.evolutionOrientedLayout,false);
- assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,jasmineLayout);
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,validateEvolutionSlots(jasmineLayout));
 
  profiles[0].saved.settings.evolutionSlots=opalineLayout;
  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
@@ -839,26 +839,26 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   selected:0,profiles
  }));
  const migrated=createProfileState(initial(),disk);
- assert.deepEqual(migrated.draft(0).settings.evolutionSlots,custom);
- assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,jasmineLayout);
+ assert.deepEqual(migrated.draft(0).settings.evolutionSlots,validateEvolutionSlots(custom));
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,validateEvolutionSlots(jasmineLayout));
 
  profiles[0].saved.settings.evolutionSlots=goldenMidnightLayout;
  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
   version:1,defaultsVersion:26,profileOneStartupVersion:1,profileOneEvolutionLayoutVersion:3,
   selected:0,profiles
  }));
- assert.deepEqual(createProfileState(initial(),disk).draft(0).settings.evolutionSlots,custom);
- assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,jasmineLayout);
+ assert.deepEqual(createProfileState(initial(),disk).draft(0).settings.evolutionSlots,validateEvolutionSlots(custom));
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,validateEvolutionSlots(jasmineLayout));
 });
 
 test('profiles 1 and 3 use Circle in their factory Circular Modes cycle and retain custom cycles', () => {
  const factory = factoryProfileSnapshot(2);
- const expected = ['turbine2','flow','black_hole'];
+ const expected = ['turbine2','black_hole'];
  const previous = ['turbine2','flow','left'];
  const custom = ['a','tornado'];
  assert.deepEqual(factory.settings.simulationPreferences.circularCycle,expected);
  assert.deepEqual(factoryProfileSnapshot(0).settings.simulationPreferences.circularCycle,expected);
- assert.deepEqual(factoryProfileSnapshot(1).settings.simulationPreferences.circularCycle,previous);
+ assert.deepEqual(factoryProfileSnapshot(1).settings.simulationPreferences.circularCycle,['turbine2','left']);
  assert.deepEqual(createProfileState(initial(),storage()).draft(2).settings.simulationPreferences.circularCycle,expected);
 
  const disk=storage();

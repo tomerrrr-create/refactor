@@ -15,7 +15,7 @@ export const EVOLUTION_CATALOG = Object.freeze([
     ['sandpile','btnSandpile','help_sandpile'],['erosion','btnErosion','help_erosion'],
     ['breathe','btnShowBreatheMenu','help_breathe'],['turing','btnTuring','help_turing'],
     ['cymatics','btnCymatics','help_cymatics'],['nudgeBrighter','btnNudgeBrighter','help_nudge'],
-    ['ink','btnInk','help_ink'],['network','btnNetwork','help_network'],['fibonacci','btnFibonacci','help_fibonacci'],
+    ['ink','btnInk','help_circular'],['colorVortices','btnColorVortices','help_ink'],['network','btnNetwork','help_network'],['fibonacci','btnFibonacci','help_fibonacci'],
     ['polyrhythm','btnPolyrhythm','help_polyrhythm']
 ].map(([id,button,key])=>Object.freeze({id,button,key})).concat(PATTERN_EVOLUTIONS, [Object.freeze({id:'tree',button:'btnTree',key:'help_tree'}),Object.freeze({id:'pulseSparks',button:'btnPulseSparks',key:'help_pulseSparks'}),Object.freeze({id:'polyrhythmCircles',button:'btnPolyrhythmCircles',key:'polyrhythm_circles',optional:true})]));
 // Historical first-page order, retained for compatibility with ten-slot files.
@@ -56,7 +56,7 @@ export function persistDrawerNames(names, storage) {
 export const INTERNAL_NAV_SLOTS = Object.freeze([7,17,27]);
 const requiredCatalog = EVOLUTION_CATALOG.filter(entry=>!entry.optional);
 const previousCatalog = requiredCatalog.filter(({ id }) =>
-    !isPatternEvolution(id) && !['tree','pulseSparks','polyrhythm'].includes(id));
+    !isPatternEvolution(id) && !['tree','pulseSparks','polyrhythm','colorVortices'].includes(id));
 const legacyPatternsPage = Object.freeze([...PATTERN_EVOLUTIONS.map(({ id }) => id), null, null, null, null, null]);
 // Physical left-to-right order, shared by first launch, factory profiles and Reset.
 export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
@@ -65,7 +65,7 @@ export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
     'ink', 'dla', 'pulseSparks', 'network', 'turing',
     'cymatics', 'tree', null, 'fibonacci', 'spiral',
     'crystal', 'octagonal', 'apollonian', 'voronoi', 'pinwheel-map',
-    'breathe', 'polyrhythm', null, null, null
+    'breathe', 'polyrhythm', null, null, 'colorVortices'
 ]);
 export const EVOLUTION_DRAWER_SLOT_COUNT = DEFAULT_EVOLUTION_LAYOUT.length;
 // Older ten/twenty-place preferences remain readable. Upgrade once: layouts
@@ -135,6 +135,14 @@ function addPolyrhythm(slots) {
     slots[empty < 0 ? slots.length : empty] = 'polyrhythm';
     return slots;
 }
+function addColorVortices(slots) {
+    if (slots.includes('colorVortices')) return slots;
+    const empty = (id, index) => id === null && !INTERNAL_NAV_SLOTS.includes(index);
+    let target = empty(slots[29], 29) ? 29 : slots.findIndex((id, index) => index >= 20 && empty(id, index));
+    if (target < 0) target = slots.findIndex(empty);
+    slots[target < 0 ? slots.length : target] = 'colorVortices';
+    return slots;
+}
 export function placePolyrhythmCircles(slots) {
     if (slots.includes('polyrhythmCircles')) return slots;
     const start=Math.floor(slots.indexOf('polyrhythm')/EVOLUTION_PAGE_SIZE)*EVOLUTION_PAGE_SIZE;
@@ -151,11 +159,11 @@ export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
         const slots = Array.from(value, id => id === 'oil' ? null : evolutionControlId(id));
         if (slots.length === EVOLUTION_DRAWER_SLOT_COUNT) {
             const before = slots.filter(id => id !== null);
-            const missing = requiredCatalog.filter(entry => entry.id !== 'polyrhythm' && !before.includes(entry.id));
+            const missing = requiredCatalog.filter(entry => !['polyrhythm', 'colorVortices'].includes(entry.id) && !before.includes(entry.id));
             if (missing.length && missing.every(entry => ['tree', 'pulseSparks'].includes(entry.id)) &&
                 new Set(before).size === before.length) addTree(slots);
         }
-        const assigned = addPolyrhythm(slots).filter(id => id !== null);
+        const assigned = addColorVortices(addPolyrhythm(slots)).filter(id => id !== null);
         if (new Set(assigned).size !== assigned.length || assigned.some(id=>!EVOLUTION_CATALOG.some(entry=>entry.id===id)) ||
             !requiredCatalog.every(({ id }) => assigned.includes(id)) || !INTERNAL_NAV_SLOTS.every(i => slots[i] === null) ||
             slots.slice(EVOLUTION_DRAWER_SLOT_COUNT).includes(null)) {
@@ -168,8 +176,8 @@ export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
         const assigned=slots.filter(id=>id!==null);
         if(new Set(assigned).size!==assigned.length||assigned.some(id=>!previousCatalog.some(e=>e.id===id)))throw new Error('Invalid evolution drawer slots');
         const missing=previousCatalog.filter(e=>!assigned.includes(e.id));
-        if(missing.length===0)return addPolyrhythm(addTree([...reserveNavigation(slots), ...legacyPatternsPage]));
-        if(missing.every(e=>['nudgeBrighter','ink','network','fibonacci'].includes(e.id)))return addPolyrhythm(addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge(slots))))), ...legacyPatternsPage]));
+        if(missing.length===0)return addColorVortices(addPolyrhythm(addTree([...reserveNavigation(slots), ...legacyPatternsPage])));
+        if(missing.every(e=>['nudgeBrighter','ink','network','fibonacci'].includes(e.id)))return addColorVortices(addPolyrhythm(addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge(slots))))), ...legacyPatternsPage])));
         throw new Error('Invalid evolution drawer slots');
     }
     if(value.length!==10||new Set(value).size!==10||value.some(id=>id!=='oil'&&!previousCatalog.some(e=>e.id===evolutionControlId(id))))throw new Error('Invalid evolution drawer slots');
@@ -178,7 +186,7 @@ export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
     const seen=new Set(['oil']),slots=value.map(id=>{id=evolutionControlId(id);if(seen.has(id))return null;seen.add(id);return id;});
     for(let index=0;index<slots.length;index++)if(slots[index]===null)slots[index]=previousCatalog.find(e=>!slots.includes(e.id)).id;
     const remaining=previousCatalog.filter(e=>!['nudgeBrighter','ink','network','fibonacci'].includes(e.id)&&!slots.includes(e.id)).map(e=>e.id);
-    return addPolyrhythm(addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge([...slots,...remaining,...Array(10-remaining.length).fill(null)]))))), ...legacyPatternsPage]));
+    return addColorVortices(addPolyrhythm(addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge([...slots,...remaining,...Array(10-remaining.length).fill(null)]))))), ...legacyPatternsPage])));
 }
 
 // Keep controls moved to drawer three reachable when the feature is off.

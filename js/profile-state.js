@@ -3,7 +3,7 @@ import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_NUDGE_INTERVAL } from './nudge-settings.js';
 import { INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
 import { createPulseControlPresets } from './pulse-control-presets.js';
-import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes, placePolyrhythmCircles } from './evolution-drawer-settings.js';
+import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes, placePolyrhythmCircles, validateEvolutionSlots } from './evolution-drawer-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
 import { resolveSavedBloom } from './soft-bloom.js';
@@ -71,8 +71,8 @@ const FORMER_PROFILE_ONE_CHI_FLOW = ['Harmony', 'Ripples', 'Alexis'];
 const PROFILE_THREE_CHI_FLOW = ['Electric', 'Harmony', 'Alexis'];
 const PROFILE_CHI_FLOW = [['Topography', 'Harmony', 'Ripples'], FORMER_PROFILE_ONE_CHI_FLOW, PROFILE_THREE_CHI_FLOW];
 const PROFILE_DEFAULTS_VERSION = 26;
-const PROFILE_CIRCLE_CYCLE = Object.freeze(['turbine2', 'flow', 'black_hole']);
-const FORMER_PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
+const PROFILE_CIRCLE_CYCLE = Object.freeze(['turbine2', 'black_hole']);
+const FORMER_PROFILE_ONE_DRAWER_LAYOUT = Object.freeze(validateEvolutionSlots([
     'sandpile', 'gameOfLife', null, 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
     'network', 'dla', null, 'spiral', 'ink',
@@ -81,8 +81,8 @@ const FORMER_PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     'cymatics', 'polyrhythm', null, null, 'turing',
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map'
-]);
-const FOCUS_264_DRAWER_LAYOUT = Object.freeze([
+]));
+const FOCUS_264_DRAWER_LAYOUT = Object.freeze(validateEvolutionSlots([
     'sandpile', 'dla', 'gameOfLife', 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
     null, 'tree', 'network', 'contour', null,
@@ -91,8 +91,8 @@ const FOCUS_264_DRAWER_LAYOUT = Object.freeze([
     'cymatics', 'crystal', null, 'voronoi', 'turing',
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map', 'fibonacci'
-]);
-const OPALINE_TRANCE_DRAWER_LAYOUT = Object.freeze([
+]));
+const OPALINE_TRANCE_DRAWER_LAYOUT = Object.freeze(validateEvolutionSlots([
     'sandpile', 'contour', 'gameOfLife', 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
     null, 'tree', 'network', 'cymatics', null,
@@ -101,8 +101,8 @@ const OPALINE_TRANCE_DRAWER_LAYOUT = Object.freeze([
     'dla', 'crystal', null, 'voronoi', 'turing',
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map', 'fibonacci', 'pulseSparks'
-]);
-const GOLDEN_MIDNIGHT_DRAWER_LAYOUT = Object.freeze([
+]));
+const GOLDEN_MIDNIGHT_DRAWER_LAYOUT = Object.freeze(validateEvolutionSlots([
     'sandpile', 'contour', 'gameOfLife', 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
     null, 'tree', 'network', 'dla', null,
@@ -111,8 +111,8 @@ const GOLDEN_MIDNIGHT_DRAWER_LAYOUT = Object.freeze([
     null, 'crystal', null, 'voronoi', null,
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map', 'pulseSparks', 'turing', 'fibonacci'
-]);
-const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
+]));
+const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze(validateEvolutionSlots([
     'spiral', 'sandpile', 'gameOfLife', 'brightnessEvo', 'islands',
     'contour', 'gravitationalSort', null, 'erosion', 'magnet',
     'cymatics', 'ink', null, 'network', 'dla',
@@ -121,7 +121,7 @@ const PROFILE_ONE_DRAWER_LAYOUT = Object.freeze([
     null, 'polyrhythmCircles', null, 'polyrhythm', null,
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map', 'pulseSparks', 'turing', 'fibonacci'
-]);
+]));
 // Independent of incremental defaults upgrades: this release deliberately resets only profile 1.
 export const PROFILE_ONE_STARTUP_VERSION = 1;
 export const PROFILE_ONE_EVOLUTION_LAYOUT_VERSION = 4;

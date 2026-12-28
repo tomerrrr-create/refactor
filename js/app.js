@@ -24,6 +24,7 @@ import { createMacroEnding } from './macro-ending.js';
 import { DEFAULT_MAGNET_ANCHOR_LIMIT, DEFAULT_MAGNET_ANCHOR_PREFERENCE, MAGNET_ANCHOR_LIMITS, validateMagnetAnchorLimit, recordedMagnetAnchorLimit, recordedMagnetCombinedField, magnetRecordingRules } from './magnet-anchor-limit.js';
 import { GRAVITY_DIRECTIONS, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, loadGravityCycle, nextGravityMode, saveGravityCycle } from './gravity-cycle.js';
 import { createMacroPaletteContext } from './macro-palette-context.js';
+import {FLUID_PRESETS,fluidPresetCopy,matchingFluidPreset} from './fluid-presets.js';
 import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesModeFor,loadVorticesCycle,persistVorticesCycle,nextVorticesMode} from './vortices-modes.js';
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
@@ -459,7 +460,6 @@ const previewCycleModes = {
     dla: ['genetics', 'no-genetics'],
     erosion: ['channels', 'channels-solid', 'legacy'],
     islands: ['classic', 'oil'],
-    network: ['spatial', 'palette'],
     contour: ['all', 'dead'],
     tree: TREE_MODES,
     nudgeBrighter: ['nudgeBrighter', 'nudgeDarker'],
@@ -2052,7 +2052,7 @@ function pauseLife() {
           
           // מחזירים לפעולה את כל כפתורי הסימולציה
           const simButtons = [
-              dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
+              dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnColorVortices, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
               dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, 
               dom.btnContour, dom.btnSandpile, dom.btnTuring, 
               dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker
@@ -2086,7 +2086,7 @@ function pauseLife() {
 
        
           const simButtons = [
-              dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
+              dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnColorVortices, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
               dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, 
               dom.btnContour, dom.btnSandpile, dom.btnTuring, 
               dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker
@@ -2349,7 +2349,7 @@ function activeEvolutionControl() {
             ? 'crystal' : fibonacciState.mode;
     }
     if (armedSimulation === 'gravitationalSort' && gsMode === 'pinwheel') return 'spiral';
-    return activeVorticesMode() ? 'ink' : armedSimulation;
+    return activeVorticesMode() ? 'ink' : armedSimulation === 'ink' ? 'colorVortices' : armedSimulation;
 }
 function matchesEvolutionControl(simulation) {
     return activeEvolutionControl() === simulation || (isNudgeSimulation(simulation) && isNudgeSimulation());
@@ -2368,7 +2368,7 @@ function currentCycleMode(simulation) {
     return ({gameOfLife:gameOfLifeMode,sandpile:chiFlowMode,gravitationalSort:gsMode,
         spiral:armedSimulation==='gravitationalSort'&&gsMode==='pinwheel'?'pinwheel':spiralMode,magnet:magnetMode,brightnessEvo:brightnessEvoMode,dla:dlaMode,
         breathe:breatheEvoMode,erosion:erosionRules.mode,islands:islandsSession?.mode??'classic',
-        ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,network:getNetworkRules().mode??'palette',contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
+        ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,colorVortices:matchingFluidPreset('ink',getInkRules())?.id,contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
         pulseSparks:currentPulsePreset(),
         polyrhythm:polyrhythmIndex,polyrhythmCircles:polyrhythmIndex,
         tree:getTreeRules().mode??'classic',
@@ -2394,6 +2394,7 @@ function evolutionPreviewCycle(simulation) {
         case 'polyrhythm': case 'polyrhythmCircles': return enabledPolyrhythmCycle(simulation);
         case 'spiral': return geometricFlowCycle;
         case 'ink': return vorticesEnabledModes;
+        case 'colorVortices': return FLUID_PRESETS.ink.map(preset => preset.id);
         case 'cymatics': return resonanceCycle;
         case 'tree': return experimentalSimulations.visible('tree')?treeCycleModes(experimentalSimulations.visible('treeVariants')):[];
         case 'crystal': return experimentalSimulations.visible('patternsCombined') ? TESSELLATION_MODES : [];
@@ -2409,11 +2410,12 @@ function previewEvolutionMode(simulation) {
     refreshCycleIcons();
 }
 function evolutionPreviewModeLabel(id, mode, index) {
+    if (id === 'colorVortices') return fluidPresetCopy(FLUID_PRESETS.ink[index], getCurrentLang())[0];
     const key = ({
         brightnessEvo: 'tuning_mode_' + mode, dla: 'tuning_mode_' + mode,
         erosion: { channels: 'erosion_channels', 'channels-solid': 'erosion_solid', legacy: 'erosion_legacy' }[mode],
         islands: mode === 'oil' ? 'tooltip_islands_oil' : 'tooltip_islands',
-        contour: 'cracks_area_' + mode, tree:'tree_mode_'+mode, network: 'network_mode_' + mode,
+        contour: 'cracks_area_' + mode, tree:'tree_mode_'+mode,
         magnet: 'magnet_method_' + mode, fibonacci: 'fibonacci_' + mode, crystal: 'fibonacci_' + mode,
         nudgeBrighter: mode === 'nudgeDarker' ? 'help_nudge_backward' : 'help_nudge_forward',
         gravitationalSort: 'gs_direction_' + mode,
@@ -2480,7 +2482,7 @@ function restoreCycleMode(simulation, mode) {
         case 'tree':selectTreeMode(mode);break;
         case 'pulseSparks':selectPulsePreset(mode);break;
         case 'polyrhythm':case 'polyrhythmCircles':selectPolyrhythmSlot(mode);break;
-        case 'network':saveNetworkSettings({...networkRules,mode});break;
+        case 'colorVortices':selectColorVorticesPreset(mode);break;
         case 'crystal':
         case 'fibonacci': selectFibonacciMode(mode); break;
         case 'brightnessEvo':brightnessEvoMode=mode;break;
@@ -2565,6 +2567,11 @@ function cycleMemoryTap(simulation, onTap) {
                 (simulation!=='tree'||evolutionPreviewCycle('tree').includes(remembered))&&
                 (!isPolyrhythmControl(simulation)||enabledPolyrhythmCycle(simulation).includes(remembered))){
                 if (simulation === 'ink') selectVorticesMode(remembered);
+                else if (simulation === 'colorVortices') {
+                    armSimulation('ink');
+                    selectColorVorticesPreset(remembered);
+                    window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());
+                }
                 else if (simulation === 'spiral' && (preview !== undefined || remembered === 'left' || remembered === 'pinwheel')) {
                     selectGeometricFlowMode(remembered);
                 } else {
@@ -2610,7 +2617,7 @@ function handleEvolutionTap(simulation, onTap) {
     if (matchesEvolutionControl(simulation) && !isLifePlaying) togglePlayPauseLife();
 }
 
-function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preservePulsePreferences = false, preserveNetworkPreferences = false, preserveTreePreferences = false } = {}) {
+function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry = isExecutingMacroCommand ? 'b' : 'radial', gravityEntry = 'up', fibonacciEntry, preservePulsePreferences = false, preserveTreePreferences = false } = {}) {
     if(simulationName==='tree'&&!experimentalSimulations.visible('tree')&&!isMacroPlaying&&!isExecutingMacroCommand)return;
     if (isLifePlaying) return;
     if (!isExecutingMacroCommand) { replayInkRules=null; replayOilRules=null; replayNetworkRules=null;replayPulseRules=null; replayTreeRules=null; replayTreeBrush=null; replayCymaticsRules=null; replayCracksMaterial = null; replayCracksGrowth = null; replayCracksBrush = null; }
@@ -2640,7 +2647,7 @@ function armSimulation(simulationName, { recordIslandsStart = true, spiralEntry 
 magnetMode = 'off';
 if (typeof updateMagnetButtonUI === 'function') updateMagnetButtonUI();
 
-const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
+const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnColorVortices, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
 
     simButtons.forEach(btn => btn.classList.remove('simulation-active'));
     
@@ -2675,12 +2682,7 @@ if (!isTogglingOff && simulationName !== null) {
     }
     if (simulationName === 'oil')oilState=createOilState(n);
     if (simulationName === 'pulseSparks') pulseState=createPulseState(n);
-    if (simulationName === 'network') {
-        networkState = createNetworkState(n);
-        if (!isExecutingMacroCommand && !isMacroPlaying && !preserveNetworkPreferences) {
-            networkRules = validateNetworkRules({ ...networkRules, mode: 'spatial' });
-        }
-    }
+    if (simulationName === 'network') networkState = createNetworkState(n);
     if (simulationName === 'cymatics')cymaticsState=createCymaticsState(n);
     if (simulationName === 'tree') {
         treeState=isMacroPlaying||isExecutingMacroCommand?createTreeState(n):createTreeSession(n);
@@ -3772,7 +3774,7 @@ const controlsToHide = [ dom.btnBrushMode, dom.btnResetBoard, dom.btnTutorial, d
         dlaState = null;
 turingState = null; turingHistoryPreview = null; polyrhythmState = null; inkState = null; oilState = null; networkState = null; pulseState = null; treeState = null; fibonacciState = null;
 
-const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
+const simButtons = [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnColorVortices, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci, dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile, dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker].filter(Boolean);
 
 
         simButtons.forEach(btn => btn.classList.remove('simulation-active'));
@@ -4122,7 +4124,7 @@ function resumeBrushCheckpoint(record) {
     dom.iconPlay.style.display = 'none';
     dom.iconPause.style.display = 'block';
     dom.btnStepForward.disabled = true;
-    [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
+    [dom.btnGameOfLife, dom.btnBrightnessEvo, dom.btnShowBreatheMenu, dom.btnIslands, dom.btnCymatics, dom.btnPolyrhythm, dom.btnPolyrhythmCircles, dom.btnInk, dom.btnColorVortices, dom.btnPulseSparks, dom.btnNetwork, dom.btnTree, dom.btnFibonacci,
         dom.btnGravitationalSort, dom.btnErosion, dom.btnDla, dom.btnContour, dom.btnSandpile,
         dom.btnTuring, dom.btnSpiral, dom.btnMagnetModes, dom.btnNudgeBrighter, dom.btnNudgeDarker]
         .filter(Boolean).forEach(button => { button.disabled = armedSimulation === 'breathe'
@@ -5155,7 +5157,7 @@ function getNetworkRules(){return replayNetworkRules??networkRules;}
 function getNetworkSnapshot(){return {networkVersion:1,rules:{...getNetworkRules()},state:restoreNetworkState(networkState?.n===n?networkState:createNetworkState(n))};}
 function restoreNetworkSnapshot(value,{preservePreferences=false}={}){
     const snapshot=validateNetworkSnapshot(value);
-    if (armedSimulation !== 'network') armSimulation('network', { preserveNetworkPreferences: preservePreferences });
+    if (armedSimulation !== 'network') armSimulation('network');
     networkState=snapshot.state;
     if(isMacroPlaying||isExecutingMacroCommand)replayNetworkRules=snapshot.rules;
     else {replayNetworkRules=null;replayPulseRules=null;if(!preservePreferences)networkRules=snapshot.rules;}
@@ -5167,23 +5169,21 @@ function updateNetworkButtonUI(){
     if(!dom.btnNetwork)return;
     dom.btnNetwork.classList.toggle('simulation-active',armedSimulation==='network');
     dom.btnNetwork.setAttribute('aria-pressed',String(armedSimulation==='network'));
-    const mode=armedSimulation==='network'?(getNetworkRules().mode??'palette'):(cycleMemory.entry('network')??'spatial');
-    dom.btnNetwork.classList.toggle('network-spatial',mode==='spatial');
-    dom.btnNetwork.title=getText(mode==='spatial'?'network_mode_spatial':'network_mode_palette');
+    dom.btnNetwork.title=getText('help_network');
     dom.btnNetwork.setAttribute('aria-label',dom.btnNetwork.title);
 }
-function cycleNetworkMode(){
+function toggleNetworkSimulation(){
     if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
-    if(armedSimulation==='network'&&(getNetworkRules().mode==='spatial'||isLifePlaying)){
-        const mode=getNetworkRules().mode==='spatial'?'palette':'spatial';
-        networkRules=validateNetworkRules({...networkRules,mode});
-        window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());
-    }else if(armedSimulation==='network'){
-        const snapshot=getNetworkSnapshot();armSimulation(null);
+    if(armedSimulation==='network'){
+        if(isLifePlaying)return;
+        const snapshot=getNetworkSnapshot();
+        armSimulation(null);
         window.logArtEvent('Network Mode Changed',JSON.stringify({mode:'off',...snapshot}));
-    }else{armSimulation('network');window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
+    }else{
+        armSimulation('network');
+        window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());
+    }
     updateNetworkButtonUI();
-    updatePulseButtonUI();
 }
 function saveNetworkSettings(value){
     if(armedSimulation!=='network'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
@@ -5223,9 +5223,40 @@ function restoreInkSnapshot(value,{preservePreferences=false}={}){
     updateInkButtonUI();
 }
 function runInkEvolution(context){const result=runInkGeneration({...context,inkRules:getInkRules()},inkState);inkState=result.nextInkState;return result.nextBoardState;}
+function selectColorVorticesPreset(id) {
+    inkRules = {...FLUID_PRESETS.ink.find(preset => preset.id === id).rules};
+}
+
+function cycleColorVorticesPreset() {
+    if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
+    const selected = armedSimulation === 'ink';
+    const preset = selected ? matchingFluidPreset('ink', getInkRules()) : undefined;
+    const next = FLUID_PRESETS.ink[FLUID_PRESETS.ink.indexOf(preset) + 1]
+        ?? (isLifePlaying ? FLUID_PRESETS.ink[0] : undefined);
+    if (next) {
+        if (!selected) armSimulation('ink');
+        selectColorVorticesPreset(next.id);
+        window.logArtEvent('SIMULATION_RULES', getSimulationRecordingDetails());
+    } else {
+        const snapshot = getInkSnapshot();
+        armSimulation(null);
+        window.logArtEvent('Ink Mode Changed', JSON.stringify({mode:'off', ...snapshot}));
+    }
+    updateInkButtonUI();
+}
+
 function updateInkButtonUI() {
     const button = dom.btnInk;
     if (!button) return;
+    const colorVortices = dom.btnColorVortices;
+    if (colorVortices) {
+        const selected = armedSimulation === 'ink';
+        const preset = selected ? matchingFluidPreset('ink', getInkRules()) : undefined;
+        colorVortices.classList.toggle('simulation-active', selected);
+        colorVortices.setAttribute('aria-pressed', String(selected));
+        colorVortices.title = getText('help_ink') + (preset ? ' · ' + fluidPresetCopy(preset, getCurrentLang())[0] : '');
+        colorVortices.setAttribute('aria-label', colorVortices.title);
+    }
     const activeMode = activeEvolutionControl() === 'ink' ? activeVorticesMode() : undefined;
     const remembered = cycleMemory.entry('ink');
     const mode = activeMode ?? (vorticesEnabledModes.includes(remembered) ? remembered : vorticesEnabledModes[0]);
@@ -5242,7 +5273,6 @@ function selectVorticesMode(mode) {
     if (mode === 'off') {
         if (armedSimulation === 'spiral') window.logArtEvent('Spiral Mode Changed', 'off');
         else if (armedSimulation === 'gravitationalSort') window.logArtEvent('Gravitational Sort Mode', 'off');
-        else window.logArtEvent('Ink Mode Changed', JSON.stringify({mode:'off', ...getInkSnapshot()}));
         armSimulation(null);
     } else {
         const {engine} = VORTICES_MODES[mode];
@@ -5262,7 +5292,7 @@ function selectVorticesMode(mode) {
     if (running) togglePlayPauseLife();
 }
 
-function cycleInkMode() {
+function cycleCircularModes() {
     if (isMacroLoaded && !isExecutingMacroCommand) stopMacro();
     const activeMode = activeEvolutionControl() === 'ink' ? activeVorticesMode() : undefined;
     const nextMode = nextVorticesMode(activeMode ?? 'off', vorticesEnabledModes, isLifePlaying);
@@ -5275,7 +5305,7 @@ function canEditVorticesCycle() {
 }
 function saveInkSettings(value){
     if(armedSimulation!=='ink'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
-    inkRules=validateInkRules(value);recordLiveSimulationRules('ink');persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;
+    inkRules=validateInkRules(value);updateInkButtonUI();recordLiveSimulationRules('ink');persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;
 }
 
 // Running evolutions cycle through active modes; paused cycles retain Off.
@@ -8246,7 +8276,7 @@ updateBrightnessEvoButtonUI();
         treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
         pulseSettingsUI=createPulseSettingsDialog({getCycle:getPulseSettingsCycle,getBehavior:()=>pulseSlotControls(pulseRules),getControlPresets:()=>pulseControlPresets,getPaletteSize:paletteLen,
             saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
-        networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getSortMethod:()=>currentSortMethod,getText,getLang:getCurrentLang,onLanguageChange});
+        networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
             getCycle:()=>resonanceCycle,
             saveCycle:modes=>{
@@ -8594,12 +8624,10 @@ dom.btnWind.addEventListener('keydown', event => {
             [dom.btnSpiral, 'spiral', cycleSpiralMode, modals.openSpiralSettingsModal],
             [dom.btnMagnetModes, 'magnet', cycleMagnetMode, modals.openMagnetSettingsModal],
             [dom.btnSandpile, 'sandpile', cycleChiFlowMode, modals.openChiFlowSettingsModal],
-            [dom.btnInk,'ink',cycleInkMode,()=>{
-                if(armedSimulation==='ink')inkSettingsUI.open();
-                else vorticesCycleUI.open();
-            }],
+            [dom.btnInk,'ink',cycleCircularModes,()=>vorticesCycleUI.open()],
+            [dom.btnColorVortices,'colorVortices',cycleColorVorticesPreset,()=>inkSettingsUI.open()],
             [dom.btnPulseSparks,'pulseSparks',cyclePulsePreset,()=>pulseSettingsUI.open()],
-            [dom.btnNetwork,'network',cycleNetworkMode,()=>networkSettingsUI.open()],
+            [dom.btnNetwork,'network',toggleNetworkSimulation,()=>networkSettingsUI.open()],
             [dom.btnTree,'tree',toggleTreeSimulation,()=>treeSettingsUI.open()],
             [dom.btnFibonacci, 'fibonacci', () => cycleFibonacciMode(), modals.openFibonacciSettingsModal],
             ...PATTERN_EVOLUTIONS.map(({ id, button }) => [document.getElementById(button), id, () => {
@@ -8705,7 +8733,7 @@ dom.btnWind.addEventListener('keydown', event => {
                 onExtendedHold: () => evolutionExplanation.show(button, simulation==='crystal'&&experimentalSimulations.visible('patternsCombined')
                     ? 'tessellations' : isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),
-                canOpen: () => Boolean(onOpen) && (simulation!=='islands'||islandsSession?.mode!=='oil'||canEditIslandsOil()) && (!['pulseSparks', 'brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||['ink','cymatics'].includes(armedSimulation)||canEditVorticesCycle()),
+                canOpen: () => Boolean(onOpen) && (simulation!=='islands'||islandsSession?.mode!=='oil'||canEditIslandsOil()) && (!['colorVortices', 'network', 'pulseSparks', 'brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||canEditVorticesCycle()),
                 beforeStart: hideLongPressDisplay, holdMs: C.LONG_PRESS_SHOW_MS
             });
         });
