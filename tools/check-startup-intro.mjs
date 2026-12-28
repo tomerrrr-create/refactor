@@ -8,7 +8,6 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../',import.meta.url));
 let app=await readFile(root+'js/app.js','utf8');
 app=app.replace('      initializeApp();',`window.introCheck={
- tech:()=>modals.openTechnicianMenu(),
  fillColors:()=>{let rank=0;Math.random=()=>(rank++%paletteLen()+.5)/paletteLen();},
  fixRandom:()=>{Math.random=()=>.25;gravityCycle=['up','center_x'];},
  state:()=>({n,colors:boardState.map(t=>t.k),sort:currentSortMethod,symmetry:symmetryMode,brush:selectedColorIndex,brushSize,anchor:norm(Math.max(0,magnetAnchorIndex(palette(),magnetRules,C.PALETTES[activePaletteIndex].originalColors))),brightness:brightnessEvoMode,paletteSize:paletteLen(),paletteName:C.PALETTES[activePaletteIndex].originalName,gravityDirection:gsMode,electric:tutorialChiFlowElectric,chi:cloneChiFlowRules(getActiveChiFlowRules()),chiCycle:chiFlowCycle.map(cloneChiFlowRules),history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,gen:currentGenerationCount,active:armedSimulation}),
@@ -113,14 +112,17 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
   if(touch){const c=await context.newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/6,y:y+dy*i/6}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}
   else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:6});await page.mouse.up();}
  }
- const start=async()=>{await page.evaluate(()=>introCheck.tech());await tap('#btnShowIntroStartMenu');await phase('draw');};
+ const start=async()=>{await tap(helpControl);await tap('#btnHelpStartGuide');await phase('draw');};
  assert(await page.locator('#startupIntro').isHidden(), 'normal opening does not launch the tutorial');
  const baseline=await state();assert.equal(baseline.n,249);
  const helpControl=await page.locator('#btnEvolutionHelp').isVisible()?'#btnEvolutionHelp':'#btnTutorial';
  await tap(helpControl);
  const chooser=page.locator('#helpChoiceDialog');
  await chooser.waitFor({state:'visible'});
- assert.equal(await chooser.locator('button').count(),2,'the chooser has just the two help actions');
+ assert.deepEqual(await chooser.locator('.help-choice-reference').allTextContents(),[touch?'כל הפקדים':'All Controls','Debug']);
+ const linkBounds=await chooser.locator('.help-choice-reference').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+ assert.equal(linkBounds[0].y,linkBounds[1].y,'both links share a row');
+
  assert.equal(await chooser.locator('#helpChoiceSymbols > svg:visible').count(),5);
  assert.equal(await chooser.locator('#helpChoiceSymbols .tree-f-icon:visible').count(),1);
  assert.equal(await chooser.locator('#helpChoiceSymbols .network-spatial-icon:visible path').count(),2);
@@ -146,6 +148,16 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await page.keyboard.press('Escape');
  await chooser.waitFor({state:'hidden'});
  await page.emulateMedia({reducedMotion:'no-preference'});
+ await tap(helpControl);
+ await tap('#btnHelpDebug');
+ await chooser.waitFor({state:'hidden'});
+ await page.locator('#technicianDialog[open]').waitFor();
+ assert.equal(await page.locator('#technicianDialog').getByRole('button',{name:/Interactive Guide|Reference|הדרכה אינטראקטיבית|ספר עזר/}).count(),0);
+ assert(await page.locator('#helpModal').isHidden());
+ assert(await page.locator('#btnTechnicianCloseTop').evaluate(e=>document.activeElement===e));
+ await tap('#btnTechnicianCloseTop');
+ await page.locator('#technicianDialog').waitFor({state:'hidden'});
+ assert(await page.locator(helpControl).evaluate(e=>document.activeElement===e));
  await tap(helpControl);
  assert(await page.locator('#btnHelpStartGuide').isEnabled());
  assert(await page.locator('#helpModal').isHidden());

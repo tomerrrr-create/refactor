@@ -8462,8 +8462,6 @@ updateBrightnessEvoButtonUI();
             onPointerUp(e);
         });
         
-        document.getElementById('btnShowIntroStartMenu').addEventListener('click', openStartupTutorial);
-
         dom.btnRandom.addEventListener('click', (e) => handleCtrlClick(e, randomizeAll));
         dom.macroOverlay.addEventListener('click', (e) => handleCtrlClick(e, stopMacro));
 

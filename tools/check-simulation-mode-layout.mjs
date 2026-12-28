@@ -88,8 +88,8 @@ try {
                 const panel = page.locator('#technicianSettingsScroll');
                 const actionIds = ['btnTechnicianUpdate', 'btnSimulationModeEditor'];
                 const tabIds = ['btnConfigureAbTest', 'btnConfigureSettings', 'btnConfigureProfiles'];
-                const ids = await panel.locator([...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace', 'btnShowIntroStartMenu'].map(id => '#' + id).join(',')).evaluateAll(nodes => nodes.map(node => node.id));
-                assert.deepEqual(ids, ['btnShowIntroStartMenu', ...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace']);
+                const ids = await panel.locator([...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace'].map(id => '#' + id).join(',')).evaluateAll(nodes => nodes.map(node => node.id));
+                assert.deepEqual(ids, [...actionIds, ...tabIds, 'profileControls', 'btnResetWorkspace']);
                 for (const id of actionIds) assert(await panel.locator('#' + id).isEnabled());
                 assert.equal(await panel.locator('#profileControls #btnProfileSave').count(), 1);
                 await tap('#btnConfigureAbTest');

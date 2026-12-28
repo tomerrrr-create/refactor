@@ -2299,13 +2299,6 @@ export function initializeModals(appContext) {
         if (!app.isStartupIntroActive?.() && !app.dom.helpModal.classList.contains('modal-visible')) technicianReturnFocus.focus();
     });
 
-    document.getElementById('btnTechnicianHelp').addEventListener('click', () => {
-        const returnFocus = technicianReturnFocus.closest('#helpModal')
-            ? (app.isSimulationMode() ? app.dom.btnToggleSimMode : app.dom.btnTutorial) : technicianReturnFocus;
-        app.dom.technicianDialog.close();
-        openHelpModal({ returnFocus });
-    });
-
     const helpChoice = document.getElementById('helpChoiceDialog');
     const guideStart = document.getElementById('btnHelpStartGuide');
     const helpChoiceSymbols = document.getElementById('helpChoiceSymbols');
@@ -2333,6 +2326,11 @@ export function initializeModals(appContext) {
         helpChoice.close();
         openHelpModal({ returnFocus });
     });
+    document.getElementById('btnHelpDebug').addEventListener('click', () => {
+        const returnFocus = helpChoiceReturnFocus ?? undefined;
+        helpChoice.close();
+        openTechnicianMenu(returnFocus);
+    });
     const isHelpChoiceBackdrop = event => {
         if (event.target !== helpChoice) return false;
         const { left, top, right, bottom } = helpChoice.getBoundingClientRect();
@@ -2358,7 +2356,7 @@ export function initializeModals(appContext) {
         if (helpChoice.open) return;
         helpChoiceHasPointerDown = false;
         helpChoicePointerDownOutside = false;
-        if (!app.isStartupIntroActive() && !app.dom.helpModal.classList.contains('modal-visible')) {
+        if (!app.isStartupIntroActive() && !app.dom.helpModal.classList.contains('modal-visible') && !app.dom.technicianDialog.open) {
             helpChoiceReturnFocus?.focus({ preventScroll: true });
         }
         helpChoiceReturnFocus = null;
