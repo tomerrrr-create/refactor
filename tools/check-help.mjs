@@ -41,7 +41,7 @@ try {
   const before = await state();
   await page.evaluate(()=>helpCheck.open());
   assert.equal(await page.locator('#helpIntroText, [data-open-guide], #quickStartDialog').count(),0,'retired guide and subtitle are absent');
-  assert.equal(await page.locator('#btnShowIntroStartMenu').count(),1,'interactive Tutorial remains available');
+  assert.equal(await page.locator('#btnHelpStartGuide').count(),1,'interactive Tutorial remains available');
   for (const tab of ['Creation','Evolution','Tools']) {
    await activate('#helpTab'+tab);
    assert(await page.locator('#helpPanel'+tab).isVisible());
@@ -205,7 +205,8 @@ try {
   assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
   assert.equal(await page.locator('[data-help-for="btnVoronoiCells"]').count(),1);
   await activate('#btnHelpModalClose');
-  await page.evaluate(()=>document.getElementById('btnShowIntroStartMenu').click());
+  await activate('#btnEvolutionHelp:visible, #btnTutorial:visible');
+  await activate('#btnHelpStartGuide');
   await page.waitForFunction(()=>document.getElementById('startupIntro').dataset.stage==='draw');
   await activate('#startupIntroSkip');
   assert(await page.locator('#startupIntro').isHidden(),'interactive Tutorial still opens and dismisses');

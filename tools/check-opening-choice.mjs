@@ -122,8 +122,6 @@ try {
         if (testDrawerNames) {
             page.setDefaultTimeout(10000);
             if (mobile) await page.setViewportSize({width:320, height:844});
-            const tutorial = page.locator('#technicianSettingsScroll > #btnShowIntroStartMenu:last-child');
-            const guide = page.locator('#startupIntro');
             const name = mobile ? 'שם מגירה ארוך לבדיקה {n} $&' : 'Custom long drawer {n} $& <b>';
             const compact = page.locator('#btnEvolutionDrawerInternal .drawer-compact-symbol');
             const trigger = page.locator('#btnEvolutionDrawerInternal');
@@ -138,20 +136,6 @@ try {
             };
             await tap(gate);
             await page.keyboard.press('Escape');
-            await page.evaluate(() => openingTest.openTechnicians());
-            assert.equal(await tutorial.innerText(), mobile ? 'ספר הרזים' : 'The Book of Secrets');
-            assert(await tutorial.evaluate(button => {
-                const reset = document.getElementById('btnTechnicianOrigin');
-                const panel = button.parentElement.getBoundingClientRect();
-                const bounds = button.getBoundingClientRect();
-                return bounds.top >= reset.getBoundingClientRect().bottom &&
-                    bounds.left >= panel.left && bounds.right <= panel.right &&
-                    getComputedStyle(button).color !== getComputedStyle(reset).color;
-            }), 'Tutorial has its own color and fits below the reset actions');
-            await tutorial.scrollIntoViewIfNeeded();
-            await tap(tutorial);
-            await guide.waitFor({state:'visible'});
-            await tap(page.locator('#startupIntroSkip'));
             await openNames();
             await tap(custom);
             await input.fill(' ');
@@ -200,15 +184,15 @@ try {
             await tap(page.locator('#technicianDrawerNames fieldset').first().locator('button[value=""]'));
             assert.equal(await custom.getAttribute('aria-pressed'),'false');
             assert.deepEqual(errors,[]);
-            console.log(JSON.stringify({mobile,customDrawerNames:true,tutorial:true}));
+            console.log(JSON.stringify({mobile,customDrawerNames:true}));
             await context.close();
             continue;
         }
         if (testIntro) {
             const guide=page.locator('#startupIntro');
             if(await gate.isVisible()){await tap(gate);await page.keyboard.press('Escape');}
-            await page.evaluate(()=>openingTest.openTechnicians());
-            await tap(page.locator('#btnShowIntroStartMenu'));
+            await tap(page.locator('#btnEvolutionHelp:visible, #btnTutorial:visible'));
+            await tap(page.locator('#btnHelpStartGuide'));
             await guide.waitFor({state:'visible'});
             const after=await state();
             assert.equal(after.size,249);assert.equal(after.brushSize,3);assert.equal(after.sort,'luminance');
