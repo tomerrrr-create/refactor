@@ -2327,6 +2327,11 @@ export function initializeModals(appContext) {
         helpChoice.close();
         openHelpModal({ returnFocus });
     });
+    document.getElementById('btnHelpDebug').addEventListener('click', () => {
+        const returnFocus = helpChoiceReturnFocus ?? undefined;
+        helpChoice.close();
+        openTechnicianMenu(returnFocus);
+    });
     const isHelpChoiceBackdrop = event => {
         if (event.target !== helpChoice) return false;
         const { left, top, right, bottom } = helpChoice.getBoundingClientRect();
@@ -2352,7 +2357,7 @@ export function initializeModals(appContext) {
         if (helpChoice.open) return;
         helpChoiceHasPointerDown = false;
         helpChoicePointerDownOutside = false;
-        if (!app.isStartupIntroActive() && !app.dom.helpModal.classList.contains('modal-visible')) {
+        if (!app.isStartupIntroActive() && !app.dom.helpModal.classList.contains('modal-visible') && !app.dom.technicianDialog.open) {
             helpChoiceReturnFocus?.focus({ preventScroll: true });
         }
         helpChoiceReturnFocus = null;

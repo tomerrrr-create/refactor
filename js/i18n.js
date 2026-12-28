@@ -732,7 +732,7 @@ export const translations = {
   help_evolution_to_drawing: {en:"How do I draw on the board?",he:"איך מציירים על הלוח?",ru:"Как рисовать на поле?",nl:"Hoe teken ik op het bord?"},
   help_choice_title: {en:"Help",he:"עזרה",ru:"Справка",nl:"Hulp"},
   help_choice_start: {en:"Start Tutorial",he:"להתחיל הדרכה",ru:"Начать обучение",nl:"Start de tutorial"},
-  help_choice_reference: {en:"Controls and Rules",he:"פקדים וחוקים",ru:"Управление и правила",nl:"Bediening en regels"},
+  help_choice_reference: {en:"All Controls",he:"כל הפקדים",ru:"Все элементы управления",nl:"Alle bedieningselementen"},
   help_choice_unavailable: {en:"To start the guide, pause playback and close any loaded recipe.",he:"כדי להתחיל את ההדרכה, עצרו את הניגון וסגרו מתכון פתוח.",ru:"Чтобы начать обучение, остановите воспроизведение и закройте загруженный рецепт.",nl:"Pauzeer het afspelen en sluit een eventueel geladen recept om de gids te starten."},
   help_choice_already_active: {en:"The guide is already open on the board.",he:"ההדרכה כבר פתוחה על הלוח.",ru:"Обучение уже открыто на поле.",nl:"De gids is al geopend op het bord."},
   help_interactive_guide: {en:"Interactive Guide",he:"הדרכה אינטראקטיבית",ru:"Интерактивный гид",nl:"Interactieve gids"},

@@ -120,7 +120,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await tap(helpControl);
  const chooser=page.locator('#helpChoiceDialog');
  await chooser.waitFor({state:'visible'});
- assert.equal(await chooser.locator('button').count(),2,'the chooser has just the two help actions');
+ assert.deepEqual(await chooser.locator('.help-choice-reference').allTextContents(),[touch?'כל הפקדים':'All Controls','Debug']);
  assert.equal(await chooser.locator('#helpChoiceSymbols > svg:visible').count(),5);
  assert.equal(await chooser.locator('#helpChoiceSymbols .tree-f-icon:visible').count(),1);
  assert.equal(await chooser.locator('#helpChoiceSymbols .network-spatial-icon:visible path').count(),2);
@@ -146,6 +146,15 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await page.keyboard.press('Escape');
  await chooser.waitFor({state:'hidden'});
  await page.emulateMedia({reducedMotion:'no-preference'});
+ await tap(helpControl);
+ await tap('#btnHelpDebug');
+ await chooser.waitFor({state:'hidden'});
+ await page.locator('#technicianDialog[open]').waitFor();
+ assert(await page.locator('#helpModal').isHidden());
+ assert(await page.locator('#btnTechnicianCloseTop').evaluate(e=>document.activeElement===e));
+ await tap('#btnTechnicianCloseTop');
+ await page.locator('#technicianDialog').waitFor({state:'hidden'});
+ assert(await page.locator(helpControl).evaluate(e=>document.activeElement===e));
  await tap(helpControl);
  assert(await page.locator('#btnHelpStartGuide').isEnabled());
  assert(await page.locator('#helpModal').isHidden());
