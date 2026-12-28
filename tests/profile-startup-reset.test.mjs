@@ -51,7 +51,7 @@ test('legacy defaults are upgraded without overwriting custom settings in profil
  for(const kind of ['saved','draft']){
   const expected=clone(old.profiles[2][kind]);
   expected.settings.evolutionSlots=factoryProfileSnapshot(2).settings.evolutionSlots;
-  expected.settings.simulationPreferences.circularCycle=['turbine2','flow','black_hole'];
+  expected.settings.simulationPreferences.circularCycle=['turbine2','black_hole'];
   assert.deepEqual(profiles[2][kind],expected);
  }
 });

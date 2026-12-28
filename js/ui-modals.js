@@ -2,7 +2,6 @@ import { createColorOrderGuide } from './color-order-guide.js';
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
 import { LUMINANCE_SORT_ICON, getRelativeLuminance } from './colors.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
-import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from './geometric-flow-cycle.js';
 import { initializeMacroOverlaySettings } from './macro-overlay-settings.js';
 import { createCompactColorPicker } from './compact-color-picker.js';
 import { focusSettingsHeading } from './dialog-focus.js';
@@ -214,6 +213,13 @@ function closeSpiralSettingsModal() {
 
 function openSpiralSettingsModal() {
     spiralDraftMethod = null;
+    const expanded = app.usesExpandedGeometricFlow();
+    const options = app.dom.geometricFlowCycleOptions;
+    options.toggleAttribute('data-expanded', expanded);
+    for (const row of options.querySelectorAll('[data-expanded-geometric-flow]')) row.hidden = !expanded;
+    for (const toggle of options.querySelectorAll('.toolbar-cycle-toggle')) toggle.hidden = expanded;
+    app.dom.btnSpiralSettingsReset.hidden = expanded;
+    document.getElementById('geometricFlowCycleHint').textContent = app.getText(expanded ? 'expanded_geometric_flow_order' : 'geometric_flow_cycle_hint');
     showGeometricFlowCycle(app.getGeometricFlowCycle());
     app.dom.spiralSettingsModal.style.display = 'flex';
     // השהייה קטנטנה כדי לאפשר לאנימציה לעבוד כמו שצריך
@@ -1169,7 +1175,7 @@ function populateHelpModal() {
         btnNudgeBrighter: app.getText('help_nudge'), btnNudgeDarker: app.getText('help_nudge_backward'),
         btnTree:app.getText('help_tree')+'\n'+app.getText('help_tree_details'),
         btnFibonacci:app.getText('help_fibonacci')+'\n'+app.getText('help_fibonacci_details'),
-        btnPulseSparks:app.getText('help_pulseSparks')+'\n'+app.getText('pulse_description'), btnNetwork:app.getText('help_network')+'\n'+app.getText('help_network_details'), btnInk:app.getText('help_circular'), btnCymatics:app.getText('help_cymatics'), btnStepForward: app.getText('help_step'), btnIslands: app.getText('help_islands'),
+        btnPulseSparks:app.getText('help_pulseSparks')+'\n'+app.getText('pulse_description'), btnNetwork:app.getText('help_network')+'\n'+app.getText('help_network_details'), btnColorVortices:app.getText('help_ink')+'\n'+app.getText('ink_description'), btnInk:app.getText('help_circular'), btnCymatics:app.getText('help_cymatics'), btnStepForward: app.getText('help_step'), btnIslands: app.getText('help_islands'),
         btnMacroPlay: app.getText('help_macro'), btnOpenDebug: app.getText('help_technicians'),
         'btnPalette': app.getText('help_palette'), 'btnRandom': app.getText('help_random'), 'btnInvert': app.getText('help_invert'),
         'btnSpecialReset': app.getText('help_specialReset'), 'btnResizeUp': app.getText('help_resizeUp'), 'btnResizeDown': app.getText('help_resizeDown'),
@@ -2556,7 +2562,7 @@ app.dom.btnChiPresetElectric.addEventListener('click', (e) => applyChiPreset('El
 
 // --- START: Added for Spiral Settings ---
     app.dom.btnSpiralSettingsCancel.addEventListener('click', closeSpiralSettingsModal);
-    app.dom.btnSpiralSettingsReset.addEventListener('click', () => showGeometricFlowCycle(DEFAULT_GEOMETRIC_FLOW_CYCLE));
+    app.dom.btnSpiralSettingsReset.addEventListener('click', () => showGeometricFlowCycle(app.getDefaultGeometricFlowCycle()));
     app.dom.geometricFlowCycleOptions.addEventListener('change', updateGeometricFlowCycleAvailability);
     app.dom.btnSpiralSettingsSave.addEventListener('click', () => {
         const enabled = app.dom.geometricFlowCycleInputs.filter(input => input.checked).map(input => input.value);

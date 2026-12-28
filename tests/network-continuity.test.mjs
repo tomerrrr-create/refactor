@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createNetworkState,restoreNetworkState,runNetworkGeneration} from '../js/simulations/network.js';
 const n=149,palette=Array.from({length:64},(_,k)=>'#'+(k*221991).toString(16).padStart(6,'0'));
-const rules={growth:100,branching:40,persistence:75,backgroundMode:'first'};
+const rules={growth:100,branching:40,persistence:75,mode:'spatial'};
 function scene(){
  const board=Array.from({length:n*n},()=>({k:0,v:0}));
  for(const[x,y,k]of [[30,35,60],[110,40,46],[45,110,32],[115,115,55]])for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)board[(y+dy)*n+x+dx]={k,v:k,source:true};
@@ -69,10 +69,10 @@ test('both growth versions cold-resume exactly and reject unknown versions',()=>
  }
  assert.throws(()=>restoreNetworkState({...createNetworkState(n),growthVersion:3}));
 });
-// Captured from the unmodified work engine at ada8f65.
+// Captured from the unmodified work engine with Spatial rules.
 test('historical growth retains its recorded pixel and runtime sequence',()=>{
  const board=scene(),state=createNetworkState(n);delete state.growthVersion;delete state.transitionVersion;
  for(let f=0;f<30;f++)step(board,state);
  const hash=createHash('sha256').update(JSON.stringify({board,state})).digest('hex');
- assert.equal(hash,'f1c365337e7a13bc06974fa3b010d76774535464c80d869829260a37ddb8e777');
+ assert.equal(hash,'62e77ecf92f2434292108367ab09c082323727513f2d16c76130b84099bbecd0');
 });

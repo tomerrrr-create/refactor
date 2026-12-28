@@ -45,6 +45,7 @@ export const dom = {
   btnPulseSparks: document.getElementById('btnPulseSparks'),
   btnNetwork: document.getElementById('btnNetwork'),
   btnTree: document.getElementById('btnTree'),
+  btnColorVortices: document.getElementById('btnColorVortices'),
   btnInk: document.getElementById('btnInk'),
   btnIslands: document.getElementById('btnIslands'),
   btnPolyrhythm: document.getElementById('btnPolyrhythm'),

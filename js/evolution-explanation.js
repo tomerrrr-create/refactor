@@ -57,12 +57,18 @@ export const evolutionExplanations = {
         ['Pulsvonken','Kies priemgetallen, Fibonacci-getallen of driehoeksgetallen als bronposities in het palet. Kleuren veranderen waar pulsen elkaar ontmoeten.']
     ],
     network: [
-        ['Living network','Threads grow from your patches, branch, strengthen and fade. Cycle palette-guided or spatial growth.'],
-        ['רשת חיה','חוטים צומחים מהכתמים, מסתעפים, מתחזקים ודועכים. אפשר לעבור בין צמיחה לפי הפלטה לצמיחה מרחבית.'],
-        ['Живая сеть','Нити растут из пятен, ветвятся, крепнут и исчезают. Выбирайте рост по палитре или пространственный рост.'],
-        ['Levend netwerk','Draden groeien uit vlekken, vertakken, versterken en vervagen. Wissel tussen paletgestuurde en ruimtelijke groei.']
+        ['Living network','Threads grow from your patches, branch, strengthen and fade.'],
+        ['רשת חיה','חוטים צומחים מהכתמים, מסתעפים, מתחזקים ודועכים.'],
+        ['Живая сеть','Нити растут из пятен, ветвятся, крепнут и исчезают.'],
+        ['Levend netwerk','Draden groeien uit vlekken, vertakken, versterken en vervagen.']
     ],
     ink: [
+        ['Circular Modes','Cycle through the circular motions and swipe up to choose the enabled modes.'],
+        ['מצבים מעגליים','עברו בין התנועות המעגליות והחליקו מעלה לבחירת המצבים הפעילים.'],
+        ['Круговые режимы','Переключайте круговые движения. Смахните вверх, чтобы выбрать доступные режимы.'],
+        ['Cirkelmodi','Wissel tussen de cirkelbewegingen en veeg omhoog om de beschikbare modi te kiezen.']
+    ],
+    colorVortices: [
         ['Color Vortices','Existing colors stretch and curl into vortices. New strokes feed the motion, and changing palette order changes how the colors drift.'],
         ['מערבולות צבע','הצבעים שכבר על הלוח נמתחים ומסתחררים במערבולות. משיכות חדשות מזינות את התנועה, וסדר הפלטה משנה איך הצבעים נסחפים.'],
         ['Цветовые вихри','Цвета на доске растягиваются и закручиваются в вихри. Новые мазки усиливают движение, а порядок палитры меняет перенос цветов.'],

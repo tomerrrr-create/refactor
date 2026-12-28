@@ -37,6 +37,7 @@ test('defaults describe first cycle choices, with Nudge directions sharing one d
  assert.equal(defaultEvolutionCycleMode('pulseSparks'),'interactions');
  assert.equal(defaultEvolutionCycleMode('gravitationalSort'),'up');
  assert.equal(defaultEvolutionCycleMode('cymatics'),CYMATICS_RESONANCE_MAPS.circular);
+ assert.equal(defaultEvolutionCycleMode('colorVortices'),'whirlpools');
  assert.equal(defaultEvolutionCycleMode('nudgeDarker'),'nudgeBrighter');assert.equal(defaultEvolutionCycleMode('turing'),undefined);
 });
 

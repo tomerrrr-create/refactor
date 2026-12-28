@@ -25,7 +25,7 @@ export const LAYOUT_MODES = new Map([
     ['down', { origin: 'spiral', label: 'spiral_down', selector: '#iconSpiralDown' }],
     ...RESONANCE_MAPS.map(id => [id, { origin: 'cymatics', label: 'cymatics_map_' + id, selector: '#btnCymatics > [data-cymatics-map-icon="' + id + '"]' }]),
     ...Object.entries(VORTICES_MODES).map(([id, { label }]) => [id, {
-        origin: 'ink', label, selector: id === 'left' ? '#iconSpiralTurbine' : '#btnInk [data-vortices-icon="' + (id === 'tornado' ? 'flow' : id) + '"]'
+        origin: 'ink', label, selector: id === 'left' ? '#iconSpiralTurbine' : '#btnInk [data-vortices-icon="' + id + '"]'
     }])
 ]);
 
@@ -46,12 +46,19 @@ export function validateModeLayout(value) {
         ? RESONANCE_MAPS.filter(id => LEGACY_RESONANCE_CYCLE_VERSIONS.includes(CYMATICS_RESONANCE_MAPS[id]))
         : [];
     const seen = new Set();
+    let retiredFlowSeen = false;
     const families = {};
     for (const family of familyIds) {
         const entries = value.families[family];
-        if (!Array.isArray(entries) || entries.length > LAYOUT_MODES.size) return null;
+        if (!Array.isArray(entries) || entries.length > LAYOUT_MODES.size + 1) return null;
         const modes = [];
         for (const entry of entries) {
+            // Color Vortices now uses a standalone pad outside the movable families.
+            if (entry?.id === 'flow') {
+                if (retiredFlowSeen || typeof entry.inCycle !== 'boolean') return null;
+                retiredFlowSeen = true;
+                continue;
+            }
             const metadata = LAYOUT_MODES.get(entry?.id);
             if (!metadata || legacyResonanceMaps.includes(entry.id) || typeof entry.inCycle !== 'boolean' || seen.has(entry.id)) return null;
             seen.add(entry.id);

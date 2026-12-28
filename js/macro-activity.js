@@ -27,7 +27,7 @@ const simulations = {
     polyrhythmCircles: ['polyrhythm_circles','btnPolyrhythmCircles'],
     tree: ['help_tree','btnTree'],
     oil: ['help_oil','iconIslandsOil'],
-    ink: ['help_ink','btnInk'],
+    ink: ['help_ink','btnColorVortices'],
     ...Object.fromEntries(Object.entries(VORTICES_MODES).map(([mode,{label}])=>['vortices-'+mode,[label,'btnInk']])),
     'geometric-pinwheel': ['spiral_b', 'btnSpiral'],
     contour: ['help_contour', 'btnContour'], cymatics: ['help_cymatics', 'btnCymatics'],
@@ -235,7 +235,8 @@ export function createMacroActivity({ board, getText, getLang, readState, getAct
             ? { ...primary, label: simulations[state.simulation][0] } : primary;
         const currentSimulation = [`PLAY:${state.simulation}`, `STEP FORWARD:${state.simulation}`].includes(displayEntry.key);
         const modeIcon = currentSimulation ? getActiveModeIcon() : null;
-        const button = modeIcon ?? doc.getElementById(displayEntry.icon);
+        const iconId = displayEntry.icon === 'btnInk' ? state.geometricFlowIcon ?? displayEntry.icon : displayEntry.icon;
+        const button = modeIcon ?? doc.getElementById(iconId);
         const cacheKey = (button?.outerHTML ?? '') + (button ? win.getComputedStyle(button).color : '') + doc.documentElement.dataset.simulationEffectiveTheme;
         if (cacheKey !== iconCacheKey) {
             iconCacheKey = cacheKey; iconSnapshot = captureMacroActivityIcon(button);

@@ -157,7 +157,7 @@ try {
         await swipeUp(hub);
         const nativeCircular = page.locator('#vorticesCycleDialog');
         await nativeCircular.waitFor({state:'visible'});
-        assert.equal(await nativeCircular.locator('input').count(), 6);
+        assert.equal(await nativeCircular.locator('input').count(), 5);
         await nativeCircular.locator('[data-cancel]').click();
         await visibleControl(geo);
         for (let index = 0; index < 3; index++) await tap(geo);

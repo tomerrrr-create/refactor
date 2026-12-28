@@ -14,7 +14,7 @@ export const FLUID_PRESETS = Object.freeze({
         preset('rising',{flow:100,swirl:10,viscosity:45},[
             ['Rising pigments','Emphasizes rank-driven buoyancy over curling.'],['צבעים צפים','מדגיש ציפה לפי סדר המיון, עם מעט סחרור.'],['Подъём цветов','Подъём по порядку сортировки, минимум завихрений.'],['Stijgende kleuren','Benadrukt drijfkracht volgens de sortering boven wervels.']]),
         preset('thick',{flow:55,swirl:55,viscosity:100},[
-            ['Thick ink','More smoothing between adjacent currents; colors stay distinct.'],['דיו סמיך','ריסון חזק של הבדלים בין זרמים סמוכים; הגוונים אינם מתערבבים.'],['Густые чернила','Больше сглаживания соседних течений; цвета не смешиваются.'],['Dikke inkt','Meer demping tussen naburige stromen; kleuren blijven gescheiden.']])
+            ['Thick Ink','More smoothing between adjacent currents; colors stay distinct.'],['דיו סמיך','ריסון חזק של הבדלים בין זרמים סמוכים; הגוונים אינם מתערבבים.'],['Густые чернила','Больше сглаживания соседних течений; цвета не смешиваются.'],['Dikke inkt','Meer demping tussen naburige stromen; kleuren blijven gescheiden.']])
     ]),
     oil:Object.freeze([
         preset('balanced',{tension:80,drift:20,mobility:70},[
@@ -29,6 +29,8 @@ export const FLUID_PRESETS = Object.freeze({
             ['Restless surface','Frequent exchange attempts and weaker boundary cohesion.'],['פני מים פעילים','ניסיונות תנועה תכופים ולכידות חלשה יותר בין הצבעים.'],['Подвижная поверхность','Частые попытки движения и слабое сцепление границ.'],['Onrustig oppervlak','Veel bewegingspogingen en zwakkere samenhang aan kleurgrenzen.']])
     ])
 });
+export const COLOR_VORTICES_CYCLE = Object.freeze(['whirlpools', 'balanced', 'thick']);
+
 const languages=['en','he','ru','nl'];
 export function fluidPresetCopy(preset,lang) { return preset.copy[Math.max(0,languages.indexOf(lang))]; }
 export function matchingFluidPreset(kind,rules) {

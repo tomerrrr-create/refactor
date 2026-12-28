@@ -27,14 +27,15 @@ test('a draft starts from native cycle preferences and reset restores factory ch
     const active = family => original.families[family].filter(mode => mode.inCycle).map(mode => mode.id);
     assert.deepEqual(active('gravitationalSort'), ['up', 'right', 'horizontal_gravity', 'vertical_gravity', 'center_x']);
     assert.deepEqual(active('spiral'), ['radial', 'down', 'pinwheel']);
-    assert.deepEqual(active('ink'), ['turbine2', 'flow', 'left']);
+    assert.deepEqual(active('ink'), ['turbine2', 'left']);
     const legacy = structuredClone(original);
     legacy.families.gravitationalSort.unshift(legacy.families.spiral.pop());
+    legacy.families.spiral.unshift({id:'flow',inCycle:true});
     legacy.families.ink.push(...legacy.families.cymatics.filter(({ id }) => ['circular', 'cosmic'].includes(id)));
     assert.deepEqual(active('cymatics'), ['circular', 'cosmic']);
     delete legacy.families.cymatics;
     const inheritedResonance = ['grid','interference','diagonal','clouds','heart'].map(id=>({id,inCycle:id!=='grid' && id!=='clouds'}));
-    const upgraded = { ...legacy, families: { ...legacy.families, cymatics: inheritedResonance } };
+    const upgraded = { ...legacy, families: { ...legacy.families, spiral: legacy.families.spiral.slice(1), cymatics: inheritedResonance } };
     assert.deepEqual(validateModeLayout(legacy), upgraded, 'Older exports keep their assignments');
     assert.deepEqual(loadModeLayout({ getItem: () => JSON.stringify(legacy) }), upgraded);
     legacy.families.ink.pop();
