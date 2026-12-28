@@ -3568,9 +3568,9 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnNetwork svg { stroke:var(--sim-color); }
 #btnNetwork.simulation-active svg { stroke:var(--gold); stroke-width:2.5; }
 
-.network-background-options { display:grid; gap:8px; margin:14px 0; padding:0; border:0; min-width:0; }
+.network-settings-dialog button { touch-action: manipulation; }
+.network-background-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0; padding:0; border:0; min-width:0; }
 .network-background-options legend { margin-bottom:8px; font-size:13px; color:#ddd9c9; font-weight:600; }
-.network-background-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .network-settings-dialog .network-background-options button { position:relative; display:grid; place-items:center; min-height:44px; padding:4px; color:#c3b99e; background:#252720; border-color:#454938; }
 .network-background-options button svg { display:block; width:24px; height:24px; }
 .network-background-options button:disabled { opacity:.38; cursor:default; }

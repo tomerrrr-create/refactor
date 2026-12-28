@@ -136,7 +136,29 @@ try{for(const touch of [false,true]){
  }
  if(process.env.NETWORK_SETTINGS_ONLY){
   await page.evaluate(()=>networkTest.setup());await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);await tap('#btnNetwork');
-  if(touch){const rect=await page.locator('#btnNetwork').boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2,cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-65}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{const rect=await page.locator('#btnNetwork').boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-65,{steps:5});await page.mouse.up();}
+  const rect=await page.locator('#btnNetwork').boundingBox();
+  const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+  const cdp=touch?await context.newCDPSession(page):null;
+  if(cdp){
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+   for(let step=1;step<=5;step++){
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-step*13}]});
+   }
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else{
+   await page.mouse.move(x,y);await page.mouse.down();
+   await page.mouse.move(x,y-65,{steps:5});await page.mouse.up();
+  }
+  const tapSetting = async selector => {
+   if(!cdp)return tap(selector);
+   const button=page.locator(selector);
+   await button.scrollIntoViewIfNeeded();
+   const bounds=await button.boundingBox();
+   const point={x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2};
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+   await page.waitForTimeout(65);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
   const dialog=page.locator('#networkSettingsDialog');
   await dialog.waitFor({state:'visible'});
   await page.waitForTimeout(450);
@@ -151,27 +173,31 @@ try{for(const touch of [false,true]){
   assert.equal(await background('luminance').locator('svg').innerHTML(),expectedLuminance);
   assert.equal(await dialog.locator('input[type="range"]').count(),0);
   for(const [key,initial] of [['growth',65],['branching',40],['persistence',75]]){
-   const read=()=>dialog.locator('#network-'+key).textContent();
-   await tap('#network-'+key+'-increase');
-   assert.equal(await read(),(initial+1)+'%');
-   await tap('#network-'+key+'-decrease');
-   assert.equal(await read(),initial+'%');
+   const waitForValue = value => page.waitForFunction(({key,value}) =>
+    document.getElementById('network-'+key).value === value+'%', {key,value});
+   await tapSetting('#network-'+key+'-increase');
+   await waitForValue(initial+1);
+   await tapSetting('#network-'+key+'-decrease');
+   await waitForValue(initial);
   }
   await setPercent('growth',0);
   assert(await dialog.locator('#network-growth-decrease').isDisabled());
   await setPercent('growth',100);
   assert(await dialog.locator('#network-growth-increase').isDisabled());
-  await tap('#networkSettingsDialog [data-reset]');
+  await tapSetting('#networkSettingsDialog [data-reset]');
   assert.equal(await dialog.locator('#network-growth').textContent(),'65%');
   await page.screenshot({path:path.join(artifacts,touch?'touch-settings.png':'desktop-settings.png')});
-  await tap('#networkSettingsDialog [data-cancel]');
+  await tapSetting('#networkSettingsDialog [data-cancel]');
   await page.evaluate(()=>networkTest.sort('temperature'));
   await open();
   assert.equal(await background('luminance').locator('svg').innerHTML(),expectedLuminance);
-  await tap('[data-network-background="luminance"]');
-  await tap('#networkSettingsDialog [type=submit]');
+  await tapSetting('[data-network-background="luminance"]');
+  await dialog.locator('[data-network-background="luminance"][aria-pressed="true"]').waitFor();
+  await tapSetting('#networkSettingsDialog [type=submit]');
+  await dialog.waitFor({state:'hidden'});
   assert.equal((await state()).personal.backgroundMode,'luminance');
   assert.deepEqual(errors,[]);
+  await cdp?.detach();
   console.log('PASS native settings',touch);
   await context.close();continue;
  }

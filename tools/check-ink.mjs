@@ -46,6 +46,22 @@ try{for(const touch of [false,true]){
  await open();
  assert.deepEqual(await page.locator('#inkSettingsDialog [data-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.preset)),['whirlpools','balanced','thick']);
  await page.locator('#inkSettingsDialog [data-cancel]').click();
+ await tap('#btnPlayPauseLife');
+ await page.waitForFunction(()=>inkTest.state().gen>=5);
+ const runningFrame=(await state()).runtime.frame;
+ for(const flow of [65,55,75]){
+  await tap('#btnColorVortices');
+  const current=await state();
+  assert.equal(current.rules.flow,flow);
+  assert(current.playing);
+  assert(current.runtime.frame>=runningFrame);
+ }
+ await tap('#btnPlayPauseLife');
+ const cycled=await state(),cycledReplay=await replay(cycled.logs.join('\n'));
+ assert.deepEqual(cycledReplay.tiles,cycled.tiles);
+ assert.deepEqual(cycledReplay.runtime,cycled.runtime);
+ await page.evaluate(()=>inkTest.setup());
+ await selectFlow();
  const before=await state();await tap('#btnStepForward');const stepped=await state();assert.equal(stepped.runtime.frame,1);await tap('#btnUndo');assert.deepEqual((await state()).tiles,before.tiles);assert.equal((await state()).runtime.frame,0);await tap('#btnRedo');assert.deepEqual((await state()).runtime,stepped.runtime);
  const firstRecipe=(await state()).logs.join('\n');const firstPlayed=await replay(firstRecipe);assert.deepEqual(firstPlayed.tiles,stepped.tiles);assert.deepEqual(firstPlayed.runtime,stepped.runtime);
  await open();await page.locator('#ink-flow').fill('80');await page.locator('#inkSettingsDialog [data-cancel]').click();assert.equal((await state()).personal.flow,75);
