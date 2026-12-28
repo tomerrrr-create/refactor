@@ -9,6 +9,7 @@ import { DEFAULT_GEOMETRIC_FLOW_CYCLE, EXPANDED_GEOMETRIC_FLOW_CYCLE } from '../
 import { CYMATICS_RESONANCE_MAPS } from '../js/cymatics-settings.js';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const gemsDefaultsOnly = process.env.GEMS_DEFAULTS_ONLY === '1';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 let app = await readFile(root+'js/app.js', 'utf8');
 app = app.replace('      initializeApp();', `window.circularTest = {
@@ -16,6 +17,12 @@ app = app.replace('      initializeApp();', `window.circularTest = {
         stopMacro(); pauseLife(); resetArmedState(); cycleMemory.clear();
         isSimModeActive=true; dom.controlsContainer.classList.add('sim-mode-active');
         dom.btnPlayPauseLife.classList.remove('control-hidden'); updateSimulationUtilityControl();
+        const circularSlot = evolutionSlots.indexOf('ink');
+        if (!${gemsDefaultsOnly} && circularSlot >= 30) {
+            evolutionSlots.splice(circularSlot, 1);
+            evolutionSlots[11] = 'ink';
+            evolutionDrawer.applyLayout();
+        }
         n=31; initializeBoardAndCanvas(true);
         boardState.forEach((tile,index)=>{tile.k=tile.v=(index*7+3)%paletteLen();tile.isGold=index===0;});
         gravitationalSortRules.strength=.25;
@@ -45,12 +52,12 @@ try {
         if (process.env.VORTICES_LANG && process.env.VORTICES_LANG!==lang) continue;
         const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},
             hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
-        await context.addInitScript(()=>{
+        await context.addInitScript(checkGems=>{
             if (!localStorage.getItem('colorGridExperimentalSimulationsV1')) {
-                localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({spiral:true}));
+                localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify(checkGems ? {spiral:true} : {spiral:true, expandedGeometricFlow:false}));
             }
             localStorage.setItem('colorGridOpeningChoice','false');
-        });
+        },gemsDefaultsOnly);
         await context.addInitScript(language=>localStorage.setItem('userLanguage',language),lang);
         const page=await context.newPage(),errors=[];
         page.on('pageerror',e=>errors.push(e.message));
@@ -150,6 +157,21 @@ try {
             await checkGravityCycle();
             assert.deepEqual(errors, []);
             console.log('PASS Gravity cycle buttons, save, cancel, reload and replay', lang);
+            await context.close();
+            continue;
+        }
+        if (gemsDefaultsOnly) {
+            assert.deepEqual((await state()).geometricCycle, EXPANDED_GEOMETRIC_FLOW_CYCLE);
+            assert(await page.locator('#expandedGeometricFlowExperimentToggle').isChecked());
+            await page.locator(nav).press('Alt+ArrowUp');
+            const map = page.locator('#evolutionDrawerDialog');
+            await map.waitFor({state:'visible'});
+            for (const [slot, id] of [[5,'nudgeBrighter'],[10,'contour'],[14,'colorVortices'],[19,'cymatics'],[29,'voronoi']]) {
+                assert.equal(await map.locator(`[data-drawer-slot="${slot}"]`).getAttribute('data-drawer-evolution'),id);
+            }
+            assert.equal(await map.locator('[data-stockpile-slot="6"]').getAttribute('data-drawer-evolution'),'ink');
+            assert.deepEqual(errors,[]);
+            console.log('PASS default expanded Geometric Flow and profile 1 Gems map',lang);
             await context.close();
             continue;
         }

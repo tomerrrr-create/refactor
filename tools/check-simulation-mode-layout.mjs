@@ -13,6 +13,13 @@ app = app.replace('      initializeApp();', `window.modeLayoutTest = {
         stopMacro(); pauseLife(); resetArmedState();
         isSimModeActive=true; dom.controlsContainer.classList.add('sim-mode-active');
         dom.btnPlayPauseLife.classList.remove('control-hidden'); updateSimulationUtilityControl();
+        // The editor scenarios need the Circular pad directly on the test drawer.
+        const circularSlot = evolutionSlots.indexOf('ink');
+        if (circularSlot >= 30) {
+            evolutionSlots.splice(circularSlot, 1);
+            evolutionSlots[11] = 'ink';
+            evolutionDrawer.applyLayout();
+        }
         n=31; initializeBoardAndCanvas(true);
         boardState.forEach((tile,index)=>{tile.k=tile.v=(index*7+3)%paletteLen();tile.isGold=index===0;});
         gravitationalSortRules.strength=.25;
@@ -42,7 +49,7 @@ try {
         const context=await browser.newContext({viewport:touch?{width:320,height:740}:{width:1280,height:900},
             hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
         await context.addInitScript(() => {
-            localStorage.setItem('colorGridExperimentalSimulationsV1', JSON.stringify({ spiral: true }));
+            localStorage.setItem('colorGridExperimentalSimulationsV1', JSON.stringify({ spiral: true, expandedGeometricFlow: false }));
             localStorage.setItem('colorGridOpeningChoice', 'false');
         });
         await context.addInitScript(language=>localStorage.setItem('userLanguage',language),lang);
