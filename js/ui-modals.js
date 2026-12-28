@@ -2293,13 +2293,6 @@ export function initializeModals(appContext) {
         if (!app.isStartupIntroActive?.() && !app.dom.helpModal.classList.contains('modal-visible')) technicianReturnFocus.focus();
     });
 
-    document.getElementById('btnTechnicianHelp').addEventListener('click', () => {
-        const returnFocus = technicianReturnFocus.closest('#helpModal')
-            ? (app.isSimulationMode() ? app.dom.btnToggleSimMode : app.dom.btnTutorial) : technicianReturnFocus;
-        app.dom.technicianDialog.close();
-        openHelpModal({ returnFocus });
-    });
-
     const helpChoice = document.getElementById('helpChoiceDialog');
     const guideStart = document.getElementById('btnHelpStartGuide');
     const helpChoiceSymbols = document.getElementById('helpChoiceSymbols');

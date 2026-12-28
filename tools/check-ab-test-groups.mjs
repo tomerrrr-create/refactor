@@ -55,8 +55,7 @@ try {
   await tap(page.locator('[data-profile-dot="0"]'));
   await tap(page.locator('#btnConfigureSettings'));
   assert(await page.locator('#profileControls').isHidden());
-  assert.deepEqual(await page.locator('.technician-learning-links > button strong').allTextContents(),['Interactive Guide','Reference']);
-  assert.equal(await page.locator('.technician-learning-links > button svg').count(),2);
+  assert.equal(await page.locator('#technicianDialog').getByRole('button',{name:/Interactive Guide|Reference/}).count(),0);
   assert(await page.locator('#technicianDialog > .technician-footer #btnTechnicianStudio').isVisible());
   const menuBackground=await page.locator('#technicianDialog').evaluate(e=>getComputedStyle(e).backgroundImage);
   assert(menuBackground.includes('rgb(40, 37, 30)')&&menuBackground.includes('rgb(23, 25, 24)'), 'Debug uses its original panel colors');
@@ -66,15 +65,13 @@ try {
   const update=page.locator('.technician-update #btnTechnicianUpdate');
   assert(await update.isVisible());
   const updateBounds=await update.boundingBox();
-  const cardsBounds=await page.locator('.technician-learning-links').boundingBox();
+  const panelBounds=await page.locator('#technicianSettingsScroll').boundingBox();
   const abTestBounds=await page.locator('#btnConfigureAbTest').boundingBox();
-  assert(updateBounds.y>=cardsBounds.y+cardsBounds.height && updateBounds.y+updateBounds.height<=abTestBounds.y);
-  assert(updateBounds.width<cardsBounds.width && updateBounds.height>=44,'Update is compact with a full touch target');
-  assert(Math.abs(updateBounds.x+updateBounds.width/2-cardsBounds.x-cardsBounds.width/2)<1,'Update is centered beneath the learning cards');
+  assert(updateBounds.y+updateBounds.height<=abTestBounds.y);
+  assert(updateBounds.width<panelBounds.width && updateBounds.height>=44,'Update is compact with a full touch target');
+  assert(Math.abs(updateBounds.x+updateBounds.width/2-panelBounds.x-panelBounds.width/2)<1,'Update is centered at the top of settings');
   assert(await update.locator('svg').isVisible());
   for(const [id,fill,ink] of [
-   ['btnShowIntroStartMenu','rgb(234, 210, 154)','rgb(36, 28, 16)'],
-   ['btnTechnicianHelp','rgb(43, 43, 40)','rgb(251, 247, 236)'],
    ['btnTechnicianUpdate','rgb(29, 28, 24)','rgb(240, 232, 215)'],
    ['btnTechnicianOrigin','rgb(139, 58, 58)','rgb(255, 245, 236)']
   ]){
@@ -86,7 +83,7 @@ try {
   }
   assert.equal(await page.locator('#technicianStartupTitle').count(),0);
   await page.locator('#technicianSettingsScroll').evaluate(e=>{e.scrollTop=0;});
-  await page.screenshot({path:'/tmp/technician-cards-'+(touch?'touch':'mouse')+'.png'});
+  await page.screenshot({path:'/tmp/technician-menu-'+(touch?'touch':'mouse')+'.png'});
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
   const settings=await page.evaluate(()=>abTest.settings());
   assert.deepEqual(await page.locator('#abTestSettings > details').evaluateAll(es=>es.map(e=>e.id)),Object.keys(groups));

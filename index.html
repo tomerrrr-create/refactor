@@ -845,8 +845,11 @@
     <div id="helpChoiceSymbols" class="help-choice-symbols" aria-hidden="true"></div>
     <button id="btnHelpStartGuide" type="button" class="help-choice-start" aria-controls="startupIntro" data-debug-text="help_choice_start">Start Tutorial</button>
     <p id="helpChoiceUnavailable" class="help-choice-note" hidden></p>
-    <button id="btnHelpControlsRules" type="button" class="help-choice-reference" aria-controls="helpModal" data-debug-text="help_choice_reference">All Controls</button>
-    <button id="btnHelpDebug" type="button" class="help-choice-reference" lang="en" aria-haspopup="dialog" aria-controls="technicianDialog">Debug</button>
+    <div class="help-choice-links">
+      <button id="btnHelpControlsRules" type="button" class="help-choice-reference" aria-controls="helpModal" data-debug-text="help_choice_reference">All Controls</button>
+      <span aria-hidden="true">·</span>
+      <button id="btnHelpDebug" type="button" class="help-choice-reference" lang="en" aria-haspopup="dialog" aria-controls="technicianDialog">Debug</button>
+    </div>
   </dialog>
 
   <div id="helpModal" class="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-4 z-50">
@@ -888,22 +891,6 @@
       <h2 id="technicianTitle" lang="en">Debug</h2>
     </header>
     <div id="technicianSettingsScroll" class="technician-panel">
-      <div class="technician-learning-links">
-        <button id="btnShowIntroStartMenu" type="button" class="technician-learning-card" aria-controls="startupIntro" aria-labelledby="technicianGuideLabel" aria-describedby="technicianGuideHint">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21a10 10 0 1 1 14 0M10 24h8M14 5v3M4 14h3m14 0h3"/><path d="m14 11 3 4-3 4-3-4Z"/></svg>
-          <span class="technician-learning-copy">
-            <strong id="technicianGuideLabel" data-debug-text="help_interactive_guide">Interactive Guide</strong>
-            <small id="technicianGuideHint" data-debug-text="technician_guide_hint">Try it on the board</small>
-          </span>
-        </button>
-        <button id="btnTechnicianHelp" type="button" class="technician-learning-card" aria-controls="helpModal" aria-labelledby="technicianReferenceLabel" aria-describedby="technicianReferenceHint">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8.5C10.5 5.5 6.8 5.3 3.5 6.7v14c3.6-1.3 7-.5 10.5 2 3.5-2.5 6.9-3.3 10.5-2v-14C21.2 5.3 17.5 5.5 14 8.5Z M14 8.5v14.2 M7 10.5c1.5-.1 2.7.3 4 1m-4 3c1.5-.1 2.7.3 4 1m10-5c-1.5-.1-2.7.3-4 1m4 3c-1.5-.1-2.7.3-4 1"/></svg>
-          <span class="technician-learning-copy">
-            <strong id="technicianReferenceLabel" data-debug-text="technician_reference">Reference</strong>
-            <small id="technicianReferenceHint" data-debug-text="technician_reference_hint">Read how it works</small>
-          </span>
-        </button>
-      </div>
       <div class="technician-update">
         <button id="btnTechnicianUpdate" type="button">
           <span class="technician-update-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 10a7 7 0 1 0-1.9 6.9M19 5v5h-5"/></svg></span>
