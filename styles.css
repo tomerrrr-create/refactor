@@ -3493,6 +3493,8 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #geometricFlowCycleHint, .cycle-membership-hint { color:#b3b8af; font-size:13px; text-align:center; }
 #geometricFlowCycleOptions { row-gap:2px; }
 .geometric-shape { min-width:0; display:grid; grid-template-rows:1fr 44px; }
+.geometric-shape[hidden], #geometricFlowCycleOptions .toolbar-cycle-toggle[hidden] { display:none; }
+#geometricFlowCycleOptions[data-expanded] .geometric-shape { grid-template-rows:1fr; }
 .toolbar-cycle-toggle {
   width:44px; display:grid; place-items:start center; justify-self:center;
   padding-top:8px; cursor:pointer;
@@ -4303,3 +4305,5 @@ p.simulation-settings-help {
 }
 
 .pulse-settings-dialog .pulse-step-row.is-disabled { opacity:.4; }
+
+.vortices-cycle-row[hidden] { display:none; }

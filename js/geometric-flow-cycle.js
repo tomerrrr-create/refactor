@@ -4,9 +4,11 @@ import { loadToolbarCycle, orderToolbarCycle, persistToolbarCycle } from './tool
 export const GEOMETRIC_FLOW_MODES = Object.freeze(['radial', 'down']);
 export const GEOMETRIC_FLOW_TOOLBAR_MODES = Object.freeze(['radial', 'down', 'pinwheel']);
 export const DEFAULT_GEOMETRIC_FLOW_CYCLE = GEOMETRIC_FLOW_TOOLBAR_MODES;
+export const GEOMETRIC_FLOW_MOVED_MODES = Object.freeze(['turbine2', 'black_hole']);
+export const EXPANDED_GEOMETRIC_FLOW_CYCLE = Object.freeze(['radial', 'down', ...GEOMETRIC_FLOW_MOVED_MODES, 'pinwheel']);
 
 const STORAGE_KEY = 'colorGridGeometricFlowCycleV4';
-const cycle = ['off', ...GEOMETRIC_FLOW_TOOLBAR_MODES];
+const cycle = ['off', ...EXPANDED_GEOMETRIC_FLOW_CYCLE];
 
 export function orderGeometricFlowModes(modes) {
     return orderToolbarCycle(modes, GEOMETRIC_FLOW_TOOLBAR_MODES);

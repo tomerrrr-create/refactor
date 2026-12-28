@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import { DEFAULT_GRAVITY_CYCLE, GRAVITY_TOOLBAR_MODES } from '../js/gravity-cycle.js';
 import { CIRCULAR_TOOLBAR_MODES, DEFAULT_VORTICES_CYCLE } from '../js/vortices-modes.js';
-import { DEFAULT_GEOMETRIC_FLOW_CYCLE } from '../js/geometric-flow-cycle.js';
+import { DEFAULT_GEOMETRIC_FLOW_CYCLE, EXPANDED_GEOMETRIC_FLOW_CYCLE } from '../js/geometric-flow-cycle.js';
 import { CYMATICS_RESONANCE_MAPS } from '../js/cymatics-settings.js';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -23,6 +23,8 @@ app = app.replace('      initializeApp();', `window.circularTest = {
         history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();
     },
     state:()=>({mode:activeVorticesMode(),control:activeEvolutionControl(),playing:isLifePlaying,
+        geometricCycle:effectiveGeometricFlowCycle(), circularCycle:effectiveCircularCycle(),
+        selectedMode:currentCycleMode(activeEvolutionControl()),
         gen:currentGenerationCount,project:getCurrentState(),
         settings:getWorkspaceSettings(),logs:[...artRecipeLog],loaded:isMacroLoaded,animated:isAnimating}),
     openTech:()=>modals.openTechnicianMenu(), memory:value=>cycleMemory.setEnabled(value)
@@ -43,7 +45,12 @@ try {
         if (process.env.VORTICES_LANG && process.env.VORTICES_LANG!==lang) continue;
         const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},
             hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
-        await context.addInitScript(()=>{localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({spiral:true}));localStorage.setItem('colorGridOpeningChoice','false');});
+        await context.addInitScript(()=>{
+            if (!localStorage.getItem('colorGridExperimentalSimulationsV1')) {
+                localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({spiral:true}));
+            }
+            localStorage.setItem('colorGridOpeningChoice','false');
+        });
         await context.addInitScript(language=>localStorage.setItem('userLanguage',language),lang);
         const page=await context.newPage(),errors=[];
         page.on('pageerror',e=>errors.push(e.message));
@@ -146,6 +153,96 @@ try {
             await context.close();
             continue;
         }
+        if (process.env.EXPANDED_GEOMETRIC_FLOW_ONLY === '1') {
+            const geometric = '#btnSpiral';
+            const features = page.locator('#technicianFeaturesEntry');
+            const toggle = page.locator('#expandedGeometricFlowExperimentToggle');
+            async function openFeature() {
+                await page.evaluate(()=>circularTest.openTech());
+                if (await page.locator('#abTestSettings').isHidden()) await tap('#btnConfigureAbTest');
+                if (!(await features.evaluate(section=>section.open))) await tap('#btnConfigureFeatures');
+                assert.equal(await features.locator('#expandedGeometricFlowExperimentToggle').count(),1);
+            }
+            async function setExperiment(enabled) {
+                await openFeature();
+                await toggle.setChecked(enabled);
+                await tap('#btnTechnicianCloseTop');
+            }
+            const old = await state();
+            assert.deepEqual(old.geometricCycle, DEFAULT_GEOMETRIC_FLOW_CYCLE);
+            assert(old.circularCycle.includes('turbine2'));
+            await openFeature();
+            assert.equal(await toggle.isChecked(),false);
+            await toggle.check();
+            await tap('#btnTechnicianCloseTop');
+            assert.deepEqual((await state()).geometricCycle, EXPANDED_GEOMETRIC_FLOW_CYCLE);
+            assert.deepEqual((await state()).circularCycle, ['left']);
+            await showDrawerOf(geometric);
+            const expectedIcons = ['iconSpiralRadial','iconSpiralDown','iconSpiralTurbine2','iconSpiralBlackHole','iconSpiralB'];
+            const before = (await state()).project.tiles;
+            for (const [index, mode] of EXPANDED_GEOMETRIC_FLOW_CYCLE.entries()) {
+                await tap(geometric);
+                const current = await state();
+                assert.equal(current.control,'spiral');
+                assert.equal(current.selectedMode,mode);
+                assert.deepEqual(await page.locator(geometric+' svg:visible').evaluateAll(nodes=>nodes.map(node=>node.id)),[expectedIcons[index]]);
+                assert.deepEqual(current.project.tiles,before);
+                if(mode==='turbine2'||mode==='black_hole') {
+                    assert.equal(current.project.gravityRules.direction,mode);
+                    assert.equal(current.project.gravityRules.strength,.6);
+                    assert.equal(current.settings.rules.gravity.strength,.25);
+                }
+            }
+            await tap(geometric);
+            assert.equal((await state()).control,null);
+            await tap(geometric);
+            await swipeUp(geometric);
+            const geometricMenu = page.locator('#spiralSettingsModal');
+            await geometricMenu.waitFor({state:'visible'});
+            assert.deepEqual(await geometricMenu.locator('.spiral-method-btn:visible').evaluateAll(nodes=>nodes.map(node=>node.dataset.method)),EXPANDED_GEOMETRIC_FLOW_CYCLE);
+            await dialogAction('#btnSpiralSettingsCancel');
+            await geometricMenu.waitFor({state:'hidden'});
+            await tap(play);
+            await page.waitForFunction(()=>circularTest.state().gen>1);
+            for(const mode of [...EXPANDED_GEOMETRIC_FLOW_CYCLE.slice(1),'radial','down','turbine2']) {
+                await tap(geometric);
+                assert.equal((await state()).selectedMode,mode);
+                assert((await state()).playing);
+            }
+            await tap(play);
+            const stopped = await state();
+            await setExperiment(false);
+            const back = await state();
+            assert.equal(back.control,'ink');
+            assert.deepEqual(back.project.tiles,stopped.project.tiles);
+            assert.deepEqual(back.geometricCycle,old.geometricCycle);
+            assert.deepEqual(back.circularCycle,old.circularCycle);
+            await page.locator('#projectFileInput').setInputFiles({
+                name:'expanded-flow.txt',mimeType:'text/plain',buffer:Buffer.from(stopped.logs.join('\n'))
+            });
+            await page.waitForFunction(()=>circularTest.state().loaded);
+            await tap('#btnMacroPlay');
+            await page.waitForFunction(()=>!circularTest.state().loaded&&!circularTest.state().animated,null,{timeout:30000});
+            assert.deepEqual((await state()).project.tiles,stopped.project.tiles);
+            await setExperiment(true);
+            await page.reload();
+            await page.waitForFunction(()=>window.circularTest?.ready);
+            await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());circularTest.enter();});
+            assert.deepEqual((await state()).geometricCycle,EXPANDED_GEOMETRIC_FLOW_CYCLE);
+            await showDrawerOf(hub);await tap(hub);
+            assert.equal((await state()).mode,'left');
+            await swipeUp(hub);await cycleMenu.waitFor({state:'visible'});
+            assert.deepEqual(await cycleMenu.locator('[data-mode]:visible').evaluateAll(nodes=>nodes.map(node=>node.dataset.mode)),['a','tornado','left']);
+            await dialogAction(cycleDialog+' [data-mode="tornado"]');
+            await dialogAction(cycleDialog+' [type=submit]');
+            await cycleMenu.waitFor({state:'hidden'});
+            assert.equal((await state()).mode,'tornado');
+            assert.deepEqual((await state()).circularCycle,['left']);
+            assert.deepEqual(errors,[]);
+            console.log('PASS expanded Geometric Flow and original cycles',lang);
+            await context.close();
+            continue;
+        }
         const order=CIRCULAR_TOOLBAR_MODES;
         const defaultOrder=(await state()).settings.simulationPreferences?.circularCycle ?? DEFAULT_VORTICES_CYCLE;
         await showDrawerOf(hub);
@@ -203,7 +300,7 @@ try {
         await tap(geometric);
         assert.equal((await state()).project.spiralMethod,'radial');
         await swipeUp(geometric);await geometricMenu.waitFor({state:'visible'});
-        assert.deepEqual(await geometricMenu.locator('.spiral-method-btn').evaluateAll(ns=>ns.map(n=>n.dataset.method)),DEFAULT_GEOMETRIC_FLOW_CYCLE);
+        assert.deepEqual(await geometricMenu.locator('.spiral-method-btn:visible').evaluateAll(ns=>ns.map(n=>n.dataset.method)),DEFAULT_GEOMETRIC_FLOW_CYCLE);
         assert.deepEqual(await geometricMenu.locator('input:checked').evaluateAll(ns=>ns.map(n=>n.value)),DEFAULT_GEOMETRIC_FLOW_CYCLE);
         await dialogAction('#btnSpiralSettingsCancel');await geometricMenu.waitFor({state:'hidden'});
         for(const mode of ['down','pinwheel']){

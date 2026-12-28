@@ -233,7 +233,8 @@ export function createMacroActivity({ board, getText, getLang, readState, docume
         panel.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         const displayEntry = primary.icon === 'btnNudgeBrighter' && ['nudgeBrighter', 'nudgeDarker'].includes(state.simulation)
             ? { ...primary, label: simulations[state.simulation][0] } : primary;
-        const button = doc.getElementById(displayEntry.icon);
+        const iconId = displayEntry.icon === 'btnInk' ? state.geometricFlowIcon ?? displayEntry.icon : displayEntry.icon;
+        const button = doc.getElementById(iconId);
         const cacheKey = (button?.outerHTML ?? '') + (button ? win.getComputedStyle(button).color : '') + doc.documentElement.dataset.simulationEffectiveTheme;
         if (cacheKey !== iconCacheKey) {
             iconCacheKey = cacheKey; iconSnapshot = captureMacroActivityIcon(button);

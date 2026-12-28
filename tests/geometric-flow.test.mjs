@@ -7,7 +7,19 @@ import { runGravitationalSortGeneration } from '../js/simulations/gravitational_
 import { runSpiralGeneration } from '../js/simulations/spiral.js';
 import { defaultWorkspaceSettings, deserializeWorkspaceSettings, serializeWorkspaceSettings } from '../js/workspace-settings.js';
 import { validateProfileSnapshot } from '../js/profile-state.js';
-import { DEFAULT_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_MODES, loadGeometricFlowCycle, nextGeometricFlowMode, persistGeometricFlowCycle } from '../js/geometric-flow-cycle.js';
+import { DEFAULT_GEOMETRIC_FLOW_CYCLE, EXPANDED_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_MODES, loadGeometricFlowCycle, nextGeometricFlowMode, persistGeometricFlowCycle } from '../js/geometric-flow-cycle.js';
+
+test('expanded cycles include Turbine 2 and Circle without altering the original sequence', () => {
+    const expected = ['radial', 'down', 'turbine2', 'black_hole', 'pinwheel'];
+    let current = 'off';
+    for (const mode of expected) {
+        current = nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, false);
+        assert.equal(current, mode);
+    }
+    assert.equal(nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, false), 'off');
+    assert.equal(nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, true), 'radial');
+    assert.equal(nextGeometricFlowMode('down', DEFAULT_GEOMETRIC_FLOW_CYCLE, false), 'pinwheel');
+});
 
 function makeBoard(n) {
     let seed = 84;
