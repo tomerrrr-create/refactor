@@ -29,6 +29,14 @@ test('invalid or unavailable storage is safe and retains session choices',()=>{
  const flags=createExperimentalSimulationFlags({storage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}});
  flags.set('spiral',true);assert(flags.visible('spiral'));flags.set('spiral',false);assert(!flags.visible('spiral'));assert.throws(()=>flags.set('ink',false));
 });
+test('Expanded Geometric Flow defaults on and respects a saved opt-out', () => {
+ const saved = new Map([[EXPERIMENTAL_SIMULATIONS_KEY, JSON.stringify({spiral:true})]]);
+ const storage = {getItem:key=>saved.get(key)??null, setItem:(key,value)=>saved.set(key,value)};
+ const flags = createExperimentalSimulationFlags({storage});
+ assert.equal(flags.visible('expandedGeometricFlow'),true);
+ flags.set('expandedGeometricFlow',false);
+ assert.equal(createExperimentalSimulationFlags({storage}).visible('expandedGeometricFlow'),false);
+});
 test('Polyrhythm starts in Dual Mode and keeps an explicit opt-out',()=>{
  const saved=new Map();
  const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
