@@ -1,7 +1,7 @@
 import {focusSettingsHeading} from './dialog-focus.js';
 import {CIRCULAR_TOOLBAR_MODES, DEFAULT_VORTICES_CYCLE, VORTICES_MODES, VORTICES_SETTINGS_ENTRY_MODES} from './vortices-modes.js';
 
-export function createVorticesCycleDialog({getModes, getDefaultModes = () => DEFAULT_VORTICES_CYCLE, getActiveMode, saveModes, getText, getLang, onLanguageChange}) {
+export function createVorticesCycleDialog({getModes, getAvailableModes = () => CIRCULAR_TOOLBAR_MODES, canEditMembership = () => true, getDefaultModes = () => DEFAULT_VORTICES_CYCLE, getActiveMode, saveModes, getText, getLang, onLanguageChange}) {
     const dialog = document.createElement('dialog');
     dialog.id = 'vorticesCycleDialog';
     dialog.className = 'erosion-settings-dialog ink-settings-dialog vortices-cycle-dialog';
@@ -36,7 +36,7 @@ export function createVorticesCycleDialog({getModes, getDefaultModes = () => DEF
         input.value = mode;
         row.append(button, input);
         options.append(row);
-        return { mode, label: VORTICES_MODES[mode].label, input, button };
+        return { row, mode, label: VORTICES_MODES[mode].label, input, button };
     });
     function showSelection() {
         for (const {mode, button} of choices) button.setAttribute('aria-pressed', String(mode === selectedMode));
@@ -58,7 +58,7 @@ export function createVorticesCycleDialog({getModes, getDefaultModes = () => DEF
     function translate() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('vortices_cycle_title');
-        dialog.querySelector('#vorticesCycleHint').textContent = getText('vortices_cycle_hint');
+        dialog.querySelector('#vorticesCycleHint').textContent = getText(canEditMembership() ? 'vortices_cycle_hint' : 'expanded_circular_order');
         dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
@@ -84,6 +84,13 @@ export function createVorticesCycleDialog({getModes, getDefaultModes = () => DEF
         open() {
             selectedMode = getActiveMode();
             selectionChanged = false;
+            const visible = getAvailableModes();
+            const editable = canEditMembership();
+            for (const {mode, row, input} of choices) {
+                row.hidden = !visible.includes(mode);
+                input.hidden = !editable;
+            }
+            dialog.querySelector('[data-reset]').hidden = !editable;
             showModes(getModes());
             showSelection();
             translate();

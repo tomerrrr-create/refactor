@@ -7,7 +7,19 @@ import { runGravitationalSortGeneration } from '../js/simulations/gravitational_
 import { runSpiralGeneration } from '../js/simulations/spiral.js';
 import { defaultWorkspaceSettings, deserializeWorkspaceSettings, serializeWorkspaceSettings } from '../js/workspace-settings.js';
 import { validateProfileSnapshot } from '../js/profile-state.js';
-import { DEFAULT_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_MODES, loadGeometricFlowCycle, nextGeometricFlowMode, persistGeometricFlowCycle } from '../js/geometric-flow-cycle.js';
+import { DEFAULT_GEOMETRIC_FLOW_CYCLE, EXPANDED_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_MODES, loadGeometricFlowCycle, nextGeometricFlowMode, persistGeometricFlowCycle } from '../js/geometric-flow-cycle.js';
+
+test('expanded cycles include Turbine 2 and Circle without altering the original sequence', () => {
+    const expected = ['radial', 'down', 'turbine2', 'black_hole', 'pinwheel'];
+    let current = 'off';
+    for (const mode of expected) {
+        current = nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, false);
+        assert.equal(current, mode);
+    }
+    assert.equal(nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, false), 'off');
+    assert.equal(nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, true), 'radial');
+    assert.equal(nextGeometricFlowMode('down', DEFAULT_GEOMETRIC_FLOW_CYCLE, false), 'pinwheel');
+});
 
 function makeBoard(n) {
     let seed = 84;
@@ -78,14 +90,14 @@ test('the three defaults migrate together while explicit current cycle membershi
         gravityCycleVersion: GRAVITY_CYCLE_VERSION,
         gravityCycle: ['up', 'right', 'horizontal_gravity', 'vertical_gravity', 'center_x'],
         geometricFlowCycle: ['radial', 'down', 'pinwheel'],
-        circularCycle: ['turbine2', 'flow', 'left', 'black_hole']
+        circularCycle: ['turbine2', 'left', 'black_hole']
     });
     const custom = { ...settings, simulationPreferences: {
         ...migrated, gravityCycle: ['vertical_gravity'], geometricFlowCycle: ['radial', 'down'], circularCycle: ['black_hole']
     }};
     assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(custom)), custom);
-    assert.equal(nextVorticesMode('flow', DEFAULT_VORTICES_CYCLE, false), 'left');
-    assert.deepEqual(DEFAULT_VORTICES_CYCLE, ['turbine2', 'flow', 'left']);
+    assert.equal(nextVorticesMode('turbine2', DEFAULT_VORTICES_CYCLE, false), 'left');
+    assert.deepEqual(DEFAULT_VORTICES_CYCLE, ['turbine2', 'left']);
     assert.equal(nextVorticesMode('left', DEFAULT_VORTICES_CYCLE, false), 'off');
     assert.equal(nextVorticesMode('left', DEFAULT_VORTICES_CYCLE, true), 'turbine2');
 });

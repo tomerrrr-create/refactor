@@ -15,7 +15,7 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
  await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),lang);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let source=await readFile(path.join(root,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.fluidTest={
- setup:kind=>{stopMacro();pauseLife();resetArmedState();n=61;restoreSeparatorWidth(0);initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*17)%paletteLen();t.isGold=i===0;});inkRules={...DEFAULT_INK_PREFERENCES};oilRules={...INITIAL_OIL_RULES};history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();if(kind==='ink')selectVorticesMode('flow');else{cycleIslandsMode();cycleIslandsMode();}renderToScreen(null);},
+ setup:kind=>{stopMacro();pauseLife();resetArmedState();n=61;restoreSeparatorWidth(0);initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*17)%paletteLen();t.isGold=i===0;});inkRules={...DEFAULT_INK_PREFERENCES};oilRules={...INITIAL_OIL_RULES};history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();if(kind==='ink')cycleColorVorticesPreset();else{cycleIslandsMode();cycleIslandsMode();}renderToScreen(null);},
  open:kind=>kind==='ink'?inkSettingsUI.open():fluidTest.openOil(),
  state:()=>({ink:{...inkRules},oil:{...oilRules},board:boardState.map(t=>({k:t.k,v:t.v,gold:!!t.isGold})),runtime:armedSimulation==='ink'?getInkSnapshot():{state:islandsSession?.oilState},logs:[...artRecipeLog],playing:isLifePlaying,generation:currentGenerationCount,loaded:isMacroLoaded}),
  play:togglePlayPauseLife,replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;isMacroLoaded=true;playMacro();},done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded
@@ -27,12 +27,12 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
  const state=()=>page.evaluate(()=>fluidTest.state());
  for(const kind of ['ink','oil']){
   await page.evaluate(kind=>fluidTest.setup(kind),kind);const initial=await state();
-  const toolbar=page.locator(kind==='ink'?'#btnInk':'#btnIslands');
+  const toolbar=page.locator(kind==='ink'?'#btnColorVortices':'#btnIslands');
   const defaultPreset=kind==='ink'?'whirlpools':'balanced';
-  const paths=await toolbar.locator(kind==='ink'?'[data-vortices-icon=flow] path:not(.vortices-tornado-badge)':'.islands-oil-icon path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')));
+  const paths=await toolbar.locator(kind==='ink'?'[data-color-vortices-icon=whirlpools] path':'.islands-oil-icon path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')));
   if(kind==='ink'){
    const name={en:'Color Vortices',he:'מערבולות צבע',ru:'Цветовые вихри',nl:'Kleurwervels'}[lang];
-   assert.equal(await toolbar.getAttribute('aria-label'),name);
+   assert.match(await toolbar.getAttribute('aria-label'),new RegExp('^'+name));
    assert.equal(await toolbar.locator('svg text').count(),0);
    assert(paths.length>0);
   }else{
@@ -41,14 +41,14 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
   }
   const captured=await page.evaluate(async kind=>{
    const {captureMacroActivityIcon}=await import('./js/macro-activity.js');
-   const {node}=captureMacroActivityIcon(document.getElementById(kind==='ink'?'btnInk':'iconIslandsOil'));
+   const {node}=captureMacroActivityIcon(document.getElementById(kind==='ink'?'btnColorVortices':'iconIslandsOil'));
    const label=node.querySelector('text');
    return {paths:[...node.querySelectorAll('path')].map(path=>path.getAttribute('d')),text:label?.textContent,fill:label?.style.fill,stroke:node.style.stroke};
   },kind);
   assert.deepEqual(captured.paths,paths);assert(captured.stroke&&captured.stroke!=='none');
   const open=async()=>{await page.evaluate(kind=>fluidTest.open(kind),kind);await page.waitForTimeout(250);};
   const dialog=page.locator('#'+kind+'SettingsDialog'),cards=dialog.locator('[data-preset]');
-  await open();assert((await dialog.locator('h2 .fluid-original-symbol svg path').count())>0);assert.equal(await dialog.locator('h2 .fluid-original-symbol svg text').count(),0);if(kind==='ink'){assert.deepEqual(await dialog.locator('h2 svg path:not(.vortices-tornado-badge)').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);assert.equal((await dialog.locator('h2').textContent()).trim(),await toolbar.getAttribute('aria-label'));}assert.equal(await cards.count(),5);assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
+  await open();assert((await dialog.locator('h2 .fluid-original-symbol svg path').count())>0);assert.equal(await dialog.locator('h2 .fluid-original-symbol svg text').count(),0);if(kind==='ink'){assert.deepEqual(await dialog.locator('h2 svg path:not(.vortices-tornado-badge)').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);assert.equal((await dialog.locator('h2').textContent()).trim(),(await toolbar.getAttribute('aria-label')).split(' · ')[0]);}assert.equal(await cards.count(),FLUID_PRESETS[kind].length);assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
   for(const preset of FLUID_PRESETS[kind]){
    const card=dialog.locator('[data-preset="'+preset.id+'"]');await(touch?card.tap():card.click());
    assert.equal(await card.getAttribute('aria-pressed'),'true');

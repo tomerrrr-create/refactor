@@ -3,21 +3,20 @@ import { loadToolbarCycle, persistToolbarCycle } from './toolbar-cycle-storage.j
 // The toolbar groups existing engines without changing their recording IDs.
 export const VORTICES_MODES = Object.freeze({
     turbine2: {engine:'gravitationalSort', label:'spiral_turbine2'},
-    flow: {engine:'ink', label:'help_ink'},
     left: {engine:'spiral', label:'spiral_left'},
     black_hole: {engine:'gravitationalSort', label:'spiral_black_hole'},
     a: {engine:'spiral', label:'spiral_a'},
     tornado: {engine:'spiral', label:'spiral_tornado'}
 });
-export const CIRCULAR_TOOLBAR_MODES = Object.freeze(['turbine2', 'flow', 'a', 'tornado', 'left', 'black_hole']);
+export const CIRCULAR_TOOLBAR_MODES = Object.freeze(['turbine2', 'a', 'tornado', 'left', 'black_hole']);
 export const VORTICES_CYCLE = Object.freeze(['off', ...CIRCULAR_TOOLBAR_MODES]);
-export const VORTICES_SETTINGS_ENTRY_MODES = Object.freeze(CIRCULAR_TOOLBAR_MODES.filter(mode => mode !== 'flow'));
+export const VORTICES_SETTINGS_ENTRY_MODES = CIRCULAR_TOOLBAR_MODES;
 export const RESONANCE_MAPS = Object.freeze(['circular', 'cosmic', 'grid', 'interference', 'diagonal', 'clouds', 'heart']);
 
 const cycleStorageKey = 'colorGridVorticesCycleV3';
 export const LEGACY_CIRCULAR_TOOLBAR_MODES = ['turbine2', 'flow', 'black_hole', 'a', 'tornado', 'circular', 'cosmic', 'left'];
 const previousDefault = ['turbine2', 'flow', 'circular', 'cosmic'];
-export const DEFAULT_VORTICES_CYCLE = Object.freeze(['turbine2', 'flow', 'left']);
+export const DEFAULT_VORTICES_CYCLE = Object.freeze(['turbine2', 'left']);
 
 export function normalizeCircularToolbarCycle(modes, legacy = false) {
     if (legacy && modes.length === previousDefault.length && previousDefault.every(mode => modes.includes(mode))) {
@@ -46,6 +45,5 @@ export function nextVorticesMode(current, enabledModes, playing) {
 }
 
 export function vorticesModeFor(engine, mode) {
-    if (engine === 'ink') return 'flow';
     return Object.hasOwn(VORTICES_MODES, mode) && VORTICES_MODES[mode].engine === engine ? mode : undefined;
 }

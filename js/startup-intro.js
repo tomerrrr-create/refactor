@@ -34,7 +34,7 @@ export function initializeIntroPreferences() {
 
 function fillFinaleSymbols(art, sortSymbols) {
     const symbols = [
-        ['tornado', '#btnInk [data-vortices-icon="flow"]'],
+        ['tornado', '#btnInk [data-vortices-icon="tornado"]'],
         ['squares', '#btnPolyrhythm > svg', '[data-polyrhythm-icon="1"]'],
         ['diamond', '#iconSpiralRadial'],
         ['circles', '#btnPolyrhythm > svg', '[data-polyrhythm-icon="4"]'],

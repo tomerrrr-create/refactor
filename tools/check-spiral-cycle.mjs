@@ -51,7 +51,7 @@ try{
   assert(await page.locator('#iconSpiralRadial').isVisible(),'the inactive preview uses the first default');
   for(const mode of [...defaults,'off']){await tap('#btnSpiral');assert.equal((await state()).mode,mode);}
   await tap('#btnSpiral');await open();
-  assert.deepEqual(await page.locator('.spiral-method-btn').evaluateAll(ns=>ns.map(n=>n.dataset.method)),modes);
+  assert.deepEqual(await page.locator('.spiral-method-btn:visible').evaluateAll(ns=>ns.map(n=>n.dataset.method)),modes);
   assert.deepEqual(await checked(),defaults);
   await page.screenshot({path:path.join(artifacts,config.lang+'-settings.png')});
   await tap('#btnSpiralSettingsSave');await page.waitForTimeout(350);
@@ -160,7 +160,7 @@ try{
    assert(await page.locator('#geometricFlowCycleOptions input[value="down"]').isDisabled());
   };
   await open();assert.deepEqual(await checked(),modes);
-  const shapeCards=page.locator('#geometricFlowCycleOptions .geometric-shape');
+  const shapeCards=page.locator('#geometricFlowCycleOptions .geometric-shape:visible');
   assert.equal(await shapeCards.count(),modes.length);
   assert(await shapeCards.evaluateAll(cards=>cards.every(card=>{
    const shape=card.querySelector('button'),toggle=card.querySelector('label'),dot=toggle.querySelector('input');

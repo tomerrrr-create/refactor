@@ -1,10 +1,10 @@
-import { LUMINANCE_SORT_ICON, SORT_MODES } from './colors.js';
+import { LUMINANCE_SORT_ICON } from './colors.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import {
     DEFAULT_NETWORK_PREFERENCES, INITIAL_NETWORK_RULES, NETWORK_BACKGROUND_MODES, validateNetworkRules
 } from './simulations/network.js';
 
-export function createNetworkSettingsDialog({ getRules, saveRules, getSortMethod, getText, getLang, onLanguageChange }) {
+export function createNetworkSettingsDialog({ getRules, saveRules, getText, getLang, onLanguageChange }) {
     const dialog = document.createElement('dialog');
     dialog.id = 'networkSettingsDialog';
     dialog.className = 'erosion-settings-dialog ink-settings-dialog network-settings-dialog';
@@ -12,11 +12,6 @@ export function createNetworkSettingsDialog({ getRules, saveRules, getSortMethod
     dialog.innerHTML = `<form>
         <header><h2 id="networkSettingsTitle"></h2><button type="button" data-close>×</button></header>
         <p data-description></p>
-        <fieldset class="network-mode-options">
-            <legend></legend>
-            <button type="button" data-network-mode="spatial"></button>
-            <button type="button" data-network-mode="palette"></button>
-        </fieldset>
         <fieldset class="network-background-options">
             <legend></legend>
             ${NETWORK_BACKGROUND_MODES.map(mode => `<button type="button" data-network-background="${mode}"></button>`).join('')}
@@ -38,7 +33,6 @@ export function createNetworkSettingsDialog({ getRules, saveRules, getSortMethod
     document.body.append(dialog);
     let draft;
 
-    const modeButtons = [...dialog.querySelectorAll('[data-network-mode]')];
     const backgroundButtons = [...dialog.querySelectorAll('[data-network-background]')];
     const controls = Object.keys(INITIAL_NETWORK_RULES).map(key => ({
         key, label:dialog.querySelector('#network-'+key+'-label'), output:dialog.querySelector('#network-'+key),
@@ -46,14 +40,9 @@ export function createNetworkSettingsDialog({ getRules, saveRules, getSortMethod
     }));
 
     function syncChoices() {
-        const spatial = draft.mode === 'spatial';
-        const background = spatial && draft.backgroundMode === 'first' ? 'auto' : (draft.backgroundMode ?? 'auto');
-        dialog.querySelector('[data-description]').textContent = getText(spatial ? 'network_spatial_description' : 'network_description');
-        for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.networkMode === (draft.mode ?? 'palette')));
+        const background = draft.backgroundMode ?? 'auto';
         for (const button of backgroundButtons) {
-            const mode = button.dataset.networkBackground;
-            button.disabled = spatial && mode === 'first';
-            button.setAttribute('aria-pressed', String(mode === background));
+            button.setAttribute('aria-pressed', String(button.dataset.networkBackground === background));
         }
     }
 
@@ -65,13 +54,6 @@ export function createNetworkSettingsDialog({ getRules, saveRules, getSortMethod
         }
     }
 
-    for (const button of modeButtons) {
-        button.onclick = () => {
-            if (button.dataset.networkMode === 'palette') delete draft.mode;
-            else draft.mode = 'spatial';
-            syncChoices();
-        };
-    }
     for (const button of backgroundButtons) {
         button.onclick = () => {
             const mode = button.dataset.networkBackground;
@@ -96,18 +78,15 @@ export function createNetworkSettingsDialog({ getRules, saveRules, getSortMethod
         dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
-        dialog.querySelector('.network-mode-options legend').textContent = getText('network_mode');
+        dialog.querySelector('[data-description]').textContent = getText('network_spatial_description');
         dialog.querySelector('.network-background-options legend').textContent = getText('network_background');
 
-        const currentIcon = SORT_MODES.find(mode=>mode.method === getSortMethod())?.icon ?? LUMINANCE_SORT_ICON;
-        for (const button of modeButtons) button.textContent = getText('network_mode_'+button.dataset.networkMode);
         for (const button of backgroundButtons) {
             const mode = button.dataset.networkBackground;
             button.title = getText('network_background_'+mode);
             button.setAttribute('aria-label', button.title);
             button.innerHTML = mode === 'auto' ? '<span class="network-calculated-icon" aria-hidden="true">ƒ</span>'
-                : `<svg viewBox="0 0 24 24" aria-hidden="true">${mode === 'first' ? currentIcon : LUMINANCE_SORT_ICON}</svg>
-                    ${mode === 'first' ? '<span class="network-first-badge" aria-hidden="true">1</span>' : ''}`;
+                : `<svg viewBox="0 0 24 24" aria-hidden="true">${LUMINANCE_SORT_ICON}</svg>`;
         }
         for (const {key,label,decrease,increase} of controls) {
             label.textContent = getText('network_'+key);
@@ -122,7 +101,7 @@ export function createNetworkSettingsDialog({ getRules, saveRules, getSortMethod
     dialog.querySelector('[data-close]').onclick = close;
     dialog.querySelector('[data-cancel]').onclick = close;
     dialog.querySelector('[data-reset]').onclick = () => {
-        draft = validateNetworkRules({...DEFAULT_NETWORK_PREFERENCES, mode:draft.mode ?? 'palette'});
+        draft = validateNetworkRules(DEFAULT_NETWORK_PREFERENCES);
         syncChoices();
         syncValues();
     };

@@ -9,7 +9,7 @@ test('permanent drawers reserve bottom center and retain the approved default or
  assert.equal(DEFAULT_EVOLUTION_LAYOUT.length,30);
  assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(0,10),['sandpile','magnet','gameOfLife','brightnessEvo','islands','nudgeBrighter','gravitationalSort',null,'erosion','contour']);
  assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(10,20),['ink','dla','pulseSparks','network','turing','cymatics','tree',null,'fibonacci','spiral']);
- assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(20),['crystal','octagonal','apollonian','voronoi','pinwheel-map','breathe','polyrhythm',null,null,null]);
+ assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(20),['crystal','octagonal','apollonian','voronoi','pinwheel-map','breathe','polyrhythm',null,null,'colorVortices']);
  complete(DEFAULT_EVOLUTION_LAYOUT);
  for(const e of EVOLUTION_CATALOG)for(const lang of ['en','he','ru','nl'])assert(translations[e.key]?.[lang]);
  for(const lang of ['en','he','ru','nl'])assert(translations.drawer_navigation_slot[lang]);

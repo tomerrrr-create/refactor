@@ -133,7 +133,7 @@ test('pre-regrouping profiles retain tuning and migrate simulation cycle ownersh
     const migrated = deserializeWorkspaceSettings(snapshot(previous));
     assert.deepEqual(migrated.simulationPreferences, {
         cycleLayoutVersion: 1, gravityCycleVersion: 3, geometricFlowCycle: ['radial', 'down', 'pinwheel'],
-        circularCycle: ['turbine2', 'flow', 'left'], resonanceCycle: [3, 6]
+        circularCycle: ['turbine2', 'left'], resonanceCycle: [3, 6]
     });
     assert.deepEqual(migrated.cymaticsFrequencies, { circular: 900 });
 
