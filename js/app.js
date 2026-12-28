@@ -24,7 +24,7 @@ import { createMacroEnding } from './macro-ending.js';
 import { DEFAULT_MAGNET_ANCHOR_LIMIT, DEFAULT_MAGNET_ANCHOR_PREFERENCE, MAGNET_ANCHOR_LIMITS, validateMagnetAnchorLimit, recordedMagnetAnchorLimit, recordedMagnetCombinedField, magnetRecordingRules } from './magnet-anchor-limit.js';
 import { GRAVITY_DIRECTIONS, LINE_GRAVITY_MODES, GRAVITY_CYCLE_VERSION, loadGravityCycle, nextGravityMode, saveGravityCycle } from './gravity-cycle.js';
 import { createMacroPaletteContext } from './macro-palette-context.js';
-import {FLUID_PRESETS,fluidPresetCopy,matchingFluidPreset} from './fluid-presets.js';
+import {COLOR_VORTICES_CYCLE,FLUID_PRESETS,fluidPresetCopy,matchingFluidPreset} from './fluid-presets.js';
 import {VORTICES_MODES,VORTICES_SETTINGS_ENTRY_MODES,RESONANCE_MAPS,vorticesModeFor,loadVorticesCycle,persistVorticesCycle,nextVorticesMode} from './vortices-modes.js';
 import {createVorticesCycleDialog} from './vortices-cycle-dialog.js';
 import {createEvolutionModeMemory,defaultEvolutionCycleMode} from './evolution-mode-memory.js';
@@ -2368,7 +2368,7 @@ function currentCycleMode(simulation) {
     return ({gameOfLife:gameOfLifeMode,sandpile:chiFlowMode,gravitationalSort:gsMode,
         spiral:armedSimulation==='gravitationalSort'&&gsMode==='pinwheel'?'pinwheel':spiralMode,magnet:magnetMode,brightnessEvo:brightnessEvoMode,dla:dlaMode,
         breathe:breatheEvoMode,erosion:erosionRules.mode,islands:islandsSession?.mode??'classic',
-        ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,colorVortices:matchingFluidPreset('ink',getInkRules())?.id,contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
+        ink:activeEvolutionControl()==='ink'?activeVorticesMode():undefined,colorVortices:colorVorticesCycleMode(),contour:getCracksGrowth().area??'all',cymatics:getCymaticsRules().resonanceVersion??1,
         pulseSparks:currentPulsePreset(),
         polyrhythm:polyrhythmIndex,polyrhythmCircles:polyrhythmIndex,
         tree:getTreeRules().mode??'classic',
@@ -2394,7 +2394,7 @@ function evolutionPreviewCycle(simulation) {
         case 'polyrhythm': case 'polyrhythmCircles': return enabledPolyrhythmCycle(simulation);
         case 'spiral': return geometricFlowCycle;
         case 'ink': return vorticesEnabledModes;
-        case 'colorVortices': return FLUID_PRESETS.ink.map(preset => preset.id);
+        case 'colorVortices': return COLOR_VORTICES_CYCLE;
         case 'cymatics': return resonanceCycle;
         case 'tree': return experimentalSimulations.visible('tree')?treeCycleModes(experimentalSimulations.visible('treeVariants')):[];
         case 'crystal': return experimentalSimulations.visible('patternsCombined') ? TESSELLATION_MODES : [];
@@ -2410,7 +2410,7 @@ function previewEvolutionMode(simulation) {
     refreshCycleIcons();
 }
 function evolutionPreviewModeLabel(id, mode, index) {
-    if (id === 'colorVortices') return fluidPresetCopy(FLUID_PRESETS.ink[index], getCurrentLang())[0];
+    if (id === 'colorVortices') return fluidPresetCopy(FLUID_PRESETS.ink.find(preset => preset.id === mode), getCurrentLang())[0];
     const key = ({
         brightnessEvo: 'tuning_mode_' + mode, dla: 'tuning_mode_' + mode,
         erosion: { channels: 'erosion_channels', 'channels-solid': 'erosion_solid', legacy: 'erosion_legacy' }[mode],
@@ -2561,6 +2561,7 @@ function cycleMemoryTap(simulation, onTap) {
             const selected=matchesEvolutionControl(simulation);
             if (!selected && preview !== undefined) cycleMemory.clearPreview(simulation);
             if(!selected&&remembered!==undefined&&(simulation!=='ink'||vorticesEnabledModes.includes(remembered))&&
+                (simulation!=='colorVortices'||COLOR_VORTICES_CYCLE.includes(remembered))&&
                 (simulation!=='spiral'||geometricFlowCycle.includes(remembered))&&
                 (simulation!=='gravitationalSort'||gravityCycle.includes(remembered))&&
                 (simulation!=='cymatics'||resonanceCycle.includes(remembered))&&
@@ -5223,6 +5224,11 @@ function restoreInkSnapshot(value,{preservePreferences=false}={}){
     updateInkButtonUI();
 }
 function runInkEvolution(context){const result=runInkGeneration({...context,inkRules:getInkRules()},inkState);inkState=result.nextInkState;return result.nextBoardState;}
+function colorVorticesCycleMode() {
+    const id = matchingFluidPreset('ink', getInkRules())?.id;
+    return COLOR_VORTICES_CYCLE.includes(id) ? id : undefined;
+}
+
 function selectColorVorticesPreset(id) {
     inkRules = {...FLUID_PRESETS.ink.find(preset => preset.id === id).rules};
 }
@@ -5231,11 +5237,10 @@ function cycleColorVorticesPreset() {
     if(isMacroLoaded&&!isExecutingMacroCommand)stopMacro();
     const selected = armedSimulation === 'ink';
     const preset = selected ? matchingFluidPreset('ink', getInkRules()) : undefined;
-    const next = FLUID_PRESETS.ink[FLUID_PRESETS.ink.indexOf(preset) + 1]
-        ?? (isLifePlaying ? FLUID_PRESETS.ink[0] : undefined);
-    if (next) {
+    const next = nextEvolutionMode(preset?.id, [...COLOR_VORTICES_CYCLE, 'off']);
+    if (next !== 'off') {
         if (!selected) armSimulation('ink');
-        selectColorVorticesPreset(next.id);
+        selectColorVorticesPreset(next);
         window.logArtEvent('SIMULATION_RULES', getSimulationRecordingDetails());
     } else {
         const snapshot = getInkSnapshot();
@@ -5251,10 +5256,15 @@ function updateInkButtonUI() {
     const colorVortices = dom.btnColorVortices;
     if (colorVortices) {
         const selected = armedSimulation === 'ink';
-        const preset = selected ? matchingFluidPreset('ink', getInkRules()) : undefined;
+        const remembered = cycleMemory.entry('colorVortices', COLOR_VORTICES_CYCLE[0]);
+        const entry = COLOR_VORTICES_CYCLE.includes(remembered) ? remembered : COLOR_VORTICES_CYCLE[0];
+        const preset = selected ? matchingFluidPreset('ink', getInkRules())
+            : FLUID_PRESETS.ink.find(candidate => candidate.id === entry);
+        const mode = preset?.id;
+        colorVortices.dataset.mode = COLOR_VORTICES_CYCLE.includes(mode) ? mode : COLOR_VORTICES_CYCLE[0];
         colorVortices.classList.toggle('simulation-active', selected);
         colorVortices.setAttribute('aria-pressed', String(selected));
-        colorVortices.title = getText('help_ink') + (preset ? ' · ' + fluidPresetCopy(preset, getCurrentLang())[0] : '');
+        colorVortices.title = getText('help_ink') + (preset ? ' · ' + fluidPresetCopy(preset, getCurrentLang())[0] : ' · ' + getText('fluid_preset_custom'));
         colorVortices.setAttribute('aria-label', colorVortices.title);
     }
     const activeMode = activeEvolutionControl() === 'ink' ? activeVorticesMode() : undefined;

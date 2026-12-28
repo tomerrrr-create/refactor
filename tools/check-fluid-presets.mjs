@@ -29,7 +29,7 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
   await page.evaluate(kind=>fluidTest.setup(kind),kind);const initial=await state();
   const toolbar=page.locator(kind==='ink'?'#btnColorVortices':'#btnIslands');
   const defaultPreset=kind==='ink'?'whirlpools':'balanced';
-  const paths=await toolbar.locator(kind==='ink'?'svg path':'.islands-oil-icon path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')));
+  const paths=await toolbar.locator(kind==='ink'?'[data-color-vortices-icon=whirlpools] path':'.islands-oil-icon path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')));
   if(kind==='ink'){
    const name={en:'Color Vortices',he:'מערבולות צבע',ru:'Цветовые вихри',nl:'Kleurwervels'}[lang];
    assert.match(await toolbar.getAttribute('aria-label'),new RegExp('^'+name));

@@ -10,7 +10,7 @@ try{for(const touch of [false,true]){
  let source=await readFile(path.join(root,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.inkTest={
  setup:(size=61)=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=C.PALETTES.findIndex(p=>p.originalName==='Autumn into Winter 264');if(activePaletteIndex<0)activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,currentSortMethod));n=size;restoreSeparatorWidth(0);initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{const x=i%n,y=Math.floor(i/n),inside=(x-n*.4)**2+(y-n*.5)**2<n*n*.055;t.k=t.v=inside?Math.floor(paletteLen()*.6)+i%Math.max(1,Math.floor(paletteLen()*.35)):0;t.isGold=i===0;});brushSize=3;brushShape='diamond';symmetryMode='off';selectedColorIndex=paletteLen()-1;selectedColor=palette().at(-1);setBrushMode(true,true);history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');renderToScreen(null);},
  open:()=>inkSettingsUI.open(),tech:()=>modals.openTechnicianMenu(),project:getCurrentState,restore:applyState,sort:applySortMethod,resize:resizeBoard,
- state:()=>({armed:armedSimulation,rules:{...getInkRules()},personal:{...inkRules},runtime:inkState?restoreInkState(inkState):null,playing:isLifePlaying,loaded:isMacroLoaded,gen:currentGenerationCount,tiles:boardState.map(t=>({k:t.k,v:t.v,isGold:!!t.isGold})),logs:[...artRecipeLog],settings:getWorkspaceSettings()}),
+ state:()=>({armed:armedSimulation,chiSources:getChiFlowRecordingRules().cycleSources,rules:{...getInkRules()},personal:{...inkRules},runtime:inkState?restoreInkState(inkState):null,playing:isLifePlaying,loaded:isMacroLoaded,gen:currentGenerationCount,tiles:boardState.map(t=>({k:t.k,v:t.v,isGold:!!t.isGold})),logs:[...artRecipeLog],settings:getWorkspaceSettings()}),
  replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;isMacroLoaded=true;playMacro();},done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded,
  stepMany:count=>{for(let i=0;i<count;i++){boardState=runInkEvolution({n,currentBoardState:boardState,currentPalette:palette()});}renderToScreen(null);}
  };initializeApp().then(()=>inkTest.ready=true);`);for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
@@ -25,10 +25,15 @@ try{for(const touch of [false,true]){
   }
   assert(await button.isVisible(),id+' is present in the drawer');
  };
+ const glyph=()=>page.locator('#btnColorVortices svg:visible').getAttribute('data-color-vortices-icon');
  const selectFlow=async()=>{await reveal('#btnColorVortices');await tap('#btnColorVortices');assert.equal((await state()).armed,'ink');};
  const open=async()=>{await page.evaluate(()=>inkTest.open());await page.locator('#inkSettingsDialog').waitFor({state:'visible'});await page.waitForTimeout(240);};
  const replay=async text=>{await page.evaluate(text=>inkTest.replay(text),text);await page.waitForFunction(()=>inkTest.done(),null,{timeout:20000});return state();};
  await boot(false);await page.evaluate(()=>inkTest.setup());
+ await reveal('#btnSandpile');await tap('#btnSandpile');
+ assert.equal((await state()).armed,'sandpile');
+ assert.deepEqual((await state()).chiSources,['Nova','Harmony','Ripples']);
+ await page.evaluate(()=>inkTest.setup());
  await reveal('#btnInk');
  await tap('#btnInk');
  assert.equal((await state()).armed,'gravitationalSort');
@@ -38,13 +43,14 @@ try{for(const touch of [false,true]){
  await selectFlow();
  assert.equal(await page.locator('#btnColorVortices').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('#btnInk').getAttribute('aria-pressed'),'false');
+ assert.equal(await glyph(),'whirlpools');
  assert.deepEqual((await state()).rules,{flow:75,swirl:100,viscosity:15});
- await tap('#btnColorVortices');assert.deepEqual((await state()).rules,{flow:65,swirl:65,viscosity:25});
- await tap('#btnColorVortices');assert.deepEqual((await state()).rules,{flow:55,swirl:55,viscosity:100});
+ await tap('#btnColorVortices');assert.equal(await glyph(),'balanced');assert.deepEqual((await state()).rules,{flow:65,swirl:65,viscosity:25});
+ await tap('#btnColorVortices');assert.equal(await glyph(),'thick');assert.deepEqual((await state()).rules,{flow:55,swirl:55,viscosity:100});
  await tap('#btnColorVortices');assert.equal((await state()).armed,null);
  await selectFlow();
  await open();
- assert.deepEqual(await page.locator('#inkSettingsDialog [data-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.preset)),['whirlpools','balanced','thick']);
+ assert.deepEqual(await page.locator('#inkSettingsDialog [data-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.preset)),['balanced','gentle','whirlpools','rising','thick']);
  await page.locator('#inkSettingsDialog [data-cancel]').click();
  await tap('#btnPlayPauseLife');
  await page.waitForFunction(()=>inkTest.state().gen>=5);
@@ -60,6 +66,40 @@ try{for(const touch of [false,true]){
  const cycled=await state(),cycledReplay=await replay(cycled.logs.join('\n'));
  assert.deepEqual(cycledReplay.tiles,cycled.tiles);
  assert.deepEqual(cycledReplay.runtime,cycled.runtime);
+ await page.evaluate(()=>inkTest.setup());
+ await selectFlow();
+ await reveal('#btnDla');await tap('#btnDla');await tap('#btnPlayPauseLife');
+ await reveal('#btnColorVortices');
+ const vortexBounds=await page.locator('#btnColorVortices').boundingBox();
+ const point={x:vortexBounds.x+vortexBounds.width/2,y:vortexBounds.y+vortexBounds.height/2};
+ if(touch){
+  const session=await context.newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await page.waitForTimeout(700);
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await session.detach();
+ }else{
+  await page.mouse.move(point.x,point.y);await page.mouse.down();
+  await page.waitForTimeout(700);await page.mouse.up();
+ }
+ const strip=page.locator('#evolutionPrepareStrip');
+ await strip.waitFor({state:'visible'});
+ assert.deepEqual(await strip.locator('button svg').evaluateAll(icons=>icons.map(icon=>icon.dataset.colorVorticesIcon)),['whirlpools','balanced','thick']);
+ await tap('#evolutionPrepareStrip [data-mode="balanced"]');
+ await strip.waitFor({state:'hidden'});
+ assert.equal(await glyph(),'balanced');
+ assert.equal((await state()).armed,'dla');
+ await tap('#btnColorVortices');
+ assert.equal(await glyph(),'balanced');
+ assert.equal((await state()).rules.flow,65);
+ assert((await state()).playing);
+ if(process.env.INK_CYCLE_ONLY){
+  assert.deepEqual(errors,[]);
+  console.log('PASS Color Vortices cycle, preparation and Chi Flow default',touch);
+  await context.close();continue;
+ }
+ await tap('#btnPlayPauseLife');
+ await tap('#btnColorVortices');await tap('#btnColorVortices');
  await page.evaluate(()=>inkTest.setup());
  await selectFlow();
  const before=await state();await tap('#btnStepForward');const stepped=await state();assert.equal(stepped.runtime.frame,1);await tap('#btnUndo');assert.deepEqual((await state()).tiles,before.tiles);assert.equal((await state()).runtime.frame,0);await tap('#btnRedo');assert.deepEqual((await state()).runtime,stepped.runtime);
