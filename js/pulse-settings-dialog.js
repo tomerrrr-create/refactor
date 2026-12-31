@@ -12,9 +12,14 @@ function matchesControlPreset(rules, preset) {
 }
 
 export function setPulseCycleGlyph(svg, mode) {
+ const stars = PULSE_PRESET_CYCLE.indexOf(mode);
+ const visibleGlyph = stars >= 0 ? PULSE_PRESET_CYCLE[0] : mode;
  for (const glyph of svg.querySelectorAll('[data-pulse-glyph]')) {
-  glyph.style.display = glyph.dataset.pulseGlyph === mode ? '' : 'none';
+  glyph.style.display = glyph.dataset.pulseGlyph === visibleGlyph ? '' : 'none';
  }
+ svg.querySelectorAll('[data-pulse-star]').forEach((star,index)=>{
+  star.style.display = index < stars ? '' : 'none';
+ });
 }
 
 export function createPulseSettingsDialog({getCycle,getBehavior,getControlPresets,getPaletteSize,saveCycle,iconButton,getText,getLang,onLanguageChange}) {

@@ -5,7 +5,7 @@ export const GEOMETRIC_FLOW_MODES = Object.freeze(['radial', 'down']);
 export const GEOMETRIC_FLOW_TOOLBAR_MODES = Object.freeze(['radial', 'down', 'pinwheel']);
 export const DEFAULT_GEOMETRIC_FLOW_CYCLE = GEOMETRIC_FLOW_TOOLBAR_MODES;
 export const GEOMETRIC_FLOW_MOVED_MODES = Object.freeze(['turbine2', 'black_hole']);
-export const EXPANDED_GEOMETRIC_FLOW_CYCLE = Object.freeze(['radial', 'down', ...GEOMETRIC_FLOW_MOVED_MODES, 'pinwheel']);
+export const EXPANDED_GEOMETRIC_FLOW_CYCLE = Object.freeze([...GEOMETRIC_FLOW_MOVED_MODES, ...GEOMETRIC_FLOW_TOOLBAR_MODES]);
 
 const STORAGE_KEY = 'colorGridGeometricFlowCycleV4';
 const cycle = ['off', ...EXPANDED_GEOMETRIC_FLOW_CYCLE];

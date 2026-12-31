@@ -88,7 +88,11 @@ try {
    assert.equal(await panel.locator('h2').textContent(),title);
    assert((await page.locator('#btnPulseSparks').getAttribute('aria-label')).startsWith(title));
    assert.equal(await page.locator('#btnPulseSparks .earth-pulse-glyph path:visible').count(),2);
-   assert.equal(await panel.locator('[data-cycle-slot="0"] .earth-pulse-glyph path:visible').count(),2);
+   for (const index of [0,1,2]) {
+    const slot=panel.locator('[data-cycle-slot="'+index+'"]');
+    assert.equal(await slot.locator('.earth-pulse-glyph path:visible').count(),2);
+    assert.equal(await slot.locator('[data-pulse-star]:visible').count(),index);
+   }
    assert.equal(await panel.locator('[data-simulation-settings-help]').textContent(),translations.pulse_description[config.lang]);
    assert(!await details.locator('[data-pulse-source="fibonacci"]').isVisible());
    await page.screenshot({path:artifacts+'/earth-pulse-'+config.lang+'.png'});
@@ -995,7 +999,8 @@ try {
   }
   assert.equal(await page.locator('#pulseSettingsDialog [data-cycle-slot]').count(),3);
   for(const [index,mode] of PULSE_PRESET_CYCLE.entries()) {
-   assert.equal(await page.locator(slot(index)+' [data-pulse-glyph]:visible').getAttribute('data-pulse-glyph'),mode);
+   assert.equal(await page.locator(slot(index)+' .earth-pulse-glyph:visible').count(),1,mode);
+   assert.equal(await page.locator(slot(index)+' [data-pulse-star]:visible').count(),index,mode);
   }
   const draftStep=()=>impactValue('[data-pulse-step="primeFibonacci"]');
   await tap('[data-pulse-control-preset="0"]');
