@@ -779,6 +779,15 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
     // Stockpile, in display order.
     'breathe', 'octagonal', 'pinwheel-map', 'pulseSparks', 'turing', 'fibonacci', 'ink'
 ];
+ const electricDreamsLayout=[
+    'spiral', 'sandpile', 'gameOfLife', 'brightnessEvo', 'islands',
+    'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'magnet',
+    'dla', 'network', 'pulseSparks', 'tree', 'colorVortices',
+    'contour', null, null, null, 'cymatics',
+    null, null, 'crystal', null, null,
+    'apollonian', 'polyrhythmCircles', null, 'polyrhythm', 'voronoi',
+    'breathe', 'octagonal', 'pinwheel-map', 'turing', 'ink', 'fibonacci'
+ ];
  const goldenMidnightLayout=[
   'sandpile','contour','gameOfLife','brightnessEvo','islands',
   'nudgeBrighter','gravitationalSort',null,'erosion','magnet',
@@ -797,10 +806,10 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   'dla','crystal',null,'voronoi','turing',
   'breathe','octagonal','pinwheel-map','fibonacci','pulseSparks'
  ];
- assert.deepEqual(factory[0].settings.evolutionSlots,gemsLayout);
+ assert.deepEqual(factory[0].settings.evolutionSlots,electricDreamsLayout);
  assert.deepEqual(factory[2].settings.evolutionSlots,validateEvolutionSlots(oldFirst));
  const fresh=createProfileState(initial(),storage());
- assert.deepEqual(fresh.draft(0).settings.evolutionSlots,gemsLayout);
+ assert.deepEqual(fresh.draft(0).settings.evolutionSlots,electricDreamsLayout);
  assert.deepEqual(fresh.draft(2).settings.evolutionSlots,validateEvolutionSlots(oldFirst));
 
  const profiles=factory.map(snapshot=>({saved:structuredClone(snapshot),draft:structuredClone(snapshot)}));
@@ -841,7 +850,7 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
  const current=createProfileState(initial(),disk);
  assert.deepEqual(current.draft(0).settings.evolutionSlots,validateEvolutionSlots(custom));
  assert.equal(current.draft(0).settings.evolutionOrientedLayout,false);
- assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,gemsLayout);
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,electricDreamsLayout);
 
  profiles[0].saved.settings.evolutionSlots=opalineLayout;
  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
@@ -850,7 +859,7 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
  }));
  const migrated=createProfileState(initial(),disk);
  assert.deepEqual(migrated.draft(0).settings.evolutionSlots,validateEvolutionSlots(custom));
- assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,gemsLayout);
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,electricDreamsLayout);
 
  profiles[0].saved.settings.evolutionSlots=goldenMidnightLayout;
  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
@@ -858,7 +867,7 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   selected:0,profiles
  }));
  assert.deepEqual(createProfileState(initial(),disk).draft(0).settings.evolutionSlots,validateEvolutionSlots(custom));
- assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,gemsLayout);
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,electricDreamsLayout);
  profiles[0].saved.settings.evolutionSlots=jasmineLayout;
  profiles[0].draft.settings.evolutionSlots=jasmineLayout;
  disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
@@ -866,9 +875,21 @@ test('profiles 1 and 3 exchange their full factory layouts and retain personal a
   selected:0,profiles
  }));
  const gemsUpgrade=createProfileState(initial(),disk);
- assert.deepEqual(gemsUpgrade.draft(0).settings.evolutionSlots,gemsLayout);
+ assert.deepEqual(gemsUpgrade.draft(0).settings.evolutionSlots,electricDreamsLayout);
  assert.deepEqual(gemsUpgrade.draft(1).settings.evolutionSlots,profiles[1].draft.settings.evolutionSlots);
  assert.deepEqual(gemsUpgrade.draft(2).settings.evolutionSlots,validateEvolutionSlots(custom));
+
+ profiles[0].saved.settings.evolutionSlots=gemsLayout;
+ profiles[0].draft.settings.evolutionSlots=custom;
+ disk.setItem(PROFILE_STORAGE_KEY,JSON.stringify({
+  version:1,defaultsVersion:27,profileOneStartupVersion:1,profileOneEvolutionLayoutVersion:5,
+  selected:0,profiles
+ }));
+ const electricDreamsUpgrade=createProfileState(initial(),disk);
+ assert.deepEqual(electricDreamsUpgrade.draft(0).settings.evolutionSlots,validateEvolutionSlots(custom));
+ assert.deepEqual(JSON.parse(disk.getItem(PROFILE_STORAGE_KEY)).profiles[0].saved.settings.evolutionSlots,electricDreamsLayout);
+ assert.deepEqual(electricDreamsUpgrade.draft(1).settings.evolutionSlots,profiles[1].draft.settings.evolutionSlots);
+ assert.deepEqual(electricDreamsUpgrade.draft(2).settings.evolutionSlots,validateEvolutionSlots(custom));
 
 });
 

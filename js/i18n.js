@@ -1,6 +1,8 @@
 // js/i18n.js
+import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
 
 const availableLangs = ['en', 'he', 'ru', 'nl'];
+const earthPulseName = {en:"Earth Pulse",he:"פעימת כדור הארץ",ru:"Пульс Земли",nl:"Aardpuls"};
 let currentLang = 'en';
 
 const listeners = [];
@@ -655,8 +657,9 @@ export const translations = {
   spiral_b: {"en": "Pinwheel", "he": "שבשבת", "ru": "Вертушка", "nl": "Windmolentje"},
   spiral_radial: {"en": "Diamond", "he": "יהלום", "ru": "Ромб", "nl": "Diamant"},
 
-  spiral_pulse_sparks: {"en":"Pulse Sparks","he":"ניצוצי פולס","ru":"Искры импульсов","nl":"Pulsvonken"},
-  help_pulseSparks: {"en": "Pulse Sparks", "he": "ניצוצי פולס", "ru": "Искры импульсов", "nl": "Pulsvonken"},
+  help_pulseSparks: earthPulseName,
+  spiral_pulse_sparks: earthPulseName,
+  pulse_description: simulationSettingsHelpCopy.pulseSparks,
   pulse_show_signals: {"en":"Show pulses","he":"הצגת פולסים","ru":"Показывать импульсы","nl":"Pulsen tonen"},
   pulse_collision_neighbors: {en:"Collision neighbors",he:"שכנים מושפעים בהתנגשות",ru:"Соседи при столкновении",nl:"Buren bij botsingen"},
   pulse_neighbors_all: {en:"All neighbors",he:"כל השכנים",ru:"Все соседи",nl:"Alle buren"},
@@ -696,7 +699,7 @@ export const translations = {
   pulse_preset_jasmineEcho: {"en":"Jasmine","he":"Jasmine","ru":"Jasmine","nl":"Jasmine"},
   pulse_preset_crosscurrent: {"en":"Core","he":"Core","ru":"Core","nl":"Core"},
   pulse_emission_cooldown: {en:"Cooldown",he:"צינון",ru:"Пауза",nl:"Afkoeltijd"},
-  pulse_emission_interval: {"en":"Pulse Sparks emission interval (generations)","he":"מרווח שידור של Pulse Sparks (בדורות)","ru":"Интервал излучения Pulse Sparks (поколения)","nl":"Uitzendinterval van Pulse Sparks (generaties)"},
+  pulse_emission_interval: {en:"Earth Pulse emission interval (generations)",he:"מרווח בין פעימות (בדורות)",ru:"Интервал импульсов (в поколениях)",nl:"Interval tussen pulsen (generaties)"},
   pulse_sources: {"en":"Sources","he":"מקורות","ru":"Источники","nl":"Bronnen"},
   pulse_sources_both: {"en": "Prime + Fibonacci", "he": "ראשוניים ופיבונאצ׳י", "ru": "Простые и Фибоначчи", "nl": "Priem + Fibonacci"},
   pulse_sources_prime: {"en": "Primes", "he": "ראשוניים", "ru": "Простые", "nl": "Priemgetallen"},

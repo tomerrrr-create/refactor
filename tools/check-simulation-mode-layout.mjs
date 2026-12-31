@@ -17,7 +17,7 @@ app = app.replace('      initializeApp();', `window.modeLayoutTest = {
         const circularSlot = evolutionSlots.indexOf('ink');
         if (circularSlot >= 30) {
             evolutionSlots.splice(circularSlot, 1);
-            evolutionSlots[11] = 'ink';
+            evolutionSlots[16] = 'ink';
             evolutionDrawer.applyLayout();
         }
         n=31; initializeBoardAndCanvas(true);

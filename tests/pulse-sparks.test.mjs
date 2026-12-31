@@ -742,15 +742,16 @@ test('source memberships and fixed priority implement all collision pairs',()=>{
  for(let a=1;a<=3;a++)for(let b=1;b<=3;b++){
   assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.classic),a===3||b===3||a!==b?0:a===1?2:-2);
   assert.equal(pulseCollisionAdvance(a,b,PULSE_PRESETS.interactions),a===3||b===3||a!==b?3:a===1?1:2);
+  assert.equal(pulseCollisionAdvance(a,b,ACTIVE_PULSE_PRESETS.interactions),a===3||b===3||a!==b?3:a===1?1:-2);
  }
  assert.deepEqual(validatePulseRules(),DEFAULT_PULSE_RULES);
  for(const rules of [{mixed:265},{offsetMode:'reset'},{other:1}])assert.throws(()=>validatePulseRules(rules));
 });
 
 test('typed waves apply the configured jump once, including wrap and mixed sources',()=>{
- for(const [a,b,step] of [[1,1,1],[2,2,2],[1,2,3],[3,1,3],[2,3,3],[3,3,3]]) {
+ for(const [a,b,step] of [[1,1,1],[2,2,-2],[1,2,3],[3,1,3],[2,3,3],[3,3,3]]) {
   const {n,board,state}=collisionFixture(false,10);state.front[0].push(a);state.front[1].push(b);
-  const result=runPulseSparksGeneration(n,board,palette,state,PULSE_PRESETS.interactions);
+  const result=runPulseSparksGeneration(n,board,palette,state,ACTIVE_PULSE_PRESETS.interactions);
   assert.equal(board[12].k,(10+step)%12);assert.deepEqual(result.state.sparks,[]);
   assert(result.state.front.every(wave=>wave.length===4));
  }
@@ -1002,6 +1003,7 @@ test('legacy per-cycle controls migrate from the selected slot and named presets
  assert.deepEqual(pulseSlotControls(restored.rules.pulseSparks),controls);
  assert.equal(restored.rules.pulseSparks.emissionInterval,23);
  assert.deepEqual(restored.cycles.pulseSparks,{...defaults,index:2,
+  slots:[PULSE_PRESETS.interactions,...defaults.slots.slice(1)],
   presets:{fibonacciEcho:{...PULSE_PRESETS.fibonacciEcho,fibonacciFibonacci:-7}}});
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(restored)),restored);
  const presets={};
@@ -1110,7 +1112,7 @@ test('the new named defaults upgrade untouched slots and keep custom slots and o
  settings.cycles.pulseSparks=prior;
  settings.rules.pulseSparks=prior.slots[3];
  const upgraded=validateProfileSnapshot({settings}).settings;
- assert.deepEqual(upgraded.cycles.pulseSparks.slots,createPulseCycle().slots);
+ assert.deepEqual(upgraded.cycles.pulseSparks.slots,[PULSE_PRESETS.interactions,...createPulseCycle().slots.slice(1)]);
  assert.equal(upgraded.rules.pulseSparks.sourceMode,'both');
  assert(!Object.hasOwn(upgraded.rules.pulseSparks,'squareImpact'));
  prior.slots[1].primePrime=7;
