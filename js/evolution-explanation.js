@@ -1,4 +1,4 @@
-import { getCurrentLang, onLanguageChange } from './i18n.js';
+import { getCurrentLang, onLanguageChange, translations } from './i18n.js';
 
 // Display copy only. Simulation names, rules and recorded events stay untouched.
 export const evolutionExplanations = {
@@ -50,12 +50,9 @@ export const evolutionExplanations = {
         ['Ячейки Вороного', 'Рисуйте, чтобы добавлять точки, меняющие форму соседних ячеек.'],
         ['Voronoi-cellen', 'Teken om punten toe te voegen die de omliggende cellen vervormen.']
     ],
-    pulseSparks: [
-        ['Pulse Sparks','Choose prime, Fibonacci or triangular palette positions as pulse sources. Colors change where pulses meet.'],
-        ['ניצוצי פולס','בחרו מיקומים ראשוניים, מיקומי פיבונאצ׳י או מיקומים משולשיים בפלטה כמקורות לפולסים. הצבעים משתנים בנקודות המפגש.'],
-        ['Искры импульсов','Выбирайте простые числа, числа Фибоначчи или треугольные числа как позиции источников в палитре. В местах встречи импульсов цвета меняются.'],
-        ['Pulsvonken','Kies priemgetallen, Fibonacci-getallen of driehoeksgetallen als bronposities in het palet. Kleuren veranderen waar pulsen elkaar ontmoeten.']
-    ],
+    pulseSparks: ['en', 'he', 'ru', 'nl'].map(lang => [
+        translations.help_pulseSparks[lang], translations.pulse_description[lang]
+    ]),
     network: [
         ['Living network','Threads grow from your patches, branch, strengthen and fade.'],
         ['רשת חיה','חוטים צומחים מהכתמים, מסתעפים, מתחזקים ודועכים.'],
