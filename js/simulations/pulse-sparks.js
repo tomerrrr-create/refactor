@@ -54,7 +54,11 @@ const VERSION_NINE_CYCLE = ['interactions','primeOrbit','fibonacciEcho','classic
 const CURRENT_SLOT_ORDER = [0,2,1];
 export const PULSE_PRESET_CYCLE = Object.freeze(CURRENT_SLOT_ORDER.map(index => VERSION_NINE_CYCLE[index]));
 export const PULSE_PRESETS = Object.freeze(Object.fromEntries(
-    [...PULSE_PRESET_CYCLE,'jasmineEcho','crosscurrent','counterpoint'].map(id=>[id,PULSE_RECORDED_PRESETS[id]])));
+    [...PULSE_PRESET_CYCLE,'jasmineEcho','crosscurrent','counterpoint'].map(id=>[
+        id, id === 'interactions'
+            ? Object.freeze({...PULSE_RECORDED_PRESETS[id],fibonacciFibonacci:-2})
+            : PULSE_RECORDED_PRESETS[id]
+    ])));
 export const PULSE_CYCLE_VERSION = 10;
 export const DEFAULT_PULSE_RULES = Object.freeze({...PULSE_RULE_BASELINE,...PULSE_RECORDED_PRESETS.rendezvous});
 export const FORMER_PULSE_CONTROL_DEFAULTS = Object.freeze({...PULSE_RULE_BASELINE,
@@ -189,7 +193,8 @@ function matchesPulsePreset(rules, preset) {
 
 export function pulsePresetForRules(rules) {
     if (rules.collisionPolicy === 'legacy') return undefined;
-    return Object.keys(PULSE_RECORDED_PRESETS).find(id => matchesPulsePreset(rules, PULSE_RECORDED_PRESETS[id])) ??
+    return Object.keys(PULSE_PRESETS).find(id => matchesPulsePreset(rules, PULSE_PRESETS[id])) ??
+        Object.keys(PULSE_RECORDED_PRESETS).find(id => matchesPulsePreset(rules, PULSE_RECORDED_PRESETS[id])) ??
         Object.keys(LEGACY_PULSE_PRESETS).find(id => LEGACY_PULSE_PRESETS[id].some(preset=>matchesPulsePreset(rules,preset)));
 }
 

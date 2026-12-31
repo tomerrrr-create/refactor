@@ -12,6 +12,7 @@ const root=fileURLToPath(new URL('../dist/',import.meta.url));
 const artifacts='/tmp/pulse-sparks-check';await mkdir(artifacts,{recursive:true});
 const instrument=async dir=>{let source=await readFile(path.join(dir,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.spiralTest={
  setup:({size=31,uniform=false,paletteSize}={})=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=paletteSize===undefined?0:C.PALETTES.findIndex(p=>p.colors.length===paletteSize);currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,'luminance'));n=size;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=uniform?0:(i*7+3)%paletteLen();t.isGold=i===0;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
+ placePulse:()=>{const index=evolutionSlots.indexOf('pulseSparks');if(index>=30){[evolutionSlots[16],evolutionSlots[index]]=[evolutionSlots[index],evolutionSlots[16]];evolutionDrawer.applyLayout();}},
  patterns:visible=>{experimentalSimulations.set("patterns",visible);refreshExperimentalSimulationControls();evolutionDrawer.applyLayout();},openPulse:()=>pulseSettingsUI.open(),pulseRules:getPulseRules, dark:goDark, parse:parseMacroText, sort:selectSortMethod, memory:value=>cycleMemory.setEnabled(value),reset:()=>resetEvolutionCycle('spiral'),open:()=>modals.openSpiralSettingsModal(),openGravity:()=>modals.openGravitationalSortSettingsModal(),tech:()=>modals.openTechnicianMenu(),restore:applyState,project:getCurrentState,settings:getWorkspaceSettings,
  state:()=>({armed:armedSimulation,gravity:gsMode,method:spiralRules.method,mode:spiralMode,playing:isLifePlaying,gen:currentGenerationCount,loaded:isMacroLoaded,animating:isAnimating,tiles:boardState.map(t=>[t.k,t.v,t.isGold]),logs:[...artRecipeLog]})};initializeApp().then(()=>spiralTest.ready=true);`);for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');return source;};
 const source=await instrument(root);
@@ -55,6 +56,7 @@ try {
   await page.goto(base);await page.waitForFunction(()=>window.spiralTest?.ready);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));
   await page.evaluate(squareTest=>spiralTest.setup(squareTest?{paletteSize:264}:{}),process.env.PULSE_SQUARES_ONLY==='1'||process.env.PULSE_SOURCES_ONLY==='1');
+  await page.evaluate(()=>spiralTest.placePulse());
   const showPulse=async()=>{
    for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
    assert(await page.locator('#btnPulseSparks').isVisible(),'separate Geometry control');
@@ -134,8 +136,12 @@ try {
    const gold=await impactColor('primeFibonacci');
    const white='rgb(255, 255, 255)';
    assert.notEqual(gold,white);
-   const impacts={primeFibonacci:3,fibonacciFibonacci:2,primePrime:1};
+   const impacts={primeFibonacci:3,fibonacciFibonacci:-2,primePrime:1};
+   const signColor=value=>value<0?white:gold;
+   await tap('[data-pulse-preset="fibonacciEcho"]');
+   await tap('[data-pulse-preset="interactions"]');
    for(const [key,start] of Object.entries(impacts)){
+    assert.equal(await impactValue(valueSelector(key)),String(start),'selecting Together applies its named preset values');
     const row=`.pulse-step-row:has(${valueSelector(key)})`;
     await tap(`${row} [data-increase]`);
     assert.equal(await impactValue(valueSelector(key)),String(start+1),'plus increments the value');
@@ -143,16 +149,16 @@ try {
     assert.equal(await impactValue(valueSelector(key)),String(start),'minus decrements the value');
     await tap(flipSelector(key));
     assert.equal(await impactValue(valueSelector(key)),String(start),'a tap leaves the sign intact');
-    assert.equal(await impactColor(key),gold,'positive values are gold');
+    assert.equal(await impactColor(key),signColor(start),'color reflects the current sign');
     await hold(key);
     assert.equal(await impactValue(valueSelector(key)),String(-start),'a long hold reverses the sign once');
-    assert.equal(await impactColor(key),white,'reversing to a negative value turns it white');
+    assert.equal(await impactColor(key),signColor(-start),'reversing the sign updates the color');
    }
    await tap('#pulseSettingsDialog [data-cancel]');
    await swipe();
    for(const [key,start] of Object.entries(impacts)){
     assert.equal(await impactValue(valueSelector(key)),String(start),'Cancel restores the original sign');
-    assert.equal(await impactColor(key),gold,'restoring a positive value turns it gold');
+    assert.equal(await impactColor(key),signColor(start),'Cancel restores the original color');
    }
    await page.locator(flipSelector('primeFibonacci')).press('Space');
    assert.equal(await impactValue(valueSelector('primeFibonacci')),'-3','keyboard access');
@@ -168,6 +174,7 @@ try {
    assert.equal(await impactValue(valueSelector('primeFibonacci')),'-3','the reversed sign persists after reload');
    await tap('[data-pulse-preset="fibonacciEcho"]');
    assert(await page.locator(flipSelector('primePrime')).isDisabled(),'irrelevant impacts are unavailable');
+   await tap('[data-pulse-preset="interactions"]');
    assert.deepEqual(errors,[]);
    console.log('Pulse Impact long-press checks passed: '+config.lang);
    await context.close();
