@@ -116,8 +116,36 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert(await page.locator('#startupIntro').isHidden(), 'normal opening does not launch the tutorial');
  const baseline=await state();assert.equal(baseline.n,249);
  const helpControl=await page.locator('#btnEvolutionHelp').isVisible()?'#btnEvolutionHelp':'#btnTutorial';
- await tap(helpControl);
  const chooser=page.locator('#helpChoiceDialog');
+ if (process.env.HELP_PAUSE_ONLY === '1') {
+  if (baseline.active !== 'gravitationalSort') await tap('#btnGravitationalSort');
+  await tap('#btnPlayPauseLife');
+  await page.waitForFunction(()=>introCheck.state().playing&&introCheck.state().gen>=2);
+  const pauseEvents=logs=>logs.filter(line=>line.includes(' PAUSE -> ')).length;
+  const playing=await state();
+  await tap(helpControl);
+  await chooser.waitFor({state:'visible'});
+  const paused=await state();
+  assert.equal(paused.playing,false);
+  assert.equal(paused.active,playing.active);
+  assert.equal(pauseEvents(paused.logs),pauseEvents(playing.logs)+1);
+  assert(await chooser.locator('#btnHelpStartGuide').isEnabled());
+  assert(await chooser.locator('#helpChoiceUnavailable').isHidden());
+  if(touch)await page.touchscreen.tap(4,4);else await page.mouse.click(4,4);
+  await chooser.waitFor({state:'hidden'});
+  assert.deepEqual(await state(),paused,'dismissal retains the paused board and generation');
+  assert(await page.locator('#iconPlay').isVisible());
+  await tap('#btnPlayPauseLife');
+  await page.waitForFunction(gen=>introCheck.state().playing&&introCheck.state().gen>gen,paused.gen);
+  await start();
+  assert.equal((await state()).playing,false);
+  assert(await chooser.isHidden());
+  assert.deepEqual(errors,[]);
+  console.log('Help pauses, stays paused on dismissal, resumes on demand and opens the tutorial: '+(touch?'touch':'mouse'));
+  await context.close();
+  continue;
+ }
+ await tap(helpControl);
  await chooser.waitFor({state:'visible'});
  assert.deepEqual(await chooser.locator('.help-choice-reference').allTextContents(),[touch?'כל הפקדים':'All Controls','Debug']);
  const linkBounds=await chooser.locator('.help-choice-reference').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
