@@ -8010,6 +8010,9 @@ else if (action.eventName === 'Invert Colors') {
         }
         const contextForModals = {
             canStartTutorial, openStartupTutorial,
+            pauseSimulationForHelp: () => {
+                if (!isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand) pauseLife();
+            },
             isStartupIntroActive: startupIntro.active,
             canBrowseEvolutionPreset: simulation => ['gameOfLife','sandpile'].includes(simulation) &&
                 isSimModeActive && armedSimulation === simulation && !isBreathing &&
