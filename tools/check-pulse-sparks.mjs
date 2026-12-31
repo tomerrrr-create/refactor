@@ -87,8 +87,8 @@ try {
    const title=translations.help_pulseSparks[config.lang];
    assert.equal(await panel.locator('h2').textContent(),title);
    assert((await page.locator('#btnPulseSparks').getAttribute('aria-label')).startsWith(title));
-   assert(await page.locator('#btnPulseSparks .earth-pulse-glyph circle').isVisible());
-   assert(await panel.locator('[data-cycle-slot="0"] .earth-pulse-glyph circle').isVisible());
+   assert.equal(await page.locator('#btnPulseSparks .earth-pulse-glyph path:visible').count(),2);
+   assert.equal(await panel.locator('[data-cycle-slot="0"] .earth-pulse-glyph path:visible').count(),2);
    assert.equal(await panel.locator('[data-simulation-settings-help]').textContent(),translations.pulse_description[config.lang]);
    assert(!await details.locator('[data-pulse-source="fibonacci"]').isVisible());
    await page.screenshot({path:artifacts+'/earth-pulse-'+config.lang+'.png'});

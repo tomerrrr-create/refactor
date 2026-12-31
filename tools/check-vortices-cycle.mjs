@@ -175,6 +175,21 @@ try {
             await showDrawerOf('#btnPulseSparks');
             assert.equal(await pulse.getAttribute('data-evolution-slot'), '12');
             assert.equal(await pulse.getAttribute('aria-pressed'), 'false');
+            const mountain = pulse.locator('.earth-pulse-glyph path:visible');
+            const mountainColors = () => mountain.evaluateAll(paths => paths.map(path => {
+                const {fill, stroke} = getComputedStyle(path);
+                return {fill, stroke};
+            }));
+            const expectedInk = () => pulse.locator('svg').evaluate(svg => getComputedStyle(svg).stroke);
+            assert.deepEqual(await mountainColors(), Array(2).fill({fill:'none', stroke:await expectedInk()}));
+            const inactiveInk = await expectedInk();
+            await tap('#btnPulseSparks');
+            assert.equal(await pulse.getAttribute('aria-pressed'), 'true');
+            await page.waitForFunction(ink => getComputedStyle(document.querySelector('#btnPulseSparks svg')).stroke !== ink, inactiveInk);
+            assert.deepEqual(await mountainColors(), Array(2).fill({fill:'none', stroke:await expectedInk()}));
+            if (process.env.EARTH_PULSE_SCREENSHOT_DIR) {
+                await page.screenshot({path:process.env.EARTH_PULSE_SCREENSHOT_DIR+'/earth-pulse-drawer-'+lang+'.png'});
+            }
             assert.deepEqual(errors,[]);
             console.log('PASS default expanded Geometric Flow and profile 1 Electric Dreams map',lang);
             await context.close();
