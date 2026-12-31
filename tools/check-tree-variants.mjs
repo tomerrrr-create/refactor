@@ -19,7 +19,7 @@ try{for(const touch of [false,true]){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.variantTest?.ready);await page.evaluate(()=>variantTest.setup());
  const tap=e=>touch?e.tap():e.click(),button=page.locator('#btnTree'),state=()=>page.evaluate(()=>variantTest.state());
  for(let i=0;i<3&&!await button.isVisible();i++)await tap(page.locator('#btnEvolutionDrawerInternal'));
- for(const mode of ['living-f','living-h','living-a','off','living-f']){await tap(button);const current=await state();assert.equal(current.active==='tree'?(current.rules.mode??'classic'):'off',mode);if(mode!=='off')assert.equal(await button.getAttribute('data-tree-mode'),mode);}
+ for(const mode of ['living-h','living-f','living-a','off','living-h']){await tap(button);const current=await state();assert.equal(current.active==='tree'?(current.rules.mode??'classic'):'off',mode);if(mode!=='off')assert.equal(await button.getAttribute('data-tree-mode'),mode);}
  for(const [mode,version,letter] of [['living-f',13,'F'],['living-h',15,'H'],['living-a',4,'A']]){
   for(let i=0;i<10&&(await state()).rules.mode!==mode;i++)await tap(button);
   assert.equal((await state()).rules.mode,mode);if(['F','H'].includes(letter)){assert(await button.locator(letter==='F'?'.tree-f-icon':'.tree-h-icon').isVisible());assert(!(await button.locator('.tree-variant-label').isVisible()));}else assert.equal(await button.locator('.tree-variant-label').textContent(),({A:'א׳',B:'ב׳',C:'ג׳',D:'ד׳',E:'ה׳',G:'ז׳',H:'ח׳'})[letter]);

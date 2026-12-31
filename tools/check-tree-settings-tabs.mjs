@@ -68,8 +68,16 @@ try{for(const touch of [false,true]){
    const original=await state();
    assert.equal(await preset('default').getAttribute('aria-pressed'),'true');
    assert.deepEqual(await dialog.locator('[data-tree-preset]:visible').evaluateAll(items=>items.map(item=>item.dataset.treePreset)),presets.map(p=>p.id));
+   assert.equal(await dialog.locator('[data-tree-setting]:visible').count(),0);
    await tap(preset(id));
    assert.equal(await preset(id).getAttribute('aria-pressed'),'true');
+   await tap(tuning);
+   assert.equal(await dialog.locator('[role=tablist]').getAttribute('aria-orientation'),'vertical');
+   assert.equal(await dialog.locator('[role=tab]:visible').count(),mode==='living-h'?8:6);
+   const sidebar=await dialog.locator('[role=tablist]').boundingBox();
+   const panel=await dialog.locator('[role=tabpanel]:visible').boundingBox();
+   assert(sidebar.x+sidebar.width<=panel.x);
+   assert(!(await dialog.locator('[role=tabpanel]:visible .tree-topic-intro').isVisible()));
    assert.equal(await dialog.locator('#tree-trunkWidth').inputValue(),String(rules.trunkWidth));
    assert.deepEqual((await state()).rules,original.rules);
    assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
@@ -99,6 +107,7 @@ try{for(const touch of [false,true]){
  await page.evaluate(()=>{lushTest.selectMode('living-a');lushTest.settings();});
  assert.equal(await dialog.locator('[role=tab]:visible').count(),4);
  assert.equal(await dialog.locator('[data-tree-preset]:visible').count(),0);
+ assert(!(await tuning.isVisible()));
  await tap(dialog.locator('[data-cancel]'));
  assert.deepEqual(errors,[]);console.log(label+': collapsed presets, vertical navigation, compact descriptions, draft retention, Save/Cancel/Reset, keyboard, live save, history and profile reopening passed');await context.close();
  }}finally{await browser.close();await new Promise(r=>server.close(r));}

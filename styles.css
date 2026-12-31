@@ -4080,12 +4080,12 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   #treeSettingsDialog .tree-settings-tabs { padding-inline:12px; }
 }
 
-#treeSettingsDialog[data-lush-settings] { width:min(600px,calc(100vw - 24px)); }
-#treeSettingsDialog[data-lush-settings] form { display:flex; flex-direction:column; overflow-y:auto; }
-#treeSettingsDialog[data-lush-settings] form > * { flex-shrink:0; }
-#treeSettingsDialog[data-lush-settings] :is([data-simulation-settings-help],.tree-topic-intro) { display:none; }
-#treeSettingsDialog[data-lush-settings] form:not(:has(.tree-advanced[open])) [data-reset] { display:none; }
-#treeSettingsDialog[data-lush-settings] .tree-presets { padding:14px 16px 0; background:none; }
+#treeSettingsDialog[data-tree-presets-layout] { width:min(600px,calc(100vw - 24px)); }
+#treeSettingsDialog[data-tree-presets-layout] form { display:flex; flex-direction:column; overflow-y:auto; }
+#treeSettingsDialog[data-tree-presets-layout] form > * { flex-shrink:0; }
+#treeSettingsDialog[data-tree-presets-layout] :is([data-simulation-settings-help],.tree-topic-intro) { display:none; }
+#treeSettingsDialog[data-tree-presets-layout] form:not(:has(.tree-advanced[open])) [data-reset] { display:none; }
+#treeSettingsDialog[data-tree-presets-layout] .tree-presets { padding:14px 16px 0; background:none; }
 #treeSettingsDialog .tree-advanced { margin:12px 16px 14px; border:1px solid #a7977445; border-radius:10px; background:#151a17; }
 #treeSettingsDialog .tree-advanced summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:8px 12px; list-style:none; color:#ead7a8; font-size:14px; font-weight:600; cursor:pointer; }
 #treeSettingsDialog .tree-advanced summary::-webkit-details-marker { display:none; }

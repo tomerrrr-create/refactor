@@ -40,7 +40,7 @@ export function createTreeSettingsDialog({
     const editor = dialog.querySelector('.tree-advanced-editor');
     let presetButtons = [];
     let draft, activeGroup = 'growth';
-    const usesAdvanced = () => draft?.mode === 'living-h';
+    const usesAdvanced = () => presetButtons.length > 0;
 
     // Available controls come from the selected Tree mode; each belongs to one topic.
     const bendingKeys = new Set(['bendingDelay', 'bending']);
@@ -186,20 +186,6 @@ export function createTreeSettingsDialog({
             if (dialog.open || !canOpen()) return;
             draft = validateTreeRules(getRules());
             activeGroup = 'growth';
-            const lush = usesAdvanced();
-            dialog.toggleAttribute('data-lush-settings', lush);
-            advanced.hidden = !lush;
-            advanced.open = false;
-            if (lush) editor.append(tablist, body);
-            else {
-                presetGroup.after(tablist);
-                advanced.after(body);
-            }
-            tablist.setAttribute('aria-orientation', lush ? 'vertical' : 'horizontal');
-            for (const panel of body.querySelectorAll('[role=tabpanel]')) {
-                if (lush) panel.removeAttribute('aria-describedby');
-                else panel.setAttribute('aria-describedby', 'tree-intro-' + panel.dataset.treeGroup);
-            }
             presetButtons = treePresetsForMode(draft.mode).map(({id, rules}) => {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -210,6 +196,20 @@ export function createTreeSettingsDialog({
                 });
                 return {button, id, rules};
             });
+            const presetLayout = usesAdvanced();
+            dialog.toggleAttribute('data-tree-presets-layout', presetLayout);
+            advanced.hidden = !presetLayout;
+            advanced.open = false;
+            if (presetLayout) editor.append(tablist, body);
+            else {
+                presetGroup.after(tablist);
+                advanced.after(body);
+            }
+            tablist.setAttribute('aria-orientation', presetLayout ? 'vertical' : 'horizontal');
+            for (const panel of body.querySelectorAll('[role=tabpanel]')) {
+                if (presetLayout) panel.removeAttribute('aria-describedby');
+                else panel.setAttribute('aria-describedby', 'tree-intro-' + panel.dataset.treeGroup);
+            }
             presetGroup.replaceChildren(...presetButtons.map(({button}) => button));
             presetGroup.hidden = presetButtons.length === 0;
             // Rebuild mode-specific controls from a fresh draft on each opening.
