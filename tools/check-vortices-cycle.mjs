@@ -166,12 +166,17 @@ try {
             await page.locator(nav).press('Alt+ArrowUp');
             const map = page.locator('#evolutionDrawerDialog');
             await map.waitFor({state:'visible'});
-            for (const [slot, id] of [[5,'nudgeBrighter'],[10,'contour'],[14,'colorVortices'],[19,'cymatics'],[29,'voronoi']]) {
+            for (const [slot, id] of [[5,'nudgeBrighter'],[10,'dla'],[11,'network'],[12,'pulseSparks'],[13,'tree'],[14,'colorVortices'],[15,'contour'],[19,'cymatics'],[29,'voronoi']]) {
                 assert.equal(await map.locator(`[data-drawer-slot="${slot}"]`).getAttribute('data-drawer-evolution'),id);
             }
-            assert.equal(await map.locator('[data-stockpile-slot="6"]').getAttribute('data-drawer-evolution'),'ink');
+            assert.equal(await map.locator('[data-stockpile-slot="4"]').getAttribute('data-drawer-evolution'),'ink');
+            await page.keyboard.press('Escape');
+            const pulse = page.locator('#btnPulseSparks');
+            await showDrawerOf('#btnPulseSparks');
+            assert.equal(await pulse.getAttribute('data-evolution-slot'), '12');
+            assert.equal(await pulse.getAttribute('aria-pressed'), 'false');
             assert.deepEqual(errors,[]);
-            console.log('PASS default expanded Geometric Flow and profile 1 Gems map',lang);
+            console.log('PASS default expanded Geometric Flow and profile 1 Electric Dreams map',lang);
             await context.close();
             continue;
         }
