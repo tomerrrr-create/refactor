@@ -26,11 +26,13 @@ window.simulationHelpTest = {
             sandpile: modals.openChiFlowSettingsModal, erosion: modals.openErosionSettingsModal,
             breathe: modals.openBreatheSettingsModal, turing: modals.openTuringSettingsModal,
             cymatics: () => cymaticsSettingsUI.open(), nudgeBrighter: modals.openNudgeSettingsModal,
-            network: () => networkSettingsUI.open(), tree: () => treeSettingsUI.open(),
+            network: () => networkSettingsUI.open(),
+            tree: () => { selectTreeMode('classic'); treeSettingsUI.open(); },
             pulseSparks: () => pulseSettingsUI.open()
         };
         if (key === 'technicians') return modals.openTechnicianMenu();
         if (key === 'contourAction') return modals.openContourSettingsModal();
+        if (key === 'polyrhythm') return this.openPolyrhythm();
         if (ordinary[key]) {
             if (['spiral','breathe','tree'].includes(key)) experimentalSimulations.set(key, true);
             armSimulation(key);
@@ -41,9 +43,13 @@ window.simulationHelpTest = {
             setManualIslandsMode('oil');
             return this.openOil();
         }
-        if (key === 'ink' || key === 'vorticesCycle') {
-            selectVorticesMode(key === 'ink' ? 'flow' : 'turbine2');
-            return key === 'ink' ? inkSettingsUI.open() : this.openVorticesCycle();
+        if (key === 'ink') {
+            armSimulation('ink');
+            return inkSettingsUI.open();
+        }
+        if (key === 'vorticesCycle') {
+            selectVorticesMode(effectiveCircularCycle()[0]);
+            return this.openVorticesCycle();
         }
         experimentalSimulations.set('patterns', true);
         experimentalSimulations.set('patternsCombined', key === 'tessellations');
@@ -65,6 +71,7 @@ initializeApp().then(() => simulationHelpTest.ready = true);`);
 source = source.replace('        initializeSimulationSettingsHelp();', `
         initializeSimulationSettingsHelp();
         simulationHelpTest.openOil = () => oilSettingsUI.open();
+        simulationHelpTest.openPolyrhythm = () => polyrhythmSettingsUI.open();
         simulationHelpTest.openVorticesCycle = () => vorticesCycleUI.open();`);
 for (const ms of [5000,1500,2000]) source = source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
 const server = createServer(async (req,res) => {
@@ -94,7 +101,7 @@ try {
         const page = await context.newPage(), errors = [];
         page.setDefaultTimeout(6000);
         page.on('pageerror',error=>errors.push(error.message));
-        await page.goto(url);
+        await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
         const ready = async ()=>{
             await page.waitForFunction(()=>window.simulationHelpTest?.ready).catch(error=>{
                 throw new Error(errors.join("\n") || error.message);
@@ -124,6 +131,27 @@ try {
             const note = help(key);
             await note.waitFor({state:'visible'});
             assert.equal(await note.textContent(),copy[key][lang],key);
+            if (key === 'brightnessEvo') {
+                const rows = await note.locator('.simulation-settings-help-mode').evaluateAll(elements =>
+                    elements.map(row => {
+                        const icon = row.querySelector('svg');
+                        const bounds = row.getBoundingClientRect();
+                        const mark = icon.getBoundingClientRect();
+                        const text = row.lastElementChild.getBoundingClientRect();
+                        return {
+                            mode: icon.firstElementChild.dataset.brightnessIcon,
+                            hiddenFromAT: icon.getAttribute('aria-hidden') === 'true',
+                            visible: mark.width > 0 && mark.height > 0,
+                            atStart: row.closest('[dir]').dir === 'rtl' ? mark.left >= text.right : mark.right <= text.left,
+                            top: bounds.top,
+                            bottom: bounds.bottom
+                        };
+                    })
+                );
+                assert.deepEqual(rows.map(row => row.mode), ['brightness', 'contrast']);
+                assert(rows.every(row => row.hiddenFromAT && row.visible && row.atStart));
+                assert(rows[1].top > rows[0].bottom);
+            }
             const layout = await note.evaluate(el=>{
                 const heading = el.previousElementSibling;
                 const headingBounds = heading.getBoundingClientRect();
@@ -147,7 +175,7 @@ try {
             assert(layout.gold,key+' uses the gold treatment');
             assert(layout.title && !/settings|rules|הגדרות|חוקים|настройк|правил|instelling|regels/i.test(layout.title),
                 key+' shows only its name: '+layout.title);
-            if (['pulseSparks','tree','crystal'].includes(key)) {
+            if (['brightnessEvo','pulseSparks','tree','crystal'].includes(key)) {
                 await page.screenshot({path:path.join(artifacts,lang+'-'+key+'.png'),animations:'disabled'});
             }
             await close(key);
