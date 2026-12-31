@@ -9,15 +9,15 @@ import { defaultWorkspaceSettings, deserializeWorkspaceSettings, serializeWorksp
 import { validateProfileSnapshot } from '../js/profile-state.js';
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE, EXPANDED_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_MODES, loadGeometricFlowCycle, nextGeometricFlowMode, persistGeometricFlowCycle } from '../js/geometric-flow-cycle.js';
 
-test('expanded cycles include Turbine 2 and Circle without altering the original sequence', () => {
-    const expected = ['radial', 'down', 'turbine2', 'black_hole', 'pinwheel'];
+test('expanded cycles start with Turbine 2 and Circle and preserve the original cycle when disabled', () => {
+    const expected = ['turbine2', 'black_hole', 'radial', 'down', 'pinwheel'];
     let current = 'off';
     for (const mode of expected) {
         current = nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, false);
         assert.equal(current, mode);
     }
     assert.equal(nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, false), 'off');
-    assert.equal(nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, true), 'radial');
+    assert.equal(nextGeometricFlowMode(current, EXPANDED_GEOMETRIC_FLOW_CYCLE, true), 'turbine2');
     assert.equal(nextGeometricFlowMode('down', DEFAULT_GEOMETRIC_FLOW_CYCLE, false), 'pinwheel');
 });
 

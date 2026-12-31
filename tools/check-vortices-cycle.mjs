@@ -20,7 +20,7 @@ app = app.replace('      initializeApp();', `window.circularTest = {
         const circularSlot = evolutionSlots.indexOf('ink');
         if (!${gemsDefaultsOnly} && circularSlot >= 30) {
             evolutionSlots.splice(circularSlot, 1);
-            evolutionSlots[11] = 'ink';
+            evolutionSlots[16] = 'ink';
             evolutionDrawer.applyLayout();
         }
         n=31; initializeBoardAndCanvas(true);
@@ -220,7 +220,7 @@ try {
             assert.deepEqual((await state()).geometricCycle, EXPANDED_GEOMETRIC_FLOW_CYCLE);
             assert.deepEqual((await state()).circularCycle, ['left']);
             await showDrawerOf(geometric);
-            const expectedIcons = ['iconSpiralRadial','iconSpiralDown','iconSpiralTurbine2','iconSpiralBlackHole','iconSpiralB'];
+            const expectedIcons = ['iconSpiralTurbine2','iconSpiralBlackHole','iconSpiralRadial','iconSpiralDown','iconSpiralB'];
             const before = (await state()).project.tiles;
             for (const [index, mode] of EXPANDED_GEOMETRIC_FLOW_CYCLE.entries()) {
                 await tap(geometric);
@@ -246,7 +246,7 @@ try {
             await geometricMenu.waitFor({state:'hidden'});
             await tap(play);
             await page.waitForFunction(()=>circularTest.state().gen>1);
-            for(const mode of [...EXPANDED_GEOMETRIC_FLOW_CYCLE.slice(1),'radial','down','turbine2']) {
+            for(const mode of [...EXPANDED_GEOMETRIC_FLOW_CYCLE.slice(1),EXPANDED_GEOMETRIC_FLOW_CYCLE[0]]) {
                 await tap(geometric);
                 assert.equal((await state()).selectedMode,mode);
                 assert((await state()).playing);
