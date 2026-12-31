@@ -31,6 +31,15 @@ try{for(const lang of ['en','he','ru','nl'].filter(l=>!process.env.UTILITY_LANG|
 
  const contour='#btnContoursAction',gap='#btnGap',sym='#btnSymmetry';
  assert(await page.locator(contour).isVisible());assert(!await page.locator(gap).isVisible());assert(await page.locator(sym).isVisible());
+ const contourIcon=await page.locator(contour+' svg').evaluate(svg=>{
+  const {width,height}=svg.getBoundingClientRect();
+  const color=getComputedStyle(svg.closest('button')).color;
+  return {width,height,paths:[...svg.querySelectorAll('path')].map(path=>{
+   const {fill,stroke}=getComputedStyle(path);
+   return fill===color&&stroke==='none';
+  })};
+ });
+ assert.deepEqual(contourIcon,{width:20,height:20,paths:[true,true]});
  const contourBox=await page.locator(contour).boundingBox(),symBox=await page.locator(sym).boundingBox(),initial=await state();
  await swipe(sym,35);assert(await page.locator(contour).isVisible());assert(!await page.locator(gap).isVisible());assert.deepEqual(await state(),initial,'downward Symmetry swipe is inert');
  await swipe(contour,35);assert(!await page.locator(contour).isVisible());assert(await page.locator(gap).isVisible());assert(await page.locator(sym).isVisible());assert.deepEqual(await page.locator(gap).boundingBox(),contourBox);assert.deepEqual(await page.locator(sym).boundingBox(),symBox);assert.deepEqual(await state(),initial,'swap does not draw, log, alter history or settings');
@@ -60,6 +69,10 @@ try{for(const lang of ['en','he','ru','nl'].filter(l=>!process.env.UTILITY_LANG|
  await page.evaluate(()=>utilityTest.setup());await page.evaluate(()=>utilityTest.live());await page.waitForTimeout(150);const gen=(await state()).gen;
  await swipe(contour,35);assert((await state()).playing);assert(await page.locator(gap).isVisible(),JSON.stringify(await page.evaluate(()=>utilityTest.debug())));await swipe(gap,35);const live=await state();assert(live.playing);assert.equal(live.armed,'nudgeBrighter');assert(live.gen>=gen);assert.equal(live.logs.filter(x=>x.includes('CONTOUR_APPLY')).length,0);await page.evaluate(()=>utilityTest.pause());
  // Creation retains separate separator/symmetry controls and no contour button.
+ await page.evaluate(()=>{
+  const layout=document.getElementById('evolutionOrientedLayoutToggle');
+  if(layout.checked)layout.click();
+ });
  await tap('#btnToggleSimMode');await page.waitForTimeout(650);assert(!await page.locator(contour).isVisible());assert(await page.locator(gap).isVisible());assert(await page.locator(sym).isVisible());
  assert.deepEqual(errors,[]);console.log(JSON.stringify({lang,touch,passed:true}));await ctx.close();
 }}finally{await browser.close();server.close();}
