@@ -856,6 +856,7 @@ function openColorPickerModal(targetTileIndex = null, { guardOpeningClick = fals
 function openHelpChoice(trigger) {
     const dialog = document.getElementById('helpChoiceDialog');
     if (dialog.open) return;
+    app.pauseSimulationForHelp();
     helpChoiceReturnFocus = trigger;
     dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
     const start = document.getElementById('btnHelpStartGuide');
