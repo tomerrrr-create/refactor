@@ -70,11 +70,35 @@ function standardizeHeader(heading) {
 }
 
 function renderCopy(note) {
-    const copy = simulationSettingsHelpCopy[note.dataset.simulationSettingsHelp];
+    const key = note.dataset.simulationSettingsHelp;
+    const copy = simulationSettingsHelpCopy[key];
     const lang = getCurrentLang();
     note.dir = lang === 'he' ? 'rtl' : 'ltr';
     note.lang = lang;
-    note.textContent = copy[lang] ?? copy.en;
+    const text = copy[lang] ?? copy.en;
+    note.textContent = text;
+    if (key !== 'brightnessEvo') return;
+
+    const source = document.querySelector('#btnBrightnessEvo > svg');
+    const [brightness, contrast] = text.split('\n');
+    note.replaceChildren();
+    for (const [mode, description] of [['brightness', brightness], ['contrast', contrast]]) {
+        const row = document.createElement('span');
+        row.className = 'simulation-settings-help-mode';
+        const icon = source.cloneNode(false);
+        icon.removeAttribute('style');
+        icon.setAttribute('aria-hidden', 'true');
+        icon.setAttribute('focusable', 'false');
+        const glyph = source.querySelector(`[data-brightness-icon="${mode}"]`);
+        const shape = glyph.cloneNode(false);
+        shape.append(...Array.from(glyph.children, child => child.cloneNode(true)));
+        icon.append(shape);
+        const label = document.createElement('span');
+        label.textContent = description;
+        row.append(icon, label);
+        if (note.hasChildNodes()) note.append('\n');
+        note.append(row);
+    }
 }
 
 export function setSimulationSettingsHelp(dialog, key) {
