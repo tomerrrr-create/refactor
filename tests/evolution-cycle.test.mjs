@@ -5,7 +5,8 @@ import { recordErosionRules, restoreErosionRules } from '../js/erosion-settings.
 import { runGravitationalSortGeneration } from '../js/simulations/gravitational_sort.js';
 import { runSpiralGeneration } from '../js/simulations/spiral.js';
 import { currentPolygonFlowMode, restorePolygonFlowPhase } from '../js/simulations/polygon-circulation.js';
-import { GEOMETRIC_FLOW_MODES, nextGeometricFlowMode } from '../js/geometric-flow-cycle.js';
+import { GEOMETRIC_FLOW_MODES, GEOMETRIC_FLOW_MOVED_MODES, nextGeometricFlowMode } from '../js/geometric-flow-cycle.js';
+import { CIRCULAR_TOOLBAR_MODES } from '../js/vortices-modes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -32,6 +33,7 @@ function harness() {
         brightnessEvoMode: 'off', dlaMode: 'off', gsMode: 'off', spiralMode: 'off', magnetMode: 'off',
         erosionRules: { mode: 'legacy', erosionStrength: .1 }, gravitationalSortRules: { direction: 'up' },
         spiralRules: { method: 'b' }, magnetRules: { method: 'cosmic_magnet' },
+        CIRCULAR_TOOLBAR_MODES, GEOMETRIC_FLOW_MOVED_MODES, experimentalSimulations: {visible: () => false},
         geometricFlowCycle: [...GEOMETRIC_FLOW_MODES], nextGeometricFlowMode, gravityCycle: [...DEFAULT_GRAVITY_CYCLE], nextGravityMode, boardState: board, dlaState,
         armCalls: 0, pauseCalls: 0 });
     c.restoreErosionRules = restoreErosionRules;
@@ -54,6 +56,7 @@ function harness() {
     c.isPatternEvolution = () => false;
     c.vorticesModeFor = (engine, mode) => engine === 'spiral' && mode === 'tornado' ? mode : undefined;
     c.getCymaticsRules = () => ({});
+    vm.runInContext(source.slice(source.indexOf('const EXPERIMENT_CIRCULAR_CYCLE'), source.indexOf('function activeEvolutionControl(')), c);
     for (const name of ['activeVorticesMode', 'activeEvolutionControl', 'selectGeometricFlowMode', 'selectMagnetMode']) {
         vm.runInContext(functionSource(name), c);
     }
