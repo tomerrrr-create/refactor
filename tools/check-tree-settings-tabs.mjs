@@ -19,17 +19,46 @@ for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => s
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(file==='js/app.js'?source:await readFile(root+file));}catch{res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}),reports=[];
 try{for(const touch of [false,true]){
- const context=await browser.newContext({viewport:touch?{width:320,height:740}:{width:1200,height:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});await context.addInitScript(()=>{localStorage.setItem('userLanguage','he');localStorage.setItem('colorGridOpeningChoice','false');});
+ const context=await browser.newContext({viewport:touch?{width:320,height:740}:{width:1200,height:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');},touch?'he':'en');
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.lushTest?.ready);await page.evaluate(()=>lushTest.setup(81,1234));
  const tap=e=>touch?e.tap():e.click(),state=()=>page.evaluate(()=>lushTest.state()),dialog=page.locator('#treeSettingsDialog'),label=touch?'touch':'mouse',tab=async group=>{await tap(dialog.locator('[data-tree-tab='+group+']'));assert.equal(await dialog.locator('[role=tabpanel]:visible').count(),1);};
- const initial=await state();await page.evaluate(()=>lushTest.settings());assert.equal(await dialog.locator('[role=tab]:visible').count(),8);assert.equal(await dialog.locator('[role=tabpanel]:visible').count(),1);assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'growth');
- for(const group of ['growth','branching','renewal','bending','foliage','fruit','seasons','aging']){await tab(group);const panel=dialog.locator('[data-tree-group='+group+']');assert((await panel.locator('.tree-topic-intro').textContent()).length>30);assert((await panel.locator('input').count())<=3);for(const input of await panel.locator('input').all()){const help=await input.getAttribute('aria-describedby');assert((await page.locator('#'+help).textContent()).length>20);}assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));if(['growth','bending','foliage'].includes(group))await dialog.screenshot({path:out+'/'+label+'-'+group+'.png'});}
+ const tuning=dialog.locator('.tree-advanced summary');
+ const openAdvanced=async()=>{
+  await page.evaluate(()=>lushTest.settings());
+  assert.equal(await dialog.locator('[role=tab]:visible').count(),0);
+  await tap(tuning);
+ };
+ const initial=await state();
+ await page.evaluate(()=>lushTest.settings());
+ assert.equal(await dialog.locator('[data-tree-preset]:visible').count(),4);
+ assert.equal(await dialog.locator('[data-tree-setting]:visible').count(),0);
+ await dialog.screenshot({path:out+'/'+label+'-collapsed.png'});
+ await tap(tuning);
+ assert.equal(await dialog.locator('[role=tab]:visible').count(),8);
+ assert.equal(await dialog.locator('[role=tablist]').getAttribute('aria-orientation'),'vertical');
+ assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'growth');
+ const categories=await dialog.locator('[role=tablist]').boundingBox();
+ const content=await dialog.locator('[role=tabpanel]:visible').boundingBox();
+ assert(categories.x+categories.width<=content.x,'topics stay on the physical left');
+ for(const group of ['growth','branching','renewal','bending','foliage','fruit','seasons','aging']){
+  await tab(group);
+  const panel=dialog.locator('[data-tree-group='+group+']');
+  assert(!(await panel.locator('.tree-topic-intro').isVisible()));
+  assert((await panel.locator('input').count())<=3);
+  for(const input of await panel.locator('input').all()){
+   const help=await input.getAttribute('aria-describedby');
+   const description=await page.locator('#'+help).textContent();
+   assert(description.length>0&&description.length<70);
+  }
+  assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
+  if(['growth','bending','foliage'].includes(group))await dialog.screenshot({path:out+'/'+label+'-'+group+'.png'});
+ }
  await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).prefs,initial.prefs);assert.deepEqual((await state()).project,initial.project);
- await page.evaluate(()=>lushTest.settings());await tab('growth');await dialog.locator('#tree-trunkWidth').fill('5.5');await tab('branching');await dialog.locator('#tree-branchChance').fill('40');await tab('renewal');await dialog.locator('#tree-renewal').fill('60');await tab('bending');await dialog.locator('#tree-bending').fill('80');await dialog.locator('#tree-bendingDelay').fill('720');await tap(dialog.locator('[data-reset-bending]'));assert.equal(await dialog.locator('#tree-bending').inputValue(),'35');assert.equal(await dialog.locator('#tree-bendingDelay').inputValue(),'360');await tab('growth');assert.equal(await dialog.locator('#tree-trunkWidth').inputValue(),'5.5');await tap(dialog.locator('[type=submit]'));
+ await openAdvanced();await tab('growth');await dialog.locator('#tree-trunkWidth').fill('5.5');await tab('branching');await dialog.locator('#tree-branchChance').fill('40');await tab('renewal');await dialog.locator('#tree-renewal').fill('60');await tab('bending');await dialog.locator('#tree-bending').fill('80');await dialog.locator('#tree-bendingDelay').fill('720');await tap(dialog.locator('[data-reset-bending]'));assert.equal(await dialog.locator('#tree-bending').inputValue(),'35');assert.equal(await dialog.locator('#tree-bendingDelay').inputValue(),'360');await tab('growth');assert.equal(await dialog.locator('#tree-trunkWidth').inputValue(),'5.5');await tap(tuning);assert.equal(await dialog.locator('[data-tree-setting]:visible').count(),0);await tap(tuning);assert.equal(await dialog.locator('#tree-trunkWidth').inputValue(),'5.5');await tap(dialog.locator('[type=submit]'));
  const saved=await state();assert.equal(saved.rules.trunkWidth,5.5);assert.equal(saved.rules.branchChance,40);assert.equal(saved.rules.renewal,60);assert.equal(saved.rules.bending,35);assert.deepEqual(saved.project.tiles,initial.project.tiles);assert.deepEqual(saved.project.treeState.state,initial.project.treeState.state);
- await page.evaluate(()=>lushTest.settings());await tab('foliage');await tap(dialog.locator('[data-reset]'));await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).prefs,saved.prefs);
- await page.evaluate(()=>lushTest.settings());await tab('growth');await dialog.locator('[data-tree-tab=growth]').focus();await page.keyboard.press('ArrowLeft');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'branching');await page.keyboard.press('End');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'aging');await page.keyboard.press('Home');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'growth');await tap(dialog.locator('[data-cancel]'));
- await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>lushTest.stats().generation>10);await page.evaluate(()=>lushTest.settings());await tab('foliage');await dialog.locator('#tree-leafDensity').fill('77');await tap(dialog.locator('[type=submit]'));assert((await page.evaluate(()=>lushTest.stats())).playing);await page.evaluate(()=>lushTest.pause());await tap(page.locator('#btnUndo'));assert.equal((await state()).rules.leafDensity,77);await tap(page.locator('#btnRedo'));assert.equal((await state()).rules.leafDensity,77);
+ await openAdvanced();await tab('foliage');await tap(dialog.locator('[data-reset]'));await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).prefs,saved.prefs);
+ await openAdvanced();await tab('growth');await dialog.locator('[data-tree-tab=growth]').focus();await page.keyboard.press('ArrowDown');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'branching');await page.keyboard.press('End');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'aging');await page.keyboard.press('Home');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'growth');await tap(dialog.locator('[data-cancel]'));
+ await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>lushTest.stats().generation>10);await openAdvanced();await tab('foliage');await dialog.locator('#tree-leafDensity').fill('77');await tap(dialog.locator('[type=submit]'));assert((await page.evaluate(()=>lushTest.stats())).playing);await page.evaluate(()=>lushTest.pause());await tap(page.locator('#btnUndo'));assert.equal((await state()).rules.leafDensity,77);await tap(page.locator('#btnRedo'));assert.equal((await state()).rules.leafDensity,77);
  await page.evaluate(()=>lushTest.saveProfile());await page.reload();await page.waitForFunction(()=>window.lushTest?.ready);assert.equal((await state()).prefs.lushH.leafDensity,77);
  for(const mode of ['living-f','living-h']){
   const presets=treePresetsForMode(mode),rendered=new Set();
@@ -71,5 +100,5 @@ try{for(const touch of [false,true]){
  assert.equal(await dialog.locator('[role=tab]:visible').count(),4);
  assert.equal(await dialog.locator('[data-tree-preset]:visible').count(),0);
  await tap(dialog.locator('[data-cancel]'));
- assert.deepEqual(errors,[]);console.log(label+': Hebrew tabs, descriptions, narrow layout, draft retention, Save/Cancel/Reset, RTL keyboard, live save, history and profile reopening passed');await context.close();
+ assert.deepEqual(errors,[]);console.log(label+': collapsed presets, vertical navigation, compact descriptions, draft retention, Save/Cancel/Reset, keyboard, live save, history and profile reopening passed');await context.close();
  }}finally{await browser.close();await new Promise(r=>server.close(r));}

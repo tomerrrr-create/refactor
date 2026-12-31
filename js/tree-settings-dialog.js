@@ -25,11 +25,22 @@ export function createTreeSettingsDialog({
     dialog.id = 'treeSettingsDialog';
     dialog.className = 'cracks-settings-dialog';
     dialog.setAttribute('aria-labelledby', 'treeSettingsTitle');
-    dialog.innerHTML = `<form><header class="cracks-settings-header"><h2 id="treeSettingsTitle"></h2><button type="button" data-close>×</button></header><div class="tree-settings-nav"><div class="tree-presets" role="group" hidden></div><div class="tree-settings-tabs" role="tablist">${tabs}</div></div><div class="cracks-settings-body">${panels}</div><footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer></form>`;
+    dialog.innerHTML = `<form>
+        <header class="cracks-settings-header"><h2 id="treeSettingsTitle"></h2><button type="button" data-close>×</button></header>
+        <div class="tree-settings-nav"><div class="tree-presets" role="group" hidden></div><div class="tree-settings-tabs" role="tablist">${tabs}</div></div>
+        <details class="tree-advanced" hidden><summary></summary><div class="tree-advanced-editor"></div></details>
+        <div class="cracks-settings-body">${panels}</div>
+        <footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer>
+    </form>`;
     document.body.append(dialog);
     const presetGroup = dialog.querySelector('.tree-presets');
+    const tablist = dialog.querySelector('[role=tablist]');
+    const body = dialog.querySelector('.cracks-settings-body');
+    const advanced = dialog.querySelector('.tree-advanced');
+    const editor = dialog.querySelector('.tree-advanced-editor');
     let presetButtons = [];
     let draft, activeGroup = 'growth';
+    const usesAdvanced = () => draft?.mode === 'living-h';
 
     // Available controls come from the selected Tree mode; each belongs to one topic.
     const bendingKeys = new Set(['bendingDelay', 'bending']);
@@ -56,7 +67,9 @@ export function createTreeSettingsDialog({
             ['[data-reset]', 'evolution_reset_default']
         ])
             dialog.querySelector(selector).textContent = getText(key);
-        dialog.querySelector('[role=tablist]').setAttribute('aria-label', getText('tree_settings_topics'));
+        advanced.querySelector('summary').textContent = getText('pulse_engine_tuning');
+        tablist.setAttribute('aria-label', getText('tree_settings_topics'));
+        tablist.dir = body.dir = dialog.dir;
         presetGroup.setAttribute('aria-label', getText('evolution_presets'));
         for (const {button, id, rules} of presetButtons) {
             button.textContent = getText('tree_preset_' + id);
@@ -80,7 +93,7 @@ export function createTreeSettingsDialog({
         for (const c of controls()) {
             const input = dialog.querySelector('#tree-' + c.key);
             dialog.querySelector(`label[for="${input.id}"]`).textContent = getText(c.label);
-            dialog.querySelector('#tree-help-' + c.key).textContent = getText('tree_help_' + c.key);
+            dialog.querySelector('#tree-help-' + c.key).textContent = getText((usesAdvanced() ? 'tree_brief_' : 'tree_help_') + c.key);
             if (c.type === 'checkbox') {
                 input.checked = draft[c.key] ?? false;
                 continue;
@@ -99,30 +112,31 @@ export function createTreeSettingsDialog({
         if (!controls().some(c => groupFor(c) === group)) return;
         activeGroup = group;
         render();
-        dialog.querySelector('.cracks-settings-body').scrollTop = 0;
+        body.scrollTop = 0;
         const tab = dialog.querySelector(`[data-tree-tab=${group}]`);
         if (focus) tab.focus({ preventScroll: true });
         tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 
     // Tab changes keep the draft intact; arrow direction follows the dialog language.
-    dialog.querySelector('[role=tablist]').addEventListener('click', e => {
+    tablist.addEventListener('click', e => {
         const tab = e.target.closest('[data-tree-tab]');
         if (tab) selectGroup(tab.dataset.treeTab);
     });
-    dialog.querySelector('[role=tablist]').addEventListener('keydown', e => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    tablist.addEventListener('keydown', e => {
+        const arrows = usesAdvanced() ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+        if (![...arrows, 'Home', 'End'].includes(e.key)) return;
         const available = groups.map(([group]) => group).filter(group =>
             controls().some(c => groupFor(c) === group)
         ), index = available.indexOf(activeGroup);
-        const delta = (e.key === 'ArrowRight' ? 1 : -1) * (dialog.dir === 'rtl' ? -1 : 1);
+        const delta = (e.key === arrows[1] ? 1 : -1) * (!usesAdvanced() && dialog.dir === 'rtl' ? -1 : 1);
         const next = e.key === 'Home' ? 0 : e.key === 'End' ? available.length - 1 :
             (index + delta + available.length) % available.length;
         e.preventDefault();
         selectGroup(available[next], true);
     });
 
-    dialog.querySelector('.cracks-settings-body').addEventListener('input', e => {
+    body.addEventListener('input', e => {
         const key = e.target.dataset.treeSetting;
         if (key) {
             draft[key] = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value);
@@ -172,6 +186,20 @@ export function createTreeSettingsDialog({
             if (dialog.open || !canOpen()) return;
             draft = validateTreeRules(getRules());
             activeGroup = 'growth';
+            const lush = usesAdvanced();
+            dialog.toggleAttribute('data-lush-settings', lush);
+            advanced.hidden = !lush;
+            advanced.open = false;
+            if (lush) editor.append(tablist, body);
+            else {
+                presetGroup.after(tablist);
+                advanced.after(body);
+            }
+            tablist.setAttribute('aria-orientation', lush ? 'vertical' : 'horizontal');
+            for (const panel of body.querySelectorAll('[role=tabpanel]')) {
+                if (lush) panel.removeAttribute('aria-describedby');
+                else panel.setAttribute('aria-describedby', 'tree-intro-' + panel.dataset.treeGroup);
+            }
             presetButtons = treePresetsForMode(draft.mode).map(({id, rules}) => {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -194,7 +222,7 @@ export function createTreeSettingsDialog({
                     ).join('');
             render();
             dialog.showModal();
-            dialog.querySelector('.cracks-settings-body').scrollTop = 0;
+            tablist.scrollTop = body.scrollTop = 0;
             focusSettingsHeading(dialog);
         }
     };
