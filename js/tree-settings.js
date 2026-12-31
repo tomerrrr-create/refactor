@@ -37,6 +37,32 @@ export function defaultTreeRulesForMode(mode) {
     if (mode==='living-f') rules.trunkWidth=4;
     return rules;
 }
+
+const TREE_PRESET_OVERRIDES = {
+    'living-f': {
+        tall: {trunkWidth:2.5,lengthBudget:240,branchChance:24,branchInterval:18,curvature:42,
+            renewal:25,thickening:18,bending:12,leafDensity:24},
+        spreading: {trunkWidth:5,lengthBudget:200,branchChance:65,branchInterval:8,curvature:180,
+            renewal:68,thickening:55,bending:28,leafDensity:55},
+        twisted: {trunkWidth:3.5,lengthBudget:70,branchChance:52,branchInterval:8,curvature:195,
+            renewal:20,thickening:25,bending:85,bendingDelay:60,leafDensity:28}
+    },
+    'living-h': {
+        dense: {leafDensity:100,leafColorVariety:35,leafSize:190,flowerDensity:15,fruitDensity:12},
+        airy: {trunkWidth:3,lengthBudget:190,branchChance:46,branchInterval:12,leafDensity:38,
+            leafColorVariety:100,leafSize:85,flowerDensity:22,fruitDensity:12},
+        orchard: {trunkWidth:4.5,lengthBudget:150,branchChance:65,branchInterval:7,leafDensity:58,
+            leafColorVariety:45,leafSize:110,flowerDensity:100,fruitDensity:100}
+    }
+};
+
+export function treePresetsForMode(mode) {
+    const presets = TREE_PRESET_OVERRIDES[mode];
+    if (!presets) return [];
+    const defaults = defaultTreeRulesForMode(mode);
+    return [{id:'default',rules:defaults}, ...Object.entries(presets).map(([id,overrides]) =>
+        ({id,rules:{...defaults,...overrides}}))];
+}
 export const treeControlsForMode=mode=>['living-g','living-h'].includes(mode)?[...TREE_LIVING_CONTROLS,...TREE_LEAF_CONTROLS,...TREE_SEASON_CONTROLS,...TREE_LUSH_CONTROLS,...(mode==='living-h'?[TREE_AGING_CONTROL]:[])]:hasTreeFoliage(mode)?[...TREE_LIVING_CONTROLS,...TREE_LEAF_CONTROLS,...TREE_SEASON_CONTROLS]:isLivingTreeMode(mode)?TREE_LIVING_CONTROLS:TREE_CONTROLS;
 export function validateTreeRules(value=DEFAULT_TREE_RULES){
     if(value&&typeof value==='object'&&Object.hasOwn(value,'centralLeader')&&typeof value.centralLeader==='boolean'){value={...value};delete value.centralLeader;}

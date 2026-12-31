@@ -4049,6 +4049,15 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 
 #treeSettingsDialog { width:min(540px,calc(100vw - 24px)); }
 #treeSettingsDialog form { grid-template-rows:auto auto minmax(0,1fr) auto; }
+#treeSettingsDialog .tree-settings-nav { min-width:0; }
+#treeSettingsDialog .tree-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:12px 18px 0; background:#151a17; }
+#treeSettingsDialog .tree-presets[hidden] { display:none; }
+#treeSettingsDialog .tree-presets button { min-height:44px; padding:6px; border:1px solid #a7977459; border-radius:8px; background:#202720; color:#dfdacb; font:inherit; font-size:13px; line-height:1.2; cursor:pointer; }
+#treeSettingsDialog .tree-presets button:hover { border-color:#bda365; }
+#treeSettingsDialog .tree-presets button[aria-pressed=true] { background:#352d1b; border-color:#c6a860; color:#f1dca8; }
+@media (max-width:460px) {
+  #treeSettingsDialog .tree-presets { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 #treeSettingsDialog .tree-settings-tabs { display:flex; gap:6px; overflow-x:auto; overscroll-behavior-x:contain; padding:12px 18px; border-bottom:1px solid #b89a572b; background:#151a17; scrollbar-width:thin; scrollbar-color:#756342 transparent; }
 #treeSettingsDialog [role=tab] { flex:0 0 auto; min-height:42px; padding:8px 14px; border:1px solid transparent; border-radius:24px; background:transparent; color:#bcbdb4; font:inherit; font-size:13px; cursor:pointer; }
 #treeSettingsDialog [role=tab][aria-selected=true] { background:#d6bb7a18; border-color:#bda36580; color:#f1dca8; }

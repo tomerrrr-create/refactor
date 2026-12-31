@@ -1,4 +1,4 @@
-import { defaultTreeRulesForMode, treeControlsForMode, validateTreeRules } from './tree-settings.js';
+import { defaultTreeRulesForMode, treeControlsForMode, treePresetsForMode, validateTreeRules } from './tree-settings.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 
 export function createTreeSettingsDialog({
@@ -25,8 +25,10 @@ export function createTreeSettingsDialog({
     dialog.id = 'treeSettingsDialog';
     dialog.className = 'cracks-settings-dialog';
     dialog.setAttribute('aria-labelledby', 'treeSettingsTitle');
-    dialog.innerHTML = `<form><header class="cracks-settings-header"><h2 id="treeSettingsTitle"></h2><button type="button" data-close>×</button></header><div class="tree-settings-tabs" role="tablist">${tabs}</div><div class="cracks-settings-body">${panels}</div><footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer></form>`;
+    dialog.innerHTML = `<form><header class="cracks-settings-header"><h2 id="treeSettingsTitle"></h2><button type="button" data-close>×</button></header><div class="tree-settings-nav"><div class="tree-presets" role="group" hidden></div><div class="tree-settings-tabs" role="tablist">${tabs}</div></div><div class="cracks-settings-body">${panels}</div><footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer></form>`;
     document.body.append(dialog);
+    const presetGroup = dialog.querySelector('.tree-presets');
+    let presetButtons = [];
     let draft, activeGroup = 'growth';
 
     // Available controls come from the selected Tree mode; each belongs to one topic.
@@ -55,6 +57,11 @@ export function createTreeSettingsDialog({
         ])
             dialog.querySelector(selector).textContent = getText(key);
         dialog.querySelector('[role=tablist]').setAttribute('aria-label', getText('tree_settings_topics'));
+        presetGroup.setAttribute('aria-label', getText('evolution_presets'));
+        for (const {button, id, rules} of presetButtons) {
+            button.textContent = getText('tree_preset_' + id);
+            button.setAttribute('aria-pressed', String(controls().every(({key}) => rules[key] === draft[key])));
+        }
 
         for (const [group, id, label] of groups) {
             dialog.querySelector('#' + id).textContent = getText(label);
@@ -165,6 +172,18 @@ export function createTreeSettingsDialog({
             if (dialog.open || !canOpen()) return;
             draft = validateTreeRules(getRules());
             activeGroup = 'growth';
+            presetButtons = treePresetsForMode(draft.mode).map(({id, rules}) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.treePreset = id;
+                button.addEventListener('click', () => {
+                    draft = {...draft, ...rules};
+                    render();
+                });
+                return {button, id, rules};
+            });
+            presetGroup.replaceChildren(...presetButtons.map(({button}) => button));
+            presetGroup.hidden = presetButtons.length === 0;
             // Rebuild mode-specific controls from a fresh draft on each opening.
             for (const [group] of groups)
                 dialog.querySelector(`[data-tree-controls=${group}]`).innerHTML = controls()

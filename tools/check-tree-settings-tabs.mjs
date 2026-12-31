@@ -2,6 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
+import {treePresetsForMode} from '../js/tree-settings.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright'),root=fileURLToPath(new URL('../dist/',import.meta.url));
 const mode='living-h';
 const long=false,out='/workspace/tree-settings-tabs-review';await mkdir(out,{recursive:true});
@@ -30,7 +31,45 @@ try{for(const touch of [false,true]){
  await page.evaluate(()=>lushTest.settings());await tab('growth');await dialog.locator('[data-tree-tab=growth]').focus();await page.keyboard.press('ArrowLeft');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'branching');await page.keyboard.press('End');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'aging');await page.keyboard.press('Home');assert.equal(await dialog.locator('[role=tab][aria-selected=true]').getAttribute('data-tree-tab'),'growth');await tap(dialog.locator('[data-cancel]'));
  await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>lushTest.stats().generation>10);await page.evaluate(()=>lushTest.settings());await tab('foliage');await dialog.locator('#tree-leafDensity').fill('77');await tap(dialog.locator('[type=submit]'));assert((await page.evaluate(()=>lushTest.stats())).playing);await page.evaluate(()=>lushTest.pause());await tap(page.locator('#btnUndo'));assert.equal((await state()).rules.leafDensity,77);await tap(page.locator('#btnRedo'));assert.equal((await state()).rules.leafDensity,77);
  await page.evaluate(()=>lushTest.saveProfile());await page.reload();await page.waitForFunction(()=>window.lushTest?.ready);assert.equal((await state()).prefs.lushH.leafDensity,77);
- await page.evaluate(()=>lushTest.setup(81,1234));
- for(const [mode,count]of [['living-f',6],['living-a',4]]){await page.evaluate(m=>lushTest.selectMode(m),mode);await page.evaluate(()=>lushTest.settings());assert.equal(await dialog.locator('[role=tab]:visible').count(),count);await tap(dialog.locator('[data-cancel]'));}
+ for(const mode of ['living-f','living-h']){
+  const presets=treePresetsForMode(mode),rendered=new Set();
+  const preset=id=>dialog.locator('[data-tree-preset="'+id+'"]');
+  for(const {id,rules} of presets){
+   await page.evaluate(m=>{lushTest.setup(81,1234);lushTest.selectMode(m);lushTest.settings();},mode);
+   const original=await state();
+   assert.equal(await preset('default').getAttribute('aria-pressed'),'true');
+   assert.deepEqual(await dialog.locator('[data-tree-preset]:visible').evaluateAll(items=>items.map(item=>item.dataset.treePreset)),presets.map(p=>p.id));
+   await tap(preset(id));
+   assert.equal(await preset(id).getAttribute('aria-pressed'),'true');
+   assert.equal(await dialog.locator('#tree-trunkWidth').inputValue(),String(rules.trunkWidth));
+   assert.deepEqual((await state()).rules,original.rules);
+   assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
+   if(id===presets[1].id) await dialog.screenshot({path:out+'/'+label+'-'+mode+'-presets.png'});
+   await tap(dialog.locator('[data-cancel]'));
+   assert.deepEqual((await state()).prefs,original.prefs);
+   await page.evaluate(()=>lushTest.settings());
+   await tap(preset(id));
+   await tap(dialog.locator('[type=submit]'));
+   const saved=await state();
+   for(const [key,value] of Object.entries(rules)) assert.equal(saved.rules[key],value,id+' '+key);
+   assert.deepEqual(saved.project.tiles,original.project.tiles);
+   assert.deepEqual(saved.project.treeState.state,original.project.treeState.state);
+   if(!touch){
+    await page.evaluate(age=>lushTest.advance(age),mode==='living-h'?650:360);
+    rendered.add(JSON.stringify((await state()).pixels));
+    await page.locator('#boardCanvas').screenshot({path:out+'/'+mode+'-'+id+'.png'});
+   }
+   await page.evaluate(()=>lushTest.settings());
+   assert.equal(await preset(id).getAttribute('aria-pressed'),'true');
+   await tap(preset('default'));
+   await tap(dialog.locator('[type=submit]'));
+   assert.deepEqual((await state()).rules,original.rules);
+  }
+  if(!touch) assert.equal(rendered.size,presets.length,mode+' seeded images are distinct');
+ }
+ await page.evaluate(()=>{lushTest.selectMode('living-a');lushTest.settings();});
+ assert.equal(await dialog.locator('[role=tab]:visible').count(),4);
+ assert.equal(await dialog.locator('[data-tree-preset]:visible').count(),0);
+ await tap(dialog.locator('[data-cancel]'));
  assert.deepEqual(errors,[]);console.log(label+': Hebrew tabs, descriptions, narrow layout, draft retention, Save/Cancel/Reset, RTL keyboard, live save, history and profile reopening passed');await context.close();
  }}finally{await browser.close();await new Promise(r=>server.close(r));}
