@@ -31,7 +31,6 @@ export function normalizeStartup(settings) {
         const candidate = key === 'brushSize' ? normalizeBrushSize(value[key]) : value[key];
         return [key, options.includes(candidate) ? candidate : DEFAULT_STARTUP[key]];
     }));
-    if (typeof value.skipOpeningChoice === 'boolean') result.skipOpeningChoice = value.skipOpeningChoice;
     return result;
 }
 

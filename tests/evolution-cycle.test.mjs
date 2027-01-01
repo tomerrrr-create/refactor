@@ -34,7 +34,7 @@ function harness() {
         erosionRules: { mode: 'legacy', erosionStrength: .1 }, gravitationalSortRules: { direction: 'up' },
         spiralRules: { method: 'b' }, magnetRules: { method: 'cosmic_magnet' },
         CIRCULAR_TOOLBAR_MODES, GEOMETRIC_FLOW_MOVED_MODES, experimentalSimulations: {visible: () => false},
-        geometricFlowCycle: [...GEOMETRIC_FLOW_MODES], nextGeometricFlowMode, gravityCycle: [...DEFAULT_GRAVITY_CYCLE], nextGravityMode, boardState: board, dlaState,
+        EXPANDED_GEOMETRIC_FLOW_CYCLE: GEOMETRIC_FLOW_MODES, nextGeometricFlowMode, gravityCycle: [...DEFAULT_GRAVITY_CYCLE], nextGravityMode, boardState: board, dlaState,
         armCalls: 0, pauseCalls: 0 });
     c.restoreErosionRules = restoreErosionRules;
     c.getErosionRecordingRules = () => recordErosionRules(c.erosionRules, 64);
@@ -56,7 +56,7 @@ function harness() {
     c.isPatternEvolution = () => false;
     c.vorticesModeFor = (engine, mode) => engine === 'spiral' && mode === 'tornado' ? mode : undefined;
     c.getCymaticsRules = () => ({});
-    vm.runInContext(source.slice(source.indexOf('const EXPERIMENT_CIRCULAR_CYCLE'), source.indexOf('function activeEvolutionControl(')), c);
+    vm.runInContext(source.slice(source.indexOf('const CIRCULAR_MODE_CYCLE'), source.indexOf('function activeEvolutionControl(')), c);
     for (const name of ['activeVorticesMode', 'activeEvolutionControl', 'selectGeometricFlowMode', 'selectMagnetMode']) {
         vm.runInContext(functionSource(name), c);
     }

@@ -49,7 +49,6 @@ try {
         const context=await browser.newContext({viewport:touch?{width:320,height:740}:{width:1280,height:900},
             hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
         await context.addInitScript(() => {
-            localStorage.setItem('colorGridExperimentalSimulationsV1', JSON.stringify({ spiral: true, expandedGeometricFlow: false }));
             localStorage.setItem('colorGridOpeningChoice', 'false');
         });
         await context.addInitScript(language=>localStorage.setItem('userLanguage',language),lang);
@@ -160,14 +159,15 @@ try {
         };
         await visibleControl(hub);
         await tap(hub);
-        assert.equal((await state()).mode, 'turbine2');
+        assert.equal((await state()).mode, 'left');
         await swipeUp(hub);
         const nativeCircular = page.locator('#vorticesCycleDialog');
         await nativeCircular.waitFor({state:'visible'});
-        assert.equal(await nativeCircular.locator('input').count(), 5);
+        assert.equal(await nativeCircular.locator('input').count(), 0);
+        assert.equal(await nativeCircular.locator('.vortices-cycle-options button').count(), 3);
         await nativeCircular.locator('[data-cancel]').click();
         await visibleControl(geo);
-        for (let index = 0; index < 3; index++) await tap(geo);
+        for (let index = 0; index < 5; index++) await tap(geo);
         assert.equal((await state()).mode, 'pinwheel');
         await tap('#btnStepForward');
         const legacy = await state();

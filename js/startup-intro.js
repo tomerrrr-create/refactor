@@ -1,7 +1,6 @@
 import { SORT_MODES } from './colors.js';
 import { bindPickerGestures } from './picker-gestures.js';
 
-const SHOW_INTRO_KEY = 'colorGridIntroShow';
 
 // The upward Gravity mode settles each column independently in descending rank order.
 export function tutorialGravityRanks(size, reversed, luminance) {
@@ -21,15 +20,6 @@ export function tutorialGravityRanks(size, reversed, luminance) {
         for (let y = 0; y < size; y++) ranks[y * size + x] = reverseToLuminance[column[size - 1 - y]];
     }
     return ranks;
-}
-
-export function initializeIntroPreferences() {
-    const showIntro = document.getElementById('introShowToggle');
-    try { showIntro.checked = localStorage.getItem(SHOW_INTRO_KEY) === 'true'; } catch {}
-    showIntro.addEventListener('change', () => {
-        try { localStorage.setItem(SHOW_INTRO_KEY, String(showIntro.checked)); } catch {}
-    });
-    return { showIntro: showIntro.checked };
 }
 
 function fillFinaleSymbols(art, sortSymbols) {
@@ -76,7 +66,6 @@ export function createStartupIntro({
     const finaleArt = document.getElementById('startupIntroFinaleArt');
     const finaleTitle = document.getElementById('startupIntroFinaleTitle');
     const finaleSort = document.getElementById('startupIntroSortSymbols');
-    const finaleNote = document.getElementById('startupIntroFinaleNote');
     fillFinaleSymbols(finaleArt, finaleSort);
     let stage, baseline, entryFocus, frame = 0, advanceTimer = 0, ready = false;
     let target, spotlight, describedBy, inertBefore;
@@ -181,7 +170,7 @@ export function createStartupIntro({
     }
 
     function setFinale(active) {
-        for (const element of [finaleArt, finaleTitle, finaleSort, finaleNote]) element.hidden = !active;
+        for (const element of [finaleArt, finaleTitle, finaleSort]) element.hidden = !active;
         skip.hidden = active;
         controls.classList.toggle('startup-intro-finale-dim', active);
         if (active) {
@@ -191,9 +180,7 @@ export function createStartupIntro({
             card.setAttribute('aria-modal', 'true');
             card.setAttribute('aria-labelledby', finaleTitle.id);
             card.setAttribute('aria-describedby', instruction.id);
-            action.setAttribute('aria-describedby', finaleNote.id);
             finaleTitle.textContent = getText('intro_finish_title');
-            finaleNote.textContent = getText('intro_finish_reset');
         } else {
             if (inertBefore) {
                 controls.inert = inertBefore.controls;
@@ -201,7 +188,6 @@ export function createStartupIntro({
                 inertBefore = undefined;
             }
             controls.classList.remove('startup-intro-finale-reveal');
-            action.removeAttribute('aria-describedby');
             for (const name of ['role', 'aria-modal', 'aria-labelledby', 'aria-describedby']) card.removeAttribute(name);
         }
     }

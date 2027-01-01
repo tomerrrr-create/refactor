@@ -3,7 +3,7 @@ import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { DEFAULT_NUDGE_INTERVAL } from './nudge-settings.js';
 import { INITIAL_PULSE_RULES } from './simulations/pulse-sparks.js';
 import { createPulseControlPresets } from './pulse-control-presets.js';
-import { DEFAULT_EVOLUTION_LAYOUT, parkTessellationModes, placePolyrhythmCircles, validateEvolutionSlots } from './evolution-drawer-settings.js';
+import { DEFAULT_EVOLUTION_LAYOUT, LEGACY_DRAWER_LAYOUT_WITH_BREATHE, parkTessellationModes, placePolyrhythmCircles, validateEvolutionSlots } from './evolution-drawer-settings.js';
 import { INITIAL_EVOLUTION_TUNING, validateEvolutionTuning } from './evolution-tuning.js';
 import { DEFAULT_SEPARATOR_CYCLE } from './separator-cycle.js';
 import { resolveSavedBloom } from './soft-bloom.js';
@@ -226,10 +226,8 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     });
     applyProfileOneDefaults(profiles[0]);
     if (!legacySecond) {
-        profiles[0].settings.startup.skipOpeningChoice = false;
-        profiles[2].settings.startup.skipOpeningChoice = false;
         profiles[1] = clone(profiles[0]);
-        Object.assign(profiles[1].settings.startup, { boardSize:249, separatorPx:0, fill:'random', interfaceMode:'simulation', brushColor:'first', skipOpeningChoice:true });
+        Object.assign(profiles[1].settings.startup, { boardSize:249, separatorPx:0, fill:'random', interfaceMode:'simulation', brushColor:'first' });
     }
     for (const profile of profiles) {
         profile.settings.sortStripAllMethods ??= false;
@@ -249,7 +247,6 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
                 circularCycle: [...PROFILE_CIRCLE_CYCLE]
             };
         }
-        for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
     }
     return profiles.map(validateProfileSnapshot);
 }
@@ -610,9 +607,9 @@ export function createProfileState(initial, storage) {
                 for (const kind of ['saved','draft']) state.profiles[1][kind] = validateProfileSnapshot(upgradeFactoryValues(state.profiles[1][kind],previous,next));
             }
             if (previousDefaultsVersion < 19) {
-                const formerCombined = parkTessellationModes(DEFAULT_EVOLUTION_LAYOUT);
+                const formerCombined = parkTessellationModes(LEGACY_DRAWER_LAYOUT_WITH_BREATHE);
                 for (const { settings } of [state.profiles[0].saved, state.profiles[0].draft]) {
-                    const formerDefault = settings.evolutionSlots === undefined || equal(settings.evolutionSlots, DEFAULT_EVOLUTION_LAYOUT);
+                    const formerDefault = settings.evolutionSlots === undefined || equal(settings.evolutionSlots, LEGACY_DRAWER_LAYOUT_WITH_BREATHE);
                     const formerCombinedDefault = equal(settings.evolutionSlots, formerCombined.slots) &&
                         equal(settings.evolutionTessellationHomes, formerCombined.homes);
                     if (formerDefault || formerCombinedDefault) {
@@ -624,15 +621,7 @@ export function createProfileState(initial, storage) {
             for (const profile of state.profiles) {
                 profile.draft = withSavedSessionPreferences(profile.draft, profile.saved);
             }
-            if ((value.defaultsVersion || 0) < 17) for(const index of [0,2]) for(const kind of ['saved','draft']) {
-                if(state.profiles[index][kind].settings.startup.skipOpeningChoice===undefined) state.profiles[index][kind].settings.startup.skipOpeningChoice=storage.getItem('colorGridOpeningChoice')==='false';
-            }
             restored = true;
-        }
-    } catch { storageError = true; }
-    try {
-        if (!restored && !storageError && storage?.getItem('colorGridOpeningChoice') === 'false') {
-            for (const index of [0, 2]) for (const kind of ['saved', 'draft']) state.profiles[index][kind].settings.startup.skipOpeningChoice = true;
         }
     } catch { storageError = true; }
     // Preserve a manually enabled former browser switch only in the opening
@@ -681,11 +670,11 @@ export function createProfileState(initial, storage) {
     }
     const upgradeProfileThreeLayout = restored && previousDefaultsVersion < 22;
     if (upgradeProfileThreeLayout) {
-        const combined = parkTessellationModes(DEFAULT_EVOLUTION_LAYOUT);
+        const combined = parkTessellationModes(LEGACY_DRAWER_LAYOUT_WITH_BREATHE);
         const profile = state.profiles[2];
         for (const { settings } of [profile.saved, profile.draft]) {
             const { evolutionSlots, evolutionTessellationHomes } = settings;
-            const usedDefault = (evolutionSlots === undefined || equal(evolutionSlots, DEFAULT_EVOLUTION_LAYOUT)) &&
+            const usedDefault = (evolutionSlots === undefined || equal(evolutionSlots, LEGACY_DRAWER_LAYOUT_WITH_BREATHE)) &&
                 !Object.keys(evolutionTessellationHomes ?? {}).length;
             const usedCombinedDefault = equal(evolutionSlots, combined.slots) && equal(evolutionTessellationHomes, combined.homes);
             if (usedDefault || usedCombinedDefault) {
@@ -802,8 +791,7 @@ export function createProfileState(initial, storage) {
                 if (cycle) saved.cycles.pulseSparks = clone(cycle);
                 else delete saved.cycles.pulseSparks;
                 if (current.settings.pulseControlPresets) saved.pulseControlPresets = clone(current.settings.pulseControlPresets);
-                const {emissionInterval, showPulses} = saved.rules.pulseSparks ?? INITIAL_PULSE_RULES;
-                saved.rules.pulseSparks = {...(current.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES),emissionInterval,showPulses};
+                saved.rules.pulseSparks = clone(current.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES);
             }
             if (!savePulseCycle && equal(profile.draft, draft)) return false;
             profile.draft = draft;

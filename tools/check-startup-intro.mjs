@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
 import { SORT_MODES } from '../js/colors.js';
+import { translations } from '../js/i18n.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../',import.meta.url));
 let app=await readFile(root+'js/app.js','utf8');
@@ -196,6 +197,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await chooser.waitFor({state:'hidden'});
  await page.locator('#helpModal.modal-visible').waitFor();
  if(!await page.locator('.help-interactive-guide').isVisible()) await tap('#helpTabEvolution');
+ assert.equal(await page.locator('[data-help-for="btnWind"] .help-main-action').textContent(),'DRW → WAV');
  assert(await page.locator('.help-evolution-guide-header').getByRole('heading').isVisible());
  assert.equal(await page.locator('.help-interactive-guide').evaluate(e=>getComputedStyle(e,'::before').animationName),'help-guide-shimmer');
  assert(await page.locator('#startupIntro').isHidden());
@@ -319,6 +321,12 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert.equal(new Set(random.colors).size,random.paletteSize);
  assert.equal(random.history,beforeRandom.history+1);
  await tap('#btnUndo');await phase('finish');
+ const lang=touch?'he':'en';
+ assert.equal(await page.locator('#startupIntroFinaleTitle').textContent(),translations.intro_finish_title[lang]);
+ assert.equal(await page.locator('#startupIntroInstruction').textContent(),translations.intro_step_finish[lang]);
+ assert.equal(await page.locator('#startupIntroAction').textContent(),translations.intro_action_done[lang]);
+ assert.equal(await page.locator('#startupIntroFinaleNote').count(),0);
+ assert.equal(await page.locator('#startupIntroAction').getAttribute('aria-describedby'),null);
  assert.deepEqual((await state()).colors,beforeRandom.colors);
  assert.equal((await state()).future,1);
  assert(await page.locator('#controlsContainer').evaluate(e=>e.inert));
@@ -374,7 +382,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert(!(await dimming()).visible,'skipping a highlighted step restores the panel');
  await tap('#btnPlayPauseLife');
  await page.evaluate(()=>localStorage.setItem('colorGridIntroShow','true'));
- await page.reload();await page.waitForFunction(()=>window.introCheck?.ready);await phase('draw');
+ await page.reload({waitUntil:'domcontentloaded',timeout:30000});await page.waitForFunction(()=>window.introCheck?.ready);assert(await page.locator('#startupIntro').isHidden());
  assert.equal((await state()).n,249);assert(new Set((await state()).colors).size>1,'opt-in keeps the normal startup artwork');
  await page.keyboard.press('Escape');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,liveHandoff:true,liveSort:true,macro:!process.env.INTRO_SKIP_REPLAY,cancellation:true}));

@@ -55,12 +55,12 @@ test('optional profile themes round-trip without changing legacy V1 settings sem
     assert.throws(() => serializeWorkspaceSettings({ ...defaultWorkspaceSettings(), simulationTheme: 'unknown' }));
 });
 
-test('per-profile opening choice exports with Startup and rejects invalid types', () => {
+test('older chooser preferences import without being retained', () => {
     const settings = defaultWorkspaceSettings();
     assert.equal(Object.hasOwn(settings.startup, 'skipOpeningChoice'), false);
     for (const skipOpeningChoice of [true, false]) {
         const extended = { ...settings, startup: { ...settings.startup, skipOpeningChoice } };
-        assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(extended)), extended);
+        assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(extended)), settings);
     }
     for (const skipOpeningChoice of ['false', 0, null]) {
         assert.throws(() => serializeWorkspaceSettings({ ...settings, startup: { ...settings.startup, skipOpeningChoice } }));
@@ -97,6 +97,8 @@ test('portable simulation preferences preserve explicit defaults and reject unus
         geometricFlowVisible: false,
         fibonacciVisible: true,
         patternsVisible: true,
+        polyrhythmDualMode: false,
+        breatheVisible: false,
         fibonacciColorAdvance: 91,
         fibonacciCrystal: { growthSpeed: 50, tileSize: 3, crystalEdges: 175, growthSpeedAuto: false },
         fibonacciMaps: {
@@ -107,7 +109,9 @@ test('portable simulation preferences preserve explicit defaults and reject unus
         rememberSimulationModes: false,
         wind: { mode: 'ripple', strength: 5, speed: 2, range: .6, colorSpan: 2, trail: false }
     } };
-    assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)), settings);
+    const expected = structuredClone(settings);
+    for (const key of ['geometricFlowVisible','fibonacciVisible','patternsVisible','polyrhythmDualMode','breatheVisible']) delete expected.simulationPreferences[key];
+    assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)), expected);
     const legacy = { ...settings, simulationPreferences: { ...settings.simulationPreferences, fibonacciColorAdvance: 85 } };
     assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(legacy)).simulationPreferences.fibonacciColorAdvance, 90);
     for (const invalid of [{ gravityCycle: [] }, { resonanceCycle: [5, 5] }, { circularCycle: ['flow'] },

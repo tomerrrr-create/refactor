@@ -6,7 +6,7 @@ import {selectWindMode,nextWindEffect,DEFAULT_WIND_SETTINGS} from '../js/wind-se
 const source=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
 test('Wind disables Symmetry and keeps the brush control and running simulation available',()=>{
  const button={pressed:'false',inert:false,disabled:false,setAttribute(name,value){if(name==='aria-pressed')this.pressed=value;}},events=[];
- const c=vm.createContext({brushWindExperiment:false,DEFAULT_WIND_SETTINGS,windSettings:{...DEFAULT_WIND_SETTINGS,mode:'paint'},selectWindMode,saveWindSettings(){},updateColorPickerButtonUI(){},windMode:false,isLifePlaying:true,isSimModeActive:false,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,
+ const c=vm.createContext({DEFAULT_WIND_SETTINGS,windSettings:{...DEFAULT_WIND_SETTINGS,mode:'paint'},selectWindMode,saveWindSettings(){},updateColorPickerButtonUI(){},windMode:false,isLifePlaying:true,isSimModeActive:false,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,
  pointerState:{id:null},windSettingsUI:null,windPointerId:null,windPainter:{stop:()=>events.push('commit')},pauseLife(){throw Error('tool changes must not pause the simulation');},
  document:{body:{classList:{toggle(){}}}},dom:{btnWind:button,btnColorPicker:{disabled:false},btnSymmetry:{disabled:false}}});
  vm.runInContext(source.slice(source.indexOf('function setWindMode('),source.indexOf('let windPointerId =')),c);
@@ -47,12 +47,12 @@ test('color control exits Wind on tap or before opening the picker and otherwise
  c.isLifePlaying=true;c.armedSimulation='breathe';assert(!gestures.canOpen());
 });
 test('dedicated Wind gestures use settings only while active and block macro interaction',()=>{
- let gestures;const events=[],c=vm.createContext({brushWindExperiment:false,dom:{btnWind:{addEventListener(){}}},windMode:false,isSimModeActive:true,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,
+ let gestures;const events=[],c=vm.createContext({dom:{btnWind:{addEventListener(){}}},windMode:false,isSimModeActive:true,isMacroLoaded:false,isMacroPlaying:false,isExecutingMacroCommand:false,
  setWindMode:enabled=>{c.windMode=enabled;events.push('off');},cycleWindEffect:()=>events.push('cycle'),windSettingsUI:{open:()=>events.push('settings')},hideLongPressDisplay(){},bindPickerGestures:(button,options)=>{gestures=options;}});
  const start=source.indexOf('bindPickerGestures(dom.btnWind,');
  vm.runInContext(source.slice(start,source.indexOf('bindPickerGestures(dom.btnDark,',start)),c);
  assert(gestures.canInteract());assert(!gestures.canOpen());gestures.onTap();c.windMode=true;assert(gestures.canOpen());gestures.onOpen();
- assert(gestures.canSwipeDown());gestures.onSwipeDown();assert(!c.windMode);assert(!gestures.canSwipeDown());assert.deepEqual(events,['cycle','settings','off']);for(const flag of ['isMacroLoaded','isMacroPlaying','isExecutingMacroCommand']){c[flag]=true;assert(!gestures.canInteract());c[flag]=false;}
+ assert.equal(gestures.onSwipeDown,undefined);assert.deepEqual(events,['cycle','settings']);for(const flag of ['isMacroLoaded','isMacroPlaying','isExecutingMacroCommand']){c[flag]=true;assert(!gestures.canInteract());c[flag]=false;}
  c.isSimModeActive=false;assert(!gestures.canInteract());
 });
 test('ordinary panel events commit pending ripples without consuming or blocking the event',()=>{
@@ -76,28 +76,19 @@ test('leaving the simulation panel exits Wind instead of hiding its active contr
  c.toggleSimMode();assert(!dom.btnSymmetry.classList.contains('control-hidden'));assert(!dom.btnGap.classList.contains('control-hidden'));assert.equal(c.isSimModeActive,false);assert.equal(c.windMode,false);assert.equal(pauses,2);assert.equal(resets,2);
 });
 
-test('Wind cycles through three effects then Off, retaining preferences and concurrent simulation',()=>{
+test('Wind cycles through three effects, retaining preferences and concurrent simulation',()=>{
  const events=[];
  let settings=selectWindMode(undefined,'paint');settings.modes.ripple.strength=5;
  settings.modes.paint.colorSpan=2.5;settings.modes.displace.strength=2;
- const c=vm.createContext({brushWindExperiment:false,DEFAULT_WIND_SETTINGS,windMode:true,windSettings:settings,symmetryMode:'horizontal',isLifePlaying:true,
+ const c=vm.createContext({DEFAULT_WIND_SETTINGS,windMode:true,windSettings:settings,symmetryMode:'horizontal',isLifePlaying:true,
  windPainter:{stop:()=>events.push('commit')},selectWindMode,nextWindEffect,
  setWindMode(value){c.windMode=value;events.push(value);},saveWindSettings:()=>events.push('save'),updateColorPickerButtonUI:()=>events.push('ui'),updateWindButtonUI:()=>events.push('wind-ui'),pauseLife(){throw Error('must keep playing');}});
  vm.runInContext(source.slice(source.indexOf('function cycleWindEffect('),source.indexOf('let windPointerId =')),c);
  c.cycleWindEffect();assert.equal(c.windSettings.mode,'ripple');assert.equal(c.windSettings.strength,5);
  c.cycleWindEffect();assert.equal(c.windSettings.mode,'displace');assert.equal(c.windSettings.strength,2);
- c.cycleWindEffect();assert.equal(c.windMode,false);assert.equal(c.windSettings.modes.ripple.strength,5);
- c.cycleWindEffect();assert.equal(c.windMode,true);
+ c.cycleWindEffect();assert.equal(c.windSettings.mode,'paint');assert.equal(c.windSettings.colorSpan,2.5);
+ assert.equal(c.windSettings.modes.ripple.strength,5);
  assert.equal(c.windMode,true);assert.equal(c.isLifePlaying,true);assert.equal(c.symmetryMode,'horizontal');
- assert.deepEqual(events,['commit','save','ui','commit','save','ui',false,'wind-ui',true]);
- c.brushWindExperiment=true;
- c.windSettings=selectWindMode(c.windSettings,'paint');
- events.length=0;
- for(const mode of ['ripple','displace','paint']){
-  c.cycleWindEffect();
-  assert.equal(c.windSettings.mode,mode);
-  assert.equal(c.windMode,true);
- }
  assert.deepEqual(events,['commit','save','ui','commit','save','ui','commit','save','ui']);
 });
 test('down swipe uses the existing empty-brush reset, preserving size, symmetry, board and running simulation',()=>{
