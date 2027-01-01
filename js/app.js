@@ -1068,20 +1068,6 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
 
 
 
-      function renderPulseSignals(target, width, height) {
-        if(!pulseRules.showPulses)return;
-        const state=armedSimulation==='pulseSparks'?pulseState:armedSimulation==='spiral'&&spiralMode==='pulse_sparks'?spiralRules.pulseState:null;
-        if(state?.n!==n)return;
-        const gap=getRenderedSeparatorWidth();
-        const size = Math.max(0,(Math.min(width,height)-(n-1)*gap)/n), pitch = size+gap;
-        target.save(); target.fillStyle='rgba(255,244,190,.7)';
-        const dot=Math.max(.6,size*.2);
-        for (const [index] of state.front) {
-            if (boardState[index]?.isGold) continue;
-            target.fillRect(index%n*pitch+(size-dot)/2,Math.floor(index/n)*pitch+(size-dot)/2,dot,dot);
-        }
-        target.restore();
-      }
 
       function updateTreeGrowthDebug(){if(!treeGrowthDebug)return;const active=armedSimulation==='tree'&&experimentalSimulations.visible('tree')&&experimentalSimulations.visible('treeGrowthDebug');treeGrowthDebug.update(active?{enabled:true,active:true,state:treeState,rules:getTreeRules(),playing:isLifePlaying}:{enabled:false,active:false});}
       const polyrhythmLuminance = (r,g,b) => .2126*r + .7152*g + .0722*b;
@@ -1173,7 +1159,6 @@ function renderBoard(targetCtx, width, height, timestamp = performance.now(), sm
         polyrhythmPaletteFrameVisible=paletteFrame;
         canvas.classList.toggle('polyrhythm-palette-frame',paletteFrame);
         if (history?.frames < 2) history.frames++;
-        renderPulseSignals(ctx, width, height);
         if (!paletteFrame) softBloom?.draw();
       }
 
@@ -5147,15 +5132,6 @@ function setPulseCollisionNeighborMode(value) {
     settingsProfiles?.savePulseCycle();
 }
 
-function setPulseVisibility(visible) {
-    pulseRules.showPulses = visible;
-    if (armedSimulation === 'pulseSparks' || (armedSimulation === 'spiral' && spiralMode === 'pulse_sparks')) {
-        renderToScreen(null);
-    }
-    persistWorkspaceSettings(getWorkspaceSettings());
-    settingsProfiles?.scheduleCapture();
-}
-
 function savePulseSettings(slots,index,sources,controlPresets,presets,behavior) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     pulseCycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources,presets});
@@ -7923,8 +7899,6 @@ else if (action.eventName === 'Invert Colors') {
             setPulseCollisionNeighborMode,
             getTuringRuntimeHistory: () => turingRuntimeHistoryEnabled,
             setTuringRuntimeHistory,
-            getPulseVisibility: () => pulseRules.showPulses,
-            setPulseVisibility,
             refreshLuminanceAnchor: () => luminanceAnchorPreference?.refresh(),
             syncLuminanceAnchor: () => {
                 luminanceAnchorPreference?.sync();

@@ -918,11 +918,9 @@ try {
   };
   await openPulseFeatures();
   assert.equal(await intervalInput.inputValue(),'8');
-  assert.equal(await visibilityToggle.isChecked(),false,'pulse display defaults off');
-  await tap('#pulseShowPulsesToggle');
-  assert.equal(await visibilityToggle.isChecked(),true);
+  assert.equal(await visibilityToggle.count(),0);
   await tap('#btnTechnicianCloseTop');
-  assert.equal((await rules()).showPulses,true,'Technicians applies the display setting immediately');
+  assert.equal((await rules()).showPulses,false);
   await swipe();
   assert.equal(await page.locator('#pulse-emission-cooldown').inputValue(),'60');
   await tap('[data-pulse-control-preset="0"]');
@@ -1065,7 +1063,7 @@ try {
   assert.equal(await impactValue('[data-pulse-step="primeFibonacci"]'),'-7');
   assert.equal(await impactValue('[data-pulse-step="fibonacciFibonacci"]'),'8');
   await tap('[data-pulse-preset="fibonacciEcho"]');await tap('#pulseSettingsDialog [type="submit"]');
-  await swipe();await tap('[data-pulse-preset="interactions"]');assert.equal((await rules()).showPulses,true,'preset keeps visibility preference');
+  await swipe();await tap('[data-pulse-preset="interactions"]');assert.equal((await rules()).showPulses,false,'preset leaves signal markers off');
   assert.equal(await page.locator('[data-pulse-source="prime"]').getAttribute('aria-pressed'),'true','the named preset restores its edited sources');
   assert.equal(await page.locator('[data-pulse-source="fibonacci"]').getAttribute('aria-pressed'),'true');
   assert.equal(await impactValue('[data-pulse-step="primeFibonacci"]'),'-7');
@@ -1109,7 +1107,7 @@ try {
   await page.evaluate(()=>document.getElementById('btnProfileSave').click());
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[1].click());assert.deepEqual(await rules(),INITIAL_PULSE_RULES,'other profile starts with Together');
   await page.evaluate(()=>document.querySelectorAll('[data-profile-choice]')[0].click());assert.equal((await rules()).primeFibonacci,3,'profile retains custom rules');assert.equal((await rules()).offsetMode,'accumulate');
-  await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primeFibonacci,3,'reopen retains saved profile rules');assert.equal((await rules()).emissionInterval,32);assert.equal((await rules()).showPulses,true);
+  await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);assert.equal((await rules()).primeFibonacci,3,'reopen retains saved profile rules');assert.equal((await rules()).emissionInterval,32);assert.equal((await rules()).showPulses,false);
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));await page.evaluate(()=>spiralTest.setup());
   for(let i=0;i<3&&!await page.locator('#btnPulseSparks').isVisible();i++){await tap('#btnEvolutionDrawerInternal');await page.waitForTimeout(350);}
   await tap('#btnPulseSparks');await swipe();await page.waitForTimeout(350);const fields=await page.locator('[data-steps] output:visible').evaluateAll(outputs=>outputs.map(output=>output.getBoundingClientRect().left));assert(Math.max(...fields)-Math.min(...fields)<2,'numeric controls align in one column');assert(await page.locator('#pulseSettingsDialog').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1),'no horizontal overflow');await page.screenshot({path:path.join(artifacts,config.lang+'-standalone-settings.png')});await tap('#pulseSettingsDialog [data-cancel]');

@@ -760,6 +760,8 @@ An ignition pass operates when the input has between one and 149 active cells. I
 
 Default rules correspond to Harmony. Presets are centralized in `CHI_FLOW_PRESETS` in `constants.js`; the low-level fallback is Yours → Ripples → Nova. Factory profile 1 overrides it with Nova → Harmony → Ripples. Saved cycles that still match the former Topography factory sequence receive Nova in the first slot. Profile 2 uses Harmony → Ripples → Alexis. Profile 3 uses Electric → Harmony → Alexis at 400% reach. The user can replace any of those positions without changing the engine ID.
 
+Earth Pulse draws color changes without front markers. Older stored signal visibility values are accepted and ignored during display.
+
 ### 7. Turing Patterns (Reaction-Diffusion)
 
 **File:** `js/simulations/turing.js`

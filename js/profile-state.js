@@ -791,8 +791,8 @@ export function createProfileState(initial, storage) {
                 if (cycle) saved.cycles.pulseSparks = clone(cycle);
                 else delete saved.cycles.pulseSparks;
                 if (current.settings.pulseControlPresets) saved.pulseControlPresets = clone(current.settings.pulseControlPresets);
-                const {emissionInterval, showPulses} = saved.rules.pulseSparks ?? INITIAL_PULSE_RULES;
-                saved.rules.pulseSparks = {...(current.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES),emissionInterval,showPulses};
+                const {emissionInterval} = saved.rules.pulseSparks ?? INITIAL_PULSE_RULES;
+                saved.rules.pulseSparks = {...(current.settings.rules.pulseSparks ?? INITIAL_PULSE_RULES),emissionInterval};
             }
             if (!savePulseCycle && equal(profile.draft, draft)) return false;
             profile.draft = draft;

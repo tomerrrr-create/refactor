@@ -677,7 +677,6 @@ export const translations = {
   help_pulseSparks: earthPulseName,
   spiral_pulse_sparks: earthPulseName,
   pulse_description: simulationSettingsHelpCopy.pulseSparks,
-  pulse_show_signals: {"en":"Show pulses","he":"הצגת פולסים","ru":"Показывать импульсы","nl":"Pulsen tonen"},
   pulse_collision_neighbors: {en:"Collision neighbors",he:"שכנים מושפעים בהתנגשות",ru:"Соседи при столкновении",nl:"Buren bij botsingen"},
   pulse_neighbors_all: {en:"All neighbors",he:"כל השכנים",ru:"Все соседи",nl:"Alle buren"},
   pulse_neighbors_farthest: {en:"Farthest color",he:"השכן הכי רחוק בצבע",ru:"Самый далёкий цвет",nl:"Verste kleur"},

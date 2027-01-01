@@ -1033,7 +1033,7 @@ test('factory cycle and three-slot profile migration preserve custom assignments
   sources:['interactions','fibonacciEcho','custom-2'],index:0
  });
  assert.deepEqual(migrated.rules.pulseSparks,
-  validatePulseRules({...PULSE_PRESETS.interactions,showPulses:true,emissionInterval:19}));
+  validatePulseRules({...PULSE_PRESETS.interactions,showPulses:false,emissionInterval:19}));
 });
 
 test('previous four-slot profiles refresh the factory order and retain custom positions',()=>{

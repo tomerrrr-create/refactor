@@ -129,6 +129,7 @@ export function pulseNeighborPreference(mode) {
 export function validatePulsePreferences(value = INITIAL_PULSE_RULES) {
     const rules = validatePulseRules(value);
     delete rules.lotusTrailVersion;
+    rules.showPulses = false;
     rules.collisionNeighborMode = pulseNeighborPreference(rules.collisionNeighborMode);
     if (!Object.hasOwn(value,'emissionLimit')) rules.emissionLimit = INITIAL_PULSE_RULES.emissionLimit;
     if (!Object.hasOwn(value,'emissionCooldown')) rules.emissionCooldown = INITIAL_PULSE_RULES.emissionCooldown;
