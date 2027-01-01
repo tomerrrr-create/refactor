@@ -2,13 +2,11 @@
 import { COMBINED_PATTERN_MEMBERS } from './evolution-drawer-settings.js';
 
 // Browser storage preserves the legacy preference and defaults for older profiles.
-export const DEFAULT_EXPERIMENT_VISIBILITY = Object.freeze({ breathe:false, tree:true, treeVariants:false, treeGrowthDebug:false, polyrhythmCircles:true });
+export const DEFAULT_EXPERIMENT_VISIBILITY = Object.freeze({ breathe:false, treeGrowthDebug:false, polyrhythmCircles:true });
 const PATTERNS_COMBINED = { id:'patternsCombined', key:'drawer_patterns_combined', defaultVisible:true };
 export const EXPERIMENTAL_SIMULATIONS = Object.freeze([
     {id:'breathe',button:'btnShowBreatheMenu',key:'tooltip_breathe',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.breathe},
-    {id:'tree',button:'btnTree',category:'tree',key:'tree_enabled',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.tree},
-    {id:'treeVariants',category:'tree',requires:'tree',key:'tree_comparison_modes',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeVariants},
-    {id:'treeGrowthDebug',category:'tree',requires:'tree',key:'tree_growth_log',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug},
+    {id:'treeGrowthDebug',key:'tree_growth_log',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug},
     {id:'polyrhythmCircles',button:'btnPolyrhythmCircles',key:'polyrhythm_dual_mode',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.polyrhythmCircles},
     PATTERNS_COMBINED
 ].map(Object.freeze));
@@ -38,19 +36,19 @@ export function createExperimentalSimulationFlags({storage}={}) {
     };
 }
 export function initializeExperimentalSimulationControls({flags,getText,onLanguageChange,canChange,onChange}) {
-    const featureHost=document.getElementById('experimentalSimulationControls'),treeHost=document.getElementById('treeExperimentalControls'),labels=[];
-    const editable=entry=>canChange()&&(!entry.requires||flags.visible(entry.requires));
+    const featureHost=document.getElementById('experimentalSimulationControls'),labels=[];
+    const editable=canChange;
     for(const entry of EXPERIMENTAL_SIMULATIONS){
         const row=document.createElement('label');row.className='technician-option technician-switch-option';
         const label=document.createElement('span');label.className='technician-effect-heading';
         const input=document.createElement('input');input.id=entry.id+'ExperimentToggle';input.type='checkbox';input.className='technician-switch';input.setAttribute('role','switch');
         input.addEventListener('change',()=>{
-            if(editable(entry)){flags.set(entry.id,input.checked);onChange(entry.id,input.checked);}
+            if(editable()){flags.set(entry.id,input.checked);onChange(entry.id,input.checked);}
             refresh();
         });
-        row.append(label,input);(entry.category==='tree'?treeHost:featureHost).append(row);labels.push({entry,label,input});
+        row.append(label,input);featureHost.append(row);labels.push({entry,label,input});
     }
-    function refresh(){for(const {entry,label,input}of labels){label.textContent=getText(entry.key);input.checked=flags.visible(entry.id);input.disabled=!editable(entry);}}
+    function refresh(){for(const {entry,label,input}of labels){label.textContent=getText(entry.key);input.checked=flags.visible(entry.id);input.disabled=!editable();}}
     document.getElementById('technicianDialog').addEventListener('toggle',refresh);
     onLanguageChange(refresh);refresh();
     return refresh;

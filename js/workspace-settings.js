@@ -41,7 +41,7 @@ export function defaultSimulationPreferences() {
         resonanceCycle: [...DEFAULT_RESONANCE_CYCLE], circularCycle: [...DEFAULT_VORTICES_CYCLE],
         magnetAnchorLimit: DEFAULT_MAGNET_ANCHOR_PREFERENCE, wind: normalizeWindSettings(),
         breatheVisible: DEFAULT_EXPERIMENT_VISIBILITY.breathe,
-        treeVisible: DEFAULT_EXPERIMENT_VISIBILITY.tree, treeVariantsVisible: DEFAULT_EXPERIMENT_VISIBILITY.treeVariants, treeGrowthDebug: DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug,
+        treeGrowthDebug: DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug,
         fibonacciColorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE, fibonacciCrystal: { ...DEFAULT_CRYSTAL_PREFERENCES },
         fibonacciRecursive: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS },
         fibonacciCornerRoundness: DEFAULT_CORNER_ROUNDNESS, fibonacciBloomRotation: DEFAULT_BLOOM_ROTATION, fibonacciSmartSources: true, fibonacciSourceCount: 2,
@@ -133,13 +133,13 @@ function validateSimulationPreferences(value) {
             result.fibonacciMaps[mode] = validateMapSettings(mode, settings);
         }
     }
-    for (const key of ['breatheVisible', 'treeVisible', 'treeVariantsVisible', 'treeGrowthDebug', 'polyrhythmDualMode', 'rememberSimulationModes']) {
+    for (const key of ['breatheVisible', 'treeGrowthDebug', 'polyrhythmDualMode', 'rememberSimulationModes']) {
         if (!Object.hasOwn(value, key)) continue;
         if (typeof value[key] !== 'boolean') throw new Error('Invalid simulation preference: ' + key);
         result[key] = value[key];
     }
     let retiredCount = 0;
-    for (const key of ['geometricFlowVisible', 'fibonacciVisible', 'patternsVisible', 'fibonacciEightNeighbors', 'fibonacciWrapEdges', 'polyrhythmCoordinated', 'polyrhythmAnimateTiles']) {
+    for (const key of ['geometricFlowVisible', 'fibonacciVisible', 'patternsVisible', 'treeVisible', 'treeVariantsVisible', 'fibonacciEightNeighbors', 'fibonacciWrapEdges', 'polyrhythmCoordinated', 'polyrhythmAnimateTiles']) {
         if (!Object.hasOwn(value, key)) continue;
         if (typeof value[key] !== 'boolean') throw new Error('Invalid retired simulation preference: ' + key);
         retiredCount++;

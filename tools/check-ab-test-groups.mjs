@@ -21,7 +21,7 @@ const groups={
  technicianColorEntry:['compactColorsToggle','luminanceAnchorToggle'],
  technicianModesEntry:['simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
  technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
- technicianFeaturesEntry:['breatheExperimentToggle','polyrhythmCirclesExperimentToggle','patternsCombinedExperimentToggle','turingRuntimeHistoryToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
+ technicianFeaturesEntry:['breatheExperimentToggle','treeGrowthDebugExperimentToggle','polyrhythmCirclesExperimentToggle','patternsCombinedExperimentToggle','turingRuntimeHistoryToggle']
 };
 try {
  for (const touch of [false,true]) {
@@ -83,26 +83,25 @@ try {
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
   const settings=await page.evaluate(()=>abTest.settings());
   assert.deepEqual(await page.locator('#abTestSettings > details').evaluateAll(es=>es.map(e=>e.id)),Object.keys(groups));
-  assert.deepEqual(await page.locator('#featureSettings > details').evaluateAll(es=>es.map(e=>e.id)),['pulseFeatureSettings','treeFeatureSettings']);
+  assert.deepEqual(await page.locator('#featureSettings > details').evaluateAll(es=>es.map(e=>e.id)),['pulseFeatureSettings']);
   assert.equal(await page.locator('#abTestSettings details[open]').count(),0);
   for (const [id,controls] of Object.entries(groups)) {
    assert.deepEqual(await page.locator('#'+id+' input[type=checkbox]').evaluateAll(es=>es.map(e=>e.id)),controls);
    const summary=page.locator('#'+id+' > summary');
    if(touch)await tap(summary);else {await summary.focus();await page.keyboard.press('Enter');}
    if(id==='technicianFeaturesEntry'){
-    assert(await page.locator('#treeExperimentToggle').isHidden());
-    await tap(page.locator('#btnConfigureTree'));
-    assert.deepEqual(await page.locator('#treeExperimentalControls label > span').allTextContents(),['Enabled','Comparison','Growth Log']);
+    assert.equal(await page.locator('#treeFeatureSettings, #treeExperimentToggle, #treeVariantsExperimentToggle').count(),0);
+    assert.equal(await page.locator('label:has(#treeGrowthDebugExperimentToggle) > span').textContent(),'Tree Growth Log');
     assert(await page.locator('#pulseShowPulsesToggle').isHidden());
     await tap(page.locator('#pulseFeatureSettings > summary'));
    }
    for(const control of controls)assert(await page.locator('#'+control).isVisible(),control+' accessible');
   }
-  assert.equal(await page.locator('#abTestSettings > details[open]').count(),5,'groups stay independently open');
+  assert.equal(await page.locator('#abTestSettings > details[open]').count(),4,'groups stay independently open');
   assert.deepEqual(await page.evaluate(()=>abTest.settings()),settings,'opening groups changes no preferences');
-  assert(!(await page.locator('#introShowToggle').isDisabled()));
+  assert.equal(await page.locator('#introShowToggle, #btnOpenStartupChoices, #skipOpeningChoiceToggle').count(),0);
   assert.equal(await page.locator('#introQuickStartToggle').count(),0);
-  for(const id of ['introShowToggle','evolutionOrientedLayoutToggle'])assert.equal(await page.locator('#'+id).locator('..').locator('.technician-badge svg').count(),1);
+  for(const id of ['evolutionOrientedLayoutToggle'])assert.equal(await page.locator('#'+id).locator('..').locator('.technician-badge svg').count(),1);
   await page.locator('#compactColorsToggle').uncheck();
   await page.locator('#simulationStripAutoplayToggle').check();
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
@@ -141,7 +140,7 @@ try {
   assert.equal(await page.locator('#workspaceResetStatus').getAttribute('data-debug-text'),'workspace_reset_done');
   assert.notEqual((await page.evaluate(()=>abTest.settings())).startup.boardSize,149);
   const duplicateIds=await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return ids.filter((id,i)=>ids.indexOf(id)!==i);});assert.deepEqual(duplicateIds,[]);
-  assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse + keyboard')+': five A/B groups, four Settings groups, saved forms, independent expansion, intro switches, unchanged settings and persistence passed');
+  assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse + keyboard')+': four A/B groups, four Settings groups, saved forms, independent expansion, unchanged settings and persistence passed');
   await context.close();
  }
 } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
