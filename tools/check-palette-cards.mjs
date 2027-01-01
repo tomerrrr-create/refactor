@@ -157,7 +157,8 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
   [83,'Porcelain Signal',64,'extended'],
   [84,'Tidal Clay',264,'continuous'],
   [85,'Winter of Japan',264,'continuous'],
-  [86,'Childhood in Gothenburg',264,'continuous','🚋']
+  [86,'Childhood in Gothenburg',264,'continuous','🚋'],
+  [87,'Forest Light',264,'continuous','🌿']
  ]){
   await page.evaluate(()=>paletteTest.open());
   await page.locator('#paletteModal [data-palette-group="'+group+'"]').click();

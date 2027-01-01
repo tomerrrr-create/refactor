@@ -62,7 +62,8 @@ test('active palettes retain stable recording identities and group sizes', () =>
         [83, 'Porcelain Signal', 64, 'extended'],
         [84, 'Tidal Clay', 264, 'continuous'],
         [85, 'Winter of Japan', 264, 'continuous'],
-        [86, 'Childhood in Gothenburg', 264, 'continuous']
+        [86, 'Childhood in Gothenburg', 264, 'continuous'],
+        [87, 'Forest Light', 264, 'continuous']
     ]) {
         const palette = PALETTES[index];
         assert.equal(palette.originalName, name);
@@ -70,6 +71,17 @@ test('active palettes retain stable recording identities and group sizes', () =>
         assert.equal(new Set(palette.colors).size, count);
         assert.ok(palette.colors.every(color => /^#[0-9A-F]{6}$/.test(color)));
         assert.deepEqual(PALETTE_GROUPS.filter(item => item.indexes.includes(index)).map(item => item.id), [group]);
+    }
+});
+
+test('Forest Light stays green from its deepest shadows to its lightest leaves', () => {
+    const {colors} = PALETTES.find(palette => palette.originalName === 'Forest Light');
+    for (const color of colors) {
+        const rgb = Number.parseInt(color.slice(1), 16);
+        const red = rgb >> 16;
+        const green = (rgb >> 8) & 255;
+        const blue = rgb & 255;
+        assert.ok(green > red && green > blue, color);
     }
 });
 
