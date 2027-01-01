@@ -169,15 +169,18 @@ try {
                 const toolbar = note.locator('xpath=preceding-sibling::*[1]');
                 const liveBefore = await page.evaluate(key=>simulationHelpTest.liveCycle(key), key);
                 const slot = toolbar.locator('[data-cycle-slot]');
-                const detail = note.locator('.simulation-settings-help-detail');
                 const after = frames.last();
                 await tap(slot.nth(0));
                 const firstSample = await after.getAttribute('src');
-                const firstDetail = await detail.textContent();
                 await tap(slot.nth(1));
                 assert.equal(await slot.nth(1).getAttribute('aria-pressed'), 'true');
                 assert.equal(await after.getAttribute('src'), firstSample);
-                assert.notEqual(await detail.textContent(), firstDetail);
+                assert.equal(await note.locator('p').count(), 1, key+' intro contains only the original copy');
+                const resetStyle = await toolbar.locator('.cycle-reset-dot').evaluate(button=>{
+                    const dot = getComputedStyle(button, '::before');
+                    return [dot.content, dot.width, dot.height, dot.borderRadius, dot.backgroundColor];
+                });
+                assert.deepEqual(resetStyle,['""','6px','6px','50%','rgb(213, 170, 72)']);
                 const fields = key === 'gameOfLife' ? {birth:'#golBirthChipsContainer', survival:'#golSurvivalChipsContainer'} :
                     {awakening:'#chiAwakeningChipsContainer', flow:'#chiFlowChipsContainer'};
                 for (const [field, selector] of Object.entries(fields)) {
@@ -192,6 +195,7 @@ try {
                 assert.deepEqual(liveAfter,liveBefore,key+' cycling only updates the draft');
             }
             if (key === 'spiral') {
+                assert.equal(await note.locator('xpath=..').locator('h2').textContent(), 'The Orb');
                 const toolbar = note.locator('xpath=preceding-sibling::*[1]');
                 const diamond = toolbar.locator('[data-method=radial]');
                 const octagon = toolbar.locator('[data-method=down]');
@@ -269,6 +273,7 @@ try {
         await row.locator('[data-method=turbine2]').waitFor({state:'visible'});
         assert.equal(await row.locator('.cycle-slot-button:visible').count(), 5);
         assert.equal(await row.locator('input:visible').count(), 0);
+        assert.equal(await page.locator('#geometricFlowCycleHint').textContent(), translations.expanded_geometric_flow_order[lang]);
         for (const shape of ['turbine2','black_hole','pinwheel']) {
             await tap(row.locator(`[data-method="${shape}"]`));
             assert.equal(await geom.locator('.simulation-settings-help-copy').textContent(),copy.spiral[lang]);

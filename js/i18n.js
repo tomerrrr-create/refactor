@@ -378,8 +378,13 @@ export const translations = {
   magnet_method_cosmic_magnet: {en:'Cosmic',he:'קוסמי',ru:'Космический',nl:'Kosmisch'},
   magnet_method_time_magnet: {en:'Time Magnet',he:'מגנט זמן',ru:'Магнит времени',nl:'Tijdmagneet'},
   magnet_method_expand: {en:'Expand',he:'התרחבות',ru:'Расширение',nl:'Uitbreiden'},
-  expanded_geometric_flow: {en:'Expanded Geometric Flow',he:'Geometric Flow מורחב',ru:'Расширенный геометрический поток',nl:'Uitgebreide geometrische stroom'},
-  expanded_geometric_flow_order: {en:'Expanded Geometric Flow sets the toolbar order.',he:'Geometric Flow מורחב קובע את הסדר בסרגל.',ru:'Порядок задаёт расширенный геометрический поток.',nl:'Uitgebreide geometrische stroom bepaalt de volgorde.'},
+  expanded_geometric_flow: {en:'Expanded Orb Cycle',he:'סייקל מורחב של The Orb',ru:'Расширенный цикл The Orb',nl:'Uitgebreide cyclus van The Orb'},
+  expanded_geometric_flow_order: {
+      en:'The five shapes cycle in a fixed order. Turn off Expanded Orb Cycle in Debug to choose which shapes to include.',
+      he:'חמש הצורות מתחלפות בסדר קבוע. כדי לבחור אילו צורות ייכללו בסייקל, כבו את הסייקל המורחב של The Orb בתפריט הטכנאים.',
+      ru:'Пять фигур сменяются в фиксированном порядке. Чтобы выбрать фигуры для цикла, отключите расширенный цикл The Orb в меню отладки.',
+      nl:'De vijf vormen volgen een vaste volgorde. Schakel de uitgebreide cyclus van The Orb uit in het debugmenu om vormen te kiezen.'
+  },
   expanded_circular_order: {en:'Turbine is in the toolbar cycle. Select another mode here to try it.',he:'טורבינה נמצאת בסייקל. כאן אפשר להתנסות במצב נוסף.',ru:'В цикл входит турбина. Здесь можно выбрать другой режим.',nl:'Turbine staat in de cyclus. Kies hier een andere modus om die te proberen.'},
   fluid_presets: {en:'Presets',he:'פריסטים',ru:'Предустановки',nl:'Voorinstellingen'},
   fluid_preset_custom: {en:'Custom',he:'מותאם אישית',ru:'Свои настройки',nl:'Aangepast'},
@@ -605,7 +610,7 @@ export const translations = {
   settings_load_error: {"en": "Could not load these settings. Nothing was changed.", "he": "לא ניתן לטעון את ההגדרות. דבר לא השתנה.", "ru": "Не удалось загрузить настройки. Ничего не изменено.", "nl": "Instellingen konden niet worden geladen. Niets is gewijzigd."},
   settings_save_error: {"en": "Could not save settings. Try again.", "he": "לא ניתן לשמור הגדרות. נסו שוב.", "ru": "Не удалось сохранить настройки. Повторите попытку.", "nl": "Instellingen konden niet worden opgeslagen. Probeer opnieuw."},
 
-  spiral_modal_title: {en: "Geometric Flow", he: "זרימה גאומטרית", ru: "Геометрический поток", nl: "Geometrische stroming"},
+  spiral_modal_title: {en: "The Orb", he: "The Orb", ru: "The Orb", nl: "The Orb"},
   spiral_method_label: {en:"Shape",he:"צורה",ru:"Форма",nl:"Vorm"},
   spiral_vortex: {"en": "Vortex", "he": "מערבולת", "ru": "Вихрь", "nl": "Draaikolk"},
   spiral_a: {"en": "Experiment A", "he": "ניסוי A", "ru": "Эксперимент A", "nl": "Experiment A"},
@@ -789,7 +794,7 @@ export const translations = {
   help_contour_action: {"en":"Contours\nTap to trace color boundaries. ","he":"קווי מתאר\nלחצו כדי לשרטט גבולות בין צבעים.","ru":"Контуры\nНажмите, чтобы обвести границы цветов.","nl":"Contouren\nTik om kleurgrenzen te tekenen."},
   help_contour: {"en":"Branches\nLet colors grow into branches.","he":"ענפים\nתנו לצבעים לצמוח לענפים.","ru":"Ветви\nПусть цвета разрастаются в ветви.","nl":"Takken\nLaat kleuren uitgroeien tot takken."},
   help_magnet: {"en":"Magnet\nLet colors gather around anchors.\n","he":"מגנט\nתנו לצבעים להתאסף סביב עוגנים.","ru":"Магнит\nПусть цвета собираются вокруг якорей.","nl":"Magneet\nLaat kleuren zich rond ankers verzamelen."},
-  help_spiral: {"en":"Geometric Flow\nLet colors follow a shape.\nTap: next shape. Swipe up: choose shapes.","he":"זרימה גאומטרית\nתנו לצבעים לעקוב אחר צורה.\nלחיצה: הצורה הבאה. החליקו למעלה: בחירת צורות.","ru":"Геометрический поток\nПусть цвета следуют форме.\nНажатие: следующая форма. Проведите вверх: выбор форм.","nl":"Geometrische stroom\nLaat kleuren een vorm volgen.\nTik: volgende vorm. Veeg omhoog: vormen kiezen."},
+  help_spiral: {"en":"The Orb\nLet colors follow a shape.\nTap: next shape. Swipe up: choose shapes.","he":"The Orb\nתנו לצבעים לעקוב אחר צורה.\nלחיצה: הצורה הבאה. החליקו למעלה: בחירת צורות.","ru":"The Orb\nПусть цвета следуют форме.\nНажатие: следующая форма. Проведите вверх: выбор форм.","nl":"The Orb\nLaat kleuren een vorm volgen.\nTik: volgende vorm. Veeg omhoog: vormen kiezen."},
   help_sim_settings: {"en": "Evolution settings\nAdjust how the selected evolution behaves.", "he": "הגדרות אבולוציה\nשינוי אופן הפעולה של האבולוציה שנבחרה.", "ru": "Настройки эволюции\nИзменить поведение выбранной эволюции.", "nl": "Evolutie-instellingen\nPas het gedrag van de gekozen evolutie aan."},
   help_step: {"en":"Step\nAdvance one generation.","he":"צעד\nהתקדמו דור אחד.","ru":"Шаг\nПерейдите на одно поколение вперёд.","nl":"Stap\nGa één generatie vooruit."},
   help_sort: {"en":"Color order\nColors follow only the rules of order: they can be organized by luminance, rainbow order, warmth and more.\nTap: next method. Swipe up or sideways, or hold to explore more.","he":"סדר צבעים\nלצבעים יש רק כללי סדר: אפשר לסדר אותם לפי בהירות, צבעי הקשת, חום ועוד.\nלחיצה: השיטה הבאה. החליקו למעלה או לצדדים, או החזיקו כדי לגלות עוד.","ru":"Порядок цветов\nЦвета следуют лишь правилам порядка: их можно упорядочить по яркости, радуге, теплоте и другим признакам.\nНажатие: следующий метод. Проведите вверх, в сторону или удерживайте, чтобы открыть больше.","nl":"Kleurvolgorde\nKleuren volgen alleen de regels van ordening: op helderheid, regenboogvolgorde, warmte en meer.\nTik: volgende methode. Veeg omhoog of opzij, of houd ingedrukt om meer te ontdekken."},
@@ -1094,7 +1099,7 @@ turing_preset_cells: { en: "Cells", he: "תאים", ru: "Клетки", nl: "Cel
   turing_preset_chaos: { en: "Chaos", he: "כאוס", ru: "Хаос", nl: "Chaos" },
 turing_preset_waves: { en: "Waves", he: "גלים", ru: "Волны", nl: "Golven" },
   
-  tooltip_spiral: {en:"Geometric Flow",he:"זרימה גאומטרית",ru:"Геометрический поток",nl:"Geometrische stroming"},
+  tooltip_spiral: {en:"The Orb",he:"The Orb",ru:"The Orb",nl:"The Orb"},
   magnet_modal_title: {en: "Magnet", he: "מגנט", ru: "Магнит", nl: "Magneet"},
   magnet_mode_label: { en: "Magnet Type", he: "סוג המגנט", ru: "Тип магнита", nl: "Type magneet" },
   magnet_anchor_label: { en: "Anchor Color", he: "צבע עוגן", ru: "Цвет якоря", nl: "Anker kleur" },

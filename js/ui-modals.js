@@ -10,7 +10,6 @@ import { initializeBrushPicker } from './brush-picker.js';
 import { transitionPickerDialog, finishPickerDialogTransition } from './picker-dialog-transition.js';
 import { bindColorPageSwipe } from './color-page-swipe.js';
 import { brushSizeLabel } from './brush-footprint.js';
-import { updateCycleSettingsHelp } from './simulation-settings-help.js';
 import { initializeEvolutionTuningModals } from './evolution-tuning-modals.js';
 import { initializeSeparatorCycleModal } from './separator-cycle-modal.js';
 import { initializeErosionModal } from './erosion-modal.js';
@@ -456,7 +455,6 @@ function updateActiveChiPresetButton() {
             }
         }
         updateChiPresetButtons(activeId);
-        updateCycleSettingsHelp(app.dom.chiFlowSettingsModal, {awakening:tempChiAwakening, flow:tempChiFlow});
         chiCycleMembership?.refresh();
     }
 
@@ -1339,7 +1337,6 @@ function updateActivePresetButton() {
     }
   }
   golCycleMembership?.refresh();
-  updateCycleSettingsHelp(app.dom.gameOfLifeSettingsModal, readGolCycleRules());
 }
 
 // 3. עדכון פונקציית applyGolPreset הקיימת

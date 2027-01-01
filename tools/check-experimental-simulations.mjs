@@ -124,7 +124,7 @@ try{for(const touch of [false,true]){
  assert(await geometric.isVisible());
  assert.equal(await page.locator('#btnNetwork').getAttribute('data-evolution-slot'),'13');
  assert.equal(await geometric.getAttribute('data-evolution-slot'),'19');
- assert.equal(await geometric.getAttribute('aria-label'),touch?'זרימה גאומטרית':'Geometric Flow');
+ assert.equal(await geometric.getAttribute('aria-label'),'The Orb');
  for(const [icon,engine] of [['Radial','spiral'],['Down','spiral'],['B','gravitationalSort']]){
   await geometric.click();assert.equal((await state()).armed,engine);assert(await page.locator('#iconSpiral'+icon).isVisible());
  }

@@ -4192,25 +4192,6 @@ p.simulation-settings-help-copy {
     font-size:14px;
     line-height:1.5;
 }
-.simulation-settings-help-detail {
-    display:flex;
-    flex-wrap:wrap;
-    gap:2px 12px;
-    margin:4px 0 0;
-    font-size:12px;
-    line-height:1.4;
-    color:#544631;
-}
-.simulation-settings-help-detail:empty { display:none; }
-:is(#golCycleToolbar, #chiCycleToolbar) .cycle-reset-dot::before {
-    content:'↺';
-    width:auto;
-    height:auto;
-    background:none;
-    box-shadow:none;
-    color:currentColor;
-    font-size:21px;
-}
 .simulation-settings-preview { margin-block-start:10px; }
 .simulation-preview-options {
     display:flex;
