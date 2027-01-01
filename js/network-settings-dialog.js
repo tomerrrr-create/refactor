@@ -1,3 +1,4 @@
+import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { LUMINANCE_SORT_ICON } from './colors.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import {
@@ -42,6 +43,7 @@ export function createNetworkSettingsDialog({ getRules, saveRules, iconButton, g
     }));
 
     function syncChoices() {
+        renderSettingsResetDot(reset, getText, settingsMatch(draft, DEFAULT_NETWORK_PREFERENCES));
         const background = draft.backgroundMode ?? 'auto';
         for (const button of backgroundButtons) {
             button.setAttribute('aria-pressed', String(button.dataset.networkBackground === background));
@@ -49,6 +51,7 @@ export function createNetworkSettingsDialog({ getRules, saveRules, iconButton, g
     }
 
     function syncValues() {
+        renderSettingsResetDot(reset, getText, settingsMatch(draft, DEFAULT_NETWORK_PREFERENCES));
         for (const {key,output,decrease,increase} of controls) {
             output.value = draft[key]+'%';
             decrease.disabled = draft[key]===0;
@@ -73,11 +76,11 @@ export function createNetworkSettingsDialog({ getRules, saveRules, iconButton, g
         increase.onclick = () => step(1);
     }
 
+    const reset = moveSettingsResetDot(dialog.querySelector('[data-reset]'), dialog.querySelector('.preset-cycle-toolbar'));
     function render() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('help_network');
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
-        dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
         dialog.querySelector('[data-description]').textContent = getText('network_spatial_description');

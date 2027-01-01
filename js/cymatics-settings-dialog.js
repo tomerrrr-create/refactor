@@ -1,3 +1,4 @@
+import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { RESONANCE_MAPS } from './vortices-modes.js';
 import { DEFAULT_RESONANCE_CYCLE } from './resonance-cycle.js';
 import { focusSettingsHeading } from './dialog-focus.js';
@@ -25,6 +26,7 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
     const strength=dialog.querySelector('#cymaticsStrength');
     const frequency=dialog.querySelector('#cymaticsFrequency');
     const maps=dialog.querySelector('.resonance-map-grid');
+    const defaultFrequencies=createCymaticsFrequencies(), defaultStrengths=createCymaticsStrengths();
     const mapOptions=[];
     for(const name of RESONANCE_MAPS){
         const version=CYMATICS_RESONANCE_MAPS[name];
@@ -44,9 +46,10 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
             render();
         });
     }
+    const reset=moveSettingsResetDot(dialog.querySelector('[data-reset]'), maps);
     frequency.addEventListener('input',()=>{rulesChanged=true;draft.frequency=Math.round(20*Math.pow(1000,Number(frequency.value)/1000));draftFrequencies=rememberCymaticsFrequency(draftFrequencies,draft);render();});
     const motion=dialog.querySelector('#cymaticsPhaseMotion');
-    motion.addEventListener('change',()=>{rulesChanged=true;draft.phaseMotion=motion.checked;});
+    motion.addEventListener('change',()=>{rulesChanged=true;draft.phaseMotion=motion.checked;render();});
     function render(){
         dialog.querySelector('.cymatics-phase span').textContent=getText('cymatics_phase_motion');
         motion.checked=Boolean(draft?.phaseMotion);
@@ -69,13 +72,17 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
 
         dialog.dir=getLang()==='he'?'rtl':'ltr';dialog.querySelector('h2').textContent=getText('cymatics_title');
         dialog.querySelector('label[for=cymaticsStrength]').textContent=getText('cymatics_strength');
-        for(const [s,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close']])dialog.querySelector(s).textContent=getText(key);
+        renderSettingsResetDot(reset, getText,
+            Boolean(draft.phaseMotion) === Boolean(INITIAL_CYMATICS_RULES.phaseMotion) &&
+            (!cycleDraft || settingsMatch([...cycleDraft].sort(), [...DEFAULT_RESONANCE_CYCLE].sort())) &&
+            allowedMaps.every(name => draftFrequencies[name] === defaultFrequencies[name] && draftStrengths[name] === defaultStrengths[name]));
+        for(const [s,key] of [['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close']])dialog.querySelector(s).textContent=getText(key);
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
         if(draft){strength.value=draft.strength;strength.setAttribute('aria-valuetext',draft.strength+'%');strength.style.setProperty('--range-fill',(draft.strength-10)/90*100+'%');dialog.querySelector('output[for=cymaticsStrength]').value=draft.strength+'%';}
     }
     strength.addEventListener('input',()=>{rulesChanged=true;draft.strength=Number(strength.value);draftStrengths=rememberCymaticsStrength(draftStrengths,draft);render();});
     for(const selector of ['[data-close]','[data-cancel]'])dialog.querySelector(selector).addEventListener('click',()=>dialog.close());
-    dialog.querySelector('[data-reset]').addEventListener('click',()=>{
+    reset.addEventListener('click',()=>{
         rulesChanged=true;
         const frequencies=createCymaticsFrequencies(), strengths=createCymaticsStrengths();
         for (const name of allowedMaps) {
@@ -83,8 +90,7 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
             draftStrengths[name]=strengths[name];
         }
         if (cycleDraft) cycleDraft = new Set(DEFAULT_RESONANCE_CYCLE);
-        const first = DEFAULT_RESONANCE_CYCLE[0];
-        const version = allowedMaps.some(name => CYMATICS_RESONANCE_MAPS[name] === first) ? first : draft.resonanceVersion;
+        const version = draft.resonanceVersion;
         const map = allowedMaps.find(name => CYMATICS_RESONANCE_MAPS[name] === version);
         const reset=selectCymaticsMap({...INITIAL_CYMATICS_RULES,resonanceVersion:version,
             frequency:frequencies[map], strength:strengths[map]},version,draftFrequencies,draftStrengths);

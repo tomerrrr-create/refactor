@@ -1,3 +1,4 @@
+import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { COLOR_VORTICES_CYCLE, FLUID_PRESETS, createFluidPresetPicker, fluidPresetCopy, matchingFluidPreset } from './fluid-presets.js';
 import { createSettingsRangeStepper } from './settings-range-stepper.js';
 import { focusSettingsHeading } from './dialog-focus.js';
@@ -26,14 +27,16 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
         </form>`;
     document.body.append(dialog);
     const cycle = dialog.querySelector('.preset-cycle-toolbar');
+
     const current = dialog.querySelector('.settings-cycle-current');
     const controls = dialog.querySelector('[data-ink-controls]');
     let draft;
     const fields = [];
 
     function syncSelection() {
+        renderSettingsResetDot(reset, getText, settingsMatch(draft, DEFAULT_INK_PREFERENCES));
         const preset = matchingFluidPreset('ink', draft);
-        for (const button of cycle.children) {
+        for (const button of cycle.querySelectorAll('[data-cycle-preset]')) {
             button.setAttribute('aria-pressed', String(button.dataset.cyclePreset === preset?.id));
         }
         const label = preset ? fluidPresetCopy(preset, getLang())[0] : getText('fluid_preset_custom');
@@ -68,12 +71,12 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
         cycle.append(button);
     }
 
+    const reset = moveSettingsResetDot(dialog.querySelector('[data-reset]'), cycle);
     function render() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('help_ink');
         dialog.querySelector('[data-description]').textContent = getText('ink_description');
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
-        dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
         cycle.setAttribute('aria-label', getText('tuning_mode'));

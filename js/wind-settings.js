@@ -1,3 +1,4 @@
+import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 export const WIND_SETTINGS_KEY = 'colorGridWindSettingsV1';
@@ -102,6 +103,7 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
         button.addEventListener('click', () => { if (draft) { draft = selectWindMode(draft, mode); render(); } });
         modeGroup.append(button);
     }
+    const reset = moveSettingsResetDot(dialog.querySelector('[data-reset]'), modeGroup);
     const fields = new Map();
     for (const [field, min, max, step] of [['speed', .25, 3, .25], ['range', .15, 1, .05], ['colorSpan', .25, 3, .25], ['strength', .25, 3, .25], ['trail']]) {
         const row = document.createElement('div'); row.className = 'wind-settings-field';
@@ -115,11 +117,11 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('wind_settings');
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
-        dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
+        renderSettingsResetDot(reset, getText, !draft || settingsMatch(draft, selectWindMode(DEFAULT_WIND_SETTINGS, draft.mode)));
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
         modeGroup.setAttribute('aria-label', getText('wind_mode'));
-        for (const button of modeGroup.children) {
+        for (const button of modeGroup.querySelectorAll('[data-mode]')) {
             const label = getText('wind_mode_' + button.dataset.mode);
             button.title = label; button.setAttribute('aria-label', label);
             button.setAttribute('aria-pressed', String(button.dataset.mode === draft?.mode));
@@ -148,7 +150,7 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
     const close = () => dialog.close();
     dialog.querySelector('[data-close]').addEventListener('click', close);
     dialog.querySelector('[data-cancel]').addEventListener('click', close);
-    dialog.querySelector('[data-reset]').addEventListener('click', () => { draft.modes[draft.mode] = modeValues(undefined, draft.mode); Object.assign(draft, draft.modes[draft.mode]); render(); });
+    reset.addEventListener('click', () => { draft = selectWindMode(DEFAULT_WIND_SETTINGS, draft.mode); render(); });
     dialog.querySelector('form').addEventListener('submit', event => { event.preventDefault(); onSave(normalizeWindSettings(draft)); close(); });
     dialog.addEventListener('close', () => { if (!dialog.open) { draft = null; if (trigger.isConnected) trigger.focus({ preventScroll: true }); } });
     const outside = event => { const r = dialog.getBoundingClientRect(); return event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom); };

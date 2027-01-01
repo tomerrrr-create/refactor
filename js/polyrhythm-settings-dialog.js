@@ -1,8 +1,9 @@
+import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { POLYRHYTHM_PRESETS, POLYRHYTHM_CYCLE, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
     POLYRHYTHM_MIN_BLOCK_SIZE, POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS, POLYRHYTHM_MAX_PERIMETER_WIDTH,
-    DEFAULT_POLYRHYTHM_BLOCK_GROUPS, polyrhythmUnifiedBlockGroup } from './simulations/polyrhythm.js';
+    DEFAULT_POLYRHYTHM_BLOCK_GROUPS, polyrhythmUnifiedBlockGroup, validatePolyrhythmCycle } from './simulations/polyrhythm.js';
 
 const displayOptions=[
     ['blendSharedBeat','polyrhythm_display_blend'],
@@ -94,6 +95,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     const displayInputs=[...form.querySelectorAll('[data-display-effect]')];
     const sections=[...form.querySelectorAll('[data-settings-section]')];
     const resetButton=form.querySelector('[data-reset]');
+    const factorySlots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
     const advanced=form.querySelector('[data-polyrhythm-advanced]');
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
     const currentMode = dialog.querySelector('.settings-cycle-current');
@@ -140,6 +142,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         return button;
     });
     toolbar.append(...POLYRHYTHM_CYCLE.map(position=>slotButtons[position].parentElement));
+    moveSettingsResetDot(resetButton, toolbar);
     function updateCycleMembership() {
         const count=visibleModes.filter(position=>cycleChecks[position].checked).length;
         cycleChecks.forEach((checkbox,position)=>{checkbox.disabled=!visibleModes.includes(position) || (count===1 && checkbox.checked);});
@@ -157,6 +160,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             input.valueAsNumber=Math.max(min,Math.min(max,value+delta));
             update();
             updateSummaries();
+            renderReset();
         }
         minus.onclick=()=>step(-1);
         plus.onclick=()=>step(1);
@@ -239,8 +243,33 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     disableShift.addEventListener('input',()=>{blockGroups[polyrhythmUnifiedBlockGroup(index)].disableShift=disableShift.checked;});
     centerBlocks.addEventListener('input',()=>{blockGroups[polyrhythmUnifiedBlockGroup(index)].centerBlocks=centerBlocks.checked;});
     for (const button of toneButtons) button.addEventListener('change',updatePaletteFields);
-    form.addEventListener('input',updateSummaries);
-    form.addEventListener('change',updateSummaries);
+    function refreshSettingsSummary() {
+        updateSummaries();
+        renderReset();
+    }
+    form.addEventListener('input',refreshSettingsSummary);
+    form.addEventListener('change',refreshSettingsSummary);
+    function configuredSlots() {
+        const current = readValues();
+        return slots.map((slot, position) => visibleModes.includes(position)
+            ? { ...(position === index ? current : slot), [membershipKey]:cycleChecks[position].checked }
+            : slot);
+    }
+    function renderReset() {
+        const group = polyrhythmUnifiedBlockGroup(index);
+        let atDefaults = false;
+        if (form.checkValidity()) {
+            storeBlockFields();
+            try {
+                const configured = validatePolyrhythmCycle(configuredSlots());
+                atDefaults = settingsMatch(blockGroups[group], DEFAULT_POLYRHYTHM_BLOCK_GROUPS[group])
+                    && visibleModes.every(position => settingsMatch(configured[position], factorySlots[position]));
+            } catch {
+                // Invalid drafts can still be restored.
+            }
+        }
+        renderSettingsResetDot(resetButton, getText, atDefaults);
+    }
     function readValues() {
         return {
             ...slots[index],
@@ -274,6 +303,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         updateBeatFields();
         showBlockSize();
         slotButtons.forEach((button,position)=>button.setAttribute('aria-pressed',String(index===position)));
+        renderReset();
     }
     function renderLabels() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
@@ -305,15 +335,18 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             minus.setAttribute('aria-label',getText('pulse_step_decrease')+' · '+label);
             plus.setAttribute('aria-label',getText('pulse_step_increase')+' · '+label);
         }
-        dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
+        renderReset();
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
     }
     resetButton.onclick = () => {
         const group=polyrhythmUnifiedBlockGroup(index);
         blockGroups[group]={...DEFAULT_POLYRHYTHM_BLOCK_GROUPS[group]};
-        const {enabled,enabledInDualMode}=slots[index];
-        slots[index]={...POLYRHYTHM_PRESETS[index],enabled,enabledInDualMode};
+        for (const position of visibleModes) {
+            slots[position] = structuredClone(factorySlots[position]);
+            cycleChecks[position].checked = slots[position][membershipKey] ?? slots[position].enabled;
+        }
+        updateCycleMembership();
         setValues(slots[index]);
     };
     dialog.querySelector('[data-close]').onclick = dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
@@ -321,9 +354,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     form.addEventListener('submit',event => {
         event.preventDefault();
         storeBlockFields();
-        slots[index]=readValues();
-        const configured=slots.map((slot,position)=>visibleModes.includes(position) ? {...slot,[membershipKey]:cycleChecks[position].checked} : slot);
-        if (saveCycle(configured,index,blockGroups)) dialog.close();
+        if (saveCycle(configuredSlots(),index,blockGroups)) dialog.close();
     });
     onLanguageChange(() => { if (dialog.open) renderLabels(); });
     return {

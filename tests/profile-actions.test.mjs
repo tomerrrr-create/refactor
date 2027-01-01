@@ -143,15 +143,14 @@ test('drawer defaults compare by effective layout and custom drawers autosave in
 
 
 test('profile 1 upgrades only inherited drawer slots and keeps personal arrangements', async()=>{
- const {DEFAULT_EVOLUTION_LAYOUT,moveEvolutionSlot,parkTessellationModes}=await import('../js/evolution-drawer-settings.js');
+ const {DEFAULT_EVOLUTION_LAYOUT,moveEvolutionSlot}=await import('../js/evolution-drawer-settings.js');
  const disk=storage();
  const edited=moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,0,19);
  const profiles=[0,1,2].map(index=>{
   const saved=factoryProfileSnapshot(index), draft=factoryProfileSnapshot(index);
   if(index===0) {
-   const formerCombined=parkTessellationModes(DEFAULT_EVOLUTION_LAYOUT);
-   saved.settings.evolutionSlots=formerCombined.slots;
-   saved.settings.evolutionTessellationHomes=formerCombined.homes;
+   // Version 1 profiles with no saved assignments inherited the factory layout.
+   delete saved.settings.evolutionSlots;
    draft.settings.evolutionSlots=edited;
   }
   return {saved,draft};
@@ -224,6 +223,6 @@ test('committing complete Pulse Sparks presets persists edits and resets without
  reopened=createProfileState(initial(),disk).draft();
  assert.equal(reopened.settings.cycles.pulseSparks,undefined);
  assert.equal(reopened.settings.rules.pulseSparks.primeFibonacci,INITIAL_PULSE_RULES.primeFibonacci);
- assert.equal(reopened.settings.rules.pulseSparks.emissionInterval,16);
+ assert.equal(reopened.settings.rules.pulseSparks.emissionInterval,INITIAL_PULSE_RULES.emissionInterval);
  assert.deepEqual(reopened.settings.rules.gravity,saved.settings.rules.gravity);
 });

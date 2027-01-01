@@ -47,6 +47,7 @@ test('branching changes structure, sorting preserves it; growth zero and tiny pr
 });
 test('optional Network preferences and older layouts retain their previous assignments',()=>{
  const settings=defaultWorkspaceSettings();assert(!Object.hasOwn(settings.rules,'network'));settings.rules.network={growth:80,branching:90,persistence:30};assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.network,{...settings.rules.network,mode:'spatial'});
- const legacy=[...DEFAULT_EVOLUTION_LAYOUT];[legacy[12],legacy[25]]=[legacy[25],legacy[12]];
- for(const removed of [['network'],['network','oil'],['network','oil','ink']]){const old=legacy.slice(0,20).map(id=>id==='tree'||removed.includes(id)?null:id);const migrated=validateEvolutionSlots(old);for(let i=0;i<old.length;i++)if(old[i]!==null)assert.equal(migrated[i],old[i]);assert(migrated.includes('network'));}
+ // Two-drawer files preceded Tree and Earth Pulse and still placed Breathe on a drawer.
+ const legacy=DEFAULT_EVOLUTION_LAYOUT.slice(0,20).map(id=>id==='pulseSparks'?'breathe':id==='tree'?null:id);
+ for(const removed of [['network'],['network','oil'],['network','oil','ink']]){const old=legacy.map(id=>removed.includes(id)?null:id);const migrated=validateEvolutionSlots(old);for(let i=0;i<old.length;i++)if(old[i]!==null)assert.equal(migrated[i],old[i]);assert(migrated.includes('network'));}
 });
