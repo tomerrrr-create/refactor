@@ -292,13 +292,9 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     }
     resetButton.onclick = () => {
         const group=polyrhythmUnifiedBlockGroup(index);
-        const unified=blockGroups[group].enabled;
         blockGroups[group]={...DEFAULT_POLYRHYTHM_BLOCK_GROUPS[group]};
         const {enabled,enabledInDualMode}=slots[index];
-        const preset={...POLYRHYTHM_PRESETS[index],enabled,enabledInDualMode};
-        slots[index]=unified
-            ? {...preset,rotation:{...preset.rotation,size:slots[index].rotation.size}}
-            : preset;
+        slots[index]={...POLYRHYTHM_PRESETS[index],enabled,enabledInDualMode};
         setValues(slots[index]);
     };
     dialog.querySelector('[data-close]').onclick = dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
