@@ -1,3 +1,4 @@
+import { moveSettingsResetDot, renderSettingsResetDot } from './settings-reset-dot.js';
 import { defaultTreeRulesForMode, treeControlsForMode, treePresetsForMode, validateTreeRules } from './tree-settings.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
@@ -51,6 +52,9 @@ export function createTreeSettingsDialog({
     const editedModes = new Set();
     const currentMode = () => draft.mode ?? 'classic';
     const usesAdvanced = () => presetButtons.length > 0;
+    const reset = dialog.querySelector('[data-reset]');
+    let cycleModes = [];
+    const defaultsFor = mode => validateTreeRules(defaultTreeRulesForMode(mode));
 
     // Available controls come from the selected Tree mode; each belongs to one topic.
     const bendingKeys = new Set(['bendingDelay', 'bending']);
@@ -71,7 +75,7 @@ export function createTreeSettingsDialog({
         const mode = currentMode();
         dialog.querySelector('h2').textContent = getText('help_tree');
         cycleToolbar.setAttribute('aria-label', getText('tuning_mode'));
-        for (const button of cycleToolbar.children) {
+        for (const button of cycleToolbar.querySelectorAll('[data-mode]')) {
             button.title = modeName(button.dataset.mode);
             button.setAttribute('aria-label', button.title);
             button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
@@ -81,10 +85,15 @@ export function createTreeSettingsDialog({
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
         for (const [selector, key] of [
             ['[data-cancel]', 'gs_modal_cancel'],
-            ['[type=submit]', 'gs_modal_save_close'],
-            ['[data-reset]', 'evolution_reset_default']
+            ['[type=submit]', 'gs_modal_save_close']
         ])
             dialog.querySelector(selector).textContent = getText(key);
+        const atDefaults = cycleModes.every(id => {
+            const rules = id === mode ? draft : modeDrafts.get(id) ?? getRulesForMode(id);
+            const defaults = defaultsFor(id);
+            return treeControlsForMode(id).every(({key}) => rules[key] === defaults[key]);
+        });
+        renderSettingsResetDot(reset, getText, atDefaults);
         advanced.querySelector('summary').textContent = getText('pulse_engine_tuning');
         tablist.setAttribute('aria-label', getText('tree_settings_topics'));
         tablist.dir = body.dir = dialog.dir;
@@ -166,9 +175,14 @@ export function createTreeSettingsDialog({
     // Resets edit the draft only. Submission validates it and delegates application to saveRules.
     for (const selector of ['[data-close]', '[data-cancel]'])
         dialog.querySelector(selector).addEventListener('click', () => dialog.close());
-    dialog.querySelector('[data-reset]').addEventListener('click', () => {
-        editedModes.add(currentMode());
-        draft = defaultTreeRulesForMode(draft.mode);
+    reset.addEventListener('click', () => {
+        const mode = currentMode();
+        for (const id of cycleModes) {
+            const defaults = defaultsFor(id);
+            modeDrafts.set(id, defaults);
+            editedModes.add(id);
+        }
+        draft = modeDrafts.get(mode);
         render();
     });
     dialog.querySelector('[data-reset-bending]').addEventListener('click', () => {
@@ -275,8 +289,9 @@ export function createTreeSettingsDialog({
             draft = validateTreeRules(getRules());
             modeDrafts.clear();
             editedModes.clear();
-            const modes = [...new Set([...getModes(), currentMode()])];
-            cycleToolbar.replaceChildren(...modes.map(createModeButton));
+            cycleModes = [...new Set([...getModes(), currentMode()])];
+            cycleToolbar.replaceChildren(...cycleModes.map(createModeButton));
+            moveSettingsResetDot(reset, cycleToolbar);
             renderMode();
             dialog.showModal();
             tablist.scrollTop = body.scrollTop = 0;

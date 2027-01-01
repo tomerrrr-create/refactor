@@ -1922,7 +1922,8 @@ button, .ctrl {
 .cycle-slot-button { opacity: .65; transition: opacity .2s, color .2s, background .2s; }
 .cycle-slot-button svg { width: 28px; height: 28px; }
 .cycle-slot-button[aria-pressed="true"] { color: var(--gold); opacity: 1; background: #d5aa4814; }
-.cycle-reset-dot { width: 32px; margin-inline-start: 4px; }
+.cycle-reset-dot { width: 40px; min-height: 44px; margin-inline-start: 4px; flex-shrink: 0; }
+:is(.polyrhythm-cycle-toolbar, .resonance-map-grid) .cycle-reset-dot { align-self: start; }
 .cycle-reset-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #d5aa48; box-shadow: 0 0 7px #d5aa4840; }
 .cycle-reset-dot:disabled { cursor: default; }
 .cycle-reset-dot:disabled::before { background: #756033; box-shadow: none; }
@@ -3358,7 +3359,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog button:where(:not(.preset-cycle-toolbar button)) { min-height:40px; padding:8px 12px; border:1px solid #ffffff20; border-radius:9px; background:#282925; color:#deded5; font:inherit; font-size:13px; cursor:pointer; }
 .ink-settings-dialog button:where(:not(.preset-cycle-toolbar button)):focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
 .ink-settings-dialog button[type=submit] { background:#d5b45d; color:#17160f; border-color:#d5b45d; font-weight:600; }
-.ink-settings-dialog button[data-reset] { margin-inline-end:auto; border-color:transparent; background:transparent; color:#b5b5aa; }
 .ink-settings-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
 .polyrhythm-settings-sections { display:grid; gap:8px; padding:0 10px 10px; }
 .polyrhythm-settings-sections details { border:1px solid #b28b3645; border-radius:9px; }
@@ -3969,7 +3969,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #treeSettingsDialog[data-tree-presets-layout] form { display:flex; flex-direction:column; overflow-y:auto; }
 #treeSettingsDialog[data-tree-presets-layout] form > * { flex-shrink:0; }
 #treeSettingsDialog[data-tree-presets-layout] .tree-topic-intro { display:none; }
-#treeSettingsDialog[data-tree-presets-layout] form:not(:has(.tree-advanced[open])) [data-reset] { display:none; }
 #treeSettingsDialog[data-tree-presets-layout] .tree-presets { padding:14px 16px 0; background:none; }
 #treeSettingsDialog .tree-advanced { margin:12px 16px 14px; border:1px solid #a7977445; border-radius:10px; background:#151a17; }
 #treeSettingsDialog .tree-advanced summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:8px 12px; list-style:none; color:#ead7a8; font-size:14px; font-weight:600; cursor:pointer; }

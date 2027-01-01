@@ -1,3 +1,4 @@
+import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { onLanguageChange } from './i18n.js';
 import { CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, CRACKS_GROWTH_PRESETS, getCracksPresetId, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, validateCracksGrowth, validateCracksArea } from './cracks-settings.js';
@@ -84,17 +85,20 @@ export function createCracksSettingsDialog(app) {
         }
         return {control, output, label, decrease, increase};
     });
+    const reset = moveSettingsResetDot(dialog.querySelector('[data-reset]'), areaOptions);
     function render(){
         dialog.dir=app.getCurrentLang()==='he'?'rtl':'ltr';
         dialog.querySelector('h2').textContent=app.getText('cracks_settings_title');
         dialog.querySelector('[data-close]').setAttribute('aria-label',app.getText('saveModal_close'));
-        dialog.querySelector('[data-reset]').textContent=app.getText('evolution_reset_default');
+        const { area: selectedArea, ...settings } = draft ?? {};
+        renderSettingsResetDot(reset, app.getText, !draft || settingsMatch(
+            {...settings, enabled: settings.strength > 0}, {...DEFAULT_CRACKS_MATERIAL, ...INITIAL_CRACKS_GROWTH}));
         dialog.querySelector('[data-cancel]').textContent=app.getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent=app.getText('gs_modal_save_close');
         dialog.querySelector('#cracksPresetsTitle').textContent=app.getText('cracks_presets_title');
         areaOptions.setAttribute('aria-label',app.getText('cracks_area'));
         if(!draft)return;
-        const area=validateCracksArea(draft.area);
+        const area=validateCracksArea(selectedArea);
         for(const button of areaButtons){
             button.title=app.getText('cracks_area_'+button.dataset.cracksArea);
             button.setAttribute('aria-label',button.title);
@@ -129,7 +133,7 @@ export function createCracksSettingsDialog(app) {
     for(const p of CRACKS_GROWTH_PRESETS)dialog.querySelector('[data-cracks-preset="'+p.id+'"]').addEventListener('click',()=>{Object.assign(draft,p.values);render();});
     for(const button of areaButtons)button.addEventListener('click',()=>{draft.area=button.dataset.cracksArea;render();});
     for(const selector of ['[data-close]','[data-cancel]'])dialog.querySelector(selector).addEventListener('click',()=>dialog.close());
-    dialog.querySelector('[data-reset]').addEventListener('click',()=>{draft={...DEFAULT_CRACKS_MATERIAL,...INITIAL_CRACKS_GROWTH};render();});
+    dialog.querySelector('[data-reset]').addEventListener('click',()=>{draft={...DEFAULT_CRACKS_MATERIAL,...INITIAL_CRACKS_GROWTH,area:draft.area};render();});
     dialog.querySelector('form').addEventListener('submit',event=>{event.preventDefault();const material=validateCracksMaterial({enabled:draft.strength>0,strength:draft.strength});const growth=validateCracksGrowth({...Object.fromEntries(growthControls.map(c=>[c.field,draft[c.field]])),area:validateCracksArea(draft.area)});if(app.saveCracksSettings(material,growth)!==false)dialog.close();});
     dialog.addEventListener('close',()=>{draft=null;app.dom.btnContour.focus({preventScroll:true});});
     const outside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};
