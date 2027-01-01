@@ -17,7 +17,6 @@ import { automaticNudgeInterval, DEFAULT_NUDGE_INTERVAL, isNudgeInterval, loadNu
 import {DEFAULT_NETWORK_PREFERENCES,validateNetworkRules,createNetworkState,restoreNetworkState,validateNetworkSnapshot,runNetworkGeneration} from './simulations/network.js';
 import {createNetworkSettingsDialog} from './network-settings-dialog.js';
 import {INITIAL_OIL_RULES,validateOilRules,createOilState,restoreOilState,validateOilSnapshot,runOilGeneration} from './simulations/oil.js';
-import {createOilSettingsDialog} from './oil-settings-dialog.js';
 import {DEFAULT_INK_PREFERENCES,validateInkRules,createInkState,restoreInkState,validateInkSnapshot,runInkGeneration} from './simulations/ink.js';
 import {createInkSettingsDialog} from './ink-settings-dialog.js';
 import { createMacroEnding } from './macro-ending.js';
@@ -56,7 +55,7 @@ import { initializeOpeningChoice, revealOpeningWorkspace, takeOpeningUpdateMode 
 import { initializeIntroPreferences, createStartupIntro, tutorialGravityRanks } from './startup-intro.js';
 import { resetOpeningMode, resetFromOpeningEvolution } from './app-reset.js';
 import { prepareDisplayCanvas } from './display-canvas.js';
-import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, recordIslandsBoard, restoreIslandsBoard, ISLANDS_OIL_RULES } from './simulations/islands.js';
+import { createIslandsSession, restoreIslandsSession, runIslandsGeneration, recordIslandsBoard, restoreIslandsBoard } from './simulations/islands.js';
 import { LEGACY_LINE_GRAVITY_STRENGTH } from './simulations/line-gravity.js';
 import { POLYGON_CIRCULATION_MODES, currentPolygonFlowMode, normalizePolygonFlowPhase, restorePolygonFlowPhase } from './simulations/polygon-circulation.js';
 import { DEFAULT_GEOMETRIC_FLOW_CYCLE, EXPANDED_GEOMETRIC_FLOW_CYCLE, GEOMETRIC_FLOW_MOVED_MODES, GEOMETRIC_FLOW_MODES, loadGeometricFlowCycle, nextGeometricFlowMode, orderGeometricFlowModes, persistGeometricFlowCycle } from './geometric-flow-cycle.js';
@@ -4889,11 +4888,55 @@ function selectFibonacciMode(mode) {
     updateFibonacciButtonUI();
 }
 
-function saveFibonacciSettings(draft) {
+function saveFibonacciSettings(draft, mode, patternDrafts) {
     const { colorAdvance } = draft;
     if (armedSimulation !== 'fibonacci' || !experimentalSimulations.visible(activeEvolutionControl()) ||
         isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || !isFibonacciColorAdvance(colorAdvance)) return false;
     const state = getFibonacciState();
+    let tessellationSettings;
+    if (FIBONACCI_MODES.includes(state.mode) && FIBONACCI_MODES.includes(mode)) {
+        const settings = {...patternDrafts, [mode]:draft};
+        const waves = settings['golden-waves'];
+        const corners = settings.corners;
+        const bloom = settings.bloom;
+        if (waves && (typeof waves.smartSources !== 'boolean' || !isGoldenWaveSourceCount(waves.sourceCount))) return false;
+        if (corners && !isCornerRoundness(corners.roundness)) return false;
+        if (bloom && !isBloomRotation(bloom.rotation)) return false;
+        if (settings.recursive || corners) {
+            try { fibonacciRecursiveSettings = validateRecursiveSpiralSettings(
+                isRecursiveFibonacciMode(mode) ? draft : settings.recursive ?? corners
+            ); } catch { return false; }
+        }
+        if (corners) fibonacciCornerRoundness = corners.roundness;
+        if (bloom) fibonacciBloomRotation = bloom.rotation;
+        // If entering Golden Waves, initialize its sources from the draft once.
+        if (waves && (mode !== 'golden-waves' || state.mode !== mode)) {
+            fibonacciSmartSources = waves.smartSources;
+            fibonacciSourceCount = waves.sourceCount;
+        }
+        if (state.mode !== mode) {
+            selectFibonacciMode(mode);
+            rememberCurrentCycle();
+        }
+    }
+    if (patternDrafts && experimentalSimulations.visible('patternsCombined') &&
+        TESSELLATION_MODES.includes(state.mode) && TESSELLATION_MODES.includes(mode)) {
+        try {
+            tessellationSettings = Object.fromEntries(
+                Object.entries({...patternDrafts, [mode]:draft}).map(([id, settings]) => [
+                    id, id === 'crystal' ? validateCrystalSettings(settings) : validateMapSettings(id, settings)
+                ])
+            );
+        } catch { return false; }
+        if (state.mode !== mode) {
+            selectFibonacciMode(mode);
+            rememberCurrentCycle();
+        }
+        for (const [id, settings] of Object.entries(tessellationSettings)) {
+            if (id === 'crystal') fibonacciCrystalSettings = settings;
+            else fibonacciMapSettings[id] = settings;
+        }
+    }
     if (state.mode === 'golden-waves') {
         if (typeof draft.smartSources !== 'boolean' || !isGoldenWaveSourceCount(draft.sourceCount)) return false;
         if (draft.smartSources !== fibonacciSmartSources || (state.smartSources??Boolean(state.sources)) !== draft.smartSources || (state.sourceCount??2)!==draft.sourceCount) setGoldenWaveSources(state,draft.smartSources,crypto.getRandomValues(new Uint32Array(1))[0],draft.sourceCount);
@@ -4917,12 +4960,12 @@ function saveFibonacciSettings(draft) {
         setBloomRotation(state, fibonacciBloomRotation);
     } else if (state.mode === 'crystal') {
         let crystalSettings;
-        try { crystalSettings = validateCrystalSettings(draft); } catch { return false; }
+        try { crystalSettings = tessellationSettings?.crystal ?? validateCrystalSettings(draft); } catch { return false; }
         fibonacciCrystalSettings = crystalSettings;
         state.crystalSettings = crystalSettings;
     } else if (state.map) {
         let settings;
-        try { settings = validateMapSettings(state.mode, draft); } catch { return false; }
+        try { settings = tessellationSettings?.[state.mode] ?? validateMapSettings(state.mode, draft); } catch { return false; }
         fibonacciMapSettings = { ...fibonacciMapSettings, [state.mode]: settings };
         state.map = { ...state.map, settings };
     }
@@ -5007,10 +5050,22 @@ function toggleTreeSimulation(){
     else {if(armedSimulation!=='tree')armSimulation('tree');selectTreeMode(next);window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());}
     updateTreeButtonUI();
 }
-function saveTreeSettings(value){
-    if(!experimentalSimulations.visible('tree')||armedSimulation!=='tree'||isBreathing||isMacroLoaded||isMacroPlaying)return false;
-    treeRules=updateTreePreferences(treeRules,validateTreeRules(value));recordLiveSimulationRules('tree');
-    persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;
+function saveTreeSettings(mode, edits) {
+    if (!experimentalSimulations.visible('tree') || armedSimulation !== 'tree' || isBreathing ||
+        isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || !TREE_MODES.includes(mode)) return false;
+    let preferences = treeRules;
+    for (const rules of edits) preferences = updateTreePreferences(preferences, rules);
+    const changed = (getTreeRules().mode ?? 'classic') !== mode;
+    treeRules = selectTreePreferencesMode(preferences, mode);
+    if (changed) {
+        treeState = createTreeState(n, treeState?.random);
+        updateTreeButtonUI();
+        rememberCurrentCycle();
+    }
+    recordLiveSimulationRules('tree');
+    persistWorkspaceSettings(getWorkspaceSettings());
+    settingsProfiles?.scheduleCapture();
+    return true;
 }
 
 function getPulseRules(){return replayPulseRules??pulseRules;}
@@ -5212,15 +5267,28 @@ function restoreOilSnapshot(value,{preservePreferences=false}={}){
 }
 function runOilEvolution(context){const result=runOilGeneration({...context,oilRules:getOilRules()},oilState);oilState=result.nextOilState;return result.nextBoardState;}
 
-function canEditIslandsOil(){
-    return armedSimulation==='islands'&&islandsSession?.mode==='oil'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand;
-}
-function saveIslandsOilSettings(value){
-    if(!canEditIslandsOil())return false;
-    oilRules=validateOilRules(value);
-    islandsSession.oilRules={...oilRules};
-    recordLiveSimulationRules('islands');
-    persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;
+function saveIslandsSettings(tuning, oil, mode) {
+    if (armedSimulation !== 'islands' || isBreathing || isMacroLoaded || isMacroPlaying ||
+        isExecutingMacroCommand || !['classic', 'oil'].includes(mode)) return false;
+    const nextOil = validateOilRules(oil);
+    const current = islandsSession?.mode ?? 'classic';
+    const nextMode = current === 'proximity' && mode === 'classic' ? current : mode;
+    const currentOil = islandsSession?.oilRules ?? oilRules;
+    const oilChanged = Object.keys(nextOil).some(key => nextOil[key] !== currentOil[key]);
+    if (!saveEvolutionTuning('islands', tuning)) return false;
+    oilRules = nextOil;
+    if (current !== nextMode) {
+        setManualIslandsMode(nextMode);
+        updateIslandsButtonUI();
+        rememberCurrentCycle();
+        window.logArtEvent('Islands Mode Changed', JSON.stringify(islandsSession));
+    } else if (nextMode === 'oil' && oilChanged) {
+        islandsSession.oilRules = {...oilRules};
+        recordLiveSimulationRules('islands');
+    }
+    persistWorkspaceSettings(getWorkspaceSettings());
+    settingsProfiles?.scheduleCapture();
+    return true;
 }
 
 function getInkRules(){return replayInkRules??inkRules;}
@@ -7956,6 +8024,13 @@ else if (action.eventName === 'Invert Colors') {
             dom, C, getText, getCurrentLang, performAction, getSymmetricIndices, applyActionToTiles,
             getNudgeSettings: () => ({ intervalMs: getNudgeTiming().intervalMs, auto: nudgeAuto }),
             isNudgeReplayActive: () => isMacroLoaded,
+            getNudgeSettingsMode: () => armedSimulation === 'nudgeDarker' ? 'nudgeDarker' : 'nudgeBrighter',
+            setNudgeSettingsMode: mode => {
+                if (!isNudgeSimulation() || armedSimulation === mode || isMacroLoaded || isMacroPlaying || isExecutingMacroCommand) return;
+                selectNudgeMode(mode);
+                rememberCurrentCycle();
+                window.logArtEvent('Nudge Mode Changed', mode);
+            },
             setNudgeInterval, setNudgeAuto, persistNudgeSettings,
             resetWorkspaceSettings: () => settingsProfiles.resetToDefaults(),
             getStartupSettings: () => ({ ...startupSettings }),
@@ -8088,6 +8163,7 @@ else if (action.eventName === 'Invert Colors') {
                     if (armedSimulation !== 'gravitationalSort') armSimulation('gravitationalSort', {gravityEntry:direction});
                     gsMode = direction;
                     gravitationalSortRules = rules;
+                    if (changedDirection) rememberCurrentCycle();
                     recordLiveSimulationRules('gravitationalSort');
                 }
                 updateGravitationalSortButtonUI();
@@ -8119,14 +8195,23 @@ else if (action.eventName === 'Invert Colors') {
                     : fibonacciState?.map?.settings ??
                         (fibonacciState?.mode === 'crystal' ? fibonacciState.crystalSettings ?? CLASSIC_CRYSTAL_SETTINGS : fibonacciCrystalSettings))
             } }),
-            getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode })[simulation],
-            getFibonacciSettingsHelpKey: mode => experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(mode)
-                ? 'tessellations' : PATTERN_EVOLUTIONS.some(pattern => pattern.id === mode) ? mode : 'fibonacci',
+            getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode, islands: islandsSession?.mode === 'oil' ? 'oil' : 'classic' })[simulation],
+            getIslandsOilSettings: () => islandsSession?.oilRules ?? oilRules,
+            saveIslandsSettings,
+            getPatternSettingsModes: mode => (experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(mode)
+                ? TESSELLATION_MODES : [mode]).map(id => PATTERN_EVOLUTIONS.find(pattern => pattern.id === id)).filter(Boolean),
+            getPatternSettings: mode => {
+                if (mode === 'golden-waves') return {smartSources:fibonacciSmartSources, sourceCount:fibonacciSourceCount};
+                if (isRecursiveFibonacciMode(mode)) return {...fibonacciRecursiveSettings, roundness:fibonacciCornerRoundness};
+                if (mode === 'bloom') return {rotation:fibonacciBloomRotation};
+                return mode === 'crystal' ? fibonacciCrystalSettings : fibonacciMapSettings[mode];
+            },
             getTuningPaletteSize: paletteLen,
             getEvolutionTuningTrigger: simulation => simulation === 'fibonacci'
                 ? PATTERN_EVOLUTIONS.find(({ id }) => id === activeEvolutionControl())?.button : undefined,
-            canEditEvolutionTuning: simulation => armedSimulation === simulation && !(simulation==='islands'&&islandsSession?.mode==='oil') && experimentalSimulations.visible(activeEvolutionControl()) && !isBreathing && !isMacroLoaded && !isMacroPlaying,
-            saveEvolutionTuning: (simulation, draft, mode) => simulation === 'fibonacci' ? saveFibonacciSettings(draft) : saveEvolutionTuning(simulation, draft, mode),
+            canEditEvolutionTuning: simulation => armedSimulation === simulation && experimentalSimulations.visible(activeEvolutionControl()) && !isBreathing && !isMacroLoaded && !isMacroPlaying,
+            saveEvolutionTuning: (simulation, draft, mode, patternDrafts) => simulation === 'fibonacci'
+                ? saveFibonacciSettings(draft, mode, patternDrafts) : saveEvolutionTuning(simulation, draft, mode),
             getDlaRules: () => dlaRules, setDlaRules: (r) => { dlaRules = r; },
             canEditCracksSettings: () => armedSimulation === 'contour' && contourMode === 'cracks' && !isBreathing && !isMacroLoaded && !isMacroPlaying,
             getCracksSettings: () => ({ ...getCracksMaterial(), ...(cracksState && cracksState.version<3 ? DEFAULT_CRACKS_GROWTH : getCracksGrowth()), ...(cracksState && cracksState.version<3 ? {enabled:false} : {}) }),
@@ -8299,20 +8384,23 @@ updateBrightnessEvoButtonUI();
             },
             getText,getLang:getCurrentLang,onLanguageChange
         });
-        const oilSettingsUI=createOilSettingsDialog({getRules:()=>islandsSession?.oilRules??ISLANDS_OIL_RULES,saveRules:saveIslandsOilSettings,getText,getLang:getCurrentLang,onLanguageChange});
         dom.btnPolyrhythmCircles.append(dom.btnPolyrhythm.querySelector('svg').cloneNode(true));
         const polyrhythmSettingsUI=createPolyrhythmSettingsDialog({
             getCycle:()=>{
                 const control=activePolyrhythmControl();
-                return {slots:polyrhythmSlots,index:polyrhythmIndex,modes:polyrhythmControlModes(control),titleKey:polyrhythmControlLabel(control),
+                const group=polyrhythmUnifiedBlockGroup(polyrhythmIndex);
+                return {slots:polyrhythmSlots,index:polyrhythmIndex,
+                    modes:POLYRHYTHM_CYCLE.filter(index=>polyrhythmUnifiedBlockGroup(index)===group),
+                    titleKey:group==='circles' ? 'polyrhythm_circles' : 'polyrhythm_squares',
                     membershipKey:control==='polyrhythmCircles' ? 'enabledInDualMode' : 'enabled',blockGroups:polyrhythmBlockGroups};
             },saveCycle:savePolyrhythmSettings,
             iconButton:dom.btnPolyrhythm,getText,getLang:getCurrentLang,onLanguageChange
         });
-        treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
+        treeSettingsUI=createTreeSettingsDialog({getRules:getTreeRules,getModes:()=>evolutionPreviewCycle('tree'),
+            getRulesForMode:mode=>treeModeRules(treeRules,mode),saveRules:saveTreeSettings,canOpen:()=>experimentalSimulations.visible('tree')&&armedSimulation==='tree'&&!isBreathing&&!isMacroLoaded&&!isMacroPlaying,getText,getLang:getCurrentLang,onLanguageChange,button:dom.btnTree});
         pulseSettingsUI=createPulseSettingsDialog({getCycle:getPulseSettingsCycle,getBehavior:()=>pulseSlotControls(pulseRules),getControlPresets:()=>pulseControlPresets,getPaletteSize:paletteLen,
             saveCycle:savePulseSettings,iconButton:dom.btnPulseSparks,getText,getLang:getCurrentLang,onLanguageChange});
-        networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,getText,getLang:getCurrentLang,onLanguageChange});
+        networkSettingsUI=createNetworkSettingsDialog({getRules:getNetworkRules,saveRules:saveNetworkSettings,iconButton:dom.btnNetwork,getText,getLang:getCurrentLang,onLanguageChange});
         cymaticsSettingsUI=createCymaticsSettingsDialog({getRules:getCymaticsRules,getFrequencies:()=>cymaticsFrequencies,getStrengths:()=>cymaticsStrengths,saveRules:saveCymaticsSettings,
             getCycle:()=>resonanceCycle,
             saveCycle:modes=>{
@@ -8683,10 +8771,7 @@ dom.btnWind.addEventListener('keydown', event => {
             ...[['polyrhythm',dom.btnPolyrhythm],['polyrhythmCircles',dom.btnPolyrhythmCircles]].map(([control,button])=>
                 [button,control,()=>cyclePolyrhythmPreset(control),()=>{if (!isMacroLoaded && !isMacroPlaying) polyrhythmSettingsUI.open();}]),
             [dom.btnCymatics,'cymatics',cycleCymaticsMode,()=>cymaticsSettingsUI.open()],
-            [dom.btnIslands, 'islands', cycleIslandsMode, () => {
-                if (islandsSession?.mode !== 'oil') modals.openIslandsSettingsModal();
-                else if (canEditIslandsOil()) oilSettingsUI.open();
-            }],
+            [dom.btnIslands, 'islands', cycleIslandsMode, modals.openIslandsSettingsModal],
             [dom.btnErosion, 'erosion', cycleErosionMode, modals.openErosionSettingsModal],
             [dom.btnDla, 'dla', cycleDlaMode, modals.openDlaSettingsModal]
         ].filter(([button]) => button);
@@ -8775,7 +8860,7 @@ dom.btnWind.addEventListener('keydown', event => {
                 onExtendedHold: () => evolutionExplanation.show(button, simulation==='crystal'&&experimentalSimulations.visible('patternsCombined')
                     ? 'tessellations' : isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),
-                canOpen: () => Boolean(onOpen) && (simulation!=='islands'||islandsSession?.mode!=='oil'||canEditIslandsOil()) && (!['colorVortices', 'network', 'pulseSparks', 'brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||canEditVorticesCycle()),
+                canOpen: () => Boolean(onOpen) && (!['colorVortices', 'network', 'pulseSparks', 'brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||canEditVorticesCycle()),
                 beforeStart: hideLongPressDisplay, holdMs: C.LONG_PRESS_SHOW_MS
             });
         });

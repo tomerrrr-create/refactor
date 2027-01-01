@@ -1,3 +1,4 @@
+import {setSimulationSettingsHelp} from './simulation-settings-help.js';
 import {focusSettingsHeading} from './dialog-focus.js';
 import {CIRCULAR_TOOLBAR_MODES, DEFAULT_VORTICES_CYCLE, VORTICES_MODES, VORTICES_SETTINGS_ENTRY_MODES} from './vortices-modes.js';
 
@@ -10,8 +11,11 @@ export function createVorticesCycleDialog({getModes, getAvailableModes = () => C
     dialog.innerHTML = `
         <form>
             <header><h2 id="vorticesCycleTitle"></h2></header>
-            <p id="vorticesCycleHint"></p>
-            <div class="vortices-cycle-options"></div>
+            <section class="settings-cycle-selection" data-settings-cycle-intro>
+                <div class="vortices-cycle-options preset-cycle-toolbar" role="group"></div>
+                <p class="settings-cycle-current" aria-live="polite"></p>
+            </section>
+            <p id="vorticesCycleHint" class="cycle-membership-hint"></p>
             <footer>
                 <button type="button" data-reset></button>
                 <button type="button" data-cancel></button>
@@ -26,6 +30,10 @@ export function createVorticesCycleDialog({getModes, getAvailableModes = () => C
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.mode = mode;
+        button.className = 'cycle-slot-button';
+        const icon = document.querySelector(`#btnInk [data-vortices-icon="${mode}"]`).cloneNode(true);
+        icon.removeAttribute('id');
+        button.append(icon);
         button.addEventListener('click', () => {
             selectedMode = mode;
             selectionChanged = true;
@@ -34,12 +42,19 @@ export function createVorticesCycleDialog({getModes, getAvailableModes = () => C
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.value = mode;
-        row.append(button, input);
+        const toggle = document.createElement('label');
+        toggle.className = 'toolbar-cycle-toggle';
+        toggle.append(input);
+        row.append(button, toggle);
         options.append(row);
-        return { row, mode, label: VORTICES_MODES[mode].label, input, button };
+        return { row, mode, label: VORTICES_MODES[mode].label, input, button, toggle };
     });
     function showSelection() {
         for (const {mode, button} of choices) button.setAttribute('aria-pressed', String(mode === selectedMode));
+        const current = dialog.querySelector('.settings-cycle-current');
+        const label = getText(VORTICES_MODES[selectedMode].label);
+        if (current.textContent !== label) current.textContent = label;
+        setSimulationSettingsHelp(dialog, 'circular-' + selectedMode);
     }
     const entryChoices = choices.filter(({mode}) => VORTICES_SETTINGS_ENTRY_MODES.includes(mode));
 
@@ -62,10 +77,13 @@ export function createVorticesCycleDialog({getModes, getAvailableModes = () => C
         dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
+        options.setAttribute('aria-label', getText('tuning_mode'));
         for (const {label, button, input} of choices) {
-            button.textContent = getText(label);
-            input.setAttribute('aria-label', getText('geometric_flow_cycle_title') + ' — ' + button.textContent);
+            button.title = getText(label);
+            button.setAttribute('aria-label', button.title);
+            input.setAttribute('aria-label', getText('geometric_flow_cycle_title') + ' — ' + button.title);
         }
+        showSelection();
     }
 
     options.addEventListener('change', updateAvailability);
@@ -82,17 +100,17 @@ export function createVorticesCycleDialog({getModes, getAvailableModes = () => C
 
     return {
         open() {
-            selectedMode = getActiveMode();
-            selectionChanged = false;
+            const active = getActiveMode();
             const visible = getAvailableModes();
+            selectedMode = visible.includes(active) ? active : getModes().find(mode => visible.includes(mode)) ?? visible[0];
+            selectionChanged = false;
             const editable = canEditMembership();
-            for (const {mode, row, input} of choices) {
+            for (const {mode, row, input, toggle} of choices) {
                 row.hidden = !visible.includes(mode);
-                input.hidden = !editable;
+                input.hidden = toggle.hidden = !editable;
             }
             dialog.querySelector('[data-reset]').hidden = !editable;
             showModes(getModes());
-            showSelection();
             translate();
             dialog.showModal();
             focusSettingsHeading(dialog);

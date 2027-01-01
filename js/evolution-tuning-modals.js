@@ -1,8 +1,10 @@
+import { createOilSettingsFields } from './oil-settings-dialog.js';
+import { createSettingsRangeStepper } from './settings-range-stepper.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { INITIAL_EVOLUTION_TUNING, EVOLUTION_TUNING_LIMITS } from './evolution-tuning.js';
 import { onLanguageChange } from './i18n.js';
-import { DEFAULT_FIBONACCI_COLOR_ADVANCE, FIBONACCI_COLOR_ADVANCE_RANGE, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, RECURSIVE_SPIRAL_LIMITS, RECURSIVE_BRANCH_STARTS, DEFAULT_CORNER_ROUNDNESS, CORNER_ROUNDNESS_RANGE, DEFAULT_BLOOM_ROTATION, BLOOM_ROTATION_OPTIONS } from './simulations/fibonacci.js';
+import { FIBONACCI_MODES, DEFAULT_FIBONACCI_COLOR_ADVANCE, FIBONACCI_COLOR_ADVANCE_RANGE, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, RECURSIVE_SPIRAL_LIMITS, RECURSIVE_BRANCH_STARTS, DEFAULT_CORNER_ROUNDNESS, CORNER_ROUNDNESS_RANGE, DEFAULT_BLOOM_ROTATION, BLOOM_ROTATION_OPTIONS } from './simulations/fibonacci.js';
 import { CLASSIC_CRYSTAL_SETTINGS, CRYSTAL_LIMITS, DEFAULT_CRYSTAL_PREFERENCES, DEFAULT_CRYSTAL_SETTINGS } from './simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, MAP_LIMITS } from './simulations/fibonacci-maps.js';
 import { MIN_PATTERN_GROWTH_SPEED, resolvePatternGrowthSpeed } from './simulations/pattern-growth.js';
@@ -17,7 +19,7 @@ const definitions = {
         modeDefaults: { recursive: DEFAULT_RECURSIVE_SPIRAL_SETTINGS, corners: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS, roundness: DEFAULT_CORNER_ROUNDNESS }, bloom: { rotation: DEFAULT_BLOOM_ROTATION }, 'golden-waves': { smartSources: true, sourceCount: 2 }, crystal: DEFAULT_CRYSTAL_PREFERENCES, ...DEFAULT_MAP_PREFERENCES },
         defaults: { colorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE },
         limits: { sourceCount: [2,8,1], roundness: CORNER_ROUNDNESS_RANGE, colorAdvance: FIBONACCI_COLOR_ADVANCE_RANGE, ...RECURSIVE_SPIRAL_LIMITS, ...CRYSTAL_LIMITS, ...MAP_LIMITS } },
-    islands: { title: 'tuning_islands_title', button: 'btnIslands', fields: ['activity'] },
+    islands: { title: 'tuning_islands_title', button: 'btnIslands', modes: ['classic','oil'], fields: ['activity'] },
     dla: { title: 'dla_modal_title', button: 'btnDla', modes: ['genetics', 'no-genetics'], fields: ['batchSize'] }
 };
 const breatheModeIcons = { solo: 'iconBreatheSolo', group: 'iconBreatheGroup', 'random-cell': 'iconBreatheRandomCell', 'random-color': 'iconBreatheRandomColor' };
@@ -46,12 +48,22 @@ export function initializeEvolutionTuningModals(app) {
         dialog.id = `${simulation}TuningDialog`;
         dialog.className = 'erosion-settings-dialog evolution-tuning-dialog';
         dialog.setAttribute('aria-labelledby', `${simulation}TuningTitle`);
+        const dla = simulation === 'dla';
+        const patterns = simulation === 'fibonacci';
+        const brightness = simulation === 'brightnessEvo';
+        const isFibonacciCycle = () => FIBONACCI_MODES.includes(mode);
+        const islands = simulation === 'islands';
+        const iconCycle = dla || brightness || islands;
+        const modeLabel = value => app.getText(islands ? (value === 'oil' ? 'help_oil' : 'tuning_mode_islands_classic') : 'tuning_mode_' + value);
         // Static structure only; all labels and values use textContent.
         dialog.innerHTML = `<form>
             <button type="button" class="modal-dismiss" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-            <div class="tuning-heading-icon" aria-hidden="true"></div>
+            ${iconCycle ? '' : '<div class="tuning-heading-icon" aria-hidden="true"></div>'}
             <h2 id="${simulation}TuningTitle"></h2>
-            <div class="tuning-modes" role="group"></div>
+            ${iconCycle || patterns ? `<section class="settings-cycle-selection" data-settings-cycle-intro>
+                <div class="preset-cycle-toolbar" role="group"></div>
+                <p class="settings-cycle-current" aria-live="polite"></p>
+            </section>` : '<div class="tuning-modes" role="group"></div>'}
             ${simulation === 'fibonacci' ? `<div class="tuning-bloom-pattern" data-bloom-pattern hidden>
                 <p id="fibonacciGrowthPatternLabel"></p>
                 <div class="tuning-modes" role="group" aria-labelledby="fibonacciGrowthPatternLabel"></div>
@@ -62,9 +74,15 @@ export function initializeEvolutionTuningModals(app) {
         </form>`;
         document.body.append(dialog);
         let draft = null, mode;
+        let patternDrafts;
         const sourceChoice = dialog.querySelector('[data-smart-sources]');
         sourceChoice?.querySelector('input').addEventListener('change',event=>{ if(draft) draft.smartSources=event.target.checked; });
-        const modeGroup = dialog.querySelector('.tuning-modes');
+        const modeGroup = dialog.querySelector('.tuning-modes, .preset-cycle-toolbar');
+        const currentMode = dialog.querySelector('.settings-cycle-current');
+        const cycle = modeGroup.closest('[data-settings-cycle-intro]');
+        const patternOptions = new Map();
+        const oil = islands ? createOilSettingsFields({getText:app.getText,getLang:app.getCurrentLang}) : null;
+        if (oil) dialog.querySelector('.tuning-fields').after(oil.element);
         const patternField = dialog.querySelector('[data-bloom-pattern]');
         const patternLabel = patternField?.querySelector('p');
         const patternButtons = patternField?.querySelector('.tuning-modes');
@@ -84,7 +102,7 @@ export function initializeEvolutionTuningModals(app) {
         const presetButtons = new Map();
         const presetGroup = definition.modeDefaults ? document.createElement('div') : null;
         if (presetGroup) {
-            presetGroup.className = 'tuning-modes';
+            presetGroup.className = 'tuning-modes crystal-tuning-presets';
             presetGroup.setAttribute('role', 'group');
             presetGroup.hidden = true;
             for (const [name, settings] of Object.entries(crystalPresets)) {
@@ -99,13 +117,18 @@ export function initializeEvolutionTuningModals(app) {
                 presetButtons.set(button, settings);
                 presetGroup.append(button);
             }
-            modeGroup.after(presetGroup);
+            dialog.querySelector('.tuning-fields').before(presetGroup);
         }
         const fields = new Map();
         function render() {
             dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
-            if (simulation === 'brightnessEvo') {
-                dialog.querySelector('.tuning-heading-icon').classList.toggle('mode-contrast', mode === 'contrast');
+            if (brightness && mode) setSimulationSettingsHelp(dialog, mode);
+            if (oil && mode) {
+                const isOil = mode === 'oil';
+                setSimulationSettingsHelp(dialog, isOil ? 'oil' : 'islands');
+                oil.element.hidden = !isOil;
+                dialog.querySelector('.tuning-fields').hidden = isOil;
+                if (isOil && draft) oil.render();
             }
             if(sourceChoice) {
                 sourceChoice.hidden = mode !== 'golden-waves';
@@ -115,19 +138,36 @@ export function initializeEvolutionTuningModals(app) {
             const modeDefaults = definition.modeDefaults?.[mode];
             const compact = Boolean(modeDefaults);
             dialog.toggleAttribute('data-compact-pattern', compact);
-            dialog.querySelector('h2').textContent = app.getText(modeDefaults ? 'tuning_' + mode + '_title' : definition.title);
-            if (simulation === 'fibonacci') setSimulationSettingsHelp(dialog, app.getFibonacciSettingsHelpKey(mode));
+            const modeTitle = app.getText(modeDefaults ? 'tuning_' + mode + '_title' : definition.title);
+            const combined = patternOptions.size > 1;
+            dialog.querySelector('h2').textContent = isFibonacciCycle() ? app.getText('tuning_fibonacci_title')
+                : combined ? app.getText('drawer_tessellations') : modeTitle;
+            if (patterns && mode) {
+                setSimulationSettingsHelp(dialog, !cycle.hidden ? mode : 'fibonacci');
+                for (const [value, button] of patternOptions) {
+                    const label = app.getText('tuning_' + value + '_title');
+                    button.setAttribute('aria-pressed', String(mode === value));
+                    button.setAttribute('aria-label', label);
+                    button.title = label;
+                }
+                currentMode.hidden = !combined;
+                if (currentMode.textContent !== modeTitle) currentMode.textContent = modeTitle;
+            }
             dialog.querySelector('[data-close]').setAttribute('aria-label', app.getText('saveModal_close'));
             dialog.querySelector('[data-reset]').textContent = app.getText('evolution_reset_default');
             dialog.querySelector('[data-cancel]').textContent = app.getText('gs_modal_cancel');
             dialog.querySelector('[type=submit]').textContent = app.getText('gs_modal_save_close');
             modeGroup.setAttribute('aria-label', app.getText('tuning_mode'));
-            for (const button of modeGroup.children) {
-                const label = app.getText('tuning_mode_' + button.dataset.mode);
-                if (simulation === 'breathe') {
+            for (const button of patterns ? [] : modeGroup.children) {
+                const label = modeLabel(button.dataset.mode);
+                if (simulation === 'breathe' || iconCycle) {
                     button.title = label; button.setAttribute('aria-label', label);
                 } else button.textContent = label;
                 button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+            }
+            if (iconCycle && mode) {
+                const label = modeLabel(mode);
+                if (currentMode.textContent !== label) currentMode.textContent = label;
             }
             if (patternField) {
                 patternField.hidden = mode !== 'bloom';
@@ -146,15 +186,19 @@ export function initializeEvolutionTuningModals(app) {
                     button.setAttribute('aria-pressed', String(Boolean(selected)));
                 }
             }
-            for (const [field, { row, label, note, input, output, autoToggle, autoText }] of fields) {
+            const stepperMode = mode === 'apollonian' || mode === 'voronoi';
+            for (const [field, { row, label, note, input, output, stepper, autoToggle, autoText }] of fields) {
                 row.hidden = Boolean(definition.modeDefaults && field !== 'colorAdvance' && !Object.hasOwn(modeDefaults ?? {}, field));
+                if (brightness) row.hidden = field !== (mode === 'contrast' ? 'contrast' : 'smoothing');
                 if (row.hidden) continue;
                 label.textContent = app.getText('tuning_' + field);
-                note.hidden = compact && field !== 'branchStart';
-                if (note.hidden) input.removeAttribute('aria-describedby');
-                else {
-                    note.textContent = app.getText('tuning_' + field + '_note');
-                    input.setAttribute('aria-describedby', note.id);
+                if (note) {
+                    note.hidden = compact && field !== 'branchStart';
+                    if (note.hidden) input.removeAttribute('aria-describedby');
+                    else {
+                        note.textContent = app.getText('tuning_' + field + '_note');
+                        input.setAttribute('aria-describedby', note.id);
+                    }
                 }
                 if (!draft) continue;
                 let value = draft[field];
@@ -171,6 +215,10 @@ export function initializeEvolutionTuningModals(app) {
                 input.value = value;
                 output.value = format(field, value, app.getText);
                 input.setAttribute('aria-valuetext', output.value);
+                if (stepper) {
+                    output.hidden = stepperMode;
+                    stepper.render(stepperMode, output.value);
+                }
             }
         }
         for (const value of definition.modes ?? []) {
@@ -182,15 +230,42 @@ export function initializeEvolutionTuningModals(app) {
                 icon.setAttribute('aria-hidden', 'true');
                 button.append(icon);
             }
+            if (dla) {
+                button.className = 'cycle-slot-button';
+                const icon = document.querySelector('#btnDla > svg').cloneNode(true);
+                icon.setAttribute('aria-hidden', 'true');
+                for (const node of icon.querySelectorAll('circle')) node.removeAttribute('id');
+                if (value === 'no-genetics') {
+                    icon.setAttribute('fill', 'none');
+                    icon.setAttribute('stroke', 'currentColor');
+                    icon.setAttribute('stroke-width', '1.8');
+                }
+                button.append(icon);
+            }
+            if (brightness || islands) {
+                button.className = 'cycle-slot-button';
+                const source = document.querySelector(islands
+                    ? (value === 'oil' ? '#iconIslandsOil' : '#iconIslands') : '#btnBrightnessEvo > svg');
+                const svg = source.cloneNode(islands);
+                svg.removeAttribute('id');
+                svg.removeAttribute('style');
+                svg.setAttribute('aria-hidden', 'true');
+                if (brightness) svg.append(source.querySelector(`[data-brightness-icon="${value}"]`).cloneNode(true));
+                else {
+                    svg.removeAttribute('class');
+                    svg.querySelector('.islands-proximity-mark')?.remove();
+                }
+                button.append(svg);
+            }
             button.addEventListener('click', () => { mode = value; render(); });
             modeGroup.append(button);
         }
         modeGroup.classList.toggle('breathe-mode-icons', simulation === 'breathe');
-        modeGroup.hidden = !definition.modes;
+        modeGroup.hidden = !patterns && !definition.modes;
         for (const field of definition.fields) {
             const row = document.createElement('div'); row.className = 'tuning-field';
             const id = `${simulation}Tuning_${field}`;
-            row.innerHTML = `<label for="${id}"></label><output for="${id}"></output><input id="${id}" type="range"/><p id="${id}Note"></p>`;
+            row.innerHTML = `<label for="${id}"></label><output for="${id}"></output><input id="${id}" type="range"/>${dla ? '' : `<p id="${id}Note"></p>`}`;
             const [min, max, step] = (definition.limits ?? EVOLUTION_TUNING_LIMITS[simulation])[field];
             const input = row.querySelector('input');
             Object.assign(input, { min, max, step });
@@ -209,6 +284,12 @@ export function initializeEvolutionTuningModals(app) {
                     render();
                 });
             }
+            if (patterns && ['growthSpeed', 'circleMinimum', 'seedDensity', 'crystalEdges', 'colorAdvance'].includes(field)) {
+                nodes.label.id = id + 'Label';
+                nodes.stepper = createSettingsRangeStepper(input, nodes.label, app.getText);
+                nodes.input.before(nodes.stepper.group);
+                nodes.stepper.render(false);
+            }
             fields.set(field, nodes);
             input.addEventListener('input', () => { if (draft) { draft[field] = Number(input.value); render(); } });
             dialog.querySelector('.tuning-fields').append(row);
@@ -217,11 +298,19 @@ export function initializeEvolutionTuningModals(app) {
         dialog.querySelector('[data-close]').addEventListener('click', close);
         dialog.querySelector('[data-cancel]').addEventListener('click', close);
         dialog.querySelector('[data-reset]').addEventListener('click', () => {
-            draft = { ...(definition.defaults ?? INITIAL_EVOLUTION_TUNING[simulation]), ...definition.modeDefaults?.[mode] }; render();
+            if (islands && mode === 'oil') oil.reset();
+            else if (brightness) {
+                const field = mode === 'contrast' ? 'contrast' : 'smoothing';
+                draft[field] = INITIAL_EVOLUTION_TUNING.brightnessEvo[field];
+            } else draft = { ...(definition.defaults ?? INITIAL_EVOLUTION_TUNING[simulation]), ...definition.modeDefaults?.[mode] };
+            render();
         });
         dialog.querySelector('form').addEventListener('submit', event => {
             event.preventDefault();
-            if (draft && app.saveEvolutionTuning(simulation, draft, mode)) close();
+            if (!draft) return;
+            const saved = oil ? app.saveIslandsSettings(draft, oil.read(), mode) :
+                app.saveEvolutionTuning(simulation, draft, mode, patternDrafts);
+            if (saved) close();
         });
         dialog.addEventListener('close', () => {
             if (!dialog.open) draft = null;
@@ -239,16 +328,68 @@ export function initializeEvolutionTuningModals(app) {
             if (!app.canEditEvolutionTuning(simulation) || dialog.open) return;
             draft = { ...app.getEvolutionTuning()[simulation] };
             mode = app.getEvolutionTuningMode(simulation);
-            const trigger = document.getElementById(app.getEvolutionTuningTrigger?.(simulation) ?? definition.button);
-            const icons = [...trigger.querySelectorAll(':scope > svg')];
-            const icon = (icons.find(svg => getComputedStyle(svg).display !== 'none') ?? icons[0])?.cloneNode(true);
-            // Strip IDs to avoid duplicate SVG references in the document.
-            if (icon) {
-                icon.removeAttribute('id');
-                icon.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+            if (oil) oil.load(app.getIslandsOilSettings());
+            if (patterns) {
+                patternDrafts = {};
+                const choices = isFibonacciCycle()
+                    ? FIBONACCI_MODES.map(id => ({id, button:definition.button}))
+                    : app.getPatternSettingsModes(mode);
+                cycle.hidden = !choices.length;
+                patternOptions.clear();
+                modeGroup.replaceChildren();
+                for (const {id, button: triggerId} of choices) {
+                    const iconSelector = isFibonacciCycle() ? `[data-fibonacci-icon="${id}"]` : '';
+                    const icon = document.querySelector(`#${triggerId} > svg${iconSelector}`).cloneNode(true);
+                    icon.removeAttribute('style');
+                    if (choices.length === 1) {
+                        const mark = document.createElement('span');
+                        mark.className = 'cycle-slot-button settings-cycle-mark';
+                        mark.setAttribute('aria-hidden', 'true');
+                        mark.append(icon);
+                        modeGroup.append(mark);
+                        continue;
+                    }
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'cycle-slot-button';
+                    button.dataset.mode = id;
+                    button.append(icon);
+                    button.addEventListener('click', () => {
+                        if (mode === id) return;
+                        const colorAdvance = draft.colorAdvance;
+                        patternDrafts[mode] = draft;
+                        if (['corners','recursive'].includes(mode)) {
+                            const other = mode === 'corners' ? 'recursive' : 'corners';
+                            for (const key of Object.keys(DEFAULT_RECURSIVE_SPIRAL_SETTINGS)) {
+                                if (patternDrafts[other]) patternDrafts[other][key] = draft[key];
+                            }
+                        }
+                        const sharedSpiral = ['corners','recursive'].includes(id)
+                            ? patternDrafts[id === 'corners' ? 'recursive' : 'corners'] : null;
+                        mode = id;
+                        draft = { ...(patternDrafts[id] ?? app.getPatternSettings(id)), ...sharedSpiral, colorAdvance };
+                        if (id === 'corners') {
+                            draft.roundness = patternDrafts.corners?.roundness ?? app.getPatternSettings(id).roundness;
+                        }
+                        render();
+                    });
+                    patternOptions.set(id, button);
+                    modeGroup.append(button);
+                }
             }
-            dialog.querySelector('.tuning-heading-icon').dataset.islandsMode = trigger.classList.contains('mode-proximity') ? 'proximity' : 'classic';
-            dialog.querySelector('.tuning-heading-icon').replaceChildren(...(icon ? [icon] : []));
+            const headingIcon = dialog.querySelector('.tuning-heading-icon');
+            if (headingIcon) {
+                headingIcon.hidden = Boolean(patterns && !cycle.hidden);
+                const trigger = document.getElementById(app.getEvolutionTuningTrigger?.(simulation) ?? definition.button);
+                const icons = [...trigger.querySelectorAll(':scope > svg')];
+                const icon = (icons.find(svg => getComputedStyle(svg).display !== 'none') ?? icons[0])?.cloneNode(true);
+                // Strip IDs to avoid duplicate SVG references in the document.
+                if (icon) {
+                    icon.removeAttribute('id');
+                    icon.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+                }
+                headingIcon.replaceChildren(...(icon ? [icon] : []));
+            }
             render(); dialog.showModal();
             focusSettingsHeading(dialog);
         };

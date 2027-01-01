@@ -12,7 +12,8 @@ async function files(directory, assetRoot) {
 export async function pwaBuild(assetRoot = root) {
     const assets = ['./', './index.html', './styles.css', './manifest.webmanifest',
         ...(await files('js', assetRoot)).filter(file => file.endsWith('.js')).sort().map(file => './' + file),
-        './vendor/tailwind-runtime.js', ...(await files('icons', assetRoot)).filter(file => file.endsWith('.png')).sort().map(file => './' + file)];
+        './vendor/tailwind-runtime.js', ...(await files('icons', assetRoot)).filter(file => file.endsWith('.png') ||
+            (file.startsWith('icons/settings-help/') && file.endsWith('.webp'))).sort().map(file => './' + file)];
     let worker = await readFile(path.join(assetRoot, 'service-worker.js'), 'utf8');
     const template = worker.replace(/const VERSION = '[^']*';/, "const VERSION = 'pending';").replace(/const ASSETS = \[[\s\S]*?\];/, 'const ASSETS = [];');
     const hash = createHash('sha256').update(template);

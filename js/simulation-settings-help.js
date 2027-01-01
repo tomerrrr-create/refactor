@@ -1,12 +1,19 @@
 import { getCurrentLang, getText, onLanguageChange } from './i18n.js';
 import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
+import { renderSimulationSettingsPreview } from './simulation-settings-preview.js';
 
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
+const COLLAPSIBLE_HELP = new Set(['gameOfLife', 'sandpile', 'pulseSparks', 'network', 'dla', 'contour', 'cymatics',
+    'crystal', 'turing', 'ink', 'vorticesCycle', 'contourAction', 'wind', 'polyrhythm', 'magnet', 'brightness', 'islands', 'erosion', 'gravitationalSort', 'nudgeBrighter', 'tree']);
+const SINGLE_MODE_ICONS = {
+    turingModalTitle: '#btnTuring > svg',
+    contourSettingsTitle: '#btnContoursAction > svg'
+};
 const TARGETS = {
     dlaTuningTitle: 'dla',
     cracksSettingsTitle: 'contour',
     golSettingsTitle: 'gameOfLife',
-    brightnessEvoTuningTitle: 'brightnessEvo',
+    brightnessEvoTuningTitle: 'brightness',
     islandsTuningTitle: 'islands',
     spiralSettingsTitle: 'spiral',
     magnetSettingsTitle: 'magnet',
@@ -20,13 +27,12 @@ const TARGETS = {
     nudgeSettingsTitle: 'nudgeBrighter',
     inkSettingsTitle: 'ink',
     networkSettingsTitle: 'network',
-    fibonacciTuningTitle: 'fibonacci',
+    fibonacciTuningTitle: 'crystal',
     treeSettingsTitle: 'tree',
     pulseSettingsTitle: 'pulseSparks',
-    oilSettingsTitle: 'oil',
     vorticesCycleTitle: 'vorticesCycle',
     contourSettingsTitle: 'contourAction',
-    windSettingsTitle: null,
+    windSettingsTitle: 'wind',
     pulseEmissionLimitDialogTitle: null,
     pulseCollisionNeighborsDialogTitle: null
 };
@@ -69,43 +75,44 @@ function standardizeHeader(heading) {
     return {header, close};
 }
 
-function renderCopy(note) {
-    const key = note.dataset.simulationSettingsHelp;
-    const copy = simulationSettingsHelpCopy[key];
-    const lang = getCurrentLang();
-    note.dir = lang === 'he' ? 'rtl' : 'ltr';
-    note.lang = lang;
-    const text = copy[lang] ?? copy.en;
-    note.textContent = text;
-    if (key !== 'brightnessEvo') return;
+function renderHelp(card) {
+    const key = card.dataset.simulationSettingsHelp;
+    card.dir = getCurrentLang() === 'he' ? 'rtl' : 'ltr';
+    card.lang = getCurrentLang();
+    renderCopy(card.querySelector('.simulation-settings-help-copy'), key);
+    renderSimulationSettingsPreview(card.querySelector('.simulation-settings-preview'), key);
+}
 
-    const source = document.querySelector('#btnBrightnessEvo > svg');
-    const [brightness, contrast] = text.split('\n');
-    note.replaceChildren();
-    for (const [mode, description] of [['brightness', brightness], ['contrast', contrast]]) {
-        const row = document.createElement('span');
-        row.className = 'simulation-settings-help-mode';
-        const icon = source.cloneNode(false);
-        icon.removeAttribute('style');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.setAttribute('focusable', 'false');
-        const glyph = source.querySelector(`[data-brightness-icon="${mode}"]`);
-        const shape = glyph.cloneNode(false);
-        shape.append(...Array.from(glyph.children, child => child.cloneNode(true)));
-        icon.append(shape);
-        const label = document.createElement('span');
-        label.textContent = description;
-        row.append(icon, label);
-        if (note.hasChildNodes()) note.append('\n');
-        note.append(row);
+function renderCopy(note, key) {
+    if (key.startsWith('wind')) {
+        const mode = key === 'wind' ? 'paint' : key.slice(5);
+        note.textContent = getText('wind_mode_' + mode + '_note');
+        return;
     }
+    const lang = getCurrentLang();
+    const copy = simulationSettingsHelpCopy[key.startsWith('ink-') ? 'ink' : key];
+    note.textContent = copy[lang] ?? copy.en;
 }
 
 export function setSimulationSettingsHelp(dialog, key) {
     const note = dialog.querySelector('[data-simulation-settings-help]');
     if (!note || note.dataset.simulationSettingsHelp === key) return;
     note.dataset.simulationSettingsHelp = key;
-    renderCopy(note);
+    renderHelp(note);
+}
+
+function updateHelpDescription({card, note, dialog}) {
+    if (!dialog) return;
+    const ids = (dialog.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== note.id);
+    if (!card.hidden && !card.matches('details:not([open])')) ids.push(note.id);
+    if (ids.length) dialog.setAttribute('aria-describedby', ids.join(' '));
+    else dialog.removeAttribute('aria-describedby');
+}
+
+function renderDisclosureLabel(card, summary) {
+    const label = getText('simulation_intro_label');
+    summary.querySelector('span').textContent = label;
+    summary.setAttribute('aria-label', card.open ? getText('simulation_intro_collapse') : label);
 }
 
 export function initializeSimulationSettingsHelp() {
@@ -116,23 +123,50 @@ export function initializeSimulationSettingsHelp() {
         const {header, close} = standardizeHeader(heading);
         closeButtons.push(close);
         if (!key) continue;
+        const collapsible = COLLAPSIBLE_HELP.has(key);
+        const card = document.createElement(collapsible ? 'details' : 'div');
+        card.className = 'simulation-settings-help';
+        card.dataset.simulationSettingsHelp = key;
         const note = document.createElement('p');
         note.id = headingId + 'Help';
-        note.className = 'simulation-settings-help';
-        note.dataset.simulationSettingsHelp = key;
-        header.after(note);
-        notes.push({note, dialog: heading.closest('dialog, [role="dialog"]')});
+        note.className = 'simulation-settings-help-copy';
+        const preview = document.createElement('div');
+        preview.className = 'simulation-settings-preview';
+        const singleModeIcon = SINGLE_MODE_ICONS[headingId];
+        if (singleModeIcon) {
+            const row = document.createElement('div');
+            row.className = 'preset-cycle-toolbar';
+            row.setAttribute('data-settings-cycle-intro', '');
+            row.setAttribute('aria-hidden', 'true');
+            const mark = document.createElement('span');
+            mark.className = 'cycle-slot-button settings-cycle-mark';
+            mark.append(document.querySelector(singleModeIcon).cloneNode(true));
+            row.append(mark);
+            header.after(row);
+        }
+        const toolbar = header.parentElement.querySelector(':scope > [data-settings-cycle-intro]');
+        const entry = {card, note, dialog: heading.closest('dialog, [role="dialog"]')};
+        if (collapsible) {
+            card.open = true;
+            const summary = document.createElement('summary');
+            summary.className = 'simulation-settings-help-toggle';
+            summary.innerHTML = '<span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+            card.append(summary);
+            card.addEventListener('toggle', () => {
+                updateHelpDescription(entry);
+                renderDisclosureLabel(card, summary);
+            });
+        }
+        card.append(note, preview);
+        (toolbar ?? header).after(card);
+        notes.push(entry);
     }
 
     function apply(enabled) {
         toggle.checked = enabled;
-        for (const {note, dialog} of notes) {
-            note.hidden = !enabled;
-            if (!dialog) continue;
-            const description = (dialog.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== note.id);
-            if (enabled) description.push(note.id);
-            if (description.length) dialog.setAttribute('aria-describedby', description.join(' '));
-            else dialog.removeAttribute('aria-describedby');
+        for (const entry of notes) {
+            entry.card.hidden = !enabled;
+            updateHelpDescription(entry);
         }
     }
 
@@ -146,7 +180,11 @@ export function initializeSimulationSettingsHelp() {
     function translate() {
         const closeLabel = getText('saveModal_close');
         closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
-        notes.forEach(({note}) => renderCopy(note));
+        for (const {card} of notes) {
+            renderHelp(card);
+            const summary = card.querySelector('.simulation-settings-help-toggle');
+            if (summary) renderDisclosureLabel(card, summary);
+        }
     }
     translate();
     onLanguageChange(translate);

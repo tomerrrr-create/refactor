@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {FLUID_PRESETS,fluidPresetCopy} from '../js/fluid-presets.js';
+import {simulationSettingsHelpCopy} from '../js/simulation-settings-help-copy.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url)),artifacts='/tmp/fluid-presets';await mkdir(artifacts,{recursive:true});
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(await readFile(path.join(root,file)));}catch{res.writeHead(404);res.end();}});
@@ -21,7 +22,7 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
  play:togglePlayPauseLife,replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;isMacroLoaded=true;playMacro();},done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded
  };initializeApp().then(()=>fluidTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
- source=source.replace('        networkSettingsUI=createNetworkSettingsDialog','        fluidTest.openOil=()=>oilSettingsUI.open();networkSettingsUI=createNetworkSettingsDialog');
+ source=source.replace('        networkSettingsUI=createNetworkSettingsDialog','        fluidTest.openOil=()=>modals.openIslandsSettingsModal();networkSettingsUI=createNetworkSettingsDialog');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));
  await page.goto(base);await page.waitForFunction(()=>window.fluidTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  const state=()=>page.evaluate(()=>fluidTest.state());
@@ -47,15 +48,22 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
   },kind);
   assert.deepEqual(captured.paths,paths);assert(captured.stroke&&captured.stroke!=='none');
   const open=async()=>{await page.evaluate(kind=>fluidTest.open(kind),kind);await page.waitForTimeout(250);};
-  const dialog=page.locator('#'+kind+'SettingsDialog'),cards=dialog.locator('[data-preset]');
-  await open();assert((await dialog.locator('h2 .fluid-original-symbol svg path').count())>0);assert.equal(await dialog.locator('h2 .fluid-original-symbol svg text').count(),0);if(kind==='ink'){assert.deepEqual(await dialog.locator('h2 svg path:not(.vortices-tornado-badge)').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);assert.equal((await dialog.locator('h2').textContent()).trim(),(await toolbar.getAttribute('aria-label')).split(' · ')[0]);}assert.equal(await cards.count(),FLUID_PRESETS[kind].length);assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
+  const dialog=page.locator(kind==='ink'?'#inkSettingsDialog':'#islandsTuningDialog'),cards=dialog.locator('[data-preset]');
+  await open();
+  if(kind==='ink'){
+   const glyph=dialog.locator('[data-settings-cycle-intro] [data-cycle-preset=whirlpools] svg');
+   assert.deepEqual(await glyph.locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);
+   assert.equal((await dialog.locator('h2').textContent()).trim(),(await toolbar.getAttribute('aria-label')).split(' · ')[0]);
+  }
+  assert.equal(await cards.count(),FLUID_PRESETS[kind].length);
+  assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
   for(const preset of FLUID_PRESETS[kind]){
    const card=dialog.locator('[data-preset="'+preset.id+'"]');await(touch?card.tap():card.click());
    assert.equal(await card.getAttribute('aria-pressed'),'true');
-   const [name,description]=fluidPresetCopy(preset,lang);
-   assert.equal(await card.locator('strong').textContent(),name);
-   if(kind==='oil')assert.equal(await card.locator('span').count(),0);
-   else assert.equal(await card.locator('span').textContent(),description);
+   const [name]=fluidPresetCopy(preset,lang);
+   if(await card.locator('svg').count()) assert.equal(await card.getAttribute('aria-label'),name);
+   else assert.equal(await card.locator('strong').textContent(),name);
+   if(kind==='ink') assert.equal(await dialog.locator('.simulation-settings-help-copy').textContent(),simulationSettingsHelpCopy.ink[lang]);
    for(const [key,value] of Object.entries(preset.rules)){
     const control=dialog.locator('#'+kind+'-'+key);
     if(kind==='oil')assert.equal(await control.textContent(),value+'%');
@@ -64,9 +72,10 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
    assert.deepEqual((await state())[kind],initial[kind],'preset selection stays a draft');assert.deepEqual((await state()).board,initial.board);
   }
   const last=FLUID_PRESETS[kind].at(-1),firstKey=Object.keys(last.rules)[0];
-  const firstControl=dialog.locator('#'+kind+'-'+firstKey+(kind==='oil'?'-decrease':''));
-  if(kind==='oil')await(touch?firstControl.tap():firstControl.click());
-  else await firstControl.fill('1');
+  const firstControl=dialog.locator(kind==='oil' ? '#oil-'+firstKey+'-decrease' :
+   '.ink-setting-row:has(#ink-'+firstKey+') [data-step="-1"]');
+  await(touch?firstControl.tap():firstControl.click());
+  if(kind==='ink') assert.equal(await dialog.locator('#ink-'+firstKey).inputValue(),String(last.rules[firstKey]-1));
   assert.equal(await dialog.locator('[data-preset][aria-pressed="true"]').count(),0);
   await dialog.locator('[data-reset]').click();assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
   await dialog.locator('[data-preset="'+last.id+'"]').click();await dialog.locator('[data-cancel]').click();assert.deepEqual((await state())[kind],initial[kind]);

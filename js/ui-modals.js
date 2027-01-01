@@ -1,6 +1,9 @@
+import { LINE_GRAVITY_MODES } from './gravity-cycle.js';
 import { createColorOrderGuide } from './color-order-guide.js';
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
-import { LUMINANCE_SORT_ICON, getRelativeLuminance } from './colors.js';
+import { LUMINANCE_SORT_ICON } from './colors.js';
+import { setSimulationSettingsHelp } from './simulation-settings-help.js';
+import { onLanguageChange } from './i18n.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { initializeMacroOverlaySettings } from './macro-overlay-settings.js';
 import { createCompactColorPicker } from './compact-color-picker.js';
@@ -201,6 +204,7 @@ function showSpiralMethod(method) {
         const selected = button.dataset.method === method;
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
+        button.title = button.querySelector('span').textContent;
     }
 }
 
@@ -219,7 +223,10 @@ function openSpiralSettingsModal() {
     for (const row of options.querySelectorAll('[data-expanded-geometric-flow]')) row.hidden = !expanded;
     for (const toggle of options.querySelectorAll('.toolbar-cycle-toggle')) toggle.hidden = expanded;
     app.dom.btnSpiralSettingsReset.hidden = expanded;
-    document.getElementById('geometricFlowCycleHint').textContent = app.getText(expanded ? 'expanded_geometric_flow_order' : 'geometric_flow_cycle_hint');
+    const cycleHint = document.getElementById('geometricFlowCycleHint');
+    cycleHint.hidden = expanded;
+    if (expanded) options.removeAttribute('aria-describedby');
+    else options.setAttribute('aria-describedby', cycleHint.id);
     showGeometricFlowCycle(app.getGeometricFlowCycle());
     app.dom.spiralSettingsModal.style.display = 'flex';
     // השהייה קטנטנה כדי לאפשר לאנימציה לעבוד כמו שצריך
@@ -231,7 +238,8 @@ function openSpiralSettingsModal() {
     }, 10);
     
     const currentMethod = (app.getSpiralRules?.() ?? app.spiralRules)?.method;
-    const hasCurrentShape = [...app.dom.spiralMethodButtons].some(button => button.dataset.method === currentMethod);
+    const hasCurrentShape = [...app.dom.spiralMethodButtons].some(button =>
+        button.dataset.method === currentMethod && !button.parentElement.hidden);
     showSpiralMethod(hasCurrentShape ? currentMethod : app.getGeometricFlowCycle()[0]);
 }
 // --- END: Spiral Settings Helper Functions ---
@@ -629,6 +637,7 @@ function openTuringSettingsModal() {
     updateTuringPresetButtons(activeId);
     app.dom.turingSettingsModal.classList.remove('hidden');
     app.dom.turingSettingsModal.firstElementChild.scrollTop = 0;
+    focusSettingsHeading(app.dom.turingSettingsModal);
 }
 // --- END: Turing Patterns Modal Logic ---
 
@@ -1437,37 +1446,54 @@ function refreshGravitationalStrength(direction) {
     app.dom.gravitationalSortSettingsModal.querySelector('[data-gravity-strength]').classList.toggle('gravity-strength-inactive', fixedStrength);
 }
 
+let gravityDraftDirection;
+const gravityCycleChecks = new Map();
+
 function selectedGravityModes() {
-    return app.dom.gsDirectionButtons.filter(button => button.getAttribute('aria-pressed') === 'true');
+    return [...gravityCycleChecks].filter(([, checkbox]) => checkbox.checked).map(([button]) => button.dataset.direction);
 }
 
 function updateGravityCycleAvailability() {
     const selected = selectedGravityModes();
-    for (const button of app.dom.gsDirectionButtons) {
-        button.setAttribute('aria-disabled', String(selected.length === 1 && selected[0] === button));
+    for (const checkbox of gravityCycleChecks.values()) checkbox.disabled = selected.length === 1 && checkbox.checked;
+}
+
+function renderGravitySelection() {
+    const {gravitationalSortSettingsModal, gsDirectionButtons} = app.dom;
+    const label = app.getText('geometric_flow_cycle_title');
+    for (const button of gsDirectionButtons) {
+        const name = app.getText(button.dataset.i18nTitle);
+        button.setAttribute('aria-label', name);
+        button.setAttribute('aria-pressed', String(button.dataset.direction === gravityDraftDirection));
+        gravityCycleChecks.get(button).setAttribute('aria-label', label + ' · ' + name);
     }
+    const selected = gsDirectionButtons.find(button => button.dataset.direction === gravityDraftDirection);
+    gravitationalSortSettingsModal.querySelector('.settings-cycle-current').textContent =
+        selected?.getAttribute('aria-label') ?? '';
+    setSimulationSettingsHelp(gravitationalSortSettingsModal, LINE_GRAVITY_MODES.includes(gravityDraftDirection)
+        ? 'gravityLine' : gravityDraftDirection === 'center_x' ? 'gravityCenter' : 'gravitationalSort');
+    refreshGravitationalStrength(gravityDraftDirection);
 }
 
 function openGravitationalSortSettingsModal() {
     if (app.isBreathing()) return;
     const rules = app.getGravitationalSortRules();
+    gravityDraftDirection = rules.direction;
     const enabled = app.getGravityCycle();
-    for (const button of app.dom.gsDirectionButtons) {
-        button.setAttribute('aria-pressed', String(enabled.includes(button.dataset.direction)));
-    }
+    for (const [button, checkbox] of gravityCycleChecks) checkbox.checked = enabled.includes(button.dataset.direction);
     updateGravityCycleAvailability();
-    refreshGravitationalStrength(rules.direction);
+    renderGravitySelection();
     app.dom.gsStrengthSlider.value = rules.strength * 100;
     app.dom.gsStrengthValue.textContent = `${Math.round(rules.strength * 100)}%`;
     app.dom.gravitationalSortSettingsModal.style.display = 'flex';
+    focusSettingsHeading(app.dom.gravitationalSortSettingsModal);
     setTimeout(() => app.dom.gravitationalSortSettingsModal.classList.add('modal-visible'), 10);
 }
 
 function saveGravitationalSortSettings() {
-    const newRules = { ...app.getGravitationalSortRules() };
+    const newRules = { ...app.getGravitationalSortRules(), direction: gravityDraftDirection };
     if (!app.dom.gsStrengthSlider.disabled) newRules.strength = parseInt(app.dom.gsStrengthSlider.value, 10) / 100;
-    const enabled = selectedGravityModes().map(button => button.dataset.direction);
-    if (app.saveGravitySettings(newRules, enabled)) closeGravitationalSortSettingsModal();
+    if (app.saveGravitySettings(newRules, selectedGravityModes())) closeGravitationalSortSettingsModal();
 }
 // --- START: Added for Contour Settings ---
 function openContourSettingsModal() {
@@ -1849,8 +1875,44 @@ export function initializeModals(appContext) {
         updateNudgeSpeedValue();
     });
     const nudgeDialog = document.getElementById('nudgeSettingsDialog');
+    const nudgeToolbar = nudgeDialog.querySelector('[data-nudge-modes]');
+    const nudgeModeKeys = new Map([
+        ['nudgeBrighter', 'help_nudge_forward'], ['nudgeDarker', 'help_nudge_backward']
+    ]);
+    for (const [mode] of nudgeModeKeys) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'cycle-slot-button';
+        button.dataset.nudgeMode = mode;
+        const icon = document.getElementById(mode === 'nudgeBrighter' ? 'btnNudgeBrighter' : 'btnNudgeDarker')
+            .querySelector('svg').cloneNode(true);
+        if (mode === 'nudgeBrighter') icon.querySelector('path').setAttribute('d', 'M8 5 C 8 12, 8 20, 17 20');
+        icon.setAttribute('aria-hidden', 'true');
+        button.append(icon);
+        button.addEventListener('click', () => {
+            app.setNudgeSettingsMode(mode);
+            renderNudgeMode();
+        });
+        nudgeToolbar.append(button);
+    }
+    function renderNudgeMode() {
+        const mode = app.getNudgeSettingsMode();
+        nudgeToolbar.setAttribute('aria-label', app.getText('tuning_mode'));
+        for (const button of nudgeToolbar.children) {
+            const key = nudgeModeKeys.get(button.dataset.nudgeMode);
+            button.title = app.getText(key).split('\n')[0];
+            button.setAttribute('aria-label', button.title);
+            button.setAttribute('aria-pressed', String(button.dataset.nudgeMode === mode));
+            button.disabled = app.isNudgeReplayActive();
+        }
+        nudgeDialog.querySelector('.settings-cycle-current').textContent =
+            app.getText(nudgeModeKeys.get(mode)).split('\n')[0];
+        setSimulationSettingsHelp(nudgeDialog, mode === 'nudgeDarker' ? 'nudgeBackward' : 'nudgeBrighter');
+    }
+    onLanguageChange(() => { if (nudgeDialog.open) renderNudgeMode(); });
     function openNudgeSettingsModal() {
         updateNudgeSpeedValue();
+        renderNudgeMode();
         nudgeDialog.showModal();
         focusSettingsHeading(nudgeDialog);
     }
@@ -2433,14 +2495,28 @@ for (const [buttonId, rules] of Object.entries(PRESET_RULES)) {
 
 
 
-    // Gravitational Sort Settings Modal
+    // Direction selection and toolbar membership are independent draft controls.
     for (const button of app.dom.gsDirectionButtons) {
+        const item = document.createElement('div');
+        item.className = 'gravity-cycle-item';
+        const label = document.createElement('label');
+        label.className = 'toolbar-cycle-toggle';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.dataset.gravityCycle = button.dataset.direction;
+        button.before(item);
+        label.append(checkbox);
+        item.append(button, label);
+        gravityCycleChecks.set(button, checkbox);
+        checkbox.addEventListener('change', updateGravityCycleAvailability);
         button.addEventListener('click', () => {
-            if (button.getAttribute('aria-disabled') === 'true') return;
-            button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
-            updateGravityCycleAvailability();
+            gravityDraftDirection = button.dataset.direction;
+            renderGravitySelection();
         });
     }
+    onLanguageChange(() => {
+        if (app.dom.gravitationalSortSettingsModal.style.display === 'flex') renderGravitySelection();
+    });
     app.dom.gsStrengthSlider.addEventListener('input', () => {
         app.dom.gsStrengthValue.textContent = `${app.dom.gsStrengthSlider.value}%`;
     });
@@ -2602,13 +2678,13 @@ let tempMagnetRules = { method: 'magnet', anchorColorIndex: -1 };
 let tempMagnetAnchorLimit = 300;
 // The six accents are shared with the Save actions: copper, slate, ochre,
 // burgundy, olive and muted gold. Keep tile colors independent of artwork.
-const magnetMethodStyles = {
-    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#556B2F'},
-    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#607D8B'},
-    magnet: {iconId: 'iconModeMagnet', color: '#D2691E'},
-    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#CD853F'},
-    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#8B3A3A'},
-    expand: {iconId: 'iconModeExpand', color: '#C2A14A'}
+const magnetMethodIcons = {
+    field_magnet: 'iconModeFieldMagnet',
+    field_cosmic_magnet: 'iconModeFieldCosmicMagnet',
+    magnet: 'iconModeMagnet',
+    cosmic_magnet: 'iconModeCosmicMagnet',
+    time_magnet: 'iconModeTimeMagnet',
+    expand: 'iconModeExpand'
 };
 
 function closeMagnetSettingsModal() {
@@ -2616,59 +2692,59 @@ function closeMagnetSettingsModal() {
     app.resetWasLongPress();
 }
 
-function renderMagnetMethodButtons() {
-    const container = app.dom.magnetMethodContainer;
-    container.innerHTML = '';
-
-    MAGNET_METHODS.forEach(method => {
-        const {iconId, color} = magnetMethodStyles[method];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'magnet-method-button';
-        btn.setAttribute('aria-pressed', String(tempMagnetRules.method === method));
-        btn.dataset.method = method;
-
-        const tile = document.createElement('span');
-        tile.className = 'magnet-method-tile';
-        tile.style.backgroundColor = color;
-        tile.style.color = getRelativeLuminance(color) < 0.179 ? '#fff' : '#000';
-        tile.setAttribute('aria-hidden', 'true');
-        const originalIcon = document.getElementById(iconId);
-        if (originalIcon) {
-            const iconClone = originalIcon.cloneNode(true);
-            iconClone.style.display = 'block';
-            iconClone.removeAttribute('id');
-            tile.append(iconClone);
-        } else {
-            tile.textContent = '⬡';
-        }
-
-        const label = document.createElement('bdi');
-        label.className = 'magnet-method-label';
-        label.textContent = app.getText('magnet_method_' + method);
-        btn.append(tile, label);
-
-        btn.addEventListener('click', () => {
-            tempMagnetRules.method = method;
-            renderMagnetLimitButtons();
-            renderMagnetMethodButtons();
-            container.querySelector(`[data-method="${method}"]`).focus({ preventScroll: true });
-        });
-
-        container.appendChild(btn);
-    });
+function updateMagnetMethod() {
+    const {method} = tempMagnetRules;
+    const {magnetMethodContainer, magnetSettingsModal} = app.dom;
+    for (const button of magnetMethodContainer.children) {
+        const label = app.getText('magnet_method_' + button.dataset.method);
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.setAttribute('aria-pressed', String(button.dataset.method === method));
+    }
+    const caption = magnetSettingsModal.querySelector('.settings-cycle-current');
+    const name = app.getText('magnet_method_' + method);
+    if (caption.textContent !== name) caption.textContent = name;
+    setSimulationSettingsHelp(magnetSettingsModal, method === 'magnet' ? 'magnet' : 'magnet_' + method);
 }
 
+onLanguageChange(() => {
+    if (app?.dom.magnetSettingsModal.style.display === 'flex') updateMagnetMethod();
+});
 
+function renderMagnetMethodButtons() {
+    const container = app.dom.magnetMethodContainer;
+    if (!container.childElementCount) {
+        for (const method of MAGNET_METHODS) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'cycle-slot-button';
+            button.dataset.method = method;
+            const icon = document.getElementById(magnetMethodIcons[method]).cloneNode(true);
+            icon.removeAttribute('id');
+            icon.style.display = 'block';
+            icon.setAttribute('aria-hidden', 'true');
+            button.append(icon);
+            button.addEventListener('click', () => {
+                tempMagnetRules.method = method;
+                updateMagnetMethod();
+                renderMagnetLimitButtons();
+            });
+            container.append(button);
+        }
+    }
+    updateMagnetMethod();
+}
 
 function renderMagnetLimitButtons() {
     const container = document.getElementById('magnetAnchorLimit');
     container.replaceChildren();
+    const combined = isCombinedMagnetMode(tempMagnetRules.method);
+    container.closest('section').hidden = combined;
     const accents = ['#607D8B', '#6B8E23', '#CD853F', '#FF7F50', '#C2A14A'];
     for (const [index, limit] of app.magnetAnchorLimits.entries()) {
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'magnet-limit-button';
-        button.disabled = isCombinedMagnetMode(tempMagnetRules.method);
+        button.disabled = combined;
         button.dataset.limit = String(limit);
         button.textContent = limit.toLocaleString('en-US');
         button.style.setProperty('--magnet-accent', accents[index]);
@@ -2815,6 +2891,7 @@ function openMagnetSettingsModal() {
     renderMagnetAnchorSwatches();
 
     app.dom.magnetSettingsModal.style.display = 'flex';
+    focusSettingsHeading(app.dom.magnetSettingsModal);
     setTimeout(() => app.dom.magnetSettingsModal.classList.add('modal-visible'), 10);
 }
 
