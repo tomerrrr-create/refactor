@@ -308,9 +308,9 @@ test('factory reset restores the selected profile independently of personal save
     assert.deepEqual([0, 1, 2].map(i => factoryProfileSnapshot(i).settings.simulationTheme), ['gold', 'gold', 'teal']);
     for (const index of [0, 1, 2]) {
         const preferences = factoryProfileSnapshot(index).settings.simulationPreferences;
-        assert.equal(preferences.geometricFlowVisible, true);
+        assert(!Object.hasOwn(preferences, 'geometricFlowVisible'));
         assert.equal(preferences.breatheVisible, false);
-        assert.equal(preferences.fibonacciVisible, true);
+        assert(!Object.hasOwn(preferences, 'fibonacciVisible'));
         assert.equal(preferences.rememberSimulationModes, true);
     }
     assert.equal(factoryProfileSnapshot(1).settings.startup.paletteName, '@random');
@@ -714,12 +714,12 @@ test('older profiles adopt browser simulation preferences once and keep later pr
     const legacy = createProfileState(initial(), browser);
     legacy.persist();
     const first = change(initial(), settings => {
-        settings.simulationPreferences = { geometricFlowVisible: true, gravityCycleVersion: 2, gravityCycle: ['reverse_right'], magnetAnchorLimit: 600 };
+        settings.simulationPreferences = { gravityCycleVersion: 2, gravityCycle: ['reverse_right'], magnetAnchorLimit: 600 };
     });
     const migrated = createProfileState(first, browser);
     assert.deepEqual(migrated.draft(1).settings.simulationPreferences, first.settings.simulationPreferences);
     const custom = change(migrated.draft(), settings => {
-        settings.simulationPreferences = { geometricFlowVisible: false, gravityCycleVersion: 2, gravityCycle: ['up'], magnetAnchorLimit: 1000 };
+        settings.simulationPreferences = { gravityCycleVersion: 2, gravityCycle: ['up'], magnetAnchorLimit: 1000 };
     });
     migrated.replace(custom);
     const reopened = createProfileState(first, browser);

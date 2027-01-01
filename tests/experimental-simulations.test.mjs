@@ -6,20 +6,17 @@ test('Breathe defaults off while Geometric Flow, Fibonacci and ordinary evolutio
  assert(flags.visible('spiral'));assert(!flags.visible('breathe'));assert(flags.visible('fibonacci'));
  assert.equal(flags.visible('turing'),true);
  assert(flags.visible('ink'));assert(flags.visible('network'));
- flags.set('breathe',true);flags.set('spiral',false);assert(flags.visible('breathe'));assert(!flags.visible('spiral'));
+ flags.set('breathe',true);assert(flags.visible('breathe'));
  assert.throws(()=>flags.set('turing',true));assert.throws(()=>flags.set('oil',true));
 });
-test('choices survive reopening and missing or invalid values use the feature defaults',()=>{
- const saved=new Map(),storage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
- const flags=createExperimentalSimulationFlags({storage});flags.set('spiral',true);flags.set('breathe',true);flags.set('spiral',false);flags.set('fibonacci',true);
- const restored=createExperimentalSimulationFlags({storage});assert(restored.visible('network'));assert(restored.visible('ink'));assert(!restored.visible('spiral'));assert(restored.visible('breathe'));assert(restored.visible('fibonacci'));
- saved.set(EXPERIMENTAL_SIMULATIONS_KEY,JSON.stringify({ink:'true',spiral:1,oil:true,network:false,fibonacci:1,other:true}));
- const validated=createExperimentalSimulationFlags({storage});assert(validated.visible('ink'));assert(validated.visible('spiral'));assert(validated.visible('network'));assert(validated.visible('fibonacci'));
- validated.set('spiral',true);assert(createExperimentalSimulationFlags({storage}).visible('spiral'));
- for(const id of ['spiral','breathe','fibonacci'])validated.set(id,false);
- const disabled=createExperimentalSimulationFlags({storage});
- for(const id of ['spiral','breathe','fibonacci'])assert.equal(disabled.visible(id),false);
-
+test('retired switches cannot change the availability of The Orb or Fibonacci',()=>{
+ const stale={spiral:false,fibonacci:false,expandedGeometricFlow:false,patterns:false,breathe:true};
+ const flags=createExperimentalSimulationFlags({storage:{getItem:()=>JSON.stringify(stale)}});
+ for(const id of ['spiral','fibonacci','expandedGeometricFlow','patterns']){
+  assert(flags.visible(id));
+  assert.throws(()=>flags.set(id,false));
+ }
+ assert(flags.visible('breathe'));
 });
 test('invalid or unavailable storage is safe and retains session choices',()=>{
  for(const value of ['bad','[]','true','null']){
@@ -27,15 +24,7 @@ test('invalid or unavailable storage is safe and retains session choices',()=>{
   assert(flags.visible('spiral'));assert(!flags.visible('breathe'));assert(flags.visible('fibonacci'));
  }
  const flags=createExperimentalSimulationFlags({storage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}});
- flags.set('spiral',true);assert(flags.visible('spiral'));flags.set('spiral',false);assert(!flags.visible('spiral'));assert.throws(()=>flags.set('ink',false));
-});
-test('Expanded Geometric Flow defaults on and respects a saved opt-out', () => {
- const saved = new Map([[EXPERIMENTAL_SIMULATIONS_KEY, JSON.stringify({spiral:true})]]);
- const storage = {getItem:key=>saved.get(key)??null, setItem:(key,value)=>saved.set(key,value)};
- const flags = createExperimentalSimulationFlags({storage});
- assert.equal(flags.visible('expandedGeometricFlow'),true);
- flags.set('expandedGeometricFlow',false);
- assert.equal(createExperimentalSimulationFlags({storage}).visible('expandedGeometricFlow'),false);
+ flags.set('breathe',true);assert(flags.visible('breathe'));flags.set('breathe',false);assert(!flags.visible('breathe'));
 });
 test('Polyrhythm starts in Dual Mode and keeps an explicit opt-out',()=>{
  const saved=new Map();
@@ -45,21 +34,6 @@ test('Polyrhythm starts in Dual Mode and keeps an explicit opt-out',()=>{
  flags.set('polyrhythmCircles',false);
  assert.equal(createExperimentalSimulationFlags({storage}).visible('polyrhythmCircles'),false);
 });
-test('Patterns defaults on and its opt-out only affects the current session',()=>{
- const saved=new Map([[EXPERIMENTAL_SIMULATIONS_KEY, JSON.stringify({patterns:false,breathe:true})]]);
- const storage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
- const ids=['crystal','pinwheel-map','octagonal','apollonian','voronoi'];
- const flags=createExperimentalSimulationFlags({storage});
- assert(flags.visible('patterns')); assert.deepEqual(ids.filter(id=>flags.visible(id)),['crystal','apollonian','voronoi']);
- flags.set('patterns',false);
- assert(!flags.visible('patterns')); assert(ids.every(id=>!flags.visible(id)));
- flags.set('fibonacci',true);
- assert(!Object.hasOwn(JSON.parse(saved.get(EXPERIMENTAL_SIMULATIONS_KEY)), 'patterns'));
- const restored=createExperimentalSimulationFlags({storage});
- assert(restored.visible('patterns')); assert.deepEqual(ids.filter(id=>restored.visible(id)),['crystal','apollonian','voronoi']);
- assert(restored.visible('breathe')); assert(restored.visible('fibonacci'));
-});
-
 test('Patterns Combined hides only the secondary Tessellations controls and keeps its choice',()=>{
  const saved=new Map();
  const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
@@ -72,9 +46,6 @@ test('Patterns Combined hides only the secondary Tessellations controls and keep
  assert(flags.visible('apollonian'));
  assert(flags.visible('voronoi'));
  assert(createExperimentalSimulationFlags({storage}).visible('patternsCombined'));
- flags.set('patterns',false);
- assert(!flags.visible('crystal'));
- flags.set('patterns',true);
  flags.set('patternsCombined',false);
  assert(flags.visible('octagonal'));
  assert(flags.visible('pinwheel-map'));

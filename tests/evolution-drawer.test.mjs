@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,INTERNAL_NAV_SLOTS,loadDrawerNames,persistDrawerNames,validateEvolutionSlots,placePolyrhythmCircles,assignEvolutionSlot,moveEvolutionSlot,evolutionSlotOrder,parkTessellationModes,restoreTessellationModes} from '../js/evolution-drawer-settings.js';
+import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,INTERNAL_NAV_SLOTS,loadDrawerNames,persistDrawerNames,validateEvolutionSlots,placePolyrhythmCircles,assignEvolutionSlot,moveEvolutionSlot,parkTessellationModes,restoreTessellationModes} from '../js/evolution-drawer-settings.js';
 import {defaultWorkspaceSettings,serializeWorkspaceSettings,deserializeWorkspaceSettings,validateWorkspaceSettings} from '../js/workspace-settings.js';
 import {translations} from '../js/i18n.js';
 const ids=slots=>slots.filter(id=>id!==null).sort();
@@ -80,18 +80,14 @@ test('stockpile moves and swaps share the drawer move and settings format',()=>{
  for(const layout of [stored,swapped,two,reordered,restored]){
   complete(layout);
   assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings({...defaultWorkspaceSettings(),evolutionSlots:layout})).evolutionSlots,layout);
-  for(const showPatterns of [false,true])assert.deepEqual(evolutionSlotOrder(layout,showPatterns),Array.from({length:count},(_,i)=>i));
  }
  for(const invalid of [[...stored,null],[...stored,'magnet'],[...stored.slice(0,count),'unknown']])assert.throws(()=>validateEvolutionSlots(invalid));
 });
-test('drawer-three moves survive settings round-trips and hidden-page projection',()=>{
+test('drawer-three moves survive settings round-trips and permanent third drawer',()=>{
  const layout=moveEvolutionSlot(moveEvolutionSlot(DEFAULT_EVOLUTION_LAYOUT,0,20),1,21);
  const settings={...defaultWorkspaceSettings(),evolutionSlots:layout};
  assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).evolutionSlots,layout);
- assert.deepEqual(evolutionSlotOrder(layout,true).map(i=>layout[i]),layout);
- const projected=evolutionSlotOrder(layout,false).map(i=>layout[i]);
- assert.deepEqual(projected,layout);
- assert.equal(layout[20],'sandpile');assert.equal(layout[21],'magnet');complete(projected);
+ assert.equal(layout[20],'sandpile');assert.equal(layout[21],'magnet');complete(layout);
 });
 test('new arrangements round-trip exactly through settings; legacy rules stay unchanged',()=>{
  const settings=defaultWorkspaceSettings(),baseline=serializeWorkspaceSettings(settings);assert(!baseline.includes('evolutionSlots'));

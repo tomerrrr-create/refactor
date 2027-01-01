@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { runDlaGeneration } from '../js/simulations/dla.js';
 
 const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-const initialize = source.slice(source.indexOf('function initializeDla()'), source.indexOf('// Live handoff reuses'));
+const initialize = source.slice(source.indexOf('function initializeDla()'), source.indexOf('function restoreSeparatePatternSlots('));
 const sync = source.slice(source.indexOf('function syncDlaCrystalState()'), source.indexOf('      function gameLoop('));
 function setup(tiles) {
     const c = vm.createContext({ n: 7, boardState: tiles, dlaState: null, renderToScreen() {},

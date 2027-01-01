@@ -107,7 +107,9 @@ test('portable simulation preferences preserve explicit defaults and reject unus
         rememberSimulationModes: false,
         wind: { mode: 'ripple', strength: 5, speed: 2, range: .6, colorSpan: 2, trail: false }
     } };
-    assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)), settings);
+    const expected = structuredClone(settings);
+    for (const key of ['geometricFlowVisible','fibonacciVisible','patternsVisible']) delete expected.simulationPreferences[key];
+    assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)), expected);
     const legacy = { ...settings, simulationPreferences: { ...settings.simulationPreferences, fibonacciColorAdvance: 85 } };
     assert.equal(deserializeWorkspaceSettings(serializeWorkspaceSettings(legacy)).simulationPreferences.fibonacciColorAdvance, 90);
     for (const invalid of [{ gravityCycle: [] }, { resonanceCycle: [5, 5] }, { circularCycle: ['flow'] },

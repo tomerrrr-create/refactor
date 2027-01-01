@@ -189,19 +189,6 @@ export function validateEvolutionSlots(value=DEFAULT_EVOLUTION_LAYOUT) {
     return addColorVortices(addPolyrhythm(addTree([...addFibonacci(addNetwork(addInk(reserveNavigation(addNudge([...slots,...remaining,...Array(10-remaining.length).fill(null)]))))), ...legacyPatternsPage])));
 }
 
-// Keep controls moved to drawer three reachable when the feature is off.
-// This is a view of the saved map. Re-enabling Patterns restores the saved places.
-export function evolutionSlotOrder(slots, showPatterns) {
-    const order = slots.slice(0, EVOLUTION_DRAWER_SLOT_COUNT).map((_, i) => i);
-    if (showPatterns || slots.includes('pulseSparks')) return order;
-    for (let from = 2 * EVOLUTION_PAGE_SIZE; from < order.length; from++) {
-        const id = slots[from];
-        if (!id || isPatternEvolution(id)) continue;
-        const to = order.findIndex((source, i) => i < 2 * EVOLUTION_PAGE_SIZE && !INTERNAL_NAV_SLOTS.includes(i) && (slots[source] === null || isPatternEvolution(slots[source])));
-        if(to>=0)[order[from], order[to]] = [order[to], order[from]];
-    }
-    return order;
-}
 export function validateTessellationHomes(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value) ||
         Object.entries(value).some(([id, index])=>!COMBINED_PATTERN_MEMBERS.includes(id) ||

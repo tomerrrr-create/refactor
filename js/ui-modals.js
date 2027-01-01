@@ -188,17 +188,6 @@ function closeResizeModal() {
 // --- START: Spiral Settings Helper Functions ---
 let spiralDraftMethod = null;
 
-function updateGeometricFlowCycleAvailability() {
-    const inputs = app.dom.geometricFlowCycleInputs;
-    const selected = inputs.filter(input => input.checked);
-    for (const input of inputs) input.disabled = selected.length === 1 && selected[0] === input;
-}
-
-function showGeometricFlowCycle(enabled) {
-    for (const input of app.dom.geometricFlowCycleInputs) input.checked = enabled.includes(input.value);
-    updateGeometricFlowCycleAvailability();
-}
-
 function showSpiralMethod(method) {
     for (const button of app.dom.spiralMethodButtons) {
         const selected = button.dataset.method === method;
@@ -217,17 +206,6 @@ function closeSpiralSettingsModal() {
 
 function openSpiralSettingsModal() {
     spiralDraftMethod = null;
-    const expanded = app.usesExpandedGeometricFlow();
-    const options = app.dom.geometricFlowCycleOptions;
-    options.toggleAttribute('data-expanded', expanded);
-    for (const row of options.querySelectorAll('[data-expanded-geometric-flow]')) row.hidden = !expanded;
-    for (const toggle of options.querySelectorAll('.toolbar-cycle-toggle')) toggle.hidden = expanded;
-    app.dom.btnSpiralSettingsReset.hidden = expanded;
-    const cycleHint = document.getElementById('geometricFlowCycleHint');
-    cycleHint.hidden = expanded;
-    if (expanded) options.removeAttribute('aria-describedby');
-    else options.setAttribute('aria-describedby', cycleHint.id);
-    showGeometricFlowCycle(app.getGeometricFlowCycle());
     app.dom.spiralSettingsModal.style.display = 'flex';
     // השהייה קטנטנה כדי לאפשר לאנימציה לעבוד כמו שצריך
     setTimeout(() => {
@@ -239,7 +217,7 @@ function openSpiralSettingsModal() {
     
     const currentMethod = (app.getSpiralRules?.() ?? app.spiralRules)?.method;
     const hasCurrentShape = [...app.dom.spiralMethodButtons].some(button =>
-        button.dataset.method === currentMethod && !button.parentElement.hidden);
+        button.dataset.method === currentMethod);
     showSpiralMethod(hasCurrentShape ? currentMethod : app.getGeometricFlowCycle()[0]);
 }
 // --- END: Spiral Settings Helper Functions ---
@@ -2628,11 +2606,7 @@ app.dom.btnChiPresetElectric.addEventListener('click', (e) => applyChiPreset('El
 
 // --- START: Added for Spiral Settings ---
     app.dom.btnSpiralSettingsCancel.addEventListener('click', closeSpiralSettingsModal);
-    app.dom.btnSpiralSettingsReset.addEventListener('click', () => showGeometricFlowCycle(app.getDefaultGeometricFlowCycle()));
-    app.dom.geometricFlowCycleOptions.addEventListener('change', updateGeometricFlowCycleAvailability);
     app.dom.btnSpiralSettingsSave.addEventListener('click', () => {
-        const enabled = app.dom.geometricFlowCycleInputs.filter(input => input.checked).map(input => input.value);
-        if (!app.saveGeometricFlowCycle(enabled)) return;
         if (spiralDraftMethod) app.syncSpiralModeFromModal(spiralDraftMethod);
         closeSpiralSettingsModal();
     });

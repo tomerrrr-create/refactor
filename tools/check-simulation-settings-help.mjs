@@ -35,7 +35,7 @@ window.simulationHelpTest = {
         if (key === 'contourAction') return modals.openContourSettingsModal();
         if (key === 'polyrhythm' || key === 'polyrhythmCircles') return this.openPolyrhythm(key);
         if (ordinary[key]) {
-            if (['spiral','breathe','tree'].includes(key)) experimentalSimulations.set(key, true);
+            if (['breathe','tree'].includes(key)) experimentalSimulations.set(key, true);
             armSimulation(key === 'brightness' ? 'brightnessEvo' : key);
             if (key === 'erosion') erosionRules = {...erosionRules, mode:'channels'};
             if (key === 'gravitationalSort') cycleGravitationalSortMode('up');
@@ -53,10 +53,9 @@ window.simulationHelpTest = {
             return inkSettingsUI.open();
         }
         if (key === 'vorticesCycle') {
-            selectVorticesMode(effectiveCircularCycle()[0]);
+            selectVorticesMode(CIRCULAR_MODE_CYCLE[0]);
             return this.openVorticesCycle();
         }
-        experimentalSimulations.set('patterns', true);
         experimentalSimulations.set('patternsCombined', key === 'crystal');
         activateFibonacciControl(key === 'fibonacci' ? 'golden-waves' : key);
         return modals.openFibonacciSettingsModal();
@@ -91,9 +90,6 @@ window.simulationHelpTest = {
             tree:()=>treeRules
         };
         return values[key]();
-    },
-    expandedGeometric(value) {
-        experimentalSimulations.set('expandedGeometricFlow',value);
     },
     openModeTitle(kind, mode) {
         if (kind === 'wind') return windSettingsUI.open();
@@ -708,26 +704,13 @@ try {
             await note.waitFor({state:'hidden'});
         }
 
-        await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
-        await open('spiral');
         if (!finalOnly && !polishOnly && !copyOnly) {
+            await open('spiral');
             const geom = help('spiral');
             const row = geom.locator('xpath=preceding-sibling::*[1]');
-            await tap(row.locator('[data-method=radial]'));
-            assert.equal(await page.locator('#geometricFlowCycleHint').textContent(),translations.geometric_flow_cycle_hint[lang]);
-            await page.locator('#geometricFlowCycleHint').waitFor({state:'visible'});
-            const membership = row.locator('label:has(input[value=radial])');
-            const checked = await membership.locator('input').isChecked();
-            await tap(membership);
-            assert.notEqual(await membership.locator('input').isChecked(), checked);
-            assert.equal(await row.locator('[data-method=radial]').getAttribute('aria-pressed'), 'true');
-            await close('spiral');
-            await page.evaluate(()=>simulationHelpTest.expandedGeometric(true));
-            await open('spiral');
             await row.locator('[data-method=turbine2]').waitFor({state:'visible'});
             assert.equal(await row.locator('.cycle-slot-button:visible').count(), 5);
             assert.equal(await row.locator('input:visible').count(), 0);
-            await page.locator('#geometricFlowCycleHint').waitFor({state:'hidden'});
             assert.equal(await row.locator('#geometricFlowCycleOptions').getAttribute('aria-describedby'),null);
             for (const shape of ['turbine2','black_hole','pinwheel']) {
                 await tap(row.locator(`[data-method="${shape}"]`));
@@ -735,7 +718,6 @@ try {
                 await geom.locator('img').last().evaluate(img=>img.decode());
             }
             await close('spiral');
-            await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
 
         }
         if (!finalOnly && !polishOnly && !copyOnly && !process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
