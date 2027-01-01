@@ -3491,7 +3491,13 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 .vortices-cycle-options input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 #geometricFlowCycleHint, .cycle-membership-hint { color:#b3b8af; font-size:13px; text-align:center; }
-#geometricFlowCycleOptions { row-gap:2px; }
+#geometricFlowCycleOptions {
+    align-items:start;
+    flex-wrap:wrap;
+    gap:4px clamp(6px, 2vw, 12px);
+}
+#geometricFlowCycleOptions .spiral-method-btn svg { width:28px; height:28px; }
+#geometricFlowCycleOptions .geometric-shape { justify-items:center; }
 .geometric-shape { min-width:0; display:grid; grid-template-rows:1fr 44px; }
 .geometric-shape[hidden], #geometricFlowCycleOptions .toolbar-cycle-toggle[hidden] { display:none; }
 #geometricFlowCycleOptions[data-expanded] .geometric-shape { grid-template-rows:1fr; }
@@ -4185,6 +4191,25 @@ p.simulation-settings-help-copy {
     color:inherit;
     font-size:14px;
     line-height:1.5;
+}
+.simulation-settings-help-detail {
+    display:flex;
+    flex-wrap:wrap;
+    gap:2px 12px;
+    margin:4px 0 0;
+    font-size:12px;
+    line-height:1.4;
+    color:#544631;
+}
+.simulation-settings-help-detail:empty { display:none; }
+:is(#golCycleToolbar, #chiCycleToolbar) .cycle-reset-dot::before {
+    content:'↺';
+    width:auto;
+    height:auto;
+    background:none;
+    box-shadow:none;
+    color:currentColor;
+    font-size:21px;
 }
 .simulation-settings-preview { margin-block-start:10px; }
 .simulation-preview-options {

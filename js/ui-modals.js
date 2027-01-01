@@ -10,6 +10,7 @@ import { initializeBrushPicker } from './brush-picker.js';
 import { transitionPickerDialog, finishPickerDialogTransition } from './picker-dialog-transition.js';
 import { bindColorPageSwipe } from './color-page-swipe.js';
 import { brushSizeLabel } from './brush-footprint.js';
+import { updateCycleSettingsHelp } from './simulation-settings-help.js';
 import { initializeEvolutionTuningModals } from './evolution-tuning-modals.js';
 import { initializeSeparatorCycleModal } from './separator-cycle-modal.js';
 import { initializeErosionModal } from './erosion-modal.js';
@@ -201,6 +202,7 @@ function showSpiralMethod(method) {
         const selected = button.dataset.method === method;
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
+        button.title = button.querySelector('span').textContent;
     }
 }
 
@@ -231,7 +233,8 @@ function openSpiralSettingsModal() {
     }, 10);
     
     const currentMethod = (app.getSpiralRules?.() ?? app.spiralRules)?.method;
-    const hasCurrentShape = [...app.dom.spiralMethodButtons].some(button => button.dataset.method === currentMethod);
+    const hasCurrentShape = [...app.dom.spiralMethodButtons].some(button =>
+        button.dataset.method === currentMethod && !button.parentElement.hidden);
     showSpiralMethod(hasCurrentShape ? currentMethod : app.getGeometricFlowCycle()[0]);
 }
 // --- END: Spiral Settings Helper Functions ---
@@ -453,6 +456,7 @@ function updateActiveChiPresetButton() {
             }
         }
         updateChiPresetButtons(activeId);
+        updateCycleSettingsHelp(app.dom.chiFlowSettingsModal, {awakening:tempChiAwakening, flow:tempChiFlow});
         chiCycleMembership?.refresh();
     }
 
@@ -1335,6 +1339,7 @@ function updateActivePresetButton() {
     }
   }
   golCycleMembership?.refresh();
+  updateCycleSettingsHelp(app.dom.gameOfLifeSettingsModal, readGolCycleRules());
 }
 
 // 3. עדכון פונקציית applyGolPreset הקיימת

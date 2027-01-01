@@ -70,12 +70,40 @@ function standardizeHeader(heading) {
     return {header, close};
 }
 
-function renderHelp(card, preferred) {
+const cycleHelp = new WeakMap();
+const cycleRuleLabels = {
+    gameOfLife: [['birth', 'gol_birth_label'], ['survival', 'gol_survival_label']],
+    sandpile: [['awakening', 'chi_awakening_label'], ['flow', 'chi_flow_label']]
+};
+
+function renderCycleDetails(card) {
+    const rules = cycleHelp.get(card);
+    if (!rules) return;
+    const detail = card.querySelector('.simulation-settings-help-detail');
+    const key = card.dataset.simulationSettingsHelp;
+    detail.replaceChildren(...cycleRuleLabels[key].map(([field, label]) => {
+        const item = document.createElement('span');
+        const values = document.createElement('bdi');
+        values.textContent = rules[field].join(', ') || '—';
+        item.append(getText(label) + ' ', values);
+        return item;
+    }));
+}
+
+function renderHelp(card) {
     const key = card.dataset.simulationSettingsHelp;
     card.dir = getCurrentLang() === 'he' ? 'rtl' : 'ltr';
     card.lang = getCurrentLang();
-    renderCopy(card.querySelector('p'), key);
-    renderSimulationSettingsPreview(card.querySelector('.simulation-settings-preview'), key, preferred);
+    renderCopy(card.querySelector('.simulation-settings-help-copy'), key);
+    renderCycleDetails(card);
+    renderSimulationSettingsPreview(card.querySelector('.simulation-settings-preview'), key);
+}
+
+export function updateCycleSettingsHelp(dialog, rules) {
+    const card = dialog.querySelector('[data-simulation-settings-help]');
+    if (!card) return;
+    cycleHelp.set(card, rules);
+    if (!card.hidden) renderCycleDetails(card);
 }
 
 function renderCopy(note, key) {
@@ -135,8 +163,14 @@ export function initializeSimulationSettingsHelp() {
         note.className = 'simulation-settings-help-copy';
         const preview = document.createElement('div');
         preview.className = 'simulation-settings-preview';
+        const toolbar = header.parentElement.querySelector(':scope > [data-settings-cycle-intro]');
         card.append(note, preview);
-        header.after(card);
+        if (cycleRuleLabels[key]) {
+            const detail = document.createElement('p');
+            detail.className = 'simulation-settings-help-detail';
+            note.after(detail);
+        }
+        (toolbar ?? header).after(card);
         notes.push({card, note, dialog: heading.closest('dialog, [role="dialog"]')});
     }
 
@@ -144,6 +178,7 @@ export function initializeSimulationSettingsHelp() {
         toggle.checked = enabled;
         for (const {card, note, dialog} of notes) {
             card.hidden = !enabled;
+            if (enabled) renderCycleDetails(card);
             if (!dialog) continue;
             const description = (dialog.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== note.id);
             if (enabled) description.push(note.id);

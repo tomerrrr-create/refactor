@@ -57,6 +57,9 @@ window.simulationHelpTest = {
         activateFibonacciControl(key === 'tessellations' ? 'crystal' : key === 'fibonacci' ? 'golden-waves' : key);
         return modals.openFibonacciSettingsModal();
     },
+    expandedGeometric(value) {
+        experimentalSimulations.set('expandedGeometricFlow',value);
+    },
     openModeTitle(kind, mode) {
         if (kind === 'wind') return windSettingsUI.open();
         if (kind === 'tree') {
@@ -71,6 +74,8 @@ window.simulationHelpTest = {
 initializeApp().then(() => simulationHelpTest.ready = true);`);
 source = source.replace('        initializeSimulationSettingsHelp();', `
         initializeSimulationSettingsHelp();
+        simulationHelpTest.liveCycle = key => key === 'gameOfLife'
+            ? contextForModals.getGameOfLifeCycle() : contextForModals.getChiFlowCycle();
         simulationHelpTest.openOil = () => oilSettingsUI.open();
         simulationHelpTest.openPolyrhythm = () => polyrhythmSettingsUI.open();
         simulationHelpTest.openVorticesCycle = () => vorticesCycleUI.open();`);
@@ -121,8 +126,10 @@ try {
         };
         const closeTechnicians = ()=>tap(page.locator('#btnTechnicianCloseTop'));
         const help = key=>page.locator('[data-simulation-settings-help="'+key+'"]');
-        const close = key=>tap(help(key).locator('xpath=preceding-sibling::*[1]').locator('.simulation-settings-close'));
-        const keys = [...Object.keys(copy), 'wind'];
+        const close = key=>tap(help(key).locator('xpath=..').locator('.simulation-settings-close'));
+        const cycleKeys = ['gameOfLife','sandpile','spiral'];
+        const keys = process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy), 'wind'];
+        const screenshotKeys = [...cycleKeys, 'brightnessEvo','pulseSparks','tree','crystal'];
         await openDisplay();
         assert(await toggle.isChecked(),'enabled on a fresh browser');
         await closeTechnicians();
@@ -131,8 +138,8 @@ try {
             await open(key);
             const note = help(key);
             await note.waitFor({state:'visible'});
-            assert.equal(await note.locator('.simulation-settings-help-copy').textContent(),
-                key === 'wind' ? translations.wind_mode_paint_note[lang] : copy[key][lang],key);
+            const expectedCopy = key === 'wind' ? translations.wind_mode_paint_note[lang] : copy[key][lang];
+            assert.equal(await note.locator('.simulation-settings-help-copy').textContent(), expectedCopy,key);
             const preview = note.locator('.simulation-settings-preview');
             const frames = preview.locator('img');
             await frames.first().scrollIntoViewIfNeeded();
@@ -149,6 +156,52 @@ try {
                 const copy = el.querySelector('.simulation-settings-help-copy');
                 return el.closest('dialog, [role=dialog]')?.getAttribute('aria-describedby').split(/\s+/).includes(copy.id);
             }));
+            if (cycleKeys.includes(key)) {
+                const headerOrder = await note.evaluate(el => {
+                    const row = el.previousElementSibling;
+                    return row.matches('[data-settings-cycle-intro]') &&
+                        row.previousElementSibling.matches('.simulation-settings-header');
+                });
+                assert(headerOrder, key + ' shows the cycle above the intro');
+                assert.equal(await preview.locator('button').count(), 0);
+            }
+            if (key === 'gameOfLife' || key === 'sandpile') {
+                const toolbar = note.locator('xpath=preceding-sibling::*[1]');
+                const liveBefore = await page.evaluate(key=>simulationHelpTest.liveCycle(key), key);
+                const slot = toolbar.locator('[data-cycle-slot]');
+                const detail = note.locator('.simulation-settings-help-detail');
+                const after = frames.last();
+                await tap(slot.nth(0));
+                const firstSample = await after.getAttribute('src');
+                const firstDetail = await detail.textContent();
+                await tap(slot.nth(1));
+                assert.equal(await slot.nth(1).getAttribute('aria-pressed'), 'true');
+                assert.equal(await after.getAttribute('src'), firstSample);
+                assert.notEqual(await detail.textContent(), firstDetail);
+                const fields = key === 'gameOfLife' ? {birth:'#golBirthChipsContainer', survival:'#golSurvivalChipsContainer'} :
+                    {awakening:'#chiAwakeningChipsContainer', flow:'#chiFlowChipsContainer'};
+                for (const [field, selector] of Object.entries(fields)) {
+                    const active = await page.locator(selector+' .active').allTextContents();
+                    assert.deepEqual(active.map(Number), liveBefore.slots[1][field]);
+                }
+                if (key === 'gameOfLife') {
+                    await toolbar.locator('#btnGolGenetics').waitFor({state:'visible'});
+                    await toolbar.locator('#btnGolDeadColor').waitFor({state:'visible'});
+                }
+                const liveAfter = await page.evaluate(key=>simulationHelpTest.liveCycle(key), key);
+                assert.deepEqual(liveAfter,liveBefore,key+' cycling only updates the draft');
+            }
+            if (key === 'spiral') {
+                const toolbar = note.locator('xpath=preceding-sibling::*[1]');
+                const diamond = toolbar.locator('[data-method=radial]');
+                const octagon = toolbar.locator('[data-method=down]');
+                await tap(diamond);
+                const diamondImage = await frames.last().getAttribute('src');
+                await tap(octagon);
+                assert.equal(await octagon.getAttribute('aria-pressed'), 'true');
+                assert.equal(await note.locator('.simulation-settings-help-copy').textContent(), copy.spiral[lang]);
+                assert.equal(await frames.last().getAttribute('src'),diamondImage);
+            }
             if (key === 'brightnessEvo') {
                 const rows = await note.locator('.simulation-settings-help-mode').evaluateAll(elements =>
                     elements.map(row => {
@@ -171,7 +224,7 @@ try {
                 assert(rows[1].top > rows[0].bottom);
             }
             const layout = await note.evaluate(el=>{
-                const heading = el.previousElementSibling;
+                const heading = el.parentElement.querySelector('.simulation-settings-header');
                 const headingBounds = heading.getBoundingClientRect();
                 const bounds = el.getBoundingClientRect();
                 const title = heading.querySelector('h2');
@@ -185,7 +238,7 @@ try {
                     title: (heading.matches('h2') ? heading : heading.querySelector('h2')).textContent.trim(),
                     ordered: heading.matches('h2, header') && bounds.top >= headingBounds.bottom - 1,
                     withinWidth: bounds.left >= -1 && bounds.right <= document.documentElement.clientWidth + 1,
-                    readable: parseFloat(getComputedStyle(el.querySelector('p')).fontSize) >= 14
+                    readable: parseFloat(getComputedStyle(el.querySelector('.simulation-settings-help-copy')).fontSize) >= 14
                 };
             });
             assert(layout.ordered && layout.withinWidth && layout.readable,key+' fits below its title');
@@ -193,14 +246,38 @@ try {
             assert(layout.ivory,key+' uses the ivory treatment');
             assert(layout.title && !/settings|rules|הגדרות|חוקים|настройк|правил|instelling|regels/i.test(layout.title),
                 key+' shows only its name: '+layout.title);
-            if (['brightnessEvo','pulseSparks','tree','crystal'].includes(key)) {
+            if (screenshotKeys.includes(key)) {
                 await page.screenshot({path:path.join(artifacts,lang+'-'+key+'.png'),animations:'disabled'});
             }
             await close(key);
             await note.waitFor({state:'hidden'});
         }
 
-        for (const [kind,mode,dialogId,titleKey] of [
+        await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
+        await open('spiral');
+        const geom = help('spiral');
+        const row = geom.locator('xpath=preceding-sibling::*[1]');
+        await tap(row.locator('[data-method=radial]'));
+        const membership = row.locator('label:has(input[value=radial])');
+        const checked = await membership.locator('input').isChecked();
+        await tap(membership);
+        assert.notEqual(await membership.locator('input').isChecked(), checked);
+        assert.equal(await row.locator('[data-method=radial]').getAttribute('aria-pressed'), 'true');
+        await close('spiral');
+        await page.evaluate(()=>simulationHelpTest.expandedGeometric(true));
+        await open('spiral');
+        await row.locator('[data-method=turbine2]').waitFor({state:'visible'});
+        assert.equal(await row.locator('.cycle-slot-button:visible').count(), 5);
+        assert.equal(await row.locator('input:visible').count(), 0);
+        for (const shape of ['turbine2','black_hole','pinwheel']) {
+            await tap(row.locator(`[data-method="${shape}"]`));
+            assert.equal(await geom.locator('.simulation-settings-help-copy').textContent(),copy.spiral[lang]);
+            await geom.locator('img').last().evaluate(img=>img.decode());
+        }
+        await close('spiral');
+        await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
+
+        if (!process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
             ['wind',null,'windSettingsDialog','wind_settings'],
             ['tree','classic','treeSettingsDialog','help_tree'],
             ['tree','living-f','treeSettingsDialog','tree_mode_living-f'],
@@ -235,6 +312,7 @@ try {
             const note = help(key);
             assert(await note.evaluate(el=>el.hidden),key+' help stays hidden');
             assert(!(await note.isVisible()),key+' help takes up no visible space');
+            if (cycleKeys.includes(key)) await note.locator('xpath=preceding-sibling::*[1]').waitFor({state:'visible'});
             if (['oil','ink','network'].includes(key)) {
                 assert(await page.locator('dialog[open] [data-description]').isVisible(),key+' keeps its existing description');
             }
@@ -244,8 +322,8 @@ try {
         await openDisplay();
         await tap(toggle);
         await closeTechnicians();
-        await open('pulseSparks');
-        await help('pulseSparks').waitFor({state:'visible'});
+        await open(keys[0]);
+        await help(keys[0]).waitFor({state:'visible'});
         assert.deepEqual(errors,[]);
         console.log(lang, keys.length, 'localized settings introductions, default On, Off after reload and re-enable passed');
         await context.close();
