@@ -97,6 +97,10 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     const resetButton=form.querySelector('[data-reset]');
     const factorySlots=validatePolyrhythmCycle(POLYRHYTHM_PRESETS);
     const advanced=form.querySelector('[data-polyrhythm-advanced]');
+    const basicGrid=size.closest('.polyrhythm-block-size');
+    const advancedGrid=document.createElement('div');
+    advancedGrid.className='polyrhythm-block-size polyrhythm-settings-fields polyrhythm-advanced-grid';
+    const gridOptions=[perimeterWidth.closest('.polyrhythm-number-row'), ...[unifiedEnabled, disableShift, centerBlocks].map(input=>input.closest('label'))];
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
     const currentMode = dialog.querySelector('.settings-cycle-current');
     const summaries = sections.map(section=>section.querySelector('summary'));
@@ -368,6 +372,13 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             const {slots:configured,index:activeIndex,blockGroups:configuredGroups,modes,titleKey:key,membershipKey:field}=getCycle();
             visibleModes=modes;
             titleKey=key;
+            if (polyrhythmUnifiedBlockGroup(activeIndex)==='circles') {
+                basicGrid.append(...gridOptions);
+                advancedGrid.remove();
+            } else {
+                advancedGrid.append(...gridOptions);
+                advanced.querySelector('.polyrhythm-settings-sections').prepend(advancedGrid);
+            }
             membershipKey=field;
             slots=[...configured];
             index=activeIndex;

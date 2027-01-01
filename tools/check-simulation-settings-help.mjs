@@ -465,7 +465,7 @@ try {
                 'contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
         const tessellationSteppersOnly = process.env.SETTINGS_HELP_TESSELLATION_STEPPERS_ONLY === '1';
         const polishOnly = tessellationSteppersOnly || process.env.SETTINGS_HELP_POLISH_ONLY === '1';
-        const keys = tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
+        const keys = process.env.SETTINGS_POLYRHYTHM_LAYOUT_ONLY === '1' ? ['polyrhythm','polyrhythmCircles'] : tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
             copyOnly ? ['ink','wind'] : polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
             finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
             process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
@@ -696,6 +696,17 @@ try {
                 const isCircle = key === 'polyrhythmCircles';
                 assert.equal(await form.locator('input[type=range]').count(),0);
                 const perimeter = form.locator('#polyrhythm-perimeterWidth');
+                const advanced = form.locator('[data-polyrhythm-advanced]');
+                const basic = form.locator(':scope > .polyrhythm-block-size');
+                assert.equal(await advanced.evaluate(el=>el.open),false);
+                assert.deepEqual(await basic.locator('input').evaluateAll(nodes=>nodes.map(node=>node.name)),
+                    isCircle ? ['size','perimeterWidth','unifiedEnabled','disableShift','centerBlocks'] : ['size']);
+                const shared = ['perimeterWidth','unifiedEnabled','disableShift','centerBlocks'];
+                for (const field of shared) assert.equal(await form.locator(`[name="${field}"]`).isVisible(),isCircle);
+                if (!isCircle) {
+                    await tap(advanced.locator(':scope > summary'));
+                    for (const field of shared) assert(await advanced.locator(`[name="${field}"]`).isVisible(),field);
+                }
                 const stepper = form.locator('.polyrhythm-number-row:has(#polyrhythm-perimeterWidth)');
                 const value = Number(await perimeter.inputValue());
                 const delta = await stepper.locator('[data-step="1"]').isEnabled() ? 1 : -1;
@@ -715,7 +726,7 @@ try {
                     return Math.abs(inkCenter - center(item.querySelector('input')));
                 }));
                 assert(offsets.every(offset=>offset<0.25),key+' centers each cycle-membership dot below its icon: '+offsets);
-                const slots=await toolbar.locator('button:visible').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.cycleSlot)));
+                const slots=await toolbar.locator('[data-cycle-slot]:visible').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.cycleSlot)));
                 assert.deepEqual(slots,isCircle ? [4,5,6] : [1,0,3,2]);
                 assert.equal(await form.locator('h2').textContent(),translations[isCircle?'polyrhythm_circles':'polyrhythm_squares'][lang]);
                 const rotationSlot=isCircle?6:1;
@@ -727,7 +738,7 @@ try {
                 await tap(form.locator('[data-cancel]'));
                 assert.deepEqual(await page.evaluate(()=>simulationHelpTest.rhythmState()),before);
                 await page.evaluate(key=>simulationHelpTest.openPolyrhythm(key),key);
-                assert.deepEqual(await toolbar.locator('button:visible').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.cycleSlot))),slots);
+                assert.deepEqual(await toolbar.locator('[data-cycle-slot]:visible').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.cycleSlot))),slots);
             }
             if (key === 'magnet') {
                 const panel = page.locator('#magnetSettingsModal .magnet-settings-panel');
