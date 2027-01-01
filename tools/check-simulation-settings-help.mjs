@@ -225,7 +225,7 @@ try {
         await tap(toggle);
         assert(!(await toggle.isChecked()));
         await closeTechnicians();
-        await page.reload();
+        await page.reload({waitUntil:'domcontentloaded',timeout:30000});
         await ready();
         await openDisplay();
         assert(!(await toggle.isChecked()),'the switch stays off after reload');
