@@ -3474,11 +3474,8 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-cycle-item .toolbar-cycle-toggle { width:40px; }
 .polyrhythm-cycle-item .toolbar-cycle-toggle::before { content:none; }
 .polyrhythm-membership-dot {
-  width:5px; height:5px; border-radius:50%;
-  background:#756033; pointer-events:none;
-}
-.polyrhythm-cycle-item input:checked + .polyrhythm-membership-dot {
-  background:#d5aa48; box-shadow:0 0 7px #d5aa4840;
+  position:absolute; top:5px; left:calc(50% - 2.5px); z-index:1;
+  display:block; width:5px; height:5px; pointer-events:none;
 }
 
 @media (hover:hover) and (pointer:fine) {

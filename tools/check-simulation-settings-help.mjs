@@ -243,7 +243,7 @@ try {
                     return {
                         width:visual.width,
                         expectedWidth:marker ? '5px' : '4px',
-                        color:visual.backgroundColor,
+                        color:marker ? getComputedStyle(marker.querySelector('circle')).fill : visual.backgroundColor,
                         expectedColor:node.checked ? 'rgb(213, 170, 72)' : 'rgb(117, 96, 51)',
                         targetHeight:target.height,
                         targetWidth:target.width,
@@ -257,6 +257,25 @@ try {
                     width === expectedWidth && color === expectedColor && targetHeight >= 44 && targetWidth >= 40
                     && centerOffset <= 1 && belowIcon >= -1 && alignItems === 'start' && markerGap >= 3 && markerGap <= 7
                 ),key+' has aligned dots and full-size targets: '+JSON.stringify(geometry));
+                const checkPaintedDot = async index => {
+                    const mark = marks.nth(index);
+                    const marker = mark.locator('xpath=..').locator('.polyrhythm-membership-dot');
+                    if (!await marker.count()) return;
+                    const checked = await mark.isChecked();
+                    const screenshot = await marker.screenshot({scale:'css'});
+                    const pixel = await page.evaluate(async encoded=>{
+                        const bytes = Uint8Array.from(atob(encoded), character=>character.charCodeAt(0));
+                        const bitmap = await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = bitmap.width;
+                        canvas.height = bitmap.height;
+                        const context = canvas.getContext('2d');
+                        context.drawImage(bitmap,0,0);
+                        return [...context.getImageData(2,2,1,1).data];
+                    },screenshot.toString('base64'));
+                    assert.deepEqual(pixel, checked ? [213,170,72,255] : [117,96,51,255], key+' paints the dot');
+                };
+                await checkPaintedDot(defaults.indexOf(true));
                 const current = defaults.findIndex(state=>!state);
                 const index = current === -1 ? 0 : current;
                 const selected = () => dialog.locator('[data-settings-cycle-intro] button[aria-pressed=true]').evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-label')));
@@ -265,6 +284,7 @@ try {
                 else await marks.nth(index).press('Space');
                 const draft = await read();
                 assert.equal(draft[index],!defaults[index],key);
+                await checkPaintedDot(index);
                 assert.deepEqual(await selected(),active,key+' dot keeps the edited mode');
                 await tap(dialog.locator(cancel));
                 await dialog.waitFor({state:'hidden'});

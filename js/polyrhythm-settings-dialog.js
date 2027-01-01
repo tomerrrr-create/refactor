@@ -136,10 +136,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         checkbox.type='checkbox';
         checkbox.dataset.cycleEnabled=String(position);
         checkbox.addEventListener('change',updateCycleMembership);
-        const dot=document.createElement('span');
-        dot.className='polyrhythm-membership-dot';
-        dot.setAttribute('aria-hidden','true');
-        label.append(checkbox,dot);
+        label.innerHTML = '<svg class="polyrhythm-membership-dot" aria-hidden="true" width="5" height="5" viewBox="0 0 5 5"><circle cx="2.5" cy="2.5" r="2.5"/></svg>';
+        label.prepend(checkbox);
         item.append(button,label);
         cycleChecks.push(checkbox);
         return button;
@@ -148,7 +146,10 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     moveSettingsResetDot(resetButton, toolbar);
     function updateCycleMembership() {
         const count=visibleModes.filter(position=>cycleChecks[position].checked).length;
-        cycleChecks.forEach((checkbox,position)=>{checkbox.disabled=!visibleModes.includes(position) || (count===1 && checkbox.checked);});
+        cycleChecks.forEach((checkbox,position)=>{
+            checkbox.disabled=!visibleModes.includes(position) || (count===1 && checkbox.checked);
+            checkbox.nextElementSibling.querySelector('circle').setAttribute('fill', checkbox.checked ? '#d5aa48' : '#756033');
+        });
     }
     const rotationKeys = ['size','skipPercent','steps'];
     const steppers = Array.from(form.querySelectorAll('input[type=number]'),input=>{
