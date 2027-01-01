@@ -27,7 +27,7 @@ test('factory profiles retain their board defaults and all use direct startup',(
   const {startup}=factoryProfileSnapshot(index).settings;
   const {boardSize,separatorPx,interfaceMode,brushColor}=startup;
   assert.deepEqual({boardSize,separatorPx,interfaceMode,brushColor},expected);
-  assert.equal(startup.skipOpeningChoice,true);
+  assert(!Object.hasOwn(startup,'skipOpeningChoice'));
  }
 });
 for(const selected of [0,1,2])test(`reset replaces saved and draft profile 1, preserves profiles 2/3 and selects profile 1 (previously ${selected+1})`,()=>{
@@ -38,7 +38,7 @@ for(const selected of [0,1,2])test(`reset replaces saved and draft profile 1, pr
  assert.deepEqual(stored.profiles[0],{saved:factoryProfileSnapshot(0),draft:factoryProfileSnapshot(0)});
  assert.deepEqual(stored.profiles.slice(1),old.profiles.slice(1));
  assert.deepEqual([state.draft(1),state.draft(2)],old.profiles.slice(1).map(p=>p.draft));
- const changed=state.draft();changed.settings.startup.boardSize=101;changed.settings.startup.skipOpeningChoice=false;
+ const changed=state.draft();changed.settings.startup.boardSize=101;
  state.replace(changed);state.select(2);saveStartupProfile(2,storage);
  const reopened=createProfileState(initial(),storage);
  assert.deepEqual(reopened.draft(0),changed);assert.equal(reopened.selected,2);assert.equal(reopened.openingProfile,2);
@@ -59,7 +59,7 @@ test('startup migration happens before the first board is resolved; fresh startu
  for(const existing of [false,true]){const storage=disk();if(existing)previous(storage);
  const startup=loadProfileStartup(factoryProfileSnapshot(1).settings.startup,storage);
  assert.deepEqual(startup,factoryProfileSnapshot(0).settings.startup);
- assert.equal(startup.boardSize,249);assert.equal(startup.separatorPx,0);assert.equal(startup.brushColor,'first');assert.equal(startup.skipOpeningChoice,true);
+ assert.equal(startup.boardSize,249);assert.equal(startup.separatorPx,0);assert.equal(startup.brushColor,'first');assert(!Object.hasOwn(startup,'skipOpeningChoice'));
  }
 });
 for(const failedKey of [PROFILE_STORAGE_KEY,STARTUP_PROFILE_KEY])test(`a failed ${failedKey} write does not mark completion and retries safely`,()=>{
@@ -73,17 +73,10 @@ for(const failedKey of [PROFILE_STORAGE_KEY,STARTUP_PROFILE_KEY])test(`a failed 
 });
 
 
-test('all profiles default to direct startup while an explicit saved chooser choice persists',()=>{
- const storage=disk(),state=createProfileState(initial(),storage);
- for(const i of [0,1,2]){
-  assert.equal(factoryProfileSnapshot(i).settings.startup.skipOpeningChoice,true);
-  assert.equal(state.draft(i).settings.startup.skipOpeningChoice,true);
- }
- state.select(1);const edited=state.draft();state.observe(edited);edited.settings.startup.skipOpeningChoice=false;state.capture(edited);
- const reopened=createProfileState(initial(),storage);
- assert.equal(reopened.draft(1).settings.startup.skipOpeningChoice,false);
- assert.equal(reopened.draft(0).settings.startup.skipOpeningChoice,true);
- assert.equal(reopened.draft(2).settings.startup.skipOpeningChoice,true);
- reopened.select(1);reopened.replace(factoryProfileSnapshot(1));
- assert.equal(reopened.draft(1).settings.startup.skipOpeningChoice,true);
+test('legacy chooser settings are dropped from saved and draft profiles',()=>{
+ const storage=disk(),old=previous(storage);
+ for(const profile of old.profiles) for(const kind of ['saved','draft']) profile[kind].settings.startup.skipOpeningChoice=false;
+ storage.setItem(PROFILE_STORAGE_KEY,JSON.stringify(old));
+ const state=createProfileState(initial(),storage);
+ for(const i of [0,1,2]) assert(!Object.hasOwn(state.draft(i).settings.startup,'skipOpeningChoice'));
 });

@@ -227,7 +227,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.simulationPreferences = { circularCycle: ['turbine2', 'black_hole'], cycleLayoutVersion: 1, gravityCycleVersion: 3 };
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
-    Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation', skipOpeningChoice:true });
+    Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation' });
     expected.cycles.chiFlow = ['Nova', 'Harmony', 'Ripples'].map(name => structuredClone(CHI_FLOW_PRESETS[name]));
     assert.deepEqual(one, expected);
     assert.equal(two.startup.paletteName, '@random');
@@ -728,13 +728,13 @@ test('older profiles adopt browser simulation preferences once and keep later pr
 });
 
 
-test('factory profiles retain legacy board settings with current layout and chooser defaults',()=>{
+test('factory profiles retain legacy board settings with current layout defaults',()=>{
  const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
  formerTwo.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
  formerTwo.settings.simulationPreferences.circularCycle=['turbine2','black_hole'];
  assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
  for(const [index,formerIndex] of [[1,0],[2,2]]){
-  const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;
+  const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});
   assert.deepEqual(factoryProfileSnapshot(index),index===2 ? withCurrentProfileThreeDefaults(former) : former);
  }
 });

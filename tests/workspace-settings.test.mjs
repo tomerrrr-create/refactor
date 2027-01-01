@@ -55,12 +55,12 @@ test('optional profile themes round-trip without changing legacy V1 settings sem
     assert.throws(() => serializeWorkspaceSettings({ ...defaultWorkspaceSettings(), simulationTheme: 'unknown' }));
 });
 
-test('per-profile opening choice exports with Startup and rejects invalid types', () => {
+test('older chooser preferences import without being retained', () => {
     const settings = defaultWorkspaceSettings();
     assert.equal(Object.hasOwn(settings.startup, 'skipOpeningChoice'), false);
     for (const skipOpeningChoice of [true, false]) {
         const extended = { ...settings, startup: { ...settings.startup, skipOpeningChoice } };
-        assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(extended)), extended);
+        assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(extended)), settings);
     }
     for (const skipOpeningChoice of ['false', 0, null]) {
         assert.throws(() => serializeWorkspaceSettings({ ...settings, startup: { ...settings.startup, skipOpeningChoice } }));

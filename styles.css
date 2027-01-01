@@ -3556,130 +3556,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnIslands.mode-oil .islands-oil-icon { display:block !important; }
 
 
-#openingChoiceGate {
-  position: fixed;
-  inset: 0;
-  z-index: 999;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: transparent;
-  touch-action: none;
-}
-#openingChoiceGate[hidden] { display: none; }
-#openingChoiceGate:focus-visible {
-  outline: 1px solid #c6a869;
-  outline-offset: -5px;
-}
-#openingChoiceDialog {
-  box-sizing: border-box;
-  width: min(300px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  padding: 10px;
-  border: 1px solid #9f83515e;
-  border-radius: 18px;
-  background: linear-gradient(155deg, #211e19, #121412 75%);
-  color: #f1e8d6;
-  box-shadow: 0 16px 64px #0009;
-  text-align: center;
-  outline: none;
-}
-#openingChoiceDialog[open] {
-  animation: opening-choice-reveal 360ms cubic-bezier(.2,.7,.3,1) both;
-}
-#openingChoiceDialog::backdrop { background: #0009; }
-#btnCloseReopenedOpeningChoice[hidden] { display: none; }
-.opening-choice-mark {
-  display: grid;
-  place-items: center;
-  margin: 1px auto 20px;
-  color: #8d7954;
-}
-.opening-choice-mark svg { width: 44px; height: 44px; stroke-width: .95; }
-.opening-choice-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-#openingChoiceDialog :is(.opening-choice-mark, .opening-choice-options) {
-  transition: opacity 1100ms ease;
-}
-#openingChoiceDialog[data-board-selected] :is(.opening-choice-mark, .opening-choice-options) {
-  opacity: .4;
-  transition-delay: 180ms;
-}
-.opening-choice-options button {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  min-height: 88px;
-  padding: 11px 6px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: transparent;
-  color: #cbc4b5;
-  font: inherit;
-  font-weight: 500;
-  text-align: center;
-  transition: background-color 180ms ease, border-color 180ms ease;
-}
-.opening-choice-options button:focus-visible {
-  outline: 2px solid #e9cca0;
-  outline-offset: -3px;
-}
-.opening-choice-options button:active { background: #d5aa481f; }
-.opening-choice-options button[aria-pressed="true"] {
-  border-color: #f0d393;
-  background: #d7b36e;
-  color: #241a0d;
-}
-.opening-choice-options .glyph-special-reset { background-color: currentColor; }
-.opening-choice-icon { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 5px; }
-.opening-choice-icon svg { width: 29px; height: 29px; }
-.opening-choice-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 88px));
-  justify-content: center;
-  gap: 10px;
-  margin-top: 8px;
-  padding-block: 9px 3px;
-  opacity: 1;
-  transition: opacity 750ms ease 270ms;
-}
-.opening-choice-actions[inert] {
-  visibility: hidden;
-  opacity: 0;
-  transition: none;
-}
-.opening-choice-action {
-  min-height: 44px;
-  padding: 4px;
-  border: 0;
-  background: transparent;
-  -webkit-tap-highlight-color: transparent;
-  font-family: Eurostile, "Bank Gothic", "SFMono-Regular", Consolas, monospace;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: .12em;
-  color: var(--opening-action-ink);
-  text-underline-offset: .35em;
-}
-#openingContinue { --opening-action-ink: #f5ce80; }
-#openingEclipse { --opening-action-ink: #c9d3df; }
-.opening-choice-action:focus-visible {
-  outline: none;
-  text-decoration: underline;
-}
-.opening-choice-action:active {
-  color: #fff5df;
-  text-decoration: underline;
-}
-@media (hover: hover) and (pointer: fine) {
-  .opening-choice-action:hover { text-decoration: underline; }
-}
-#openingEclipseError { margin: 4px 0; font-size: .8rem; }
 #openingResetVeil[open] {
   display: block;
   position: fixed;
@@ -3700,15 +3576,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes opening-choice-reveal {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 @media (prefers-reduced-motion: reduce) {
-  #openingChoiceDialog[open] { animation: none; }
-  #openingChoiceDialog :is(.opening-choice-mark, .opening-choice-options),
-  .opening-choice-options button,
-  .opening-choice-actions { transition: none; }
   #openingResetVeil[open] { animation: none; }
 }
 

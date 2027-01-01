@@ -220,8 +220,7 @@ function mergeKnown(defaults, overrides, path = '') {
         }
         if (path === '' && ['separatorCycle', 'evolutionTuning', 'evolutionSelections', 'gameOfLifeGenetics', 'gameOfLifeDeadColor', 'nudgeAuto'].includes(key)) { result[key] = clone(value); continue; }
         if (path === 'startup' && key === 'skipOpeningChoice') {
-            if (typeof value !== 'boolean') throw new Error('Invalid startup choice preference');
-            result[key] = value;
+            if (typeof value !== 'boolean') throw new Error('Invalid retired startup choice preference');
             continue;
         }
         // Retired hold switches are readable in old profiles/settings, but never

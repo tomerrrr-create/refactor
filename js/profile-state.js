@@ -226,10 +226,8 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
     });
     applyProfileOneDefaults(profiles[0]);
     if (!legacySecond) {
-        profiles[0].settings.startup.skipOpeningChoice = false;
-        profiles[2].settings.startup.skipOpeningChoice = false;
         profiles[1] = clone(profiles[0]);
-        Object.assign(profiles[1].settings.startup, { boardSize:249, separatorPx:0, fill:'random', interfaceMode:'simulation', brushColor:'first', skipOpeningChoice:true });
+        Object.assign(profiles[1].settings.startup, { boardSize:249, separatorPx:0, fill:'random', interfaceMode:'simulation', brushColor:'first' });
     }
     for (const profile of profiles) {
         profile.settings.sortStripAllMethods ??= false;
@@ -249,7 +247,6 @@ export function defaultProfileSnapshots(initial, { legacySecond = false, legacyO
                 circularCycle: [...PROFILE_CIRCLE_CYCLE]
             };
         }
-        for (const profile of profiles) profile.settings.startup.skipOpeningChoice = true;
     }
     return profiles.map(validateProfileSnapshot);
 }
@@ -624,15 +621,7 @@ export function createProfileState(initial, storage) {
             for (const profile of state.profiles) {
                 profile.draft = withSavedSessionPreferences(profile.draft, profile.saved);
             }
-            if ((value.defaultsVersion || 0) < 17) for(const index of [0,2]) for(const kind of ['saved','draft']) {
-                if(state.profiles[index][kind].settings.startup.skipOpeningChoice===undefined) state.profiles[index][kind].settings.startup.skipOpeningChoice=storage.getItem('colorGridOpeningChoice')==='false';
-            }
             restored = true;
-        }
-    } catch { storageError = true; }
-    try {
-        if (!restored && !storageError && storage?.getItem('colorGridOpeningChoice') === 'false') {
-            for (const index of [0, 2]) for (const kind of ['saved', 'draft']) state.profiles[index][kind].settings.startup.skipOpeningChoice = true;
         }
     } catch { storageError = true; }
     // Preserve a manually enabled former browser switch only in the opening

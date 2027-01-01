@@ -21,35 +21,26 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 await mkdir('/tmp/startup-preferences',{recursive:true});
 try{for(const touch of [false,true]){
  const context=await browser.newContext({viewport:touch?{width:320,height:740}:{width:1280,height:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
- await context.addInitScript(touch=>{localStorage.setItem('userLanguage',touch?'he':'en');localStorage.setItem('colorGridIntroQuickStart','true');},touch);
+ await context.addInitScript(touch=>{localStorage.setItem('userLanguage',touch?'he':'en');localStorage.setItem('colorGridIntroQuickStart','true');localStorage.setItem('colorGridIntroShow','true');localStorage.setItem('colorGridOpeningChoice','true');},touch);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const tap=id=>touch?page.locator(id).tap():page.locator(id).click();
- const boot=async reload=>{await(reload?page.reload():page.goto('http://127.0.0.1:'+server.address().port));await page.waitForFunction(()=>window.startupTest?.ready);};
+ const boot=async reload=>{const options={waitUntil:'domcontentloaded',timeout:30000};await(reload?page.reload(options):page.goto('http://127.0.0.1:'+server.address().port,options));await page.waitForFunction(()=>window.startupTest?.ready);};
  const state=()=>page.evaluate(()=>startupTest.state());
- const introGroup=async()=>{await page.evaluate(()=>startupTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianIntroEntry > summary');};
  const gate=page.locator('#openingChoiceGate'),guide=page.locator('#startupIntro');
- await boot(false);assert.equal((await state()).size,249);assert((await state()).colors>1,'retired Quick Start cannot replace random Startup with dark');
- for(const [choose,intro] of [[false,false],[true,false],[false,true],[true,true]]){
-  await introGroup();assert.equal(await page.locator('#introQuickStartToggle').count(),0);
-  await page.locator('#openingChoiceToggle').setChecked(choose);await page.locator('#introShowToggle').setChecked(intro);
-  await page.screenshot({path:'/tmp/startup-preferences/'+touch+'-'+choose+'-'+intro+'.png'});
-  await tap('#btnTechnicianCloseTop');await boot(true);
-  assert.equal(await guide.isVisible(),intro);assert.equal(await gate.isVisible(),choose&&!intro);
-  assert.equal((await state()).size,249);assert((await state()).colors>1);assert.equal((await state()).playing,false);
-  if(intro){assert.equal(await guide.getAttribute('data-stage'),'draw');await tap('#startupIntroSkip');}
-  else if(choose){await tap('#openingChoiceGate');await page.locator('#openingChoiceDialog').waitFor({state:'visible'});await page.keyboard.press('Escape');}
- }
- await introGroup();await page.locator('#openingChoiceToggle').uncheck();await page.locator('#introShowToggle').uncheck();await tap('#btnTechnicianCloseTop');
+ await boot(false);
+ assert.equal((await state()).size,249);assert((await state()).colors>1);
+ assert.equal(await gate.count(),0);assert(!(await guide.isVisible()));
+ await page.evaluate(()=>startupTest.tech());await tap('#btnConfigureAbTest');
+ assert.equal(await page.locator('#technicianIntroEntry, #introShowToggle, #btnReopenOpeningChoice').count(),0);
+ await tap('#btnTechnicianCloseTop');
  for(const [index,size] of [[1,21],[2,15]]){
   await page.evaluate(()=>startupTest.tech());await tap('#btnConfigureProfiles');await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');await boot(true);
   assert.equal((await state()).profile,index);assert.equal((await state()).size,size);assert(!(await gate.isVisible()));assert(!(await guide.isVisible()));
-  await introGroup();assert(!(await page.locator('#openingChoiceToggle').isChecked()));assert(!(await page.locator('#introShowToggle').isChecked()));await tap('#btnTechnicianCloseTop');
  }
  // Startup form remains the sole board configuration; the retired browser flag stays On.
  await page.evaluate(()=>startupTest.tech());await tap('#btnConfigureSettings');await tap('#btnConfigureStartup');
  await page.locator('#startupBoardSize').selectOption('149');await page.locator('#startupFill').selectOption('light');await tap('#startupSettingsForm [type=submit]');await tap('#btnTechnicianCloseTop');await boot(true);
  assert.equal((await state()).size,149);assert.equal((await state()).colors,1);assert(!(await gate.isVisible()));
- await introGroup();await page.locator('#openingChoiceToggle').check();await tap('#btnTechnicianCloseTop');await boot(true);assert(await gate.isVisible(),'explicit per-profile On survives reopening');
- assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse')+': direct defaults in all profiles, chooser/intro combinations, saved On, custom Startup and ignored retired Quick Start passed');
+ assert.deepEqual(errors,[]);console.log((touch?'Touch 320px':'Mouse')+': direct defaults in all profiles, custom Startup and ignored retired startup switches passed');
  await context.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

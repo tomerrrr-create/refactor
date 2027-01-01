@@ -374,7 +374,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert(!(await dimming()).visible,'skipping a highlighted step restores the panel');
  await tap('#btnPlayPauseLife');
  await page.evaluate(()=>localStorage.setItem('colorGridIntroShow','true'));
- await page.reload();await page.waitForFunction(()=>window.introCheck?.ready);await phase('draw');
+ await page.reload({waitUntil:'domcontentloaded',timeout:30000});await page.waitForFunction(()=>window.introCheck?.ready);assert(await page.locator('#startupIntro').isHidden());
  assert.equal((await state()).n,249);assert(new Set((await state()).colors).size>1,'opt-in keeps the normal startup artwork');
  await page.keyboard.press('Escape');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,liveHandoff:true,liveSort:true,macro:!process.env.INTRO_SKIP_REPLAY,cancellation:true}));

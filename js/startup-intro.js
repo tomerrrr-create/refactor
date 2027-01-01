@@ -1,7 +1,6 @@
 import { SORT_MODES } from './colors.js';
 import { bindPickerGestures } from './picker-gestures.js';
 
-const SHOW_INTRO_KEY = 'colorGridIntroShow';
 
 // The upward Gravity mode settles each column independently in descending rank order.
 export function tutorialGravityRanks(size, reversed, luminance) {
@@ -21,15 +20,6 @@ export function tutorialGravityRanks(size, reversed, luminance) {
         for (let y = 0; y < size; y++) ranks[y * size + x] = reverseToLuminance[column[size - 1 - y]];
     }
     return ranks;
-}
-
-export function initializeIntroPreferences() {
-    const showIntro = document.getElementById('introShowToggle');
-    try { showIntro.checked = localStorage.getItem(SHOW_INTRO_KEY) === 'true'; } catch {}
-    showIntro.addEventListener('change', () => {
-        try { localStorage.setItem(SHOW_INTRO_KEY, String(showIntro.checked)); } catch {}
-    });
-    return { showIntro: showIntro.checked };
 }
 
 function fillFinaleSymbols(art, sortSymbols) {

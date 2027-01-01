@@ -20,7 +20,6 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const groups={
  technicianColorEntry:['compactColorsToggle','luminanceAnchorToggle'],
  technicianModesEntry:['simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
- technicianIntroEntry:['openingChoiceToggle','introShowToggle'],
  technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
  technicianFeaturesEntry:['spiralExperimentToggle','breatheExperimentToggle','fibonacciExperimentToggle','polyrhythmCirclesExperimentToggle','patternsExperimentToggle','patternsCombinedExperimentToggle','turingRuntimeHistoryToggle','pulseShowPulsesToggle','treeExperimentToggle','treeVariantsExperimentToggle','treeGrowthDebugExperimentToggle']
 };
@@ -59,9 +58,6 @@ try {
   assert(await page.locator('#technicianDialog > .technician-footer #btnTechnicianStudio').isVisible());
   const menuBackground=await page.locator('#technicianDialog').evaluate(e=>getComputedStyle(e).backgroundImage);
   assert(menuBackground.includes('rgb(40, 37, 30)')&&menuBackground.includes('rgb(23, 25, 24)'), 'Debug uses its original panel colors');
-  const reopen=page.locator('#technicianIntroEntry #btnReopenOpeningChoice');
-  assert.equal(await reopen.count(),1);
-  assert(await reopen.isHidden());
   const update=page.locator('.technician-update #btnTechnicianUpdate');
   assert(await update.isVisible());
   const updateBounds=await update.boundingBox();
@@ -93,13 +89,6 @@ try {
    assert.deepEqual(await page.locator('#'+id+' input[type=checkbox]').evaluateAll(es=>es.map(e=>e.id)),controls);
    const summary=page.locator('#'+id+' > summary');
    if(touch)await tap(summary);else {await summary.focus();await page.keyboard.press('Enter');}
-   if(id==='technicianIntroEntry'){
-    await tap(reopen);
-    await page.locator('#openingChoiceDialog[open]').waitFor();
-    await tap(page.locator('#btnCloseReopenedOpeningChoice'));
-    await page.locator('#openingChoiceDialog').waitFor({state:'hidden'});
-    assert(await reopen.isVisible(),'closing the startup choices returns to Startup & Intro');
-   }
    if(id==='technicianFeaturesEntry'){
     assert(await page.locator('#treeExperimentToggle').isHidden());
     await tap(page.locator('#btnConfigureTree'));
