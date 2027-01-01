@@ -1,5 +1,5 @@
 import { SIMULATION_DRAWER_COLORS, getDrawerColor, getThemeColorLabel, resetDrawerColors, setDrawerColor } from './simulation-theme.js';
-import { focusSettingsHeading } from './dialog-focus.js';
+import { focusSettingsHeading, restoreDialogFocus } from './dialog-focus.js';
 import { bindPickerGestures } from './picker-gestures.js';
 import { PALETTES } from './data/palettes.js';
 import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, EVOLUTION_DRAWER_SLOT_COUNT, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames, COMBINED_PATTERN_MEMBERS, parkTessellationModes } from './evolution-drawer-settings.js';
@@ -692,7 +692,7 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
         draft=null;
         draftHomes={};
         selected=null;
-        trigger.focus({preventScroll:true});
+        restoreDialogFocus(trigger, dialog);
     });
     dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))dialog.close();});
     const observer = new MutationObserver(records => {

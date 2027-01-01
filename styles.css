@@ -1398,8 +1398,6 @@ body {
 #gravitationalSortSettingsModal .gravity-directions { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; width:min(100%,236px); margin-inline:auto; }
 .gravity-cycle-item { display:grid; justify-items:center; width:44px; }
 #gravityCycleOptions .cycle-slot-button { width:100%; height:40px; }
-#gravityCycleOptions .toolbar-cycle-toggle { width:100%; min-height:28px; padding:0; place-items:center; }
-#gravityCycleOptions input:disabled { opacity:.55; }
 [data-gravity-strength].gravity-strength-inactive { opacity:.35; }
 #gsStrength:disabled { cursor:not-allowed; }
 
@@ -1922,11 +1920,17 @@ button, .ctrl {
 .cycle-slot-button { opacity: .65; transition: opacity .2s, color .2s, background .2s; }
 .cycle-slot-button svg { width: 28px; height: 28px; }
 .cycle-slot-button[aria-pressed="true"] { color: var(--gold); opacity: 1; background: #d5aa4814; }
-.cycle-reset-dot { width: 40px; min-height: 44px; margin-inline-start: 4px; flex-shrink: 0; }
-:is(.polyrhythm-cycle-toolbar, .resonance-map-grid) .cycle-reset-dot { align-self: start; }
-.cycle-reset-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #d5aa48; box-shadow: 0 0 7px #d5aa4840; }
+:is(.preset-cycle-toolbar, .erosion-mode-toolbar):has(> .cycle-reset-dot) { direction: ltr; }
+.cycle-reset-dot { width: 40px; min-height: 44px; margin-left: 4px; flex-shrink: 0; }
+.polyrhythm-cycle-toolbar .cycle-reset-dot { align-self: start; }
+:is(.cycle-reset-dot, .toolbar-cycle-toggle)::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: #d5aa48; box-shadow: 0 0 7px #d5aa4840;
+}
 .cycle-reset-dot:disabled { cursor: default; }
-.cycle-reset-dot:disabled::before { background: #756033; box-shadow: none; }
+:is(.cycle-reset-dot:disabled, .toolbar-cycle-toggle:not(:has(input:checked)))::before {
+  background: #756033; box-shadow: none;
+}
 #golCycleToolbar { direction: ltr; gap: 8px; }
 .gol-genetics-dot { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 40px; margin-inline-end: 4px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
 .gol-genetics-dot::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: conic-gradient(#ef5350 0deg 120deg, #66bb6a 120deg 240deg, #42a5f5 240deg 360deg); }
@@ -2326,10 +2330,14 @@ button, .ctrl {
 .evolution-tuning-dialog[data-compact-pattern] .tuning-field output { margin:0; font-size:16px; }
 .evolution-tuning-dialog[data-compact-pattern] .tuning-field > input { grid-column:1 / -1; min-height:26px; }
 .evolution-tuning-dialog[data-compact-pattern] .tuning-field > p:not([hidden]) { grid-column:1 / -1; margin:0; }
-.tuning-growth-controls, .tuning-growth-controls .tuning-growth-auto { display:flex; align-items:center; gap:7px; }
-.tuning-growth-controls { gap:12px; }
-.tuning-growth-auto { min-height:32px; color:#d2c5ab; cursor:pointer; }
-.tuning-growth-auto input { appearance:auto; width:16px; height:16px; accent-color:#e3c677; }
+.tuning-growth-heading { grid-area:1 / 1; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; }
+.tuning-growth-heading > label { text-align:start; }
+.tuning-growth-heading .tuning-growth-auto {
+  display:inline-flex; align-items:center; gap:5px; min-height:36px;
+  padding-inline:6px; border-radius:6px; color:#d2c5ab; font-size:12px; cursor:pointer;
+}
+.tuning-growth-auto:has(input:checked) { background:#b28b361f; }
+.tuning-growth-auto input { appearance:auto; margin:0; width:15px; height:15px; accent-color:#e3c677; }
 .tuning-field > input:disabled { opacity:.48; }
 .evolution-tuning-dialog[data-compact-pattern] .init-settings-actions {
   display:grid;
@@ -2345,6 +2353,22 @@ button, .ctrl {
   .evolution-tuning-dialog[data-compact-pattern] .tuning-field:not([hidden]) { margin:5px 0; }
 }
 .evolution-tuning-dialog .init-settings-actions { flex-wrap:wrap; gap:8px; }
+.evolution-tuning-dialog[data-compact-stepper] { padding:16px 18px 12px; }
+.evolution-tuning-dialog[data-compact-stepper] h2 { margin-bottom:8px; }
+.evolution-tuning-dialog[data-compact-stepper] .tuning-modes { margin-bottom:6px; }
+.evolution-tuning-dialog[data-compact-stepper] .crystal-tuning-presets { margin-top:8px; }
+.evolution-tuning-dialog[data-compact-stepper] .tuning-field:not([hidden]) {
+  margin:0; min-height:44px; column-gap:6px;
+}
+.evolution-tuning-dialog[data-compact-stepper] .tuning-field:not([hidden]) ~ .tuning-field:not([hidden]) {
+  border-block-start:1px solid #b28b3626;
+}
+.evolution-tuning-dialog[data-compact-stepper] .tuning-field > label { text-align:start; }
+.evolution-tuning-dialog[data-compact-stepper] .init-settings-actions {
+  position:sticky; inset-block-end:0; z-index:1;
+  grid-template-columns:minmax(0, 1fr) minmax(0, 1.35fr);
+  margin-top:6px; padding-block:6px 0; background:#1c1c1c;
+}
 .evolution-tuning-dialog button:focus-visible, .evolution-tuning-dialog input:focus-visible { outline:2px solid #e3c677; outline-offset:4px; }
 
 .evolution-tuning-dialog .init-settings-actions button { flex:1; min-width:0; padding:10px 8px; border:1px solid #b28b3645; background:#121310; color:#c3b99e; font-size:12px; }
@@ -3100,7 +3124,13 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #cymaticsSettingsDialog .resonance-map-grid {
   flex-wrap:wrap;
   gap:4px 6px;
+  width:fit-content;
+  max-width:100%;
+  padding-right:46px;
   margin-inline:auto;
+}
+#cymaticsSettingsDialog .resonance-map-grid .cycle-reset-dot {
+  position:absolute; top:0; right:0; margin:0;
 }
 #cymaticsSettingsDialog .resonance-map-grid [hidden] { display:none; }
 .resonance-map-option { display:grid; justify-items:center; width:44px; }
@@ -3114,7 +3144,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
   text-align:center;
 }
 @media (max-width:410px) {
-  #cymaticsSettingsDialog .resonance-map-grid { max-width:194px; }
+  #cymaticsSettingsDialog .resonance-map-grid { max-width:240px; }
 }
 #cymaticsSettingsDialog .cymatics-phase label { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; text-align:start; }
 #cymaticsSettingsDialog .cymatics-phase input { order:1; width:18px; height:18px; margin:0; flex-shrink:0; accent-color:var(--gold); }
@@ -3414,12 +3444,10 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-tone-options input:focus-visible + span { outline:2px solid var(--gold); outline-offset:2px; }
 .polyrhythm-cycle-item { display:grid; justify-items:center; }
 .polyrhythm-cycle-item[hidden] { display:none; }
-.polyrhythm-cycle-item .toolbar-cycle-toggle { display:grid; place-items:center; width:40px; min-height:32px; padding:0; }
 @media(max-width:380px) {
-  .polyrhythm-cycle-item :is(button,label) { width:34px; }
+  .polyrhythm-cycle-item button { width:34px; }
   .polyrhythm-cycle-toolbar { gap:3px; }
 }
-.polyrhythm-cycle-item input:disabled { opacity:.55; }
 .polyrhythm-settings-fields input[type=checkbox] { width:20px; height:20px; margin:0; flex-shrink:0; accent-color:var(--gold); }
 .vortices-cycle-options { flex-wrap:wrap; gap:4px clamp(4px, 2vw, 12px); }
 #geometricFlowCycleHint, .cycle-membership-hint { color:#b3b8af; font-size:13px; text-align:center; }
@@ -3432,26 +3460,20 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #geometricFlowCycleOptions .geometric-shape { justify-items:center; }
 .geometric-shape { min-width:0; display:grid;  }
 .toolbar-cycle-toggle {
-  width:44px; display:grid; place-items:start center; justify-self:center;
-  padding-top:8px; cursor:pointer;
+  position:relative; display:grid; place-items:center;
+  width:100%; min-width:40px; min-height:44px;
+  border-radius:8px; cursor:pointer;
 }
+.toolbar-cycle-toggle::before { width:4px; height:4px; }
 .toolbar-cycle-toggle input {
-  appearance:none; display:block; width:14px; height:14px; margin:0;
-  border:1px solid #8b8166; border-radius:50%; background:transparent; cursor:inherit;
+  position:absolute; inset:0; width:100%; height:100%; margin:0;
+  opacity:0; cursor:inherit;
 }
-.toolbar-cycle-toggle input:checked {
-  border-color:#c6a55b; background:radial-gradient(circle,#e4c378 0 3.5px,transparent 4px);
-}
-.toolbar-cycle-toggle input:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+.toolbar-cycle-toggle:has(input:focus-visible) { outline:1px solid var(--gold); outline-offset:-2px; }
 .toolbar-cycle-toggle:has(input:disabled) { cursor:default; }
-.resonance-cycle-toggle { margin-inline:auto; min-height:44px; }
-.resonance-cycle-toggle input, .resonance-cycle-toggle span { grid-area:1 / 1; }
-.resonance-cycle-toggle input:checked { background:transparent; }
-.resonance-cycle-toggle span {
-  color:#e4c378; font:11px/14px system-ui,sans-serif;
-  visibility:hidden; pointer-events:none;
+@media (hover:hover) and (pointer:fine) {
+  .toolbar-cycle-toggle:has(input:enabled):hover { background:#d5aa4814; }
 }
-.resonance-cycle-toggle input:checked + span { visibility:visible; }
 
 :is(#btnInk, #btnColorVortices) { display:none; touch-action:none !important; }
 :is(#btnInk, #btnColorVortices) svg { stroke:var(--sim-color); }
@@ -4297,14 +4319,13 @@ p.simulation-settings-help-copy {
 .pulse-step-row > span { font-size:14px; }
 :is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value,.cracks-stepper) { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
 :is(.pulse-range-value,.oil-range-value,.network-range-value,.cracks-stepper) output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
-.settings-range-stepper[hidden], .tuning-field > :is(input,output)[hidden], .tuning-growth-controls output[hidden], .ink-setting-row input[hidden] { display:none; }
+.settings-range-stepper[hidden], .tuning-field > :is(input,output)[hidden], .ink-setting-row input[hidden] { display:none; }
 .settings-range-stepper { justify-self:end; }
 .settings-range-stepper output { inline-size:auto; min-inline-size:5ch; font-size:14px; }
 .settings-range-stepper button { touch-action:manipulation; }
 .evolution-tuning-dialog[data-compact-pattern] .tuning-field > .settings-range-stepper output { font-size:14px; }
 .tuning-field:has(.settings-range-stepper:not([hidden])) > label { grid-area:1 / 1; }
 .tuning-field > .settings-range-stepper { grid-area:1 / 2; }
-.tuning-field:has(.settings-range-stepper:not([hidden])) .tuning-growth-controls { grid-area:2 / 1 / 3 / -1; justify-self:start; }
 .pulse-range-value output.is-negative { color:#fff; }
 :is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value,.cracks-stepper) button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
 .pulse-range-value [data-flip] { touch-action:manipulation; user-select:none; -webkit-touch-callout:none; border-radius:6px; }

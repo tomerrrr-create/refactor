@@ -1,3 +1,4 @@
+import { restoreDialogFocus } from './dialog-focus.js';
 import { getCurrentLang, onLanguageChange, translations } from './i18n.js';
 
 // Display copy only. Simulation names, rules and recorded events stay untouched.
@@ -218,10 +219,10 @@ export function createEvolutionExplanation(host, { onHelp } = {}) {
         active = closing = false;
         panel.hidden = true;
         blockedPointers.clear();
-        opener?.focus({ preventScroll: true });
+        restoreDialogFocus(opener, panel);
         if (openHelpAfterFade) {
             openHelpAfterFade = false;
-            onHelp();
+            onHelp({ returnFocus: opener });
         }
     }
     function close() {

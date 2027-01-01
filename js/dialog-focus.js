@@ -7,3 +7,23 @@ export function focusSettingsHeading(dialog) {
     heading.classList.add('settings-entry-heading');
     heading.focus({ preventScroll: true });
 }
+
+// Track the most recent real input so a touch dismissal does not leave a
+// toolbar button focused, including native dialogs that restore it on close.
+let touchInput = false;
+
+if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', event => {
+        touchInput = event.pointerType === 'touch' || event.pointerType === 'pen';
+    }, true);
+    document.addEventListener('keydown', () => { touchInput = false; }, true);
+}
+
+export function restoreDialogFocus(opener, dialog) {
+    if (!touchInput) {
+        opener?.focus({ preventScroll: true });
+        return;
+    }
+    const focused = document.activeElement;
+    if (focused === opener || dialog.contains(focused)) focused?.blur();
+}

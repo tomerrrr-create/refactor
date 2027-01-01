@@ -125,7 +125,6 @@ export function initializeEvolutionTuningModals(app) {
         const fields = new Map();
         const reset = dialog.querySelector('[data-reset]');
         const usesResetDot = simulation !== 'breathe';
-        if (usesResetDot) moveSettingsResetDot(reset, modeGroup);
         const defaults = definition.defaults ?? INITIAL_EVOLUTION_TUNING[simulation];
         function renderReset() {
             if (!usesResetDot) {
@@ -161,6 +160,8 @@ export function initializeEvolutionTuningModals(app) {
             const modeDefaults = definition.modeDefaults?.[mode];
             const compact = Boolean(modeDefaults);
             dialog.toggleAttribute('data-compact-pattern', compact);
+            const stepperMode = TESSELLATION_MODES.includes(mode) || mode === 'apollonian' || mode === 'voronoi';
+            dialog.toggleAttribute('data-compact-stepper', stepperMode);
             const modeTitle = app.getText(modeDefaults ? 'tuning_' + mode + '_title' : definition.title);
             const combined = patternOptions.size > 1;
             dialog.querySelector('h2').textContent = isFibonacciCycle() ? app.getText('tuning_fibonacci_title')
@@ -209,7 +210,6 @@ export function initializeEvolutionTuningModals(app) {
                     button.setAttribute('aria-pressed', String(Boolean(selected)));
                 }
             }
-            const stepperMode = TESSELLATION_MODES.includes(mode) || mode === 'apollonian' || mode === 'voronoi';
             for (const [field, { row, label, note, input, output, stepper, autoToggle, autoText }] of fields) {
                 row.hidden = Boolean(definition.modeDefaults && field !== 'colorAdvance' && !Object.hasOwn(modeDefaults ?? {}, field));
                 if (brightness) row.hidden = field !== (mode === 'contrast' ? 'contrast' : 'smoothing');
@@ -283,6 +283,7 @@ export function initializeEvolutionTuningModals(app) {
             button.addEventListener('click', () => { mode = value; render(); });
             modeGroup.append(button);
         }
+        if (usesResetDot) moveSettingsResetDot(reset, modeGroup);
         modeGroup.classList.toggle('breathe-mode-icons', simulation === 'breathe');
         modeGroup.hidden = !patterns && !definition.modes;
         for (const field of definition.fields) {
@@ -294,13 +295,16 @@ export function initializeEvolutionTuningModals(app) {
             Object.assign(input, { min, max, step });
             const nodes = { row, input, label: row.querySelector('label'), output: row.querySelector('output'), note: row.querySelector('p') };
             if (field === 'growthSpeed') {
-                const controls = document.createElement('div');
-                controls.className = 'tuning-growth-controls';
-                controls.innerHTML = '<label class="tuning-growth-auto"><input type="checkbox" data-growth-auto><span></span></label>';
-                nodes.output.before(controls);
-                controls.append(nodes.output);
-                nodes.autoToggle = controls.querySelector('input');
-                nodes.autoText = controls.querySelector('span');
+                nodes.label.id = id + 'Label';
+                const heading = document.createElement('div');
+                heading.className = 'tuning-growth-heading';
+                heading.innerHTML = '<label class="tuning-growth-auto"><input type="checkbox" data-growth-auto><span></span></label>';
+                nodes.label.before(heading);
+                heading.prepend(nodes.label);
+                nodes.autoToggle = heading.querySelector('input');
+                nodes.autoText = heading.querySelector('span');
+                nodes.autoText.id = id + 'AutoLabel';
+                nodes.autoToggle.setAttribute('aria-labelledby', id + 'Label ' + nodes.autoText.id);
                 nodes.autoToggle.addEventListener('change', () => {
                     if (!draft) return;
                     draft.growthSpeedAuto = nodes.autoToggle.checked;
@@ -415,7 +419,9 @@ export function initializeEvolutionTuningModals(app) {
                 }
                 headingIcon.replaceChildren(...(icon ? [icon] : []));
             }
-            render(); dialog.showModal();
+            render();
+            dialog.showModal();
+            if (dialog.hasAttribute('data-compact-stepper')) dialog.scrollTop = 0;
             focusSettingsHeading(dialog);
         };
     }
