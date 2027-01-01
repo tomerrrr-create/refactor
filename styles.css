@@ -2375,9 +2375,6 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 
 .wind-settings-field[hidden] { display: none; }
 #windModeLabel { display: block; margin-bottom: 12px; text-align: center; }
-.wind-mode-buttons { gap: 16px; flex-wrap: nowrap; margin-bottom: 12px; }
-.tuning-modes.wind-mode-buttons button { display: grid; place-items: center; width: 52px; height: 52px; padding: 10px; border-radius: 50%; flex-shrink: 0; }
-.wind-mode-buttons svg { width: 28px; height: 28px; }
 #btnColorPicker { border-radius: 50%; }
 .brush-color-icon:not([data-anchor-match]) .brush-anchor-orbit,
 .brush-color-icon:not([data-color-state="color"]) .brush-anchor-orbit-edge,
@@ -2411,7 +2408,9 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 }
 @keyframes tool-slot-reveal { from { opacity: .35; } to { opacity: 1; } }
 
-.wind-mode-field p { margin-top: 10px; color: #b7b2a8; font-size: 12px; line-height: 1.6; }
+.wind-settings-note { text-align:center; color: #b7b2a8; font-size: 12px; line-height: 1.6; }
+.wind-settings-note [data-mode-description] { display:none; }
+.simulation-settings-help[hidden] + .wind-settings-note [data-mode-description] { display:inline; }
 
 /* Breathing mode pickers reuse the control panel's four original symbols. */
 .tuning-modes.breathe-mode-icons { flex-wrap: nowrap; gap: 10px; }
@@ -3372,7 +3371,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog { width: min(400px, calc(100vw - 32px)); }
 .ink-settings-dialog header { display:flex; justify-content:space-between; align-items:center; gap:16px; }
 .ink-settings-dialog h2 { margin:0; color:#e3c677; font-size:18px; }
-.ink-settings-dialog p { color:#b3b8af; line-height:1.6; font-size:13px; }
+.ink-settings-dialog p:not(.simulation-settings-help-copy,.settings-cycle-current) { color:#b3b8af; line-height:1.6; font-size:13px; }
 .ink-settings-dialog .ink-setting-row { display:grid; text-align:start; grid-template-columns:1fr auto; gap:12px; margin:20px 0; color:#dcded7; }
 .ink-setting-row output { color:#d5aa48; font-variant-numeric:tabular-nums; }
 .ink-setting-row input { grid-column:1 / -1; width:100%; accent-color:#c2a14a; }
@@ -3442,33 +3441,11 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 .polyrhythm-cycle-item input:disabled { opacity:.55; }
 .polyrhythm-settings-fields input[type=checkbox] { width:20px; height:20px; margin:0; flex-shrink:0; accent-color:var(--gold); }
-.vortices-cycle-dialog .vortices-cycle-options {
-  display: grid;
-  gap: 4px;
-}
-.vortices-cycle-dialog .vortices-cycle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 42px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: #ffffff08;
-  color: #dcded7;
-  text-align: start;
-}
-.vortices-cycle-row button { flex: 1; border-color: transparent; background: transparent; text-align: start; }
-.vortices-cycle-row button[aria-pressed="true"] { color: var(--gold); }
-.vortices-cycle-options input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: #d5b45d;
-  cursor: pointer;
-}
-.vortices-cycle-options input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.vortices-cycle-options { flex-wrap:wrap; gap:4px clamp(4px, 2vw, 12px); }
+.vortices-cycle-row { display:grid; justify-items:center; }
+.vortices-cycle-row[hidden] { display:none; }
+.vortices-cycle-row .toolbar-cycle-toggle { width:40px; min-height:32px; }
+.vortices-cycle-row .toolbar-cycle-toggle[hidden] { display:none; }
 #geometricFlowCycleHint, .cycle-membership-hint { color:#b3b8af; font-size:13px; text-align:center; }
 #geometricFlowCycleOptions {
     align-items:start;
@@ -3530,7 +3507,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 :is(.ink-settings-dialog,.oil-settings-fields) .fluid-preset-card[aria-pressed="true"] { border-color:#d5b45d; background:#3a3320; box-shadow:inset 0 0 0 1px #d5b45d55; }
 :is(.ink-settings-dialog,.oil-settings-fields) .fluid-preset-card[aria-pressed="true"] strong { color:#f2d581; }
 
-:is(.ink-settings-dialog,.oil-settings-fields) .fluid-preset-card:last-child { grid-column:1 / -1; }
+.oil-settings-fields .fluid-preset-card:last-child { grid-column:1 / -1; }
 
 .oil-settings-fields .fluid-presets { margin-block:14px 10px; }
 .oil-settings-fields .fluid-preset-grid { gap:6px; }
@@ -3569,9 +3546,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 
 #btnInk svg { color:var(--sim-color); }
 #btnInk.simulation-active svg { color:var(--gold); }
-.ink-settings-dialog h2:has(.fluid-original-symbol) { display:flex; align-items:center; gap:9px; }
-.fluid-original-symbol { display:inline-flex; flex:none; color:#e3c677; }
-.fluid-original-symbol svg { width:24px; height:24px; }
 
 /* Feature exposure does not change saved drawer assignments. */
 #controlsContainer [data-evolution-feature-hidden],
@@ -4447,5 +4421,3 @@ p.simulation-settings-help-copy {
 }
 
 .pulse-settings-dialog .pulse-step-row.is-disabled { opacity:.4; }
-
-.vortices-cycle-row[hidden] { display:none; }

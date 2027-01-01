@@ -4894,6 +4894,31 @@ function saveFibonacciSettings(draft, mode, patternDrafts) {
         isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || !isFibonacciColorAdvance(colorAdvance)) return false;
     const state = getFibonacciState();
     let tessellationSettings;
+    if (FIBONACCI_MODES.includes(state.mode) && FIBONACCI_MODES.includes(mode)) {
+        const settings = {...patternDrafts, [mode]:draft};
+        const waves = settings['golden-waves'];
+        const corners = settings.corners;
+        const bloom = settings.bloom;
+        if (waves && (typeof waves.smartSources !== 'boolean' || !isGoldenWaveSourceCount(waves.sourceCount))) return false;
+        if (corners && !isCornerRoundness(corners.roundness)) return false;
+        if (bloom && !isBloomRotation(bloom.rotation)) return false;
+        if (settings.recursive || corners) {
+            try { fibonacciRecursiveSettings = validateRecursiveSpiralSettings(
+                isRecursiveFibonacciMode(mode) ? draft : settings.recursive ?? corners
+            ); } catch { return false; }
+        }
+        if (corners) fibonacciCornerRoundness = corners.roundness;
+        if (bloom) fibonacciBloomRotation = bloom.rotation;
+        // If entering Golden Waves, initialize its sources from the draft once.
+        if (waves && (mode !== 'golden-waves' || state.mode !== mode)) {
+            fibonacciSmartSources = waves.smartSources;
+            fibonacciSourceCount = waves.sourceCount;
+        }
+        if (state.mode !== mode) {
+            selectFibonacciMode(mode);
+            rememberCurrentCycle();
+        }
+    }
     if (patternDrafts && experimentalSimulations.visible('patternsCombined') &&
         TESSELLATION_MODES.includes(state.mode) && TESSELLATION_MODES.includes(mode)) {
         try {
@@ -8173,10 +8198,14 @@ else if (action.eventName === 'Invert Colors') {
             getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode, islands: islandsSession?.mode === 'oil' ? 'oil' : 'classic' })[simulation],
             getIslandsOilSettings: () => islandsSession?.oilRules ?? oilRules,
             saveIslandsSettings,
-            getFibonacciSettingsHelpKey: mode => PATTERN_EVOLUTIONS.some(pattern => pattern.id === mode) ? mode : 'fibonacci',
             getPatternSettingsModes: mode => (experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(mode)
                 ? TESSELLATION_MODES : [mode]).map(id => PATTERN_EVOLUTIONS.find(pattern => pattern.id === id)).filter(Boolean),
-            getPatternSettings: mode => mode === 'crystal' ? fibonacciCrystalSettings : fibonacciMapSettings[mode],
+            getPatternSettings: mode => {
+                if (mode === 'golden-waves') return {smartSources:fibonacciSmartSources, sourceCount:fibonacciSourceCount};
+                if (isRecursiveFibonacciMode(mode)) return {...fibonacciRecursiveSettings, roundness:fibonacciCornerRoundness};
+                if (mode === 'bloom') return {rotation:fibonacciBloomRotation};
+                return mode === 'crystal' ? fibonacciCrystalSettings : fibonacciMapSettings[mode];
+            },
             getTuningPaletteSize: paletteLen,
             getEvolutionTuningTrigger: simulation => simulation === 'fibonacci'
                 ? PATTERN_EVOLUTIONS.find(({ id }) => id === activeEvolutionControl())?.button : undefined,

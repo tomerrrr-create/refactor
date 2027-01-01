@@ -36,7 +36,7 @@ export function fluidPresetCopy(preset,lang) { return preset.copy[Math.max(0,lan
 export function matchingFluidPreset(kind,rules) {
     return FLUID_PRESETS[kind].find(preset=>Object.entries(preset.rules).every(([key,value])=>rules[key]===value));
 }
-export function createFluidPresetPicker({kind,getDraft,onSelect,getLang,getText,showDescriptions=true}) {
+export function createFluidPresetPicker({kind,getDraft,onSelect,getLang,getText,showDescriptions=true,excludedPresets=[]}) {
     const element=document.createElement('section');element.className='fluid-presets';
     const heading=document.createElement('h3');heading.id=kind+'PresetsTitle';element.setAttribute('aria-labelledby',heading.id);
     const status=document.createElement('span');status.className='fluid-preset-status';status.setAttribute('aria-live','polite');
@@ -50,7 +50,7 @@ export function createFluidPresetPicker({kind,getDraft,onSelect,getLang,getText,
     }
     function render() {
         heading.textContent=getText('fluid_presets');grid.replaceChildren();
-        for(const preset of FLUID_PRESETS[kind]) {
+        for(const preset of FLUID_PRESETS[kind].filter(({id})=>!excludedPresets.includes(id))) {
             const [name,description]=fluidPresetCopy(preset,getLang());
             const button=document.createElement('button');button.type='button';button.dataset.preset=preset.id;button.className='fluid-preset-card';
             const title=document.createElement('strong');

@@ -6,6 +6,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { simulationSettingsHelpCopy as copy } from '../js/simulation-settings-help-copy.js';
+import { FLUID_PRESETS, fluidPresetCopy } from '../js/fluid-presets.js';
 import { translations } from '../js/i18n.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -30,7 +31,7 @@ window.simulationHelpTest = {
             tree: () => { selectTreeMode('classic'); treeSettingsUI.open(); },
             pulseSparks: () => pulseSettingsUI.open()
         };
-        if (key === 'wind') return windSettingsUI.open();
+        if (key === 'wind') { windSettings = selectWindMode(windSettings,'paint'); return windSettingsUI.open(); }
         if (key === 'technicians') return modals.openTechnicianMenu();
         if (key === 'contourAction') return modals.openContourSettingsModal();
         if (key === 'polyrhythm' || key === 'polyrhythmCircles') return this.openPolyrhythm(key);
@@ -164,17 +165,25 @@ try {
             await toggle.waitFor({state:'visible'});
         };
         const closeTechnicians = ()=>tap(page.locator('#btnTechnicianCloseTop'));
-        const help = key=>page.locator('[data-simulation-settings-help="'+key+'"]');
+        const updatedDialogs = {
+            ink:'#inkSettingsDialog', vorticesCycle:'#vorticesCycleDialog',
+            fibonacci:'#fibonacciTuningDialog', wind:'#windSettingsDialog'
+        };
+        const help = key=>page.locator(updatedDialogs[key] ? updatedDialogs[key]+' .simulation-settings-help'
+            : '[data-simulation-settings-help="'+key+'"]');
         const close = key=>tap(help(key).locator('xpath=..').locator('.simulation-settings-close'));
         const newKeys = ['pulseSparks','network','dla','contour','cymatics'];
         const patternKeys = ['crystal','octagonal','pinwheel-map','apollonian','voronoi'];
         const updatedKeys = [...patternKeys,'polyrhythm','polyrhythmCircles','magnet'];
         const latestKeys = ['brightness','islands','erosion','gravitationalSort','nudgeBrighter','tree'];
-        const cycleKeys = ['gameOfLife','sandpile','spiral',...newKeys,...updatedKeys,...latestKeys,'oil'];
-        const collapsibleKeys = [...cycleKeys.filter(key=>key!=='spiral'),'fibonacci'];
+        const finalKeys = ['turing','ink','vorticesCycle','fibonacci','wind','contourAction'];
+        const finalOnly = process.env.SETTINGS_HELP_FINAL_ONLY === '1';
+        const cycleKeys = ['gameOfLife','sandpile','spiral',...newKeys,...updatedKeys,...latestKeys,'oil',...finalKeys];
+        const collapsibleKeys = cycleKeys.filter(key=>key!=='spiral');
         const dynamicKeys = Object.keys(copy).filter(key=>key.startsWith('magnet_') || key.endsWith('Rotation') ||
-            ['contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
-        const keys = process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
+            ['golden-waves','corners','recursive','bloom','circular-turbine2','circular-left','circular-a','circular-tornado','circular-black_hole',
+                'contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
+        const keys = finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
             process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
             process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy).filter(key=>!dynamicKeys.includes(key)), 'wind'];
         const screenshotKeys = [...cycleKeys];
@@ -186,7 +195,9 @@ try {
             await open(key);
             const note = help(key);
             await note.waitFor({state:'visible'});
-            const expectedCopy = key === 'wind' ? translations.wind_mode_paint_note[lang] : copy[key][lang];
+            const modeKey = await note.getAttribute('data-simulation-settings-help');
+            const expectedCopy = key === 'wind' ? translations.wind_mode_paint_note[lang] :
+                key === 'ink' ? fluidPresetCopy(FLUID_PRESETS.ink.find(item=>'ink-'+item.id===modeKey),lang)[1] : copy[modeKey][lang];
             assert.equal(await note.locator('.simulation-settings-help-copy').textContent(), expectedCopy,key);
             const preview = note.locator('.simulation-settings-preview');
             const frames = preview.locator('img');
@@ -245,11 +256,66 @@ try {
                 if (touch) await tap(disclosure);
                 else await disclosure.press('Enter');
                 await copyText.waitFor({state:'visible'});
-                await page.waitForFunction(key => {
-                    const card = document.querySelector(`[data-simulation-settings-help="${key}"]`);
+                await page.waitForFunction(modeKey => {
+                    const card = document.querySelector(`[data-simulation-settings-help="${modeKey}"]`);
                     return card.closest('dialog, [role=dialog]').getAttribute('aria-describedby')?.split(' ').includes(card.querySelector('p').id);
-                }, key);
+                }, modeKey);
                 assert.equal(await described(),true);
+            }
+            if (finalKeys.includes(key)) {
+                const dialog = note.locator('xpath=..');
+                const row = dialog.locator('[data-settings-cycle-intro]');
+                const choose = locator => tap(row.locator(locator));
+                const currentHelp = () => note.getAttribute('data-simulation-settings-help');
+                if (['turing','contourAction'].includes(key)) {
+                    assert.equal(await row.locator('svg').count(),1);
+                    assert.equal(await row.locator('button').count(),0);
+                }
+                if (key==='ink') {
+                    assert.equal(await row.locator('button').count(),3);
+                    assert.equal(await dialog.locator('[data-preset]').count(),5);
+                    await choose('[data-preset=thick]');
+                    assert.equal(await currentHelp(),'ink-thick');
+                    assert.equal(await dialog.locator('#ink-viscosity').inputValue(),'100');
+                }
+                if (key==='wind') {
+                    await choose('[data-mode=ripple]');
+                    assert.equal(await currentHelp(),'wind-ripple');
+                    assert.equal(await note.locator('.simulation-settings-help-copy').textContent(),translations.wind_mode_ripple_note[lang]);
+                    assert(await dialog.locator('#wind_strength').isVisible());
+                    await choose('[data-mode=displace]');
+                    assert.equal(await currentHelp(),'wind-displace');
+                }
+                if (key==='vorticesCycle') {
+                    await choose('[data-mode=tornado]');
+                    assert.equal(await currentHelp(),'circular-tornado');
+                    assert.equal(await row.locator('.settings-cycle-current').textContent(),translations.spiral_tornado[lang]);
+                }
+                if (key==='fibonacci') {
+                    const mode = () => page.evaluate(()=>simulationHelpTest.patternState().mode);
+                    assert.equal(await mode(),'golden-waves');
+                    assert.deepEqual(await row.locator('[data-mode]').evaluateAll(buttons=>buttons.map(button=>button.dataset.mode)),
+                        ['golden-waves','corners','recursive','bloom']);
+                    await choose('[data-mode=corners]');
+                    const branchLimit=dialog.locator('#fibonacciTuning_branchLimit');
+                    await branchLimit.evaluate(input=>{input.value='6';input.dispatchEvent(new Event('input',{bubbles:true}));});
+                    await choose('[data-mode=recursive]');
+                    assert.equal(await branchLimit.inputValue(),'6');
+                    await choose('[data-mode=bloom]');
+                    assert.equal(await currentHelp(),'bloom');
+                    assert(await dialog.locator('[data-bloom-pattern]').isVisible());
+                    await choose('[data-mode=golden-waves]');
+                    assert(await dialog.locator('#fibonacciTuning_sourceCount').isVisible());
+                    await choose('[data-mode=corners]');
+                    assert.equal(await branchLimit.inputValue(),'6');
+                    assert.equal(await mode(),'golden-waves');
+                    await tap(dialog.locator('[type=submit]'));
+                    await note.waitFor({state:'hidden'});
+                    assert.equal(await mode(),'corners');
+                    await open(key);
+                }
+                await frames.last().evaluate(img=>img.decode());
+                assert.equal(await preview.locator('button').count(),0);
             }
             if (patternKeys.includes(key)) {
                 const form = page.locator('#fibonacciTuningDialog form');
@@ -590,40 +656,42 @@ try {
 
         await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
         await open('spiral');
-        const geom = help('spiral');
-        const row = geom.locator('xpath=preceding-sibling::*[1]');
-        await tap(row.locator('[data-method=radial]'));
-        assert.equal(await page.locator('#geometricFlowCycleHint').textContent(),translations.geometric_flow_cycle_hint[lang]);
-        await page.locator('#geometricFlowCycleHint').waitFor({state:'visible'});
-        const membership = row.locator('label:has(input[value=radial])');
-        const checked = await membership.locator('input').isChecked();
-        await tap(membership);
-        assert.notEqual(await membership.locator('input').isChecked(), checked);
-        assert.equal(await row.locator('[data-method=radial]').getAttribute('aria-pressed'), 'true');
-        await close('spiral');
-        await page.evaluate(()=>simulationHelpTest.expandedGeometric(true));
-        await open('spiral');
-        await row.locator('[data-method=turbine2]').waitFor({state:'visible'});
-        assert.equal(await row.locator('.cycle-slot-button:visible').count(), 5);
-        assert.equal(await row.locator('input:visible').count(), 0);
-        await page.locator('#geometricFlowCycleHint').waitFor({state:'hidden'});
-        assert.equal(await row.locator('#geometricFlowCycleOptions').getAttribute('aria-describedby'),null);
-        for (const shape of ['turbine2','black_hole','pinwheel']) {
-            await tap(row.locator(`[data-method="${shape}"]`));
-            assert.equal(await geom.locator('.simulation-settings-help-copy').textContent(),copy.spiral[lang]);
-            await geom.locator('img').last().evaluate(img=>img.decode());
-        }
-        await close('spiral');
-        await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
+        if (!finalOnly) {
+            const geom = help('spiral');
+            const row = geom.locator('xpath=preceding-sibling::*[1]');
+            await tap(row.locator('[data-method=radial]'));
+            assert.equal(await page.locator('#geometricFlowCycleHint').textContent(),translations.geometric_flow_cycle_hint[lang]);
+            await page.locator('#geometricFlowCycleHint').waitFor({state:'visible'});
+            const membership = row.locator('label:has(input[value=radial])');
+            const checked = await membership.locator('input').isChecked();
+            await tap(membership);
+            assert.notEqual(await membership.locator('input').isChecked(), checked);
+            assert.equal(await row.locator('[data-method=radial]').getAttribute('aria-pressed'), 'true');
+            await close('spiral');
+            await page.evaluate(()=>simulationHelpTest.expandedGeometric(true));
+            await open('spiral');
+            await row.locator('[data-method=turbine2]').waitFor({state:'visible'});
+            assert.equal(await row.locator('.cycle-slot-button:visible').count(), 5);
+            assert.equal(await row.locator('input:visible').count(), 0);
+            await page.locator('#geometricFlowCycleHint').waitFor({state:'hidden'});
+            assert.equal(await row.locator('#geometricFlowCycleOptions').getAttribute('aria-describedby'),null);
+            for (const shape of ['turbine2','black_hole','pinwheel']) {
+                await tap(row.locator(`[data-method="${shape}"]`));
+                assert.equal(await geom.locator('.simulation-settings-help-copy').textContent(),copy.spiral[lang]);
+                await geom.locator('img').last().evaluate(img=>img.decode());
+            }
+            await close('spiral');
+            await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
 
-        if (!process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
+        }
+        if (!finalOnly && !process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
             ['wind',null,'windSettingsDialog','wind_settings'],
             ['tree','classic','treeSettingsDialog','help_tree'],
             ['tree','living-f','treeSettingsDialog','help_tree'],
             ['tree','living-h','treeSettingsDialog','help_tree'],
-            ['fibonacci','recursive','fibonacciTuningDialog','tuning_recursive_title'],
-            ['fibonacci','corners','fibonacciTuningDialog','tuning_corners_title'],
-            ['fibonacci','bloom','fibonacciTuningDialog','tuning_bloom_title']
+            ['fibonacci','recursive','fibonacciTuningDialog','tuning_fibonacci_title'],
+            ['fibonacci','corners','fibonacciTuningDialog','tuning_fibonacci_title'],
+            ['fibonacci','bloom','fibonacciTuningDialog','tuning_fibonacci_title']
         ]) {
             await page.evaluate(([kind,mode])=>simulationHelpTest.openModeTitle(kind,mode),[kind,mode]);
             const dialog=page.locator('#'+dialogId);

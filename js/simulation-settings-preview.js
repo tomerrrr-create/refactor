@@ -20,9 +20,13 @@ const examples = {
     gravityLine:'gravity-line', gravityCenter:'gravity-center',
     nudgeBackward:'nudge-backward', treeLush:'tree-lush', treeRegular:'tree-regular',
     tree:'tree-regular',
-    fibonacci: [['fibonacci', 'tuning_recursive_title'], ['fibonacci-waves', 'tuning_golden-waves_title']],
-    vorticesCycle: [['circular-turbine', 'spiral_turbine2'], ['circle-inward', 'spiral_black_hole'],
-        ['circular-tornado', 'spiral_tornado']],
+    fibonacci:'fibonacci', vorticesCycle:'circular-turbine',
+    'golden-waves':'fibonacci-waves', recursive:'fibonacci', corners:'fibonacci-corners', bloom:'fibonacci-bloom',
+    'circular-turbine2':'circular-turbine', 'circular-black_hole':'circle-inward',
+    'circular-a':'circular-a', 'circular-left':'circular-left', 'circular-tornado':'circular-tornado',
+    'wind-ripple':'wind-ripple', 'wind-displace':'wind-displace',
+    'ink-whirlpools':'ink-whirlpools', 'ink-balanced':'ink-balanced', 'ink-thick':'ink-thick',
+    'ink-gentle':'ink-gentle', 'ink-rising':'ink-rising',
     polyrhythmSquareRotation: 'polyrhythm-square-rotation',
     polyrhythmCircles: 'polyrhythm-circles',
     polyrhythmCircleRotation: 'polyrhythm-circle-rotation',
@@ -42,7 +46,9 @@ const sharedStartingBoards = {
     'polyrhythm-square-rotation':'polyrhythm-circles',
     'polyrhythm-circle-rotation':'polyrhythm-circles',
     'gravity-line':'gravity-center',
-    'nudge-backward':'gravity-center'
+    'nudge-backward':'gravity-center',
+    'ink-balanced':'ink-whirlpools', 'ink-thick':'ink-whirlpools',
+    'ink-gentle':'ink-whirlpools', 'ink-rising':'ink-whirlpools'
 };
 
 export function renderSimulationSettingsPreview(container, key, preferred) {

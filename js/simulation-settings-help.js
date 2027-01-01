@@ -1,10 +1,15 @@
 import { getCurrentLang, getText, onLanguageChange } from './i18n.js';
+import { FLUID_PRESETS, fluidPresetCopy } from './fluid-presets.js';
 import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
 import { renderSimulationSettingsPreview } from './simulation-settings-preview.js';
 
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
 const COLLAPSIBLE_HELP = new Set(['gameOfLife', 'sandpile', 'pulseSparks', 'network', 'dla', 'contour', 'cymatics',
-    'crystal', 'polyrhythm', 'magnet', 'brightness', 'islands', 'erosion', 'gravitationalSort', 'nudgeBrighter', 'tree']);
+    'crystal', 'turing', 'ink', 'vorticesCycle', 'contourAction', 'wind', 'polyrhythm', 'magnet', 'brightness', 'islands', 'erosion', 'gravitationalSort', 'nudgeBrighter', 'tree']);
+const SINGLE_MODE_ICONS = {
+    turingModalTitle: '#btnTuring > svg',
+    contourSettingsTitle: '#btnContoursAction > svg'
+};
 const TARGETS = {
     dlaTuningTitle: 'dla',
     cracksSettingsTitle: 'contour',
@@ -80,9 +85,19 @@ function renderHelp(card) {
 }
 
 function renderCopy(note, key) {
-    const copy = simulationSettingsHelpCopy[key];
+    if (key.startsWith('wind')) {
+        const mode = key === 'wind' ? 'paint' : key.slice(5);
+        note.textContent = getText('wind_mode_' + mode + '_note');
+        return;
+    }
     const lang = getCurrentLang();
-    note.textContent = key === 'wind' ? getText('wind_mode_paint_note') : copy[lang] ?? copy.en;
+    if (key.startsWith('ink-')) {
+        const preset = FLUID_PRESETS.ink.find(({id}) => id === key.slice(4));
+        note.textContent = fluidPresetCopy(preset, lang)[1];
+        return;
+    }
+    const copy = simulationSettingsHelpCopy[key];
+    note.textContent = copy[lang] ?? copy.en;
 }
 
 export function setSimulationSettingsHelp(dialog, key) {
@@ -123,6 +138,18 @@ export function initializeSimulationSettingsHelp() {
         note.className = 'simulation-settings-help-copy';
         const preview = document.createElement('div');
         preview.className = 'simulation-settings-preview';
+        const singleModeIcon = SINGLE_MODE_ICONS[headingId];
+        if (singleModeIcon) {
+            const row = document.createElement('div');
+            row.className = 'preset-cycle-toolbar';
+            row.setAttribute('data-settings-cycle-intro', '');
+            row.setAttribute('aria-hidden', 'true');
+            const mark = document.createElement('span');
+            mark.className = 'cycle-slot-button settings-cycle-mark';
+            mark.append(document.querySelector(singleModeIcon).cloneNode(true));
+            row.append(mark);
+            header.after(row);
+        }
         const toolbar = header.parentElement.querySelector(':scope > [data-settings-cycle-intro]');
         const entry = {card, note, dialog: heading.closest('dialog, [role="dialog"]')};
         if (collapsible) {

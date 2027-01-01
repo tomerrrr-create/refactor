@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '510f099d95f57f028704';
+const VERSION = '9c1aa5159f00b578d10c';
 const ASSETS = [
     "./",
     "./index.html",
@@ -37,7 +37,6 @@ const ASSETS = [
     "./js/evolution-tuning-modals.js",
     "./js/evolution-tuning.js",
     "./js/experimental-simulations.js",
-    "./js/fluid-experiment-icons.js",
     "./js/fluid-presets.js",
     "./js/geometric-flow-cycle.js",
     "./js/gravity-cycle.js",
@@ -181,6 +180,10 @@ const ASSETS = [
     "./icons/settings-help/chi-before.webp",
     "./icons/settings-help/circle-inward-after.webp",
     "./icons/settings-help/circle-inward-before.webp",
+    "./icons/settings-help/circular-a-after.webp",
+    "./icons/settings-help/circular-a-before.webp",
+    "./icons/settings-help/circular-left-after.webp",
+    "./icons/settings-help/circular-left-before.webp",
     "./icons/settings-help/circular-tornado-after.webp",
     "./icons/settings-help/circular-tornado-before.webp",
     "./icons/settings-help/circular-turbine-after.webp",
@@ -203,6 +206,10 @@ const ASSETS = [
     "./icons/settings-help/erosion-sideways-before.webp",
     "./icons/settings-help/fibonacci-after.webp",
     "./icons/settings-help/fibonacci-before.webp",
+    "./icons/settings-help/fibonacci-bloom-after.webp",
+    "./icons/settings-help/fibonacci-bloom-before.webp",
+    "./icons/settings-help/fibonacci-corners-after.webp",
+    "./icons/settings-help/fibonacci-corners-before.webp",
     "./icons/settings-help/fibonacci-waves-after.webp",
     "./icons/settings-help/fibonacci-waves-before.webp",
     "./icons/settings-help/geometric-after.webp",
@@ -212,8 +219,14 @@ const ASSETS = [
     "./icons/settings-help/gravity-center-after.webp",
     "./icons/settings-help/gravity-center-before.webp",
     "./icons/settings-help/gravity-line-after.webp",
+    "./icons/settings-help/ink-balanced-after.webp",
+    "./icons/settings-help/ink-gentle-after.webp",
+    "./icons/settings-help/ink-rising-after.webp",
     "./icons/settings-help/ink-swirl-after.webp",
     "./icons/settings-help/ink-swirl-before.webp",
+    "./icons/settings-help/ink-thick-after.webp",
+    "./icons/settings-help/ink-whirlpools-after.webp",
+    "./icons/settings-help/ink-whirlpools-before.webp",
     "./icons/settings-help/islands-after.webp",
     "./icons/settings-help/islands-before.webp",
     "./icons/settings-help/life-after.webp",
@@ -256,7 +269,11 @@ const ASSETS = [
     "./icons/settings-help/voronoi-after.webp",
     "./icons/settings-help/voronoi-before.webp",
     "./icons/settings-help/wind-after.webp",
-    "./icons/settings-help/wind-before.webp"
+    "./icons/settings-help/wind-before.webp",
+    "./icons/settings-help/wind-displace-after.webp",
+    "./icons/settings-help/wind-displace-before.webp",
+    "./icons/settings-help/wind-ripple-after.webp",
+    "./icons/settings-help/wind-ripple-before.webp"
 ];
 const SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = 'fyi-pwa-' + encodeURIComponent(SCOPE.pathname) + '-';

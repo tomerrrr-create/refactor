@@ -50,7 +50,7 @@ try{for(const touch of [false,true]){
  await tap('#btnColorVortices');assert.equal((await state()).armed,null);
  await selectFlow();
  await open();
- assert.deepEqual(await page.locator('#inkSettingsDialog [data-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.preset)),['balanced','gentle','whirlpools','rising','thick']);
+ assert.deepEqual(await page.locator('#inkSettingsDialog [data-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.preset)),['whirlpools','balanced','thick','gentle','rising']);
  await page.locator('#inkSettingsDialog [data-cancel]').click();
  await tap('#btnPlayPauseLife');
  await page.waitForFunction(()=>inkTest.state().gen>=5);

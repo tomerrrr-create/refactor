@@ -3,7 +3,7 @@ import { focusSettingsHeading } from './dialog-focus.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { INITIAL_EVOLUTION_TUNING, EVOLUTION_TUNING_LIMITS } from './evolution-tuning.js';
 import { onLanguageChange } from './i18n.js';
-import { DEFAULT_FIBONACCI_COLOR_ADVANCE, FIBONACCI_COLOR_ADVANCE_RANGE, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, RECURSIVE_SPIRAL_LIMITS, RECURSIVE_BRANCH_STARTS, DEFAULT_CORNER_ROUNDNESS, CORNER_ROUNDNESS_RANGE, DEFAULT_BLOOM_ROTATION, BLOOM_ROTATION_OPTIONS } from './simulations/fibonacci.js';
+import { FIBONACCI_MODES, DEFAULT_FIBONACCI_COLOR_ADVANCE, FIBONACCI_COLOR_ADVANCE_RANGE, DEFAULT_RECURSIVE_SPIRAL_SETTINGS, RECURSIVE_SPIRAL_LIMITS, RECURSIVE_BRANCH_STARTS, DEFAULT_CORNER_ROUNDNESS, CORNER_ROUNDNESS_RANGE, DEFAULT_BLOOM_ROTATION, BLOOM_ROTATION_OPTIONS } from './simulations/fibonacci.js';
 import { CLASSIC_CRYSTAL_SETTINGS, CRYSTAL_LIMITS, DEFAULT_CRYSTAL_PREFERENCES, DEFAULT_CRYSTAL_SETTINGS } from './simulations/fibonacci-crystal.js';
 import { DEFAULT_MAP_PREFERENCES, MAP_LIMITS } from './simulations/fibonacci-maps.js';
 import { MIN_PATTERN_GROWTH_SPEED, resolvePatternGrowthSpeed } from './simulations/pattern-growth.js';
@@ -50,6 +50,7 @@ export function initializeEvolutionTuningModals(app) {
         const dla = simulation === 'dla';
         const patterns = simulation === 'fibonacci';
         const brightness = simulation === 'brightnessEvo';
+        const isFibonacciCycle = () => FIBONACCI_MODES.includes(mode);
         const islands = simulation === 'islands';
         const iconCycle = dla || brightness || islands;
         const modeLabel = value => app.getText(islands ? (value === 'oil' ? 'help_oil' : 'tuning_mode_islands_classic') : 'tuning_mode_' + value);
@@ -138,9 +139,10 @@ export function initializeEvolutionTuningModals(app) {
             dialog.toggleAttribute('data-compact-pattern', compact);
             const modeTitle = app.getText(modeDefaults ? 'tuning_' + mode + '_title' : definition.title);
             const combined = patternOptions.size > 1;
-            dialog.querySelector('h2').textContent = combined ? app.getText('drawer_tessellations') : modeTitle;
+            dialog.querySelector('h2').textContent = isFibonacciCycle() ? app.getText('tuning_fibonacci_title')
+                : combined ? app.getText('drawer_tessellations') : modeTitle;
             if (patterns && mode) {
-                setSimulationSettingsHelp(dialog, app.getFibonacciSettingsHelpKey(mode));
+                setSimulationSettingsHelp(dialog, !cycle.hidden ? mode : 'fibonacci');
                 for (const [value, button] of patternOptions) {
                     const label = app.getText('tuning_' + value + '_title');
                     button.setAttribute('aria-pressed', String(mode === value));
@@ -315,12 +317,15 @@ export function initializeEvolutionTuningModals(app) {
             if (oil) oil.load(app.getIslandsOilSettings());
             if (patterns) {
                 patternDrafts = {};
-                const choices = app.getPatternSettingsModes(mode);
+                const choices = isFibonacciCycle()
+                    ? FIBONACCI_MODES.map(id => ({id, button:definition.button}))
+                    : app.getPatternSettingsModes(mode);
                 cycle.hidden = !choices.length;
                 patternOptions.clear();
                 modeGroup.replaceChildren();
                 for (const {id, button: triggerId} of choices) {
-                    const icon = document.querySelector(`#${triggerId} > svg`).cloneNode(true);
+                    const iconSelector = isFibonacciCycle() ? `[data-fibonacci-icon="${id}"]` : '';
+                    const icon = document.querySelector(`#${triggerId} > svg${iconSelector}`).cloneNode(true);
                     icon.removeAttribute('style');
                     if (choices.length === 1) {
                         const mark = document.createElement('span');
@@ -339,8 +344,19 @@ export function initializeEvolutionTuningModals(app) {
                         if (mode === id) return;
                         const colorAdvance = draft.colorAdvance;
                         patternDrafts[mode] = draft;
+                        if (['corners','recursive'].includes(mode)) {
+                            const other = mode === 'corners' ? 'recursive' : 'corners';
+                            for (const key of Object.keys(DEFAULT_RECURSIVE_SPIRAL_SETTINGS)) {
+                                if (patternDrafts[other]) patternDrafts[other][key] = draft[key];
+                            }
+                        }
+                        const sharedSpiral = ['corners','recursive'].includes(id)
+                            ? patternDrafts[id === 'corners' ? 'recursive' : 'corners'] : null;
                         mode = id;
-                        draft = { ...(patternDrafts[id] ?? app.getPatternSettings(id)), colorAdvance };
+                        draft = { ...(patternDrafts[id] ?? app.getPatternSettings(id)), ...sharedSpiral, colorAdvance };
+                        if (id === 'corners') {
+                            draft.roundness = patternDrafts.corners?.roundness ?? app.getPatternSettings(id).roundness;
+                        }
                         render();
                     });
                     patternOptions.set(id, button);

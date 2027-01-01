@@ -1,3 +1,4 @@
+import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 export const WIND_SETTINGS_KEY = 'colorGridWindSettingsV1';
 export const WIND_MODE_SEQUENCE = Object.freeze(['paint', 'ripple', 'displace']);
@@ -83,14 +84,20 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
     dialog.id = 'windSettingsDialog'; dialog.className = 'erosion-settings-dialog evolution-tuning-dialog wind-settings-dialog';
     dialog.setAttribute('aria-labelledby', 'windSettingsTitle');
     dialog.innerHTML = `<form><button type="button" class="modal-dismiss" data-close>×</button>
-        <h2 id="windSettingsTitle"></h2><div class="wind-mode-field"><span id="windModeLabel"></span><div id="windModeButtons" class="tuning-modes wind-mode-buttons" role="group" aria-labelledby="windModeLabel"></div><p></p></div><div class="wind-settings-fields"></div>
+        <h2 id="windSettingsTitle"></h2>
+        <section class="settings-cycle-selection" data-settings-cycle-intro>
+            <div id="windModeButtons" class="preset-cycle-toolbar" role="group"></div>
+            <p class="settings-cycle-current" aria-live="polite"></p>
+        </section>
+        <p class="wind-settings-note"><span data-mode-description></span> <span data-reset-note></span></p>
+        <div class="wind-settings-fields"></div>
         <div class="init-settings-actions"><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></div></form>`;
     document.body.append(dialog);
     let draft = null;
     const modeGroup = dialog.querySelector('#windModeButtons');
     for (const mode of WIND_MODE_SEQUENCE) {
         const button = document.createElement('button');
-        button.type = 'button'; button.dataset.mode = mode;
+        button.type = 'button'; button.className = 'cycle-slot-button'; button.dataset.mode = mode;
         button.append(createWindModeIcon(mode));
         button.addEventListener('click', () => { if (draft) { draft = selectWindMode(draft, mode); render(); } });
         modeGroup.append(button);
@@ -112,14 +119,19 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
         dialog.querySelector('[data-reset]').textContent = getText('evolution_reset_default');
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
-        dialog.querySelector('#windModeLabel').textContent = getText('wind_mode');
+        modeGroup.setAttribute('aria-label', getText('wind_mode'));
+        dialog.querySelector('[data-reset-note]').textContent = getText('wind_mode_settings_note');
         for (const button of modeGroup.children) {
             const label = getText('wind_mode_' + button.dataset.mode);
             button.title = label; button.setAttribute('aria-label', label);
             button.setAttribute('aria-pressed', String(button.dataset.mode === draft?.mode));
         }
         if (draft) {
-            dialog.querySelector('.wind-mode-field p').textContent = getText('wind_mode_' + draft.mode + '_note') + ' ' + getText('wind_mode_settings_note');
+            const label = getText('wind_mode_' + draft.mode);
+            const selected = dialog.querySelector('.settings-cycle-current');
+            if (selected.textContent !== label) selected.textContent = label;
+            dialog.querySelector('[data-mode-description]').textContent = getText('wind_mode_' + draft.mode + '_note');
+            setSimulationSettingsHelp(dialog, draft.mode === 'paint' ? 'wind' : 'wind-' + draft.mode);
         }
         for (const [field, { row, input }] of fields) {
             row.hidden = Boolean(draft && (field === 'colorSpan' && draft.mode !== 'paint' || field === 'strength' && draft.mode === 'paint'));

@@ -101,6 +101,30 @@ export const simulationSettingsHelpCopy = {
         "ru": "Выращивайте спирали Фибоначчи или запускайте волны, которые встречаются в ритме золотого сечения.",
         "nl": "Laat Fibonacci-spiralen groeien of stuur golven uit die elkaar treffen in ritmes van de gulden snede."
     },
+    "golden-waves": {
+        "he": "גלי צבע יוצאים מכמה מוקדים ונפגשים במקצבים של יחס הזהב.",
+        "en": "Color waves spread from several sources and meet in golden-ratio rhythms.",
+        "ru": "Цветовые волны расходятся от нескольких источников и встречаются в ритмах золотого сечения.",
+        "nl": "Kleurgolven vertrekken uit meerdere bronnen en ontmoeten elkaar in ritmes van de gulden snede."
+    },
+    "corners": {
+        "he": "ספירלות צומחות מן הפינות ומקדמות את הצבעים לאורך הפלטה.",
+        "en": "Spirals grow from the corners, advancing colors through the palette.",
+        "ru": "Спирали растут из углов и сдвигают цвета по палитре.",
+        "nl": "Spiralen groeien uit de hoeken en schuiven kleuren door het palet."
+    },
+    "recursive": {
+        "he": "הספירלה מצמיחה ספירלות חדשות. כל ענף מקדם את צבעי הציור בפלטה.",
+        "en": "A spiral sprouts new spirals. Each branch advances the drawing’s colors through the palette.",
+        "ru": "Из спирали вырастают новые спирали. Каждая ветвь сдвигает цвета рисунка по палитре.",
+        "nl": "Uit een spiraal groeien nieuwe spiralen. Elke tak schuift de kleuren van de tekening door het palet."
+    },
+    "bloom": {
+        "he": "גלי צמיחה בוקעים משולי הלוח ומשנים גוונים כשהם מתקדמים בציור.",
+        "en": "Waves of growth emerge from the board’s edges, shifting colors as they pass.",
+        "ru": "Волны роста идут от краёв доски, меняя оттенки по пути.",
+        "nl": "Groeigolven komen op vanaf de randen en verschuiven kleuren terwijl ze langskomen."
+    },
     "crystal": {
         "he": "מעוינים מסתדרים מהמרכז בגביש בעל סימטריה מחומשת. המשטחים והקצוות משנים גוון בקצבים שונים.",
         "en": "Rhombi tile outward into a fivefold crystal. Faces and edges change shade at different speeds.",
@@ -154,6 +178,36 @@ export const simulationSettingsHelpCopy = {
         "en": "Choose how colors swirl, from spiraling inward to orbiting the center.",
         "ru": "Выберите, как закручиваются цвета: по спирали внутрь или вокруг центра.",
         "nl": "Kies hoe kleuren wervelen: naar binnen of rond het middelpunt."
+    },
+    "circular-turbine2": {
+        "he": "צבעים מסתחררים סביב המרכז ומסתדרים לאורך נתיבי הסיבוב.",
+        "en": "Colors swirl around the center and sort along the paths of rotation.",
+        "ru": "Цвета вращаются вокруг центра и сортируются вдоль траекторий вращения.",
+        "nl": "Kleuren draaien rond het middelpunt en sorteren zich langs hun banen."
+    },
+    "circular-left": {
+        "he": "זרועות מסתובבות סוחפות את צבעי הציור סביב מרכז הלוח.",
+        "en": "Spinning arms carry the drawing’s colors around the center of the board.",
+        "ru": "Вращающиеся рукава увлекают цвета рисунка вокруг центра доски.",
+        "nl": "Draaiende armen voeren de kleuren van je tekening rond het middelpunt."
+    },
+    "circular-a": {
+        "he": "הצבעים מסתדרים לפי המרחק מהמרכז ומתגבשים לשכבות מעגליות.",
+        "en": "Colors sort by distance from the center and settle into circular layers.",
+        "ru": "Цвета сортируются по расстоянию от центра и образуют круговые слои.",
+        "nl": "Kleuren sorteren zich op afstand tot het middelpunt en vormen cirkelvormige lagen."
+    },
+    "circular-tornado": {
+        "he": "טורנדו מושך את הצבעים פנימה ומסובב אותם בסחרור צפוף.",
+        "en": "A tornado pulls colors inward and spins them into a tight swirl.",
+        "ru": "Торнадо втягивает цвета и закручивает их в плотный вихрь.",
+        "nl": "Een tornado trekt kleuren naar binnen en draait ze tot een compacte wervel."
+    },
+    "circular-black_hole": {
+        "he": "הצבעים נמשכים אל המרכז ומסתדרים בשכבות עגולות.",
+        "en": "Colors are drawn inward and settle into round layers.",
+        "ru": "Цвета притягиваются к центру и образуют круглые слои.",
+        "nl": "Kleuren trekken naar binnen en vormen ronde lagen."
     },
     "polyrhythmCircles": {
         "he": "שני מקצבים מזיזים את הצבעים לאורך השורות והטורים. פעימות משותפות מסובבות קבוצות צבע.",

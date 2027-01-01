@@ -47,15 +47,22 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
   },kind);
   assert.deepEqual(captured.paths,paths);assert(captured.stroke&&captured.stroke!=='none');
   const open=async()=>{await page.evaluate(kind=>fluidTest.open(kind),kind);await page.waitForTimeout(250);};
-  const dialog=page.locator('#'+kind+'SettingsDialog'),cards=dialog.locator('[data-preset]');
-  await open();assert((await dialog.locator('h2 .fluid-original-symbol svg path').count())>0);assert.equal(await dialog.locator('h2 .fluid-original-symbol svg text').count(),0);if(kind==='ink'){assert.deepEqual(await dialog.locator('h2 svg path:not(.vortices-tornado-badge)').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);assert.equal((await dialog.locator('h2').textContent()).trim(),(await toolbar.getAttribute('aria-label')).split(' · ')[0]);}assert.equal(await cards.count(),FLUID_PRESETS[kind].length);assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
+  const dialog=page.locator(kind==='ink'?'#inkSettingsDialog':'#islandsTuningDialog'),cards=dialog.locator('[data-preset]');
+  await open();
+  if(kind==='ink'){
+   const glyph=dialog.locator('[data-settings-cycle-intro] [data-preset=whirlpools] svg');
+   assert.deepEqual(await glyph.locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);
+   assert.equal((await dialog.locator('h2').textContent()).trim(),(await toolbar.getAttribute('aria-label')).split(' · ')[0]);
+  }
+  assert.equal(await cards.count(),FLUID_PRESETS[kind].length);
+  assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
   for(const preset of FLUID_PRESETS[kind]){
    const card=dialog.locator('[data-preset="'+preset.id+'"]');await(touch?card.tap():card.click());
    assert.equal(await card.getAttribute('aria-pressed'),'true');
    const [name,description]=fluidPresetCopy(preset,lang);
-   assert.equal(await card.locator('strong').textContent(),name);
-   if(kind==='oil')assert.equal(await card.locator('span').count(),0);
-   else assert.equal(await card.locator('span').textContent(),description);
+   if(await card.locator('svg').count()) assert.equal(await card.getAttribute('aria-label'),name);
+   else assert.equal(await card.locator('strong').textContent(),name);
+   if(kind==='ink') assert.equal(await dialog.locator('.simulation-settings-help-copy').textContent(),description);
    for(const [key,value] of Object.entries(preset.rules)){
     const control=dialog.locator('#'+kind+'-'+key);
     if(kind==='oil')assert.equal(await control.textContent(),value+'%');
