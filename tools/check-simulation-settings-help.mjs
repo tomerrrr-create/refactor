@@ -134,7 +134,8 @@ try {
     const copyOnly = process.env.SETTINGS_HELP_COPY_ONLY === '1';
     const resetDotsOnly = process.env.SETTINGS_RESET_DOTS_ONLY === '1';
     const profiles = [['en',1280,900],['he',320,640],['ru',390,844],['nl',1280,900]];
-    const viewports = copyOnly ? [...profiles, ['en',320,640], ['ru',320,640], ['nl',320,640]] : profiles;
+    const patternLayoutOnly = process.env.SETTINGS_HELP_PATTERN_LAYOUT_ONLY === '1';
+    const viewports = patternLayoutOnly ? [['en',1280,900], ['he',440,956], ['en',320,568]] : copyOnly ? [...profiles, ['en',320,640], ['ru',320,640], ['nl',320,640]] : profiles;
     for (const [lang,width,height] of viewports) {
         if (process.env.SETTINGS_HELP_LANG && process.env.SETTINGS_HELP_LANG !== lang) continue;
         const touch = width < 600;
@@ -171,6 +172,48 @@ try {
         const help = key=>page.locator(updatedDialogs[key] ? updatedDialogs[key]+' .simulation-settings-help'
             : '[data-simulation-settings-help="'+key+'"]');
         const close = key=>tap(help(key).locator('xpath=..').locator('.simulation-settings-close'));
+        if (patternLayoutOnly) {
+            for (const key of ['crystal', 'apollonian', 'voronoi']) {
+                await open(key);
+                const dialog = page.locator('#fibonacciTuningDialog[open][data-compact-stepper]');
+                await dialog.waitFor().catch(async (error)=>{
+                    const mode = await page.evaluate(()=>simulationHelpTest.patternState().mode);
+                    throw new Error(key + ' settings did not open in compact layout (mode ' + mode + ')', {cause:error});
+                });
+                const save = dialog.locator('[type=submit]');
+                await save.waitFor({state:'visible'});
+                await page.waitForFunction(()=>{
+                    const dialog = document.getElementById('fibonacciTuningDialog');
+                    const rect = dialog.querySelector('[type=submit]').getBoundingClientRect();
+                    return rect.bottom <= Math.min(innerHeight, dialog.getBoundingClientRect().bottom);
+                });
+                assert.equal(await dialog.evaluate(el=>el.scrollTop),0,'Save is visible on entry');
+                const fields = dialog.locator('.tuning-field:visible');
+                const boxes = await fields.evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().toJSON()));
+                assert(boxes.length >= 3);
+                for (let i=1; i<boxes.length; i++) {
+                    assert(boxes[i].top - boxes[i-1].bottom <= 4, key + ' setting rows are compact: ' + JSON.stringify(boxes.map(box=>[box.top,box.bottom])));
+                }
+                const growth = fields.filter({has:page.locator('#fibonacciTuning_growthSpeed')});
+                const auto = growth.locator('.tuning-growth-heading').getByRole('checkbox');
+                const [name, modifier] = await auto.evaluate(el=>el.getAttribute('aria-labelledby').split(' ').map(id=>document.getElementById(id).textContent));
+                assert.equal(name, translations.tuning_growthSpeed[lang]);
+                assert.equal(modifier, translations.tuning_growth_auto[lang]);
+                assert.equal(await auto.getAttribute('aria-labelledby'), 'fibonacciTuning_growthSpeedLabel fibonacciTuning_growthSpeedAutoLabel');
+                await auto.setChecked(true);
+                assert(await growth.locator('[data-step="1"]').isDisabled());
+                await auto.setChecked(false);
+                assert(await growth.locator('[data-step="1"]').isEnabled());
+                await dialog.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+                assert(await fields.last().evaluate(el=>el.getBoundingClientRect().bottom<=el.closest('form').querySelector('.init-settings-actions').getBoundingClientRect().top+1));
+                await tap(save);
+                await dialog.waitFor({state:'hidden'});
+            }
+            assert.deepEqual(errors,[]);
+            console.log(JSON.stringify({lang,width,height,patternLayout:true}));
+            await context.close();
+            continue;
+        }
         if (resetDotsOnly) {
             await page.evaluate(()=>simulationHelpTest.prepareResetChecks());
             const orbNames = {

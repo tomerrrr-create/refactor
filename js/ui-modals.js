@@ -8,7 +8,7 @@ import { onLanguageChange } from './i18n.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { initializeMacroOverlaySettings } from './macro-overlay-settings.js';
 import { createCompactColorPicker } from './compact-color-picker.js';
-import { focusSettingsHeading } from './dialog-focus.js';
+import { focusSettingsHeading, restoreDialogFocus } from './dialog-focus.js';
 import { createCracksSettingsDialog } from './cracks-settings-dialog.js';
 import { initializeBrushPicker } from './brush-picker.js';
 import { transitionPickerDialog, finishPickerDialogTransition } from './picker-dialog-transition.js';
@@ -250,7 +250,7 @@ let helpChoiceReturnFocus = null;
 function closeHelpModal() {
     colorOrderGuide.close();
     app.dom.helpModal.classList.remove('modal-visible');
-    helpReturnFocus?.focus({ preventScroll: true });
+    restoreDialogFocus(helpReturnFocus, app.dom.helpModal);
     helpReturnFocus = null;
     app.resetWasLongPress(); // <-- תוספת תיקון הבאג
 }
@@ -2346,7 +2346,9 @@ export function initializeModals(appContext) {
     app.dom.technicianDialog.addEventListener('close', () => {
         hideWorkspaceResetConfirmation();
         app.resetWasLongPress();
-        if (!app.isStartupIntroActive?.() && !app.dom.helpModal.classList.contains('modal-visible')) technicianReturnFocus.focus();
+        if (!app.isStartupIntroActive?.() && !app.dom.helpModal.classList.contains('modal-visible')) {
+            restoreDialogFocus(technicianReturnFocus, app.dom.technicianDialog);
+        }
     });
 
     const helpChoice = document.getElementById('helpChoiceDialog');
@@ -2407,7 +2409,7 @@ export function initializeModals(appContext) {
         helpChoiceHasPointerDown = false;
         helpChoicePointerDownOutside = false;
         if (!app.isStartupIntroActive() && !app.dom.helpModal.classList.contains('modal-visible') && !app.dom.technicianDialog.open) {
-            helpChoiceReturnFocus?.focus({ preventScroll: true });
+            restoreDialogFocus(helpChoiceReturnFocus, helpChoice);
         }
         helpChoiceReturnFocus = null;
     });

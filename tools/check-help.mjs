@@ -38,7 +38,31 @@ try {
   const activate = selector => touch ? page.locator(selector).tap() : page.locator(selector).click();
   const state = () => page.evaluate(()=>helpCheck.state());
   const before = await state();
-  await activate('#btnEvolutionHelp:visible, #btnTutorial:visible');
+  const helpButton = page.locator('#btnEvolutionHelp:visible, #btnTutorial:visible');
+  const openHelp = async () => {
+   if (touch) {
+    await helpButton.focus();
+    await helpButton.tap();
+   } else {
+    await helpButton.press('Enter');
+   }
+  };
+  if (process.env.HELP_ENTRY_ONLY === '1') {
+   const chooser = page.locator('#helpChoiceDialog');
+   await openHelp();
+   await chooser.waitFor();
+   if (touch) await page.touchscreen.tap(4,4);
+   else await page.mouse.click(4,4);
+   await chooser.waitFor({state:'hidden'});
+   const opener = await helpButton.elementHandle();
+   await page.waitForFunction(({opener,touch})=>(document.activeElement===opener)===!touch,{opener,touch});
+   await openHelp();
+   await chooser.waitFor();
+   await page.keyboard.press('Escape');
+   await chooser.waitFor({state:'hidden'});
+   await page.waitForFunction(opener=>document.activeElement===opener,opener);
+  }
+  await openHelp();
   await activate('#btnHelpControlsRules');
   await page.locator('#helpModal.modal-visible').waitFor();
   assert.equal(await page.locator('#helpIntroText, [data-open-guide], #quickStartDialog').count(),0,'retired guide and subtitle are absent');
@@ -54,10 +78,11 @@ try {
   if (process.env.HELP_ENTRY_ONLY === '1') {
    await activate('#btnHelpModalClose');
    await page.locator('#helpModal').waitFor({state:'hidden'});
-   assert(await page.locator('#btnEvolutionHelp:visible, #btnTutorial:visible').evaluate(button=>button===document.activeElement));
+   assert.equal(await helpButton.evaluate(button=>button===document.activeElement), !touch);
+   if (touch) assert.equal(await helpButton.evaluate(button=>button.matches(':focus-visible')), false);
    assert.deepEqual(await state(),before);
    assert.deepEqual(errors,[]);
-   console.log(JSON.stringify({lang,touch,allControls:true,tabs:true,returnFocus:true,preservedWorkspace:true}));
+   console.log(JSON.stringify({lang,touch,allControls:true,tabs:true,returnFocus:!touch,preservedWorkspace:true}));
    await context.close();
    continue;
   }

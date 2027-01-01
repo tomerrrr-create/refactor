@@ -26,6 +26,35 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.drawerLayoutTest?.ready);await page.evaluate(()=>drawerLayoutTest.setup());
  const menu=async()=>{await page.evaluate(()=>drawerLayoutTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianEvolutionDrawerEntry > summary');};
  const close=()=>tap('#btnTechnicianCloseTop');
+ if(process.env.DRAWER_FOCUS_ONLY==='1'){
+  const trigger=page.locator('#btnEvolutionDrawerInternal'), map=page.locator('#evolutionDrawerDialog');
+  const focusReturned=expected=>page.waitForFunction(expected=>(
+   document.activeElement===document.getElementById('btnEvolutionDrawerInternal')
+  )===expected,expected);
+  if(touch){
+   await trigger.focus();
+   const {x,y,width,height}=await trigger.boundingBox(), client=await context.newCDPSession(page);
+   const touchPoints=offset=>[{x:Math.round(x+width/2),y:Math.round(y+height/2+offset)}];
+   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:touchPoints(0)});
+   for(const offset of [-8,-16,-24,-32,-40,-48]){
+    await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:touchPoints(offset)});
+   }
+   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await map.waitFor();
+   await tap('#evolutionDrawerDialog [data-close]');
+   await map.waitFor({state:'hidden'});
+   await focusReturned(false);
+   assert.equal(await trigger.evaluate(el=>el.matches(':focus-visible')),false);
+  }
+  await trigger.press('Alt+ArrowUp');
+  await map.waitFor();
+  await page.keyboard.press('Escape');
+  await map.waitFor({state:'hidden'});
+  await focusReturned(true);
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({config,touchDismissal:touch,keyboardReturn:true}));
+  await context.close();continue;
+ }
  if(process.env.DRAWER_PATTERN_SLOTS_ONLY==='1'){
   const openMap=()=>page.evaluate(()=>drawerLayoutTest.map());
   const map=page.locator('#evolutionDrawerDialog');

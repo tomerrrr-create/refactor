@@ -2326,10 +2326,14 @@ button, .ctrl {
 .evolution-tuning-dialog[data-compact-pattern] .tuning-field output { margin:0; font-size:16px; }
 .evolution-tuning-dialog[data-compact-pattern] .tuning-field > input { grid-column:1 / -1; min-height:26px; }
 .evolution-tuning-dialog[data-compact-pattern] .tuning-field > p:not([hidden]) { grid-column:1 / -1; margin:0; }
-.tuning-growth-controls, .tuning-growth-controls .tuning-growth-auto { display:flex; align-items:center; gap:7px; }
-.tuning-growth-controls { gap:12px; }
-.tuning-growth-auto { min-height:32px; color:#d2c5ab; cursor:pointer; }
-.tuning-growth-auto input { appearance:auto; width:16px; height:16px; accent-color:#e3c677; }
+.tuning-growth-heading { grid-area:1 / 1; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; }
+.tuning-growth-heading > label { text-align:start; }
+.tuning-growth-heading .tuning-growth-auto {
+  display:inline-flex; align-items:center; gap:5px; min-height:36px;
+  padding-inline:6px; border-radius:6px; color:#d2c5ab; font-size:12px; cursor:pointer;
+}
+.tuning-growth-auto:has(input:checked) { background:#b28b361f; }
+.tuning-growth-auto input { appearance:auto; margin:0; width:15px; height:15px; accent-color:#e3c677; }
 .tuning-field > input:disabled { opacity:.48; }
 .evolution-tuning-dialog[data-compact-pattern] .init-settings-actions {
   display:grid;
@@ -2345,6 +2349,22 @@ button, .ctrl {
   .evolution-tuning-dialog[data-compact-pattern] .tuning-field:not([hidden]) { margin:5px 0; }
 }
 .evolution-tuning-dialog .init-settings-actions { flex-wrap:wrap; gap:8px; }
+.evolution-tuning-dialog[data-compact-stepper] { padding:16px 18px 12px; }
+.evolution-tuning-dialog[data-compact-stepper] h2 { margin-bottom:8px; }
+.evolution-tuning-dialog[data-compact-stepper] .tuning-modes { margin-bottom:6px; }
+.evolution-tuning-dialog[data-compact-stepper] .crystal-tuning-presets { margin-top:8px; }
+.evolution-tuning-dialog[data-compact-stepper] .tuning-field:not([hidden]) {
+  margin:0; min-height:44px; column-gap:6px;
+}
+.evolution-tuning-dialog[data-compact-stepper] .tuning-field:not([hidden]) ~ .tuning-field:not([hidden]) {
+  border-block-start:1px solid #b28b3626;
+}
+.evolution-tuning-dialog[data-compact-stepper] .tuning-field > label { text-align:start; }
+.evolution-tuning-dialog[data-compact-stepper] .init-settings-actions {
+  position:sticky; inset-block-end:0; z-index:1;
+  grid-template-columns:minmax(0, 1fr) minmax(0, 1.35fr);
+  margin-top:6px; padding-block:6px 0; background:#1c1c1c;
+}
 .evolution-tuning-dialog button:focus-visible, .evolution-tuning-dialog input:focus-visible { outline:2px solid #e3c677; outline-offset:4px; }
 
 .evolution-tuning-dialog .init-settings-actions button { flex:1; min-width:0; padding:10px 8px; border:1px solid #b28b3645; background:#121310; color:#c3b99e; font-size:12px; }
@@ -4207,14 +4227,13 @@ p.simulation-settings-help-copy {
 .pulse-step-row > span { font-size:14px; }
 :is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value,.cracks-stepper) { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
 :is(.pulse-range-value,.oil-range-value,.network-range-value,.cracks-stepper) output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
-.settings-range-stepper[hidden], .tuning-field > :is(input,output)[hidden], .tuning-growth-controls output[hidden], .ink-setting-row input[hidden] { display:none; }
+.settings-range-stepper[hidden], .tuning-field > :is(input,output)[hidden], .ink-setting-row input[hidden] { display:none; }
 .settings-range-stepper { justify-self:end; }
 .settings-range-stepper output { inline-size:auto; min-inline-size:5ch; font-size:14px; }
 .settings-range-stepper button { touch-action:manipulation; }
 .evolution-tuning-dialog[data-compact-pattern] .tuning-field > .settings-range-stepper output { font-size:14px; }
 .tuning-field:has(.settings-range-stepper:not([hidden])) > label { grid-area:1 / 1; }
 .tuning-field > .settings-range-stepper { grid-area:1 / 2; }
-.tuning-field:has(.settings-range-stepper:not([hidden])) .tuning-growth-controls { grid-area:2 / 1 / 3 / -1; justify-self:start; }
 .pulse-range-value output.is-negative { color:#fff; }
 :is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value,.cracks-stepper) button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
 .pulse-range-value [data-flip] { touch-action:manipulation; user-select:none; -webkit-touch-callout:none; border-radius:6px; }
