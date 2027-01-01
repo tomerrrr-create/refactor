@@ -52,7 +52,10 @@ export function initializeEvolutionTuningModals(app) {
             <button type="button" class="modal-dismiss" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
             ${dla ? '' : '<div class="tuning-heading-icon" aria-hidden="true"></div>'}
             <h2 id="${simulation}TuningTitle"></h2>
-            <div class="${dla ? 'preset-cycle-toolbar' : 'tuning-modes'}" role="group"${dla ? ' data-settings-cycle-intro' : ''}></div>
+            ${dla ? `<section class="settings-cycle-selection" data-settings-cycle-intro>
+                <div class="preset-cycle-toolbar" role="group"></div>
+                <p class="settings-cycle-current" aria-live="polite"></p>
+            </section>` : '<div class="tuning-modes" role="group"></div>'}
             ${simulation === 'fibonacci' ? `<div class="tuning-bloom-pattern" data-bloom-pattern hidden>
                 <p id="fibonacciGrowthPatternLabel"></p>
                 <div class="tuning-modes" role="group" aria-labelledby="fibonacciGrowthPatternLabel"></div>
@@ -65,7 +68,8 @@ export function initializeEvolutionTuningModals(app) {
         let draft = null, mode;
         const sourceChoice = dialog.querySelector('[data-smart-sources]');
         sourceChoice?.querySelector('input').addEventListener('change',event=>{ if(draft) draft.smartSources=event.target.checked; });
-        const modeGroup = dialog.querySelector('.tuning-modes, [data-settings-cycle-intro]');
+        const modeGroup = dialog.querySelector('.tuning-modes, .preset-cycle-toolbar');
+        const currentMode = dialog.querySelector('.settings-cycle-current');
         const patternField = dialog.querySelector('[data-bloom-pattern]');
         const patternLabel = patternField?.querySelector('p');
         const patternButtons = patternField?.querySelector('.tuning-modes');
@@ -129,6 +133,10 @@ export function initializeEvolutionTuningModals(app) {
                     button.title = label; button.setAttribute('aria-label', label);
                 } else button.textContent = label;
                 button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+            }
+            if (currentMode && mode) {
+                const label = app.getText('tuning_mode_' + mode);
+                if (currentMode.textContent !== label) currentMode.textContent = label;
             }
             if (patternField) {
                 patternField.hidden = mode !== 'bloom';

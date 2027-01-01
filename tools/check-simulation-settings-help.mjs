@@ -272,15 +272,51 @@ try {
                         await tap(button);
                         assert.equal(await button.getAttribute('aria-pressed'),'true');
                         assert.equal(await button.locator('svg').getAttribute('fill'),mode==='no-genetics'?'none':'currentColor');
+                        assert.equal(await toolbar.locator('.settings-cycle-current').textContent(),translations['tuning_mode_'+mode][lang]);
                         return mode;
                     },
                     contour:async () => {
-                        await tap(toolbar.locator('[data-cracks-area=dead]'));
-                        await panel.locator('#cracksMaterialStrength').waitFor({state:'hidden'});
-                        await tap(toolbar.locator('[data-cracks-area=all]'));
-                        await panel.locator('#cracksMaterialStrength').waitFor({state:'visible'});
+                        const all = toolbar.locator('[data-cracks-area=all]');
+                        const dead = toolbar.locator('[data-cracks-area=dead]');
+                        const strength = panel.locator('#cracksMaterialStrength');
+                        const increase = panel.locator('#cracksMaterialStrength-increase');
+                        const decrease = panel.locator('#cracksMaterialStrength-decrease');
+                        const current = toolbar.locator('.settings-cycle-current');
+                        assert.equal(await panel.locator('.cracks-stepper').count(),4);
+                        assert.equal(await panel.locator('input[type=range]').count(),0);
+                        assert.equal(await panel.locator('.cracks-preset-name:visible').count(),5);
+                        const dimensions = () => panel.evaluate(form=>{
+                            const dialog = form.closest('dialog');
+                            const body = form.querySelector('.cracks-settings-body');
+                            return [dialog.offsetWidth,dialog.offsetHeight,form.scrollHeight,body.scrollHeight];
+                        });
+                        for (const [mode, button] of [['all',all],['dead',dead]]) {
+                            assert.equal((await button.textContent()).trim(),'');
+                            assert.equal(await button.getAttribute('aria-label'),translations['cracks_area_'+mode][lang]);
+                        }
+                        await tap(all);
+                        assert.equal(await current.textContent(),translations.cracks_area_all[lang]);
+                        const original = Number.parseInt(await strength.textContent(),10);
+                        const lower = original >= 100;
+                        await tap(lower ? decrease : increase);
+                        const adjusted = (original + (lower ? -5 : 5))+'%';
+                        assert.equal(await strength.textContent(),adjusted);
+                        const fullSize = await dimensions();
+                        await tap(dead);
+                        assert.equal(await current.textContent(),translations.cracks_area_dead[lang]);
+                        assert(await strength.isVisible());
+                        assert(await increase.isDisabled());
+                        assert(await decrease.isDisabled());
+                        assert.deepEqual(await dimensions(),fullSize);
+                        assert.equal(await strength.textContent(),adjusted);
+                        await tap(all);
+                        const restore = lower ? increase : decrease;
+                        assert(await restore.isEnabled());
+                        assert.equal(await strength.textContent(),adjusted);
+                        assert.deepEqual(await dimensions(),fullSize);
+                        await tap(restore);
                         const next = before.settings === 'dead' ? 'all' : 'dead';
-                        await tap(toolbar.locator(`[data-cracks-area="${next}"]`));
+                        await tap(next === 'all' ? all : dead);
                         return next;
                     },
                     cymatics:async () => {

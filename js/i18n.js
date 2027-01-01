@@ -347,6 +347,8 @@ export const translations = {
   drawer_cracks_contours: {"en": "Cracks", "he": "סדקים", "ru": "Трещины", "nl": "Scheuren"},
   cracks_settings_title: {en: "Cracks", he: "סדקים", ru: "Трещины", nl: "Scheuren"},
   cracks_area: {en:"Growth mode",he:"אופן הצמיחה",ru:"Режим роста",nl:"Groeimodus"},
+  cracks_step_decrease: {en:"Decrease",he:"הפחתה",ru:"Уменьшить",nl:"Verlagen"},
+  cracks_step_increase: {en:"Increase",he:"הגדלה",ru:"Увеличить",nl:"Verhogen"},
   cracks_area_all: {en:"Whole board",he:"כל הלוח",ru:"Всё поле",nl:"Hele bord"},
   cracks_area_dead: {en:"Dead cells only",he:"תאים מתים בלבד",ru:"Только мёртвые клетки",nl:"Alleen dode cellen"},
   cracks_branch_chance: {"en":"Branching chance", "he":"סיכוי להסתעפות", "ru":"Вероятность ветвления", "nl":"Kans op vertakking"},
