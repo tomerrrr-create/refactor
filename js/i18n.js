@@ -475,7 +475,6 @@ export const translations = {
   studio_popup_blocked: { en: "Allow pop-ups for this site to open Video Studio.", he: "יש לאפשר חלונות קופצים לאתר כדי לפתוח את הסטודיו.", ru: "Разрешите всплывающие окна для открытия видеостудии.", nl: "Sta pop-ups toe om de videostudio te openen." },
   studio_transfer_failed: { en: "The macro could not be transferred. You can save the logger and select its file in Studio.", he: "לא ניתן להעביר את המקרו. אפשר לשמור את הלוגר ולבחור את הקובץ בסטודיו.", ru: "Не удалось передать макрос. Сохраните журнал и выберите файл в студии.", nl: "De macro kon niet worden overgedragen. Sla het logbestand op en selecteer het in Studio." },
 
-  brush_wind_experiment: {en:'Brush / Wind Selector',he:'בורר מברשת / רוח',ru:'Переключатель кисти и ветра',nl:'Penseel / wind-schakelaar'},
   wind_tool: {en:'Wind tool',he:'כלי הרוח',ru:'Инструмент «Ветер»',nl:'Windgereedschap'},
   activate_brush_tool: {en:'Switch to brush',he:'מעבר למברשת',ru:'Переключиться на кисть',nl:'Schakel over naar penseel'},
   activate_wind_tool: {en:'Switch to Wind',he:'מעבר לכלי הרוח',ru:'Переключиться на ветер',nl:'Schakel over naar wind'},
