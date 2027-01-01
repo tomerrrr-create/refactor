@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {FLUID_PRESETS,fluidPresetCopy} from '../js/fluid-presets.js';
+import {simulationSettingsHelpCopy} from '../js/simulation-settings-help-copy.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url)),artifacts='/tmp/fluid-presets';await mkdir(artifacts,{recursive:true});
 const server=createServer(async(req,res)=>{try{const file=new URL(req.url,'http://local').pathname.slice(1)||'index.html';res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(await readFile(path.join(root,file)));}catch{res.writeHead(404);res.end();}});
@@ -59,10 +60,10 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
   for(const preset of FLUID_PRESETS[kind]){
    const card=dialog.locator('[data-preset="'+preset.id+'"]');await(touch?card.tap():card.click());
    assert.equal(await card.getAttribute('aria-pressed'),'true');
-   const [name,description]=fluidPresetCopy(preset,lang);
+   const [name]=fluidPresetCopy(preset,lang);
    if(await card.locator('svg').count()) assert.equal(await card.getAttribute('aria-label'),name);
    else assert.equal(await card.locator('strong').textContent(),name);
-   if(kind==='ink') assert.equal(await dialog.locator('.simulation-settings-help-copy').textContent(),description);
+   if(kind==='ink') assert.equal(await dialog.locator('.simulation-settings-help-copy').textContent(),simulationSettingsHelpCopy.ink[lang]);
    for(const [key,value] of Object.entries(preset.rules)){
     const control=dialog.locator('#'+kind+'-'+key);
     if(kind==='oil')assert.equal(await control.textContent(),value+'%');

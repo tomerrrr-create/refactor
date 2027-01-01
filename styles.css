@@ -2368,10 +2368,9 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 .wind-settings-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 22px 0; }
 .wind-settings-field label { font-size: 14px; color: #eaeaea; }
 .wind-settings-field output { color: var(--gold); font-size: 14px; direction: ltr; }
-.wind-settings-field input[type=range], .wind-settings-field p { grid-column: 1 / -1; width: 100%; }
+.wind-settings-field input[type=range] { grid-column: 1 / -1; width: 100%; }
 .wind-settings-field input { accent-color: #d5aa48; }
 .wind-settings-field input[type=checkbox] { width: 22px; height: 22px; }
-.wind-settings-field p { color: #b7b2a8; font-size: 12px; line-height: 1.6; }
 
 .wind-settings-field[hidden] { display: none; }
 #windModeLabel { display: block; margin-bottom: 12px; text-align: center; }
@@ -2408,9 +2407,8 @@ body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
 }
 @keyframes tool-slot-reveal { from { opacity: .35; } to { opacity: 1; } }
 
-.wind-settings-note { text-align:center; color: #b7b2a8; font-size: 12px; line-height: 1.6; }
-.wind-settings-note [data-mode-description] { display:none; }
-.simulation-settings-help[hidden] + .wind-settings-note [data-mode-description] { display:inline; }
+.wind-settings-note { display:none; text-align:center; color: #b7b2a8; font-size: 12px; line-height: 1.6; }
+.simulation-settings-help[hidden] + .wind-settings-note { display:block; }
 
 /* Breathing mode pickers reuse the control panel's four original symbols. */
 .tuning-modes.breathe-mode-icons { flex-wrap: nowrap; gap: 10px; }

@@ -89,7 +89,7 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
             <div id="windModeButtons" class="preset-cycle-toolbar" role="group"></div>
             <p class="settings-cycle-current" aria-live="polite"></p>
         </section>
-        <p class="wind-settings-note"><span data-mode-description></span> <span data-reset-note></span></p>
+        <p class="wind-settings-note"></p>
         <div class="wind-settings-fields"></div>
         <div class="init-settings-actions"><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></div></form>`;
     document.body.append(dialog);
@@ -105,10 +105,9 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
     const fields = new Map();
     for (const [field, min, max, step] of [['speed', .25, 3, .25], ['range', .15, 1, .05], ['colorSpan', .25, 3, .25], ['strength', .25, 3, .25], ['trail']]) {
         const row = document.createElement('div'); row.className = 'wind-settings-field';
-        row.innerHTML = `<label for="wind_${field}"></label><output for="wind_${field}"></output><input id="wind_${field}"/>${field === 'trail' ? '<p id="wind_trail_note"></p>' : ''}`;
+        row.innerHTML = `<label for="wind_${field}"></label><output for="wind_${field}"></output><input id="wind_${field}"/>`;
         const input = row.querySelector('input'); input.type = field === 'trail' ? 'checkbox' : 'range';
         if (field !== 'trail') Object.assign(input, { min, max, step });
-        if (field === 'trail') input.setAttribute('aria-describedby', 'wind_trail_note');
         input.addEventListener('input', () => { if (draft) { draft[field] = field === 'trail' ? input.checked : Number(input.value); draft.modes[draft.mode][field] = draft[field]; render(); } });
         fields.set(field, { row, input }); dialog.querySelector('.wind-settings-fields').append(row);
     }
@@ -120,7 +119,6 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
         dialog.querySelector('[data-cancel]').textContent = getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent = getText('gs_modal_save_close');
         modeGroup.setAttribute('aria-label', getText('wind_mode'));
-        dialog.querySelector('[data-reset-note]').textContent = getText('wind_mode_settings_note');
         for (const button of modeGroup.children) {
             const label = getText('wind_mode_' + button.dataset.mode);
             button.title = label; button.setAttribute('aria-label', label);
@@ -130,14 +128,13 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
             const label = getText('wind_mode_' + draft.mode);
             const selected = dialog.querySelector('.settings-cycle-current');
             if (selected.textContent !== label) selected.textContent = label;
-            dialog.querySelector('[data-mode-description]').textContent = getText('wind_mode_' + draft.mode + '_note');
+            dialog.querySelector('.wind-settings-note').textContent = getText('wind_mode_' + draft.mode + '_note');
             setSimulationSettingsHelp(dialog, draft.mode === 'paint' ? 'wind' : 'wind-' + draft.mode);
         }
         for (const [field, { row, input }] of fields) {
             row.hidden = Boolean(draft && (field === 'colorSpan' && draft.mode !== 'paint' || field === 'strength' && draft.mode === 'paint'));
             input.disabled = row.hidden;
             row.querySelector('label').textContent = getText('wind_' + field);
-            if (field === 'trail') row.querySelector('p').textContent = getText('wind_trail_note');
             if (!draft) continue;
             if (field === 'trail') { input.checked = draft.trail; row.querySelector('output').hidden = true; }
             else {

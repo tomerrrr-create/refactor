@@ -1,5 +1,4 @@
 import { getCurrentLang, getText, onLanguageChange } from './i18n.js';
-import { FLUID_PRESETS, fluidPresetCopy } from './fluid-presets.js';
 import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
 import { renderSimulationSettingsPreview } from './simulation-settings-preview.js';
 
@@ -91,12 +90,7 @@ function renderCopy(note, key) {
         return;
     }
     const lang = getCurrentLang();
-    if (key.startsWith('ink-')) {
-        const preset = FLUID_PRESETS.ink.find(({id}) => id === key.slice(4));
-        note.textContent = fluidPresetCopy(preset, lang)[1];
-        return;
-    }
-    const copy = simulationSettingsHelpCopy[key];
+    const copy = simulationSettingsHelpCopy[key.startsWith('ink-') ? 'ink' : key];
     note.textContent = copy[lang] ?? copy.en;
 }
 

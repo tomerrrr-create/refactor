@@ -6,7 +6,6 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { simulationSettingsHelpCopy as copy } from '../js/simulation-settings-help-copy.js';
-import { FLUID_PRESETS, fluidPresetCopy } from '../js/fluid-presets.js';
 import { translations } from '../js/i18n.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -136,7 +135,10 @@ const artifacts = process.env.SETTINGS_HELP_ARTIFACTS || '/tmp/simulation-settin
 await mkdir(artifacts,{recursive:true});
 
 try {
-    for (const [lang,width,height] of [['en',1280,900],['he',320,640],['ru',390,844],['nl',1280,900]]) {
+    const copyOnly = process.env.SETTINGS_HELP_COPY_ONLY === '1';
+    const profiles = [['en',1280,900],['he',320,640],['ru',390,844],['nl',1280,900]];
+    const viewports = copyOnly ? [...profiles, ['en',320,640], ['ru',320,640], ['nl',320,640]] : profiles;
+    for (const [lang,width,height] of viewports) {
         if (process.env.SETTINGS_HELP_LANG && process.env.SETTINGS_HELP_LANG !== lang) continue;
         const touch = width < 600;
         const context = await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
@@ -184,7 +186,7 @@ try {
             ['golden-waves','corners','recursive','bloom','circular-turbine2','circular-left','circular-a','circular-tornado','circular-black_hole',
                 'contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
         const polishOnly = process.env.SETTINGS_HELP_POLISH_ONLY === '1';
-        const keys = polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
+        const keys = copyOnly ? ['ink','wind'] : polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
             finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
             process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
             process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy).filter(key=>!dynamicKeys.includes(key)), 'wind'];
@@ -199,7 +201,7 @@ try {
             await note.waitFor({state:'visible'});
             const modeKey = await note.getAttribute('data-simulation-settings-help');
             const expectedCopy = key === 'wind' ? translations.wind_mode_paint_note[lang] :
-                key === 'ink' ? fluidPresetCopy(FLUID_PRESETS.ink.find(item=>'ink-'+item.id===modeKey),lang)[1] : copy[modeKey][lang];
+                copy[key === 'ink' ? 'ink' : modeKey][lang];
             assert.equal(await note.locator('.simulation-settings-help-copy').textContent(), expectedCopy,key);
             const preview = note.locator('.simulation-settings-preview');
             const frames = preview.locator('img');
@@ -278,6 +280,7 @@ try {
                     assert.equal(await dialog.locator('[data-preset]').count(),5);
                     await choose('[data-cycle-preset=thick]');
                     assert.equal(await currentHelp(),'ink-thick');
+                    assert.equal(await note.locator('.simulation-settings-help-copy').textContent(),copy.ink[lang]);
                     assert.equal(await dialog.locator('#ink-viscosity').inputValue(),'100');
                     const viscosity = dialog.locator('.ink-setting-row:has(#ink-viscosity)');
                     assert(await viscosity.locator('[data-step="1"]').isDisabled());
@@ -292,7 +295,11 @@ try {
                     assert.equal(await currentHelp(),'wind-ripple');
                     assert.equal(await note.locator('.simulation-settings-help-copy').textContent(),translations.wind_mode_ripple_note[lang]);
                     assert(await dialog.locator('#wind_strength').isVisible());
-                    assert.equal(await dialog.locator('.wind-settings-field:has(input[type=range]) p').count(),0);
+                    assert.equal(await dialog.locator('.wind-settings-field p, [data-reset-note]').count(),0);
+                    assert(await dialog.locator('.wind-settings-note').isHidden());
+                    const lines = await note.locator('.simulation-settings-help-copy').evaluate(text =>
+                        text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight));
+                    assert(lines <= 2.05, `Local Ripple wraps to ${lines} lines in ${lang} at ${width}px`);
                     await choose('[data-mode=displace]');
                     assert.equal(await currentHelp(),'wind-displace');
                 }
@@ -703,7 +710,7 @@ try {
 
         await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
         await open('spiral');
-        if (!finalOnly && !polishOnly) {
+        if (!finalOnly && !polishOnly && !copyOnly) {
             const geom = help('spiral');
             const row = geom.locator('xpath=preceding-sibling::*[1]');
             await tap(row.locator('[data-method=radial]'));
@@ -731,7 +738,7 @@ try {
             await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
 
         }
-        if (!finalOnly && !polishOnly && !process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
+        if (!finalOnly && !polishOnly && !copyOnly && !process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
             ['wind',null,'windSettingsDialog','wind_settings'],
             ['tree','classic','treeSettingsDialog','help_tree'],
             ['tree','living-f','treeSettingsDialog','help_tree'],
@@ -779,7 +786,7 @@ try {
         await open(keys[0]);
         await help(keys[0]).waitFor({state:'visible'});
         assert.deepEqual(errors,[]);
-        console.log(lang, keys.length, 'localized settings introductions, default On, Off after reload and re-enable passed');
+        console.log(lang, width, keys.length, 'localized settings introductions, default On, Off after reload and re-enable passed');
         await context.close();
     }
 } finally {
