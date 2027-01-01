@@ -346,16 +346,16 @@ body {
 }
 
 /* Left Panel (Col 1) */
+.sim-mode-active #btnColorPicker   { grid-area: 1 / 1; }
 .sim-mode-active #btnRedo          { grid-area: 4 / 1; }
 
 /* Center Panel (Cols 3, 4, 5, 6, 7) & Edges */
 
 /* שורה 1 - ניווט ושליטה */
-.sim-mode-active #btnColorPicker   { grid-area: 1 / 3; }
+.sim-mode-active #btnTuring         { grid-area: 1 / 3; }
 .sim-mode-active #btnStepForward   { display: inline-flex; grid-area: 1 / 4; } 
 .sim-mode-active #btnPalette       { grid-area: 1 / 5; }                      
 .sim-mode-active #btnPlayPauseLife { grid-area: 1 / 6; }
-.sim-mode-active #btnSymmetry      { grid-area: 1 / 7; }
 
 /* שורה 2 - (משמאל לימין) */
 .sim-mode-active #btnNudgeDarker       { grid-area: 2 / 9; }
@@ -364,7 +364,8 @@ body {
 .sim-mode-active #btnGameOfLife        { grid-area: 2 / 5; }
 .sim-mode-active #btnBrightnessEvo     { grid-area: 2 / 6; }
 .sim-mode-active #btnIslands            { grid-area: 2 / 7; }
-.sim-mode-active #btnWind             { grid-area: 1 / 1; }
+.sim-mode-active #btnShowBreatheMenu    { grid-area: 1 / 7; }
+.sim-mode-active #btnWind              { grid-area: 2 / 1; }
 
 /* שורה 3 - (משמאל לימין) */
 .sim-mode-active #btnResizeDown        { grid-area: 3 / 1; }
@@ -385,7 +386,8 @@ body {
 .sim-mode-active #btnCycleSort     { display: inline-flex; grid-area: 4 / 5; }
 
 /* Right Panel (Col 9) */
-.sim-mode-active.sim-separator-control #btnGap { display: inline-flex; grid-area: 1 / 9; }
+.sim-mode-active #btnSymmetry      { grid-area: 1 / 9; }
+.sim-mode-active.sim-separator-control #btnGap { display: inline-flex; grid-area: 2 / 9; }
 .sim-mode-active #btnUndo          { grid-area: 4 / 9; }
 
 #btnBrushMode svg path {
@@ -2390,13 +2392,13 @@ body.wind-mode :is(#btnSymmetry, #btnColorPickerSymmetry):disabled {
 #brushWindSelector { display: none; }
 .sim-mode-active[data-brush-wind-selector] #brushWindSelector:not([hidden]) {
   display: inline-flex;
-  grid-area: 1 / 1;
+  grid-area: 2 / 1;
 }
 .sim-mode-active[data-brush-wind-selector] #btnWind { display: none; }
 body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnColorPicker { display: none; }
 body.wind-mode .sim-mode-active[data-brush-wind-selector] #btnWind {
   display: inline-flex;
-  grid-area: 1 / 3;
+  grid-area: 1 / 1;
 }
 #brushWindSelector:focus-visible { outline: 1px solid #b0b0b0; outline-offset: -4px; border-radius: 50%; box-shadow: none; }
 #brushWindSelector .brush-wind-glyph { color: #e1e2e5; filter: none; }
@@ -3139,9 +3141,9 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 /* Legacy DOM identity retained for old integrations; Nudge has one control. */
 #btnNudgeDarker { display: none !important; }
 
-/* One-shot Contours shares the top-right utility slot with Separators. */
+/* One-shot Contours lives below Symmetry, outside the evolution overlay. */
 #btnContoursAction { display: none; color: inherit; }
-#controlsContainer.sim-mode-active #btnContoursAction { display: inline-flex; grid-area: 1 / 9; }
+#controlsContainer.sim-mode-active #btnContoursAction { display: inline-flex; grid-area: 2 / 9; }
 #controlsContainer.sim-mode-active.sim-separator-control #btnContoursAction { display: none; }
 #btnContoursAction svg { stroke: currentColor; width: var(--side-icon-size); height: var(--side-icon-size); }
 

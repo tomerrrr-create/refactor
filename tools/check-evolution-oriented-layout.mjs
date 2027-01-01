@@ -32,9 +32,19 @@ try{for(const touch of [false,true]){
  const setFlag=async value=>{await page.evaluate(()=>layoutTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianModesEntry > summary');if(await page.locator('#evolutionOrientedLayoutToggle').isChecked()!==value)await tap('#evolutionOrientedLayoutToggle');await tap('#btnTechnicianCloseTop');assert.equal((await state()).flag,value);};
  const changeProfile=async index=>{await page.evaluate(()=>layoutTest.tech());await tap('#btnConfigureProfiles');await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');};
  const topRow=async()=>{
-  const ids=['brushWindSelector','btnColorPicker','btnStepForward','btnPalette','btnPlayPauseLife','btnSymmetry','btnContoursAction'];
-  const columns=[1,3,4,5,6,7,9];
+  const ids=['btnColorPicker','btnStepForward','btnPalette','btnPlayPauseLife','btnSymmetry'];
+  const columns=[1,4,5,6,9];
   for(const [index,id] of ids.entries())await position('#'+id,1,columns[index]);
+  await position('#brushWindSelector',2,1);
+  await position('#btnContoursAction',2,9);
+  const central=await page.locator('#controlsContainer > button.ctrl').evaluateAll(buttons=>buttons
+   .map(button=>({button,style:getComputedStyle(button)}))
+   .filter(({button,style})=>button.getClientRects().length&&style.display!=='none'&&style.gridRowStart==='1'&&
+     Number(style.gridColumnStart)>=3&&Number(style.gridColumnStart)<=7)
+   .sort((a,b)=>Number(a.style.gridColumnStart)-Number(b.style.gridColumnStart))
+   .map(({button})=>button.id));
+  assert.deepEqual(central,['btnStepForward','btnPalette','btnPlayPauseLife']);
+
   const rows=await page.evaluate(ids=>ids.map(id=>{
    const rect=document.getElementById(id).getBoundingClientRect();
    return {left:rect.left,right:rect.right,centerY:(rect.top+rect.bottom)/2};
@@ -57,8 +67,8 @@ try{for(const touch of [false,true]){
  await tap('#brushWindSelector');
  assert(await page.locator('#btnColorPicker').isHidden());
  assert(await page.locator('#btnWind').isVisible());
- await position('#btnWind',1,3);
- await position('#brushWindSelector',1,1);
+ await position('#btnWind',1,1);
+ await position('#brushWindSelector',2,1);
  await tap('#brushWindSelector');
  await topRow();
 
