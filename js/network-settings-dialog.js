@@ -4,13 +4,14 @@ import {
     DEFAULT_NETWORK_PREFERENCES, INITIAL_NETWORK_RULES, NETWORK_BACKGROUND_MODES, validateNetworkRules
 } from './simulations/network.js';
 
-export function createNetworkSettingsDialog({ getRules, saveRules, getText, getLang, onLanguageChange }) {
+export function createNetworkSettingsDialog({ getRules, saveRules, iconButton, getText, getLang, onLanguageChange }) {
     const dialog = document.createElement('dialog');
     dialog.id = 'networkSettingsDialog';
     dialog.className = 'erosion-settings-dialog ink-settings-dialog network-settings-dialog';
     dialog.setAttribute('aria-labelledby', 'networkSettingsTitle');
     dialog.innerHTML = `<form>
         <header><h2 id="networkSettingsTitle"></h2><button type="button" data-close>×</button></header>
+        <div data-settings-cycle-intro class="preset-cycle-toolbar network-settings-cycle" aria-hidden="true"></div>
         <p data-description></p>
         <fieldset class="network-background-options">
             <legend></legend>
@@ -30,6 +31,7 @@ export function createNetworkSettingsDialog({ getRules, saveRules, getText, getL
             <button type="submit" class="save-btn"></button>
         </footer>
     </form>`;
+    dialog.querySelector('[data-settings-cycle-intro]').append(iconButton.querySelector('svg').cloneNode(true));
     document.body.append(dialog);
     let draft;
 

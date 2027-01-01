@@ -57,6 +57,16 @@ window.simulationHelpTest = {
         activateFibonacciControl(key === 'tessellations' ? 'crystal' : key === 'fibonacci' ? 'golden-waves' : key);
         return modals.openFibonacciSettingsModal();
     },
+    cycleDialogState(key) {
+        const settings = {
+            pulseSparks:()=>getPulseSettingsCycle().index,
+            dla:()=>dlaMode,
+            network:()=>getNetworkRules().backgroundMode ?? 'auto',
+            contour:()=>getCracksGrowth().area,
+            cymatics:()=>({version:getCymaticsRules().resonanceVersion, cycle:[...resonanceCycle]})
+        };
+        return {settings:settings[key](), histories:[history.length, future.length], board:boardState.map(t=>t.k)};
+    },
     expandedGeometric(value) {
         experimentalSimulations.set('expandedGeometricFlow',value);
     },
@@ -127,7 +137,9 @@ try {
         const closeTechnicians = ()=>tap(page.locator('#btnTechnicianCloseTop'));
         const help = key=>page.locator('[data-simulation-settings-help="'+key+'"]');
         const close = key=>tap(help(key).locator('xpath=..').locator('.simulation-settings-close'));
-        const cycleKeys = ['gameOfLife','sandpile','spiral'];
+        const newKeys = ['pulseSparks','network','dla','contour','cymatics'];
+        const cycleKeys = ['gameOfLife','sandpile','spiral',...newKeys];
+        const collapsibleKeys = cycleKeys.filter(key=>key!=='spiral');
         const keys = process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy), 'wind'];
         const screenshotKeys = [...cycleKeys, 'brightnessEvo','pulseSparks','tree','crystal'];
         await openDisplay();
@@ -165,17 +177,17 @@ try {
                 assert(headerOrder, key + ' shows the cycle above the intro');
                 assert.equal(await preview.locator('button').count(), 0);
             }
-            if (key !== 'gameOfLife' && key !== 'sandpile') {
+            if (!collapsibleKeys.includes(key)) {
                 assert.equal(await note.locator('summary').count(),0,key+' retains its plain help card');
             }
-            if (key === 'gameOfLife' || key === 'sandpile') {
+            if (collapsibleKeys.includes(key)) {
                 const disclosure = note.locator('summary');
                 const fullCard = await note.boundingBox();
                 assert.equal(await disclosure.getAttribute('aria-label'), translations.simulation_intro_collapse[lang]);
                 const copyText = note.locator('.simulation-settings-help-copy');
                 const described = () => note.evaluate(card=>{
                     const id = card.querySelector('p').id;
-                    return (card.closest('[role=dialog]').getAttribute('aria-describedby') ?? '').split(' ').includes(id);
+                    return (card.closest('dialog, [role=dialog]').getAttribute('aria-describedby') ?? '').split(' ').includes(id);
                 });
                 await tap(disclosure);
                 await copyText.waitFor({state:'hidden'});
@@ -183,7 +195,7 @@ try {
                 assert((await note.boundingBox()).height < fullCard.height / 2,key+' frees vertical space');
                 assert.equal(await disclosure.textContent(), translations.simulation_intro_label[lang]);
                 await page.waitForFunction(() => [...document.querySelectorAll('details.simulation-settings-help:not([open]):not([hidden])')].every(card =>
-                    !card.closest('[role=dialog]').getAttribute('aria-describedby')?.split(' ').includes(card.querySelector('p').id)));
+                    !card.closest('dialog, [role=dialog]').getAttribute('aria-describedby')?.split(' ').includes(card.querySelector('p').id)));
                 assert.equal(await described(),false);
                 await page.screenshot({path:path.join(artifacts,lang+'-'+key+'-collapsed.png'),animations:'disabled'});
                 await close(key);
@@ -199,9 +211,11 @@ try {
                 await copyText.waitFor({state:'visible'});
                 await page.waitForFunction(key => {
                     const card = document.querySelector(`[data-simulation-settings-help="${key}"]`);
-                    return card.closest('[role=dialog]').getAttribute('aria-describedby')?.split(' ').includes(card.querySelector('p').id);
+                    return card.closest('dialog, [role=dialog]').getAttribute('aria-describedby')?.split(' ').includes(card.querySelector('p').id);
                 }, key);
                 assert.equal(await described(),true);
+            }
+            if (key === 'gameOfLife' || key === 'sandpile') {
                 const toolbar = note.locator('xpath=preceding-sibling::*[1]');
                 const liveBefore = await page.evaluate(key=>simulationHelpTest.liveCycle(key), key);
                 const slot = toolbar.locator('[data-cycle-slot]');
@@ -229,6 +243,76 @@ try {
                 }
                 const liveAfter = await page.evaluate(key=>simulationHelpTest.liveCycle(key), key);
                 assert.deepEqual(liveAfter,liveBefore,key+' cycling only updates the draft');
+            }
+            if (newKeys.includes(key)) {
+                const panel = note.locator('xpath=..');
+                const toolbar = note.locator('xpath=preceding-sibling::*[1]');
+                const state = () => page.evaluate(key=>simulationHelpTest.cycleDialogState(key),key);
+                const before = await state();
+                const edit = {
+                    pulseSparks:async () => {
+                        const buttons = toolbar.locator('[data-cycle-slot]');
+                        assert.equal(await buttons.count(),3);
+                        const index = (before.settings+1)%3;
+                        await tap(buttons.nth(index));
+                        assert.equal(await buttons.nth(index).getAttribute('aria-pressed'),'true');
+                        return index;
+                    },
+                    network:async () => {
+                        assert.equal(await toolbar.locator('svg.network-spatial-icon').count(),1);
+                        assert.equal(await toolbar.locator('button').count(),0);
+                        const mode = before.settings === 'luminance' ? 'auto' : 'luminance';
+                        await tap(panel.locator(`[data-network-background="${mode}"]`));
+                        return mode;
+                    },
+                    dla:async () => {
+                        assert.equal(await toolbar.locator('button svg').count(),2);
+                        const mode = before.settings === 'genetics' ? 'no-genetics' : 'genetics';
+                        const button = toolbar.locator(`[data-mode="${mode}"]`);
+                        await tap(button);
+                        assert.equal(await button.getAttribute('aria-pressed'),'true');
+                        assert.equal(await button.locator('svg').getAttribute('fill'),mode==='no-genetics'?'none':'currentColor');
+                        return mode;
+                    },
+                    contour:async () => {
+                        await tap(toolbar.locator('[data-cracks-area=dead]'));
+                        await panel.locator('#cracksMaterialStrength').waitFor({state:'hidden'});
+                        await tap(toolbar.locator('[data-cracks-area=all]'));
+                        await panel.locator('#cracksMaterialStrength').waitFor({state:'visible'});
+                        const next = before.settings === 'dead' ? 'all' : 'dead';
+                        await tap(toolbar.locator(`[data-cracks-area="${next}"]`));
+                        return next;
+                    },
+                    cymatics:async () => {
+                        assert.equal(await toolbar.locator('[data-cymatics-map]:visible').count(),7);
+                        await tap(toolbar.locator('[data-cymatics-map=cosmic]'));
+                        assert.equal(await panel.locator('output[for=cymaticsFrequency]').textContent(),'800 Hz');
+                        assert.equal(await panel.locator('#cymaticsStrength').inputValue(),'10');
+                        const mark = toolbar.locator('input[data-resonance-cycle=heart]');
+                        if (!(await mark.isChecked())) await tap(mark.locator('xpath=..'));
+                        assert.equal(await toolbar.locator('[data-cymatics-map=cosmic]').getAttribute('aria-pressed'),'true');
+                        return {version:6,cycle:[...new Set([...before.settings.cycle,7])]};
+                    }
+                }[key];
+                const expected = await edit();
+                assert.deepEqual(await state(),before,key+' leaves live state untouched during editing');
+                await tap(panel.locator('[data-cancel]'));
+                await note.waitFor({state:'hidden'});
+                assert.deepEqual(await state(),before,key+' Cancel discards the draft');
+                await open(key);
+                await note.waitFor({state:'visible'});
+                await edit();
+                await tap(panel.locator('[type=submit]'));
+                await note.waitFor({state:'hidden'});
+                const saved = await state();
+                if (key === 'cymatics') {
+                    assert.equal(saved.settings.version,expected.version);
+                    assert.deepEqual([...saved.settings.cycle].sort(),[...expected.cycle].sort());
+                } else assert.equal(saved.settings,expected);
+                assert.deepEqual(saved.board,before.board,key+' Save preserves the drawing');
+                assert.deepEqual(saved.histories,before.histories,key+' Save preserves drawing history');
+                await open(key);
+                await note.waitFor({state:'visible'});
             }
             if (key === 'spiral') {
                 assert.equal(await note.locator('xpath=..').locator('h2').textContent(), 'The Orb');

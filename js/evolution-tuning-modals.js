@@ -46,12 +46,13 @@ export function initializeEvolutionTuningModals(app) {
         dialog.id = `${simulation}TuningDialog`;
         dialog.className = 'erosion-settings-dialog evolution-tuning-dialog';
         dialog.setAttribute('aria-labelledby', `${simulation}TuningTitle`);
+        const dla = simulation === 'dla';
         // Static structure only; all labels and values use textContent.
         dialog.innerHTML = `<form>
             <button type="button" class="modal-dismiss" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-            <div class="tuning-heading-icon" aria-hidden="true"></div>
+            ${dla ? '' : '<div class="tuning-heading-icon" aria-hidden="true"></div>'}
             <h2 id="${simulation}TuningTitle"></h2>
-            <div class="tuning-modes" role="group"></div>
+            <div class="${dla ? 'preset-cycle-toolbar' : 'tuning-modes'}" role="group"${dla ? ' data-settings-cycle-intro' : ''}></div>
             ${simulation === 'fibonacci' ? `<div class="tuning-bloom-pattern" data-bloom-pattern hidden>
                 <p id="fibonacciGrowthPatternLabel"></p>
                 <div class="tuning-modes" role="group" aria-labelledby="fibonacciGrowthPatternLabel"></div>
@@ -64,7 +65,7 @@ export function initializeEvolutionTuningModals(app) {
         let draft = null, mode;
         const sourceChoice = dialog.querySelector('[data-smart-sources]');
         sourceChoice?.querySelector('input').addEventListener('change',event=>{ if(draft) draft.smartSources=event.target.checked; });
-        const modeGroup = dialog.querySelector('.tuning-modes');
+        const modeGroup = dialog.querySelector('.tuning-modes, [data-settings-cycle-intro]');
         const patternField = dialog.querySelector('[data-bloom-pattern]');
         const patternLabel = patternField?.querySelector('p');
         const patternButtons = patternField?.querySelector('.tuning-modes');
@@ -124,7 +125,7 @@ export function initializeEvolutionTuningModals(app) {
             modeGroup.setAttribute('aria-label', app.getText('tuning_mode'));
             for (const button of modeGroup.children) {
                 const label = app.getText('tuning_mode_' + button.dataset.mode);
-                if (simulation === 'breathe') {
+                if (simulation === 'breathe' || dla) {
                     button.title = label; button.setAttribute('aria-label', label);
                 } else button.textContent = label;
                 button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
@@ -180,6 +181,18 @@ export function initializeEvolutionTuningModals(app) {
                 const icon = document.getElementById(breatheModeIcons[value]).cloneNode(true);
                 icon.removeAttribute('id'); icon.style.display = 'block';
                 icon.setAttribute('aria-hidden', 'true');
+                button.append(icon);
+            }
+            if (dla) {
+                button.className = 'cycle-slot-button';
+                const icon = document.querySelector('#btnDla > svg').cloneNode(true);
+                icon.setAttribute('aria-hidden', 'true');
+                for (const node of icon.querySelectorAll('circle')) node.removeAttribute('id');
+                if (value === 'no-genetics') {
+                    icon.setAttribute('fill', 'none');
+                    icon.setAttribute('stroke', 'currentColor');
+                    icon.setAttribute('stroke-width', '1.8');
+                }
                 button.append(icon);
             }
             button.addEventListener('click', () => { mode = value; render(); });
@@ -239,16 +252,19 @@ export function initializeEvolutionTuningModals(app) {
             if (!app.canEditEvolutionTuning(simulation) || dialog.open) return;
             draft = { ...app.getEvolutionTuning()[simulation] };
             mode = app.getEvolutionTuningMode(simulation);
-            const trigger = document.getElementById(app.getEvolutionTuningTrigger?.(simulation) ?? definition.button);
-            const icons = [...trigger.querySelectorAll(':scope > svg')];
-            const icon = (icons.find(svg => getComputedStyle(svg).display !== 'none') ?? icons[0])?.cloneNode(true);
-            // Strip IDs to avoid duplicate SVG references in the document.
-            if (icon) {
-                icon.removeAttribute('id');
-                icon.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+            const headingIcon = dialog.querySelector('.tuning-heading-icon');
+            if (headingIcon) {
+                const trigger = document.getElementById(app.getEvolutionTuningTrigger?.(simulation) ?? definition.button);
+                const icons = [...trigger.querySelectorAll(':scope > svg')];
+                const icon = (icons.find(svg => getComputedStyle(svg).display !== 'none') ?? icons[0])?.cloneNode(true);
+                // Strip IDs to avoid duplicate SVG references in the document.
+                if (icon) {
+                    icon.removeAttribute('id');
+                    icon.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+                }
+                headingIcon.dataset.islandsMode = trigger.classList.contains('mode-proximity') ? 'proximity' : 'classic';
+                headingIcon.replaceChildren(...(icon ? [icon] : []));
             }
-            dialog.querySelector('.tuning-heading-icon').dataset.islandsMode = trigger.classList.contains('mode-proximity') ? 'proximity' : 'classic';
-            dialog.querySelector('.tuning-heading-icon').replaceChildren(...(icon ? [icon] : []));
             render(); dialog.showModal();
             focusSettingsHeading(dialog);
         };

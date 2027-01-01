@@ -23,12 +23,11 @@ export function createCracksSettingsDialog(app) {
         <h2 id="cracksSettingsTitle"></h2>
         <button type="button" data-close>×</button>
       </header>
+      <div class="preset-cycle-toolbar cracks-area-options" data-settings-cycle-intro role="group" aria-label="">
+        <button type="button" class="cycle-slot-button" data-cracks-area="all"><span></span></button>
+        <button type="button" class="cycle-slot-button" data-cracks-area="dead"><span></span></button>
+      </div>
       <div class="cracks-settings-body">
-
-        <section class="cracks-settings-panel cracks-area-panel" aria-labelledby="cracksAreaLabel">
-          <h3 id="cracksAreaLabel"></h3>
-          <div class="cracks-area-options" role="group" aria-labelledby="cracksAreaLabel"><button type="button" data-cracks-area="all"></button><button type="button" data-cracks-area="dead"></button></div>
-        </section>
         <section class="cracks-settings-panel cracks-growth-panel">
           ${growthControls.map(c=>`<div class="cracks-control"><label for="${c.id}"></label><output for="${c.id}"></output><input id="${c.id}" type="range" min="${c.min}" max="${c.max}" step="${c.step}"></div>`).join('')}
         </section>
@@ -44,6 +43,14 @@ export function createCracksSettingsDialog(app) {
       </div>
       <footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer>
     </form>`;
+    const areaOptions = dialog.querySelector('.cracks-area-options');
+    const areaButtons = [...areaOptions.querySelectorAll('[data-cracks-area]')];
+    for (const button of areaButtons) {
+        const icon = app.dom.btnContour.querySelector('svg').cloneNode(true);
+        icon.setAttribute('aria-hidden','true');
+        icon.querySelector('.cracks-area-mark').setAttribute('opacity',button.dataset.cracksArea==='dead'?'1':'0');
+        button.prepend(icon);
+    }
     document.body.append(dialog);
     const strength=dialog.querySelector('#cracksMaterialStrength');
     let draft=null;
@@ -64,11 +71,11 @@ export function createCracksSettingsDialog(app) {
             dialog.querySelector(`label[for="${c.id}"]`).textContent=app.getText(c.key);
         }
         dialog.querySelector('#cracksPresetsTitle').textContent=app.getText('cracks_presets_title');
-        dialog.querySelector('#cracksAreaLabel').textContent=app.getText('cracks_area');
+        areaOptions.setAttribute('aria-label',app.getText('cracks_area'));
         if(!draft)return;
         const area=validateCracksArea(draft.area);
-        for(const button of dialog.querySelectorAll('[data-cracks-area]')){
-            button.textContent=app.getText('cracks_area_'+button.dataset.cracksArea);
+        for(const button of areaButtons){
+            button.querySelector('span').textContent=app.getText('cracks_area_'+button.dataset.cracksArea);
             button.setAttribute('aria-pressed',String(button.dataset.cracksArea===area));
         }
         strength.closest('section').hidden=area==='dead';
@@ -85,7 +92,7 @@ export function createCracksSettingsDialog(app) {
         setRange(strength,draft.strength,draft.strength+'%');
     }
     for(const p of CRACKS_GROWTH_PRESETS)dialog.querySelector('[data-cracks-preset="'+p.id+'"]').addEventListener('click',()=>{Object.assign(draft,p.values);render();});
-    for(const button of dialog.querySelectorAll('[data-cracks-area]'))button.addEventListener('click',()=>{draft.area=button.dataset.cracksArea;render();});
+    for(const button of areaButtons)button.addEventListener('click',()=>{draft.area=button.dataset.cracksArea;render();});
     strength.addEventListener('input',()=>{draft.strength=Number(strength.value);draft.enabled=draft.strength>0;render();});
     for(const c of growthControls)dialog.querySelector('#'+c.id).addEventListener('input',event=>{draft[c.field]=Number(event.target.value);render();});
     for(const selector of ['[data-close]','[data-cancel]'])dialog.querySelector(selector).addEventListener('click',()=>dialog.close());
@@ -95,5 +102,5 @@ export function createCracksSettingsDialog(app) {
     const outside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};
     let startedOutside=false;dialog.addEventListener('pointerdown',e=>{startedOutside=outside(e);});dialog.addEventListener('click',e=>{if(startedOutside&&outside(e))dialog.close();startedOutside=false;});
     onLanguageChange(render);
-    return {dialog,open(){if(dialog.open||!app.canEditCracksSettings())return;draft=app.getCracksSettings();if(!draft.enabled)draft.strength=0;render();dialog.showModal();focusSettingsHeading(dialog);}};
+    return {dialog,open(){if(dialog.open||!app.canEditCracksSettings())return;draft=app.getCracksSettings();if(!draft.enabled)draft.strength=0;render();dialog.showModal();dialog.querySelector('form').scrollTop=0;focusSettingsHeading(dialog);}};
 }

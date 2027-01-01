@@ -3,6 +3,7 @@ import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
 import { renderSimulationSettingsPreview } from './simulation-settings-preview.js';
 
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
+const COLLAPSIBLE_HELP = new Set(['gameOfLife', 'sandpile', 'pulseSparks', 'network', 'dla', 'contour', 'cymatics']);
 const TARGETS = {
     dlaTuningTitle: 'dla',
     cracksSettingsTitle: 'contour',
@@ -141,7 +142,7 @@ export function initializeSimulationSettingsHelp() {
         const {header, close} = standardizeHeader(heading);
         closeButtons.push(close);
         if (!key) continue;
-        const collapsible = key === 'gameOfLife' || key === 'sandpile';
+        const collapsible = COLLAPSIBLE_HELP.has(key);
         const card = document.createElement(collapsible ? 'details' : 'div');
         card.className = 'simulation-settings-help';
         card.dataset.simulationSettingsHelp = key;
