@@ -58,7 +58,7 @@ try{for(const lang of (selectorOnly?['en','he']:['en','he','ru','nl']).filter(la
  async function swipe(selector,dy){const r=await page.locator(selector).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
  if(touch){const cdp=await ctx.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+dy*i/5}]});await page.waitForTimeout(25);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+dy,{steps:5});await page.mouse.up();}await page.waitForTimeout(80);}
- if(!useSelector)assert.deepEqual(await page.locator('#btnWind').evaluate(e=>[getComputedStyle(e).gridRowStart,getComputedStyle(e).gridColumnStart]),['2','1']);
+ if(!useSelector)assert.deepEqual(await page.locator('#btnWind').evaluate(e=>[getComputedStyle(e).gridRowStart,getComputedStyle(e).gridColumnStart]),['1','1']);
  if(fibonacciOnly || (!selectorOnly&&lang==='en')) {
   const boardSize=Number(process.env.WIND_FIBONACCI_BOARD_SIZE??21);
   const windControl=useSelector?'#brushWindSelector':'#btnWind';
@@ -153,6 +153,8 @@ try{for(const lang of (selectorOnly?['en','he']:['en','he','ru','nl']).filter(la
    await page.evaluate(()=>windTest.openTechnicians());
    const section=page.locator('#btnConfigureAbTest');
    if(await section.getAttribute('aria-expanded')==='false')await section.click();
+   const colors=page.locator('#technicianColorEntry');
+   if(!await colors.evaluate(details=>details.open))await colors.locator('summary').click();
    await toggle.setChecked(enabled);
    await page.keyboard.press('Escape');
    await tech.waitFor({state:'hidden'});
@@ -188,7 +190,7 @@ try{for(const lang of (selectorOnly?['en','he']:['en','he','ru','nl']).filter(la
   await page.evaluate(()=>windTest.setup());
   assert(await selector.isHidden());
   assert.equal(await toggle.isChecked(),false);
-  const [upper,lower,artwork]=await Promise.all([brush,wind,board].map(item=>item.boundingBox()));
+  const [brushSlot,toolSlot,artwork]=await Promise.all([brush,wind,board].map(item=>item.boundingBox()));
   await page.emulateMedia({reducedMotion:'reduce'});
   const colorIcon=brush.locator('.brush-color-icon');
   const swatch=brush.locator('.brush-color-swatch');
@@ -205,7 +207,11 @@ try{for(const lang of (selectorOnly?['en','he']:['en','he','ru','nl']).filter(la
    assert.equal(await swatch.evaluate(el=>getComputedStyle(el).fill),rgb);
    assert.equal(await silverRing.isVisible(),expected==='dark');
    assert(await openRing.isHidden());
-   if(expected==='dark')assert.equal(await silverRing.evaluate(el=>getComputedStyle(el).stroke),'rgb(164, 165, 168)');
+   if(expected==='dark'){
+    const anchor=await colorIcon.getAttribute('data-anchor-match')!==null;
+    assert.equal(await silverRing.evaluate(el=>getComputedStyle(el).stroke),
+     anchor?'rgb(111, 113, 118)':'rgb(164, 165, 168)');
+   }
   }
   await page.evaluate(()=>windTest.previewBrush(null,false));
   assert(await openRing.isVisible());
@@ -241,8 +247,8 @@ try{for(const lang of (selectorOnly?['en','he']:['en','he','ru','nl']).filter(la
    await selector.hover();
    assert.equal(await glyph.evaluate(svg=>getComputedStyle(svg).filter),'none');
   }
-  assert.deepEqual(await selector.boundingBox(),lower);
-  assert.deepEqual(await brush.boundingBox(),upper);
+  assert.deepEqual(await selector.boundingBox(),toolSlot);
+  assert.deepEqual(await brush.boundingBox(),brushSlot);
   assert.deepEqual(await board.boundingBox(),artwork);
   await page.evaluate(()=>windTest.setup());
   await tap('#brushWindSelector');
@@ -251,8 +257,8 @@ try{for(const lang of (selectorOnly?['en','he']:['en','he','ru','nl']).filter(la
   assert.equal(await visibleLabel.textContent(),'WAV');
   assert.deepEqual(await labelStyle(visibleLabel),brushLabelStyle);
   assert(await brush.isHidden());
-  assert.deepEqual(await wind.boundingBox(),upper);
-  assert.deepEqual(await selector.boundingBox(),lower);
+  assert.deepEqual(await wind.boundingBox(),brushSlot);
+  assert.deepEqual(await selector.boundingBox(),toolSlot);
   assert.deepEqual(await board.boundingBox(),artwork);
   assert.equal(await wind.getAttribute('data-wind-mode'),'paint');
   const paintPreview=await wind.locator('.wind-board-preview').innerHTML();
@@ -309,10 +315,10 @@ try{for(const lang of (selectorOnly?['en','he']:['en','he','ru','nl']).filter(la
   assert.equal(await selector.getAttribute('aria-checked'),'false');
   if(touch){
    await page.setViewportSize({width:320,height:680});
-   const narrowUpper=await brush.boundingBox();
+   const narrowBrushSlot=await brush.boundingBox();
    await tap('#brushWindSelector');
    assert((await state()).wind);
-   assert.deepEqual(await wind.boundingBox(),narrowUpper);
+   assert.deepEqual(await wind.boundingBox(),narrowBrushSlot);
   }
   await chooseExperiment(false);
   assert(await selector.isHidden());

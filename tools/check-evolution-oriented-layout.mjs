@@ -18,20 +18,31 @@ const server=createServer(async(req,res)=>{try{const f=new URL(req.url,'http://l
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 try{for(const touch of [false,true]){
- const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
+ const context=await browser.newContext({viewport:touch?{width:440,height:956}:{width:1280,height:900},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
  await context.addInitScript(touch=>localStorage.setItem('userLanguage',touch?'he':'en'),touch);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.layoutTest?.ready);await page.waitForTimeout(600);
  const tap=id=>touch?page.locator(id).tap():page.locator(id).click(),state=()=>page.evaluate(()=>layoutTest.state());
  const swipe=async(id,dx,dy)=>{const b=await page.locator(id).boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
-  if(touch){const c=await context.newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/5,y:y+dy*i/5}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}
-  else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();}
+  if(touch){const c=await context.newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=3;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/3,y:y+dy*i/3}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}
+  else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:3});await page.mouse.up();}
  };
  const position=async(id,row,col)=>assert.deepEqual(await page.locator(id).evaluate(e=>{const s=getComputedStyle(e);return [s.gridRowStart,s.gridColumnStart];}),[String(row),String(col)]);
- const historyPositions=async swapped=>{await position('#btnUndo',4,swapped?7:9);await position('#btnRedo',4,swapped?3:1);await position('#btnSave',4,swapped?1:3);};
+ const historyPositions=async swapped=>{await position('#btnUndo',4,swapped?7:9);await position('#btnRedo',4,swapped?3:1);await position('#btnSave',swapped?3:4,swapped?1:3);};
  const setFlag=async value=>{await page.evaluate(()=>layoutTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianModesEntry > summary');if(await page.locator('#evolutionOrientedLayoutToggle').isChecked()!==value)await tap('#evolutionOrientedLayoutToggle');await tap('#btnTechnicianCloseTop');assert.equal((await state()).flag,value);};
  const changeProfile=async index=>{await page.evaluate(()=>layoutTest.tech());await tap('#btnConfigureProfiles');await tap('[data-profile-choice="'+index+'"]');await tap('#btnTechnicianCloseTop');};
- assert.equal((await state()).flag,true);await historyPositions(true);await position('#btnDark',4,9);await setFlag(false);await historyPositions(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
+ const topRow=async()=>{
+  const ids=['brushWindSelector','btnColorPicker','btnStepForward','btnPalette','btnPlayPauseLife','btnSymmetry','btnContoursAction'];
+  const columns=[1,3,4,5,6,7,9];
+  for(const [index,id] of ids.entries())await position('#'+id,1,columns[index]);
+  const rows=await page.evaluate(ids=>ids.map(id=>{
+   const rect=document.getElementById(id).getBoundingClientRect();
+   return {left:rect.left,right:rect.right,centerY:(rect.top+rect.bottom)/2};
+  }),ids);
+  assert(rows.every((rect,i)=>Math.abs(rect.centerY-rows[0].centerY)<1&&(!i||rect.left>=rows[i-1].right-1)),
+   'Evolution places the controls in a single physical left-to-right row');
+ };
+ assert.equal((await state()).flag,true);await historyPositions(true);await topRow();await position('#btnDark',4,9);await setFlag(false);await topRow();await historyPositions(false);await position('#btnDark',3,1);await position('#btnToggleSimMode',4,7);assert(!(await page.locator('#btnEvolutionHelp').isVisible()));
  await tap('#btnToggleSimMode');await page.waitForFunction(()=>!layoutTest.state().mode);await page.waitForTimeout(600);
  await position('#btnDark',2,5);await position('#btnToggleSimMode',4,7);await historyPositions(false);
  const creation=await state();await setFlag(true);assert.deepEqual((await state()).tiles,creation.tiles);assert.deepEqual((await state()).logs,creation.logs);
@@ -42,7 +53,15 @@ try{for(const touch of [false,true]){
  await tap('#btnHelpModalClose');await page.locator('#helpModal').waitFor({state:'hidden'});
  await swipe('#btnDark',0,45);await page.waitForTimeout(150);assert.equal((await state()).mode,false,'Creation Go Dark swipe is unchanged');
  await tap('#btnToggleSimMode');await page.waitForFunction(()=>layoutTest.state().mode);await page.waitForTimeout(600);
- await position('#btnDark',4,9);await historyPositions(true);await position('#btnEvolutionHelp',3,1);assert(!(await page.locator('#btnToggleSimMode').isVisible()));
+ await position('#btnDark',4,9);await historyPositions(true);await position('#btnEvolutionHelp',4,1);assert(!(await page.locator('#btnToggleSimMode').isVisible()));
+ await tap('#brushWindSelector');
+ assert(await page.locator('#btnColorPicker').isHidden());
+ assert(await page.locator('#btnWind').isVisible());
+ await position('#btnWind',1,3);
+ await position('#brushWindSelector',1,1);
+ await tap('#brushWindSelector');
+ await topRow();
+
  assert.equal(await page.locator('#btnEvolutionHelp svg').evaluate(e=>e.outerHTML),await page.locator('#btnResetBoard svg').evaluate(e=>e.outerHTML),'reuse exact Studio SVG');
  await page.screenshot({path:'/tmp/evolution-oriented-layout-'+touch+'.png'});
  const captureBefore=await state();await tap('#btnSave');await page.locator('#saveModal.modal-visible').waitFor();await tap('#btnModalClose');await page.locator('#saveModal').waitFor({state:'hidden'});assert.deepEqual(await state(),captureBefore,'Capture keeps its action and does not alter artwork/history');
@@ -50,6 +69,15 @@ try{for(const touch of [false,true]){
  await swipe('#btnEvolutionHelp',0,-45);await page.waitForFunction(()=>document.getElementById('technicianDialog').open);
  assert.equal(await page.locator('#helpModal').evaluate(e=>e.classList.contains('modal-visible')),false,'upward swipe does not also open help');
  assert.deepEqual(await state(),helpBefore);
+ if(process.env.EVOLUTION_TOOLBAR_ONLY){
+  await tap('#btnTechnicianCloseTop');
+  await tap('#btnEvolutionHelp');await page.locator('#helpChoiceDialog[open]').waitFor();
+  await tap('#btnHelpControlsRules');await page.locator('#helpModal.modal-visible').waitFor();
+  assert.deepEqual(await state(),helpBefore);
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({touch,toolbar:true,wind:true,save:true,help:true}));
+  await context.close();continue;
+ }
  const studioLink=page.locator('#technicianDialog > .technician-footer #btnTechnicianStudio');
  const studioBounds=await studioLink.boundingBox();
  const dialogBounds=await page.locator('#technicianDialog').boundingBox();
