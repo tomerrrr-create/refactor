@@ -172,13 +172,14 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  if(touch)await page.touchscreen.tap(4,4);else await page.mouse.click(4,4);
  await chooser.waitFor({state:'hidden'});
  assert.equal(await chooser.getAttribute('data-faded-out'),'true','outside dismissal plays the exit fade');
- assert.equal(await page.locator(helpControl).evaluate(e=>document.activeElement===e),true);
+ await page.waitForFunction(({helpControl,touch})=>(document.activeElement===document.querySelector(helpControl))===!touch,{helpControl,touch});
  assert.deepEqual(await state(),baseline,'outside dismissal leaves the board and simulation intact');
  await page.emulateMedia({reducedMotion:'reduce'});
  await tap(helpControl);
  assert.equal(await chooser.evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
  await page.keyboard.press('Escape');
  await chooser.waitFor({state:'hidden'});
+ await page.waitForFunction(helpControl=>document.activeElement===document.querySelector(helpControl),helpControl);
  await page.emulateMedia({reducedMotion:'no-preference'});
  await tap(helpControl);
  await tap('#btnHelpDebug');
@@ -189,7 +190,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert(await page.locator('#btnTechnicianCloseTop').evaluate(e=>document.activeElement===e));
  await tap('#btnTechnicianCloseTop');
  await page.locator('#technicianDialog').waitFor({state:'hidden'});
- assert(await page.locator(helpControl).evaluate(e=>document.activeElement===e));
+ await page.waitForFunction(({helpControl,touch})=>(document.activeElement===document.querySelector(helpControl))===!touch,{helpControl,touch});
  await tap(helpControl);
  assert(await page.locator('#btnHelpStartGuide').isEnabled());
  assert(await page.locator('#helpModal').isHidden());
@@ -202,7 +203,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert.equal(await page.locator('.help-interactive-guide').evaluate(e=>getComputedStyle(e,'::before').animationName),'help-guide-shimmer');
  assert(await page.locator('#startupIntro').isHidden());
  await tap('#btnHelpModalClose');await page.locator('#helpModal').waitFor({state:'hidden'});
- assert.equal(await page.locator(helpControl).evaluate(e=>document.activeElement===e),true);
+ assert.equal(await page.locator(helpControl).evaluate(e=>document.activeElement===e),!touch);
  await tap(helpControl);await tap('#btnHelpStartGuide');await phase('draw');
  await chooser.waitFor({state:'hidden'});
  if(touch&&page.viewportSize().width===440&&page.viewportSize().height===956){

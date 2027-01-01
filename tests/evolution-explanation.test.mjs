@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { restoreDialogFocus } from '../js/dialog-focus.js';
 import { evolutionExplanations, getEvolutionExplanation } from '../js/evolution-explanation.js';
 import { EVOLUTION_CATALOG } from '../js/evolution-drawer-settings.js';
 import { translations } from '../js/i18n.js';
@@ -26,9 +27,9 @@ function harness() {
     const icon = {replaceChildren() {}}, title = {}, text = {}, help = {}, panel = {...element(), firstElementChild: icon, querySelector: s => s === 'h2' ? title : s === 'p' ? text : help};
     const document = {createElement: () => panel, addEventListener(type, fn) {listeners.set(type, fn);}};
     const context = vm.createContext({document, window: {addEventListener() {}, matchMedia: () => ({matches: false})},
-        translations, helpCalls: 0, getCurrentLang: () => 'en', onLanguageChange() {}, requestAnimationFrame: fn => fn(),
+        translations, restoreDialogFocus, helpCalls: 0, getCurrentLang: () => 'en', onLanguageChange() {}, requestAnimationFrame: fn => fn(),
         setTimeout(fn) {const id = ++timerId; timers.set(id, fn); return id;}, clearTimeout: id => timers.delete(id)});
-    vm.runInContext(source.replace(/^import .*;\n/, '').replaceAll('export ', '') + '\nglobalThis.guide = createEvolutionExplanation({append() {}}, {onHelp() {globalThis.helpCalls++;}});', context);
+    vm.runInContext(source.replace(/^import .*;\n/gm, '').replaceAll('export ', '') + '\nglobalThis.guide = createEvolutionExplanation({append() {}}, {onHelp() {globalThis.helpCalls++;}});', context);
     const emit = (type, data = {}) => {
         const event = {type, clientX: 0, clientY: 0, pointerId: 1, detail: 1, code: 'Space', preventDefault() {this.consumed = true;}, stopImmediatePropagation() {}, ...data};
         listeners.get(type)?.(event); return event;
