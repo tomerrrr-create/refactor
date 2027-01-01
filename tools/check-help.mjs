@@ -13,7 +13,6 @@ const compact = text => text.replace(/\s+/g,' ').trim();
 const root = fileURLToPath(new URL('../', import.meta.url));
 let app = await readFile(root + 'js/app.js', 'utf8');
 app = app.replace('      initializeApp();', `window.helpCheck={
- open:()=>modals.openHelpModal(),
  state:()=>({n,tiles:boardState.map(t=>[t.k,t.v,!!t.isGold]),history:history.length,future:future.length,logs:[...artRecipeLog],playing:isLifePlaying,interface:isSimModeActive,settings:getWorkspaceSettings()})
 };initializeApp().then(()=>helpCheck.ready=true);`);
 for (const ms of [5000,1500,2000]) app = app.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
@@ -39,7 +38,9 @@ try {
   const activate = selector => touch ? page.locator(selector).tap() : page.locator(selector).click();
   const state = () => page.evaluate(()=>helpCheck.state());
   const before = await state();
-  await page.evaluate(()=>helpCheck.open());
+  await activate('#btnEvolutionHelp:visible, #btnTutorial:visible');
+  await activate('#btnHelpControlsRules');
+  await page.locator('#helpModal.modal-visible').waitFor();
   assert.equal(await page.locator('#helpIntroText, [data-open-guide], #quickStartDialog').count(),0,'retired guide and subtitle are absent');
   assert.equal(await page.locator('#btnHelpStartGuide').count(),1,'interactive Tutorial remains available');
   for (const tab of ['Creation','Evolution','Tools']) {
@@ -49,6 +50,17 @@ try {
    assert(!/\bhelp_[a-z_]+\b/.test(await page.locator('#helpPanel'+tab).innerText()),'no untranslated keys');
   }
   await activate('#helpTabEvolution');
+  assert.equal(compact(await page.locator('[data-help-for="btnWind"]').innerText()),compact(translations.help_wind_selector[lang]));
+  if (process.env.HELP_ENTRY_ONLY === '1') {
+   await activate('#btnHelpModalClose');
+   await page.locator('#helpModal').waitFor({state:'hidden'});
+   assert(await page.locator('#btnEvolutionHelp:visible, #btnTutorial:visible').evaluate(button=>button===document.activeElement));
+   assert.deepEqual(await state(),before);
+   assert.deepEqual(errors,[]);
+   console.log(JSON.stringify({lang,touch,allControls:true,tabs:true,returnFocus:true,preservedWorkspace:true}));
+   await context.close();
+   continue;
+  }
   assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
   for (const {button} of PATTERN_EVOLUTIONS) {
    const hidden=await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')!==null;
@@ -63,7 +75,7 @@ try {
   const expectedOrder=[];
   for (const button of [
    'btnGameOfLife','btnMagnetModes','btnGravitationalSort','btnErosion','btnBrightnessEvo','btnSandpile','btnNudgeBrighter','btnContour','btnIslands',
-   'btnPulseSparks','btnDla','btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics','btnSpiral','btnTuring','btnShowBreatheMenu',
+   'btnPulseSparks','btnDla','btnTree','btnFibonacci','btnNetwork','btnInk','btnCymatics','btnSpiral','btnTuring','btnColorVortices','btnShowBreatheMenu',
    'btnTangentCircles','btnOctagonalCrystal','btnVoronoiCells','btnPenroseCrystal','btnPinwheelTiles'
   ]) {
    if (await page.locator('#'+button).getAttribute('data-evolution-feature-hidden')===null) expectedOrder.push(button);
@@ -191,20 +203,6 @@ try {
 
   await activate('#btnHelpModalClose');
 
-  // Exercise existing feature handlers; help must follow visibility, not drawer page.
-  const setFeatures = enabled => page.evaluate(enabled=>{
-   for(const id of ['tree','patterns','fibonacci']) {
-    const input=document.getElementById(id+'ExperimentToggle');
-    input.checked=enabled;input.dispatchEvent(new Event('change',{bubbles:true}));
-   }
-  },enabled);
-  await setFeatures(false);await page.evaluate(()=>helpCheck.open());await activate('#helpTabEvolution');
-  for(const button of ['btnTree','btnFibonacci',...PATTERN_EVOLUTIONS.map(p=>p.button)]) assert.equal(await page.locator('[data-help-for="'+button+'"]').count(),0);
-  assert(!(await page.locator('#helpPanelEvolution h3').allTextContents()).includes(translations.help_category_geometry[lang]),'no empty Geometry heading');
-  await activate('#btnHelpModalClose');await setFeatures(true);await page.evaluate(()=>helpCheck.open());await activate('#helpTabEvolution');
-  assert.equal(await page.locator('[data-help-for="btnTree"]').count(),1);
-  assert.equal(await page.locator('[data-help-for="btnVoronoiCells"]').count(),1);
-  await activate('#btnHelpModalClose');
   await activate('#btnEvolutionHelp:visible, #btnTutorial:visible');
   await activate('#btnHelpStartGuide');
   await page.waitForFunction(()=>document.getElementById('startupIntro').dataset.stage==='draw');

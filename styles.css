@@ -3766,12 +3766,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
     box-shadow:0 6px 22px #f4bc6a36;
 }
 .startup-intro[data-stage="finish"] #startupIntroAction:hover { background:#ffe5ad; }
-#startupIntroFinaleNote {
-    margin:9px 0 0;
-    color:#c2b293;
-    font-size:12px;
-    line-height:1.4;
-}
 #startupIntroSkip[hidden] { display:none; }
 @keyframes startup-finale-enter {
     from { opacity:0; scale:.98; }

@@ -66,7 +66,6 @@ export function createStartupIntro({
     const finaleArt = document.getElementById('startupIntroFinaleArt');
     const finaleTitle = document.getElementById('startupIntroFinaleTitle');
     const finaleSort = document.getElementById('startupIntroSortSymbols');
-    const finaleNote = document.getElementById('startupIntroFinaleNote');
     fillFinaleSymbols(finaleArt, finaleSort);
     let stage, baseline, entryFocus, frame = 0, advanceTimer = 0, ready = false;
     let target, spotlight, describedBy, inertBefore;
@@ -171,7 +170,7 @@ export function createStartupIntro({
     }
 
     function setFinale(active) {
-        for (const element of [finaleArt, finaleTitle, finaleSort, finaleNote]) element.hidden = !active;
+        for (const element of [finaleArt, finaleTitle, finaleSort]) element.hidden = !active;
         skip.hidden = active;
         controls.classList.toggle('startup-intro-finale-dim', active);
         if (active) {
@@ -181,9 +180,7 @@ export function createStartupIntro({
             card.setAttribute('aria-modal', 'true');
             card.setAttribute('aria-labelledby', finaleTitle.id);
             card.setAttribute('aria-describedby', instruction.id);
-            action.setAttribute('aria-describedby', finaleNote.id);
             finaleTitle.textContent = getText('intro_finish_title');
-            finaleNote.textContent = getText('intro_finish_reset');
         } else {
             if (inertBefore) {
                 controls.inert = inertBefore.controls;
@@ -191,7 +188,6 @@ export function createStartupIntro({
                 inertBefore = undefined;
             }
             controls.classList.remove('startup-intro-finale-reveal');
-            action.removeAttribute('aria-describedby');
             for (const name of ['role', 'aria-modal', 'aria-labelledby', 'aria-describedby']) card.removeAttribute(name);
         }
     }

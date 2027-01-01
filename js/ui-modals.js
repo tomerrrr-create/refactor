@@ -1159,7 +1159,7 @@ function populateHelpModal() {
 
     const helpData = {
         ...Object.fromEntries(PATTERN_EVOLUTIONS.map(({id,button,key}) => [button,app.getText(key)+'\n'+app.getText('help_pattern_'+id)])),
-        btnWind: app.getText(document.getElementById('brushWindSelectorToggle').checked ? 'help_wind_selector' : 'help_wind'),
+        btnWind: app.getText('help_wind_selector'),
         btnCycleSort: app.getText('help_sort'), btnSpiral: app.getText('help_spiral'), btnMagnetModes: app.getText('help_magnet'),
         btnContour: app.getText('help_contour'), btnContoursAction: app.getText('help_contour_action'), btnSandpile: app.getText('help_sandpile'), btnTuring: app.getText('help_turing'),
         btnNudgeBrighter: app.getText('help_nudge'), btnNudgeDarker: app.getText('help_nudge_backward'),
