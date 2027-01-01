@@ -119,6 +119,20 @@ export function setTreeSettingsPreview(dialog, mode) {
     if (preview) renderSimulationSettingsPreview(preview, 'tree', mode === 'living-h' ? 'tree-lush' : 'tree-regular');
 }
 
+function updateHelpDescription({card, note, dialog}) {
+    if (!dialog) return;
+    const ids = (dialog.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== note.id);
+    if (!card.hidden && !card.matches('details:not([open])')) ids.push(note.id);
+    if (ids.length) dialog.setAttribute('aria-describedby', ids.join(' '));
+    else dialog.removeAttribute('aria-describedby');
+}
+
+function renderDisclosureLabel(card, summary) {
+    const label = getText('simulation_intro_label');
+    summary.querySelector('span').textContent = label;
+    summary.setAttribute('aria-label', card.open ? getText('simulation_intro_collapse') : label);
+}
+
 export function initializeSimulationSettingsHelp() {
     const toggle = document.getElementById('simulationSettingsHelpToggle');
     const notes = [], closeButtons = [];
@@ -127,7 +141,8 @@ export function initializeSimulationSettingsHelp() {
         const {header, close} = standardizeHeader(heading);
         closeButtons.push(close);
         if (!key) continue;
-        const card = document.createElement('div');
+        const collapsible = key === 'gameOfLife' || key === 'sandpile';
+        const card = document.createElement(collapsible ? 'details' : 'div');
         card.className = 'simulation-settings-help';
         card.dataset.simulationSettingsHelp = key;
         const note = document.createElement('p');
@@ -136,20 +151,28 @@ export function initializeSimulationSettingsHelp() {
         const preview = document.createElement('div');
         preview.className = 'simulation-settings-preview';
         const toolbar = header.parentElement.querySelector(':scope > [data-settings-cycle-intro]');
+        const entry = {card, note, dialog: heading.closest('dialog, [role="dialog"]')};
+        if (collapsible) {
+            card.open = true;
+            const summary = document.createElement('summary');
+            summary.className = 'simulation-settings-help-toggle';
+            summary.innerHTML = '<span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+            card.append(summary);
+            card.addEventListener('toggle', () => {
+                updateHelpDescription(entry);
+                renderDisclosureLabel(card, summary);
+            });
+        }
         card.append(note, preview);
         (toolbar ?? header).after(card);
-        notes.push({card, note, dialog: heading.closest('dialog, [role="dialog"]')});
+        notes.push(entry);
     }
 
     function apply(enabled) {
         toggle.checked = enabled;
-        for (const {card, note, dialog} of notes) {
-            card.hidden = !enabled;
-            if (!dialog) continue;
-            const description = (dialog.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== note.id);
-            if (enabled) description.push(note.id);
-            if (description.length) dialog.setAttribute('aria-describedby', description.join(' '));
-            else dialog.removeAttribute('aria-describedby');
+        for (const entry of notes) {
+            entry.card.hidden = !enabled;
+            updateHelpDescription(entry);
         }
     }
 
@@ -163,7 +186,11 @@ export function initializeSimulationSettingsHelp() {
     function translate() {
         const closeLabel = getText('saveModal_close');
         closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
-        notes.forEach(({card}) => renderHelp(card));
+        for (const {card} of notes) {
+            renderHelp(card);
+            const summary = card.querySelector('.simulation-settings-help-toggle');
+            if (summary) renderDisclosureLabel(card, summary);
+        }
     }
     translate();
     onLanguageChange(translate);

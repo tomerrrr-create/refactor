@@ -199,6 +199,8 @@ export const translations = {
   magnet_method_field_magnet:{en:'Combined Regular',he:'רגיל משולב',ru:'Обычный с общим полем',nl:'Gewoon gecombineerd'},
   magnet_method_field_cosmic_magnet:{en:'Combined Cosmic',he:'קוסמי משולב',ru:'Космический с общим полем',nl:'Kosmisch gecombineerd'},
   simulation_settings_help: {en:"Simulation Settings Help", he:"עזרה בהגדרות הסימולציות", ru:"Подсказки в настройках симуляций", nl:"Hulp bij simulatie-instellingen"},
+  simulation_intro_label: {en:"About this simulation",he:"על הסימולציה",ru:"О симуляции",nl:"Over deze simulatie"},
+  simulation_intro_collapse: {en:"Collapse introduction",he:"מזעור ההסבר",ru:"Свернуть описание",nl:"Uitleg inklappen"},
   technician_group_display: {en:"Display",he:"תצוגה",ru:"Отображение",nl:"Weergave"},
   evolution_drawer_layout: {en:"Evolution Drawer Layout",he:"פריסת מגירת האבולוציה",ru:"Вид панели эволюции",nl:"Indeling evolutielade"},
   evolution_drawer_compact: {en:"Compact",he:"קומפקטית",ru:"Компактная",nl:"Compact"},
@@ -379,12 +381,6 @@ export const translations = {
   magnet_method_time_magnet: {en:'Time Magnet',he:'מגנט זמן',ru:'Магнит времени',nl:'Tijdmagneet'},
   magnet_method_expand: {en:'Expand',he:'התרחבות',ru:'Расширение',nl:'Uitbreiden'},
   expanded_geometric_flow: {en:'Expanded Orb Cycle',he:'סייקל מורחב של The Orb',ru:'Расширенный цикл The Orb',nl:'Uitgebreide cyclus van The Orb'},
-  expanded_geometric_flow_order: {
-      en:'The five shapes cycle in a fixed order. Turn off Expanded Orb Cycle in Debug to choose which shapes to include.',
-      he:'חמש הצורות מתחלפות בסדר קבוע. כדי לבחור אילו צורות ייכללו בסייקל, כבו את הסייקל המורחב של The Orb בתפריט הטכנאים.',
-      ru:'Пять фигур сменяются в фиксированном порядке. Чтобы выбрать фигуры для цикла, отключите расширенный цикл The Orb в меню отладки.',
-      nl:'De vijf vormen volgen een vaste volgorde. Schakel de uitgebreide cyclus van The Orb uit in het debugmenu om vormen te kiezen.'
-  },
   expanded_circular_order: {en:'Turbine is in the toolbar cycle. Select another mode here to try it.',he:'טורבינה נמצאת בסייקל. כאן אפשר להתנסות במצב נוסף.',ru:'В цикл входит турбина. Здесь можно выбрать другой режим.',nl:'Turbine staat in de cyclus. Kies hier een andere modus om die te proberen.'},
   fluid_presets: {en:'Presets',he:'פריסטים',ru:'Предустановки',nl:'Voorinstellingen'},
   fluid_preset_custom: {en:'Custom',he:'מותאם אישית',ru:'Свои настройки',nl:'Aangepast'},

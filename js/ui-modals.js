@@ -220,7 +220,10 @@ function openSpiralSettingsModal() {
     for (const row of options.querySelectorAll('[data-expanded-geometric-flow]')) row.hidden = !expanded;
     for (const toggle of options.querySelectorAll('.toolbar-cycle-toggle')) toggle.hidden = expanded;
     app.dom.btnSpiralSettingsReset.hidden = expanded;
-    document.getElementById('geometricFlowCycleHint').textContent = app.getText(expanded ? 'expanded_geometric_flow_order' : 'geometric_flow_cycle_hint');
+    const cycleHint = document.getElementById('geometricFlowCycleHint');
+    cycleHint.hidden = expanded;
+    if (expanded) options.removeAttribute('aria-describedby');
+    else options.setAttribute('aria-describedby', cycleHint.id);
     showGeometricFlowCycle(app.getGeometricFlowCycle());
     app.dom.spiralSettingsModal.style.display = 'flex';
     // השהייה קטנטנה כדי לאפשר לאנימציה לעבוד כמו שצריך

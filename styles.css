@@ -4186,6 +4186,51 @@ header.simulation-settings-header > :is(h2, #golSettingsTitle, #spiralSettingsTi
     text-align:start;
 }
 .simulation-settings-help[hidden] { display:none; }
+details.simulation-settings-help {
+    position:relative;
+}
+details.simulation-settings-help:not([open]) {
+    padding-block:0;
+}
+.simulation-settings-help-toggle {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    min-block-size:40px;
+    list-style:none;
+    border-radius:7px;
+    color:#544631;
+    cursor:pointer;
+    font-size:13px;
+    font-weight:600;
+}
+.simulation-settings-help-toggle::-webkit-details-marker { display:none; }
+.simulation-settings-help-toggle svg {
+    flex:none;
+    inline-size:17px;
+    block-size:17px;
+}
+.simulation-settings-help-toggle:focus-visible {
+    outline:2px solid #765a24;
+    outline-offset:2px;
+}
+details.simulation-settings-help[open] > .simulation-settings-help-toggle {
+    position:absolute;
+    inset-block-start:4px;
+    inset-inline-end:4px;
+    justify-content:center;
+    inline-size:34px;
+    min-block-size:34px;
+}
+details.simulation-settings-help[open] > .simulation-settings-help-toggle:hover {
+    background:#eee3cb;
+}
+details.simulation-settings-help[open] > .simulation-settings-help-toggle span { display:none; }
+details.simulation-settings-help[open] > .simulation-settings-help-toggle svg { transform:rotate(180deg); }
+details.simulation-settings-help[open] > .simulation-settings-help-copy {
+    padding-inline-end:25px;
+}
 p.simulation-settings-help-copy {
     margin:0;
     color:inherit;

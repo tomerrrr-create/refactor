@@ -165,7 +165,43 @@ try {
                 assert(headerOrder, key + ' shows the cycle above the intro');
                 assert.equal(await preview.locator('button').count(), 0);
             }
+            if (key !== 'gameOfLife' && key !== 'sandpile') {
+                assert.equal(await note.locator('summary').count(),0,key+' retains its plain help card');
+            }
             if (key === 'gameOfLife' || key === 'sandpile') {
+                const disclosure = note.locator('summary');
+                const fullCard = await note.boundingBox();
+                assert.equal(await disclosure.getAttribute('aria-label'), translations.simulation_intro_collapse[lang]);
+                const copyText = note.locator('.simulation-settings-help-copy');
+                const described = () => note.evaluate(card=>{
+                    const id = card.querySelector('p').id;
+                    return (card.closest('[role=dialog]').getAttribute('aria-describedby') ?? '').split(' ').includes(id);
+                });
+                await tap(disclosure);
+                await copyText.waitFor({state:'hidden'});
+                await frames.first().waitFor({state:'hidden'});
+                assert((await note.boundingBox()).height < fullCard.height / 2,key+' frees vertical space');
+                assert.equal(await disclosure.textContent(), translations.simulation_intro_label[lang]);
+                await page.waitForFunction(() => [...document.querySelectorAll('details.simulation-settings-help:not([open]):not([hidden])')].every(card =>
+                    !card.closest('[role=dialog]').getAttribute('aria-describedby')?.split(' ').includes(card.querySelector('p').id)));
+                assert.equal(await described(),false);
+                await page.screenshot({path:path.join(artifacts,lang+'-'+key+'-collapsed.png'),animations:'disabled'});
+                await close(key);
+                if (key === 'gameOfLife') {
+                    await page.waitForFunction(() => document.getElementById('gameOfLifeSettingsModal').style.display === 'none');
+                }
+                await note.waitFor({state:'hidden'});
+                await open(key);
+                await disclosure.waitFor({state:'visible'});
+                assert(await copyText.isHidden(),key+' stays collapsed when reopened');
+                if (touch) await tap(disclosure);
+                else await disclosure.press('Enter');
+                await copyText.waitFor({state:'visible'});
+                await page.waitForFunction(key => {
+                    const card = document.querySelector(`[data-simulation-settings-help="${key}"]`);
+                    return card.closest('[role=dialog]').getAttribute('aria-describedby')?.split(' ').includes(card.querySelector('p').id);
+                }, key);
+                assert.equal(await described(),true);
                 const toolbar = note.locator('xpath=preceding-sibling::*[1]');
                 const liveBefore = await page.evaluate(key=>simulationHelpTest.liveCycle(key), key);
                 const slot = toolbar.locator('[data-cycle-slot]');
@@ -262,6 +298,8 @@ try {
         const geom = help('spiral');
         const row = geom.locator('xpath=preceding-sibling::*[1]');
         await tap(row.locator('[data-method=radial]'));
+        assert.equal(await page.locator('#geometricFlowCycleHint').textContent(),translations.geometric_flow_cycle_hint[lang]);
+        await page.locator('#geometricFlowCycleHint').waitFor({state:'visible'});
         const membership = row.locator('label:has(input[value=radial])');
         const checked = await membership.locator('input').isChecked();
         await tap(membership);
@@ -273,7 +311,8 @@ try {
         await row.locator('[data-method=turbine2]').waitFor({state:'visible'});
         assert.equal(await row.locator('.cycle-slot-button:visible').count(), 5);
         assert.equal(await row.locator('input:visible').count(), 0);
-        assert.equal(await page.locator('#geometricFlowCycleHint').textContent(), translations.expanded_geometric_flow_order[lang]);
+        await page.locator('#geometricFlowCycleHint').waitFor({state:'hidden'});
+        assert.equal(await row.locator('#geometricFlowCycleOptions').getAttribute('aria-describedby'),null);
         for (const shape of ['turbine2','black_hole','pinwheel']) {
             await tap(row.locator(`[data-method="${shape}"]`));
             assert.equal(await geom.locator('.simulation-settings-help-copy').textContent(),copy.spiral[lang]);
