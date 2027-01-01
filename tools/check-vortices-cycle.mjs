@@ -94,25 +94,23 @@ try {
             const gravity = '#btnGravitationalSort';
             const gravityMenu = page.locator('#gravitationalSortSettingsModal');
             const modes = gravityMenu.locator('.gs-direction-btn[data-direction]');
-            const included = () => modes.evaluateAll(buttons =>
-                buttons.filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.dataset.direction));
+            const checks=gravityMenu.locator('[data-gravity-cycle]');
+            const included=()=>checks.evaluateAll(inputs=>inputs.filter(input=>input.checked).map(input=>input.dataset.gravityCycle));
             const direction = async () => (await state()).project.gravityRules.direction;
             const open = async () => { await swipeUp(gravity); await gravityMenu.waitFor({state:'visible'}); };
             const close = async action => {
                 await dialogAction('#btnGsSettings' + action);
                 await gravityMenu.waitFor({state:'hidden'});
             };
-            const toggle = mode => tap('#gravityDirection-' + mode);
+            const toggle = mode => tap(`#gravityCycleOptions label:has(input[data-gravity-cycle="${mode}"])`);
 
             await showDrawerOf(gravity);
             if ((await state()).control !== 'gravitationalSort') await tap(gravity);
             await open();
             assert.deepEqual(await modes.evaluateAll(buttons => buttons.map(button => button.dataset.direction)), GRAVITY_TOOLBAR_MODES);
             assert.deepEqual(await included(), DEFAULT_GRAVITY_CYCLE);
-            assert.equal(await gravityMenu.locator('#gravityCycleOptions input').count(), 0);
-            const colors = await modes.evaluateAll(buttons => buttons.slice(0, 6).map(button => getComputedStyle(button).backgroundColor));
-            assert.deepEqual(colors.slice(0, 5), Array(5).fill('rgb(255, 215, 0)'));
-            assert.notEqual(colors[5], colors[0]);
+            assert.equal(await checks.count(), GRAVITY_TOOLBAR_MODES.length);
+            assert.equal(await gravityMenu.locator('.gs-direction-btn[aria-pressed=true]').count(),1);
             await toggle('reverse_up');
             await close('Cancel');
             await open();
@@ -120,9 +118,8 @@ try {
 
             await toggle('reverse_up');
             for (const mode of DEFAULT_GRAVITY_CYCLE) await toggle(mode);
-            const last = gravityMenu.locator('#gravityDirection-reverse_up');
-            assert.equal(await last.getAttribute('aria-disabled'), 'true');
-            await last.dispatchEvent('click');
+            const last = gravityMenu.locator('[data-gravity-cycle=reverse_up]');
+            assert(await last.isDisabled());
             assert.deepEqual(await included(), ['reverse_up']);
             await toggle('reverse_right');
             assert.deepEqual(await included(), ['reverse_up', 'reverse_right']);

@@ -26,20 +26,18 @@ try{for(const lang of ['en','he','ru','nl'].filter(l=>!process.env.UTILITY_LANG|
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.utilityTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await page.evaluate(()=>utilityTest.setup());
  const state=()=>page.evaluate(()=>utilityTest.state()),tap=async selector=>touch?page.locator(selector).tap():page.locator(selector).click();
  async function swipe(selector,dy){await page.locator(selector).click({trial:true});const r=await page.locator(selector).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
- if(touch){const cdp=await ctx.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+dy*i/5}]});await page.waitForTimeout(25);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+ if(touch){const cdp=await ctx.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=3;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+dy*i/3}]});await page.waitForTimeout(25);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+dy,{steps:5});await page.mouse.up();}await page.waitForTimeout(80);}
 
  const contour='#btnContoursAction',gap='#btnGap',sym='#btnSymmetry';
  assert(await page.locator(contour).isVisible());assert(!await page.locator(gap).isVisible());assert(await page.locator(sym).isVisible());
  const contourIcon=await page.locator(contour+' svg').evaluate(svg=>{
   const {width,height}=svg.getBoundingClientRect();
-  const color=getComputedStyle(svg.closest('button')).color;
-  return {width,height,paths:[...svg.querySelectorAll('path')].map(path=>{
-   const {fill,stroke}=getComputedStyle(path);
-   return fill===color&&stroke==='none';
-  })};
+  const shapes=[...svg.querySelectorAll('path')].map(path=>getComputedStyle(path).fill);
+  const line=getComputedStyle(svg.querySelector('rect')).fill;
+  return {width,height,shapes,line};
  });
- assert.deepEqual(contourIcon,{width:20,height:20,paths:[true,true]});
+ assert.deepEqual(contourIcon,{width:20,height:20,shapes:['rgb(255, 255, 255)','rgb(165, 165, 165)'],line:'rgb(10, 10, 10)'});
  const contourBox=await page.locator(contour).boundingBox(),symBox=await page.locator(sym).boundingBox(),initial=await state();
  await swipe(sym,35);assert(await page.locator(contour).isVisible());assert(!await page.locator(gap).isVisible());assert.deepEqual(await state(),initial,'downward Symmetry swipe is inert');
  await swipe(contour,35);assert(!await page.locator(contour).isVisible());assert(await page.locator(gap).isVisible());assert(await page.locator(sym).isVisible());assert.deepEqual(await page.locator(gap).boundingBox(),contourBox);assert.deepEqual(await page.locator(sym).boundingBox(),symBox);assert.deepEqual(await state(),initial,'swap does not draw, log, alter history or settings');

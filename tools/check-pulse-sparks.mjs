@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {PULSE_PRESETS,PULSE_RECORDED_PRESETS,INITIAL_PULSE_RULES,PULSE_PRESET_CYCLE,PULSE_SOURCE_MASKS,pulseSlotControls,LOTUS_TRAIL_VERSION} from '../js/simulations/pulse-sparks.js';
 import {createPulseControlPresets} from '../js/pulse-control-presets.js';
 import {translations} from '../js/i18n.js';
+import {simulationSettingsHelpCopy} from '../js/simulation-settings-help-copy.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 const artifacts='/tmp/pulse-sparks-check';await mkdir(artifacts,{recursive:true});
@@ -93,10 +94,10 @@ try {
     assert.equal(await slot.locator('.earth-pulse-glyph path:visible').count(),2);
     assert.equal(await slot.locator('[data-pulse-star]:visible').count(),index);
    }
-   assert.equal(await panel.locator('[data-simulation-settings-help]').textContent(),translations.pulse_description[config.lang]);
+   assert.equal(await panel.locator('.simulation-settings-help-copy').textContent(),simulationSettingsHelpCopy.pulseSparks[config.lang]);
    assert(!await details.locator('[data-pulse-source="fibonacci"]').isVisible());
    await page.screenshot({path:artifacts+'/earth-pulse-'+config.lang+'.png'});
-   assert.deepEqual(await sections(),['HEADER','help','cycle','presets','DETAILS','FOOTER']);
+   assert.deepEqual(await sections(),['HEADER','cycle','help','presets','DETAILS','FOOTER']);
    assert(await panel.locator('[data-cycle-toolbar] .cycle-reset-dot').isVisible());
    assert(await panel.locator('[data-pulse-preset="jasmineEcho"]').isVisible());
    assert.equal(await details.evaluate(node=>node.open),false);
@@ -971,9 +972,9 @@ try {
   const presetOrder=await page.locator('[data-pulse-preset]').evaluateAll(buttons=>buttons.map(button=>button.dataset.pulsePreset));
   assert.deepEqual(presetOrder,['interactions','fibonacciEcho','primeOrbit','jasmineEcho','crosscurrent','counterpoint']);
   assert(await page.locator('#pulseSettingsDialog form').evaluate(form=>{
-   const sections=['header','[data-simulation-settings-help]','[data-cycle-toolbar]','.pulse-engine-panel','.pulse-presets-panel','footer'];
+   const sections=['header','[data-cycle-toolbar]','[data-simulation-settings-help]','.pulse-presets-panel','.pulse-engine-panel','footer'];
    const engineSections=['[data-sources]','[data-collisions]','.pulse-control-group'];
-   const engine=form.querySelector('.pulse-engine-panel');
+   const engine=form.querySelector('.pulse-engine-fields');
    return form.children.length===sections.length&&sections.every((selector,index)=>form.children[index].matches(selector))&&
     engine.children.length===engineSections.length&&engineSections.every((selector,index)=>engine.children[index].matches(selector));
   }),'dialog sections appear in their visual and keyboard order');

@@ -1,8 +1,9 @@
 import { defaultTreeRulesForMode, treeControlsForMode, treePresetsForMode, validateTreeRules } from './tree-settings.js';
 import { focusSettingsHeading } from './dialog-focus.js';
+import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 
 export function createTreeSettingsDialog({
-    getRules, saveRules, canOpen, getText, getLang, onLanguageChange, button
+    getRules, getModes, getRulesForMode, saveRules, canOpen, getText, getLang, onLanguageChange, button
 }) {
     // Topic order is shared by the tabs, panels and keyboard navigation.
     const groups = [
@@ -27,6 +28,10 @@ export function createTreeSettingsDialog({
     dialog.setAttribute('aria-labelledby', 'treeSettingsTitle');
     dialog.innerHTML = `<form>
         <header class="cracks-settings-header"><h2 id="treeSettingsTitle"></h2><button type="button" data-close>×</button></header>
+        <section class="settings-cycle-selection" data-settings-cycle-intro>
+            <div class="preset-cycle-toolbar" data-tree-modes role="group"></div>
+            <p class="settings-cycle-current" aria-live="polite"></p>
+        </section>
         <div class="tree-settings-nav"><div class="tree-presets" role="group" hidden></div><div class="tree-settings-tabs" role="tablist">${tabs}</div></div>
         <details class="tree-advanced" hidden><summary></summary><div class="tree-advanced-editor"></div></details>
         <div class="cracks-settings-body">${panels}</div>
@@ -39,7 +44,12 @@ export function createTreeSettingsDialog({
     const advanced = dialog.querySelector('.tree-advanced');
     const editor = dialog.querySelector('.tree-advanced-editor');
     let presetButtons = [];
+    const cycleToolbar = dialog.querySelector('[data-tree-modes]');
+    const modeName = mode => getText('tree_mode_' + mode);
     let draft, activeGroup = 'growth';
+    const modeDrafts = new Map();
+    const editedModes = new Set();
+    const currentMode = () => draft.mode ?? 'classic';
     const usesAdvanced = () => presetButtons.length > 0;
 
     // Available controls come from the selected Tree mode; each belongs to one topic.
@@ -58,8 +68,16 @@ export function createTreeSettingsDialog({
     // Render the working draft without applying it to the simulation or profile.
     function render() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
-        const mode = draft.mode ?? 'classic';
-        dialog.querySelector('h2').textContent = getText(mode === 'classic' ? 'help_tree' : 'tree_mode_' + mode);
+        const mode = currentMode();
+        dialog.querySelector('h2').textContent = getText('help_tree');
+        cycleToolbar.setAttribute('aria-label', getText('tuning_mode'));
+        for (const button of cycleToolbar.children) {
+            button.title = modeName(button.dataset.mode);
+            button.setAttribute('aria-label', button.title);
+            button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+        }
+        dialog.querySelector('.settings-cycle-current').textContent = modeName(mode);
+        setSimulationSettingsHelp(dialog, ['living-h','living-g'].includes(mode) ? 'treeLush' : mode === 'living-f' ? 'treeRegular' : 'tree');
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
         for (const [selector, key] of [
             ['[data-cancel]', 'gs_modal_cancel'],
@@ -140,6 +158,7 @@ export function createTreeSettingsDialog({
         const key = e.target.dataset.treeSetting;
         if (key) {
             draft[key] = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value);
+            editedModes.add(currentMode());
             render();
         }
     });
@@ -148,18 +167,24 @@ export function createTreeSettingsDialog({
     for (const selector of ['[data-close]', '[data-cancel]'])
         dialog.querySelector(selector).addEventListener('click', () => dialog.close());
     dialog.querySelector('[data-reset]').addEventListener('click', () => {
+        editedModes.add(currentMode());
         draft = defaultTreeRulesForMode(draft.mode);
         render();
     });
     dialog.querySelector('[data-reset-bending]').addEventListener('click', () => {
         const defaults = defaultTreeRulesForMode(draft.mode);
+        editedModes.add(currentMode());
         draft.bendingDelay = defaults.bendingDelay;
         draft.bending = defaults.bending;
         render();
     });
     dialog.querySelector('form').addEventListener('submit', e => {
         e.preventDefault();
-        if (saveRules(validateTreeRules(draft)) !== false) dialog.close();
+        const mode = currentMode();
+        modeDrafts.set(mode, draft);
+        const edited = [...editedModes].filter(id => id !== mode).map(id => validateTreeRules(modeDrafts.get(id)));
+        if (editedModes.has(mode)) edited.push(validateTreeRules(draft));
+        if (saveRules(mode, edited) !== false) dialog.close();
     });
 
     // Dismiss only when the gesture both starts and finishes outside the dialog.
@@ -181,46 +206,78 @@ export function createTreeSettingsDialog({
     });
     onLanguageChange(() => { if (dialog.open) render(); });
 
+    function renderMode() {
+        activeGroup = 'growth';
+        presetButtons = treePresetsForMode(draft.mode).map(({id, rules}) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.treePreset = id;
+            button.addEventListener('click', () => {
+                draft = {...draft, ...rules};
+                editedModes.add(currentMode());
+                render();
+            });
+            return {button, id, rules};
+        });
+        const presetLayout = usesAdvanced();
+        dialog.toggleAttribute('data-tree-presets-layout', presetLayout);
+        advanced.hidden = !presetLayout;
+        advanced.open = false;
+        if (presetLayout) editor.append(tablist, body);
+        else {
+            presetGroup.after(tablist);
+            advanced.after(body);
+        }
+        tablist.setAttribute('aria-orientation', presetLayout ? 'vertical' : 'horizontal');
+        for (const panel of body.querySelectorAll('[role=tabpanel]')) {
+            if (presetLayout) panel.removeAttribute('aria-describedby');
+            else panel.setAttribute('aria-describedby', 'tree-intro-' + panel.dataset.treeGroup);
+        }
+        presetGroup.replaceChildren(...presetButtons.map(({button}) => button));
+        presetGroup.hidden = presetButtons.length === 0;
+        // Rebuild mode-specific controls from a fresh draft on each opening.
+        for (const [group] of groups)
+            dialog.querySelector(`[data-tree-controls=${group}]`).innerHTML = controls()
+                .filter(c => groupFor(c) === group)
+                .map(c => c.type === 'checkbox' ?
+                    `<div class="cracks-control tree-season-toggle"><label for="tree-${c.key}"></label><input id="tree-${c.key}" data-tree-setting="${c.key}" aria-describedby="tree-help-${c.key}" class="technician-switch" type="checkbox" role="switch"><p class="tree-control-help" id="tree-help-${c.key}"></p></div>` :
+                    `<div class="cracks-control"><label for="tree-${c.key}"></label><output for="tree-${c.key}"></output><p class="tree-control-help" id="tree-help-${c.key}"></p><input id="tree-${c.key}" data-tree-setting="${c.key}" aria-describedby="tree-help-${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}"></div>`
+                ).join('');
+        render();
+    }
+
+    function createModeButton(mode) {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'cycle-slot-button';
+        option.dataset.mode = mode;
+        const source = button.querySelector('svg');
+        const icon = source.cloneNode(false);
+        const selector = {classic:'.tree-classic-icon', 'living-f':'.tree-f-icon', 'living-h':'.tree-h-icon'}[mode] ?? '.tree-living-icon';
+        const shape = source.querySelector(selector).cloneNode(true);
+        if (shape.matches('text')) shape.textContent = ({'living-a':'א׳',living:'ב׳','living-c':'ג׳','living-d':'ד׳','living-e':'ה׳','living-g':'ז׳'})[mode] ?? '';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.append(shape);
+        option.append(icon);
+        option.addEventListener('click', () => {
+            const current = currentMode();
+            if (mode === current) return;
+            modeDrafts.set(current, draft);
+            draft = modeDrafts.get(mode) ?? getRulesForMode(mode);
+            renderMode();
+        });
+        return option;
+    }
+
     return {
         open() {
             if (dialog.open || !canOpen()) return;
             draft = validateTreeRules(getRules());
-            activeGroup = 'growth';
-            presetButtons = treePresetsForMode(draft.mode).map(({id, rules}) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.dataset.treePreset = id;
-                button.addEventListener('click', () => {
-                    draft = {...draft, ...rules};
-                    render();
-                });
-                return {button, id, rules};
-            });
-            const presetLayout = usesAdvanced();
-            dialog.toggleAttribute('data-tree-presets-layout', presetLayout);
-            advanced.hidden = !presetLayout;
-            advanced.open = false;
-            if (presetLayout) editor.append(tablist, body);
-            else {
-                presetGroup.after(tablist);
-                advanced.after(body);
-            }
-            tablist.setAttribute('aria-orientation', presetLayout ? 'vertical' : 'horizontal');
-            for (const panel of body.querySelectorAll('[role=tabpanel]')) {
-                if (presetLayout) panel.removeAttribute('aria-describedby');
-                else panel.setAttribute('aria-describedby', 'tree-intro-' + panel.dataset.treeGroup);
-            }
-            presetGroup.replaceChildren(...presetButtons.map(({button}) => button));
-            presetGroup.hidden = presetButtons.length === 0;
-            // Rebuild mode-specific controls from a fresh draft on each opening.
-            for (const [group] of groups)
-                dialog.querySelector(`[data-tree-controls=${group}]`).innerHTML = controls()
-                    .filter(c => groupFor(c) === group)
-                    .map(c => c.type === 'checkbox' ?
-                        `<div class="cracks-control tree-season-toggle"><label for="tree-${c.key}"></label><input id="tree-${c.key}" data-tree-setting="${c.key}" aria-describedby="tree-help-${c.key}" class="technician-switch" type="checkbox" role="switch"><p class="tree-control-help" id="tree-help-${c.key}"></p></div>` :
-                        `<div class="cracks-control"><label for="tree-${c.key}"></label><output for="tree-${c.key}"></output><p class="tree-control-help" id="tree-help-${c.key}"></p><input id="tree-${c.key}" data-tree-setting="${c.key}" aria-describedby="tree-help-${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}"></div>`
-                    ).join('');
-            render();
+            modeDrafts.clear();
+            editedModes.clear();
+            const modes = [...new Set([...getModes(), currentMode()])];
+            cycleToolbar.replaceChildren(...modes.map(createModeButton));
+            renderMode();
             dialog.showModal();
             tablist.scrollTop = body.scrollTop = 0;
             focusSettingsHeading(dialog);

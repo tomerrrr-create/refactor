@@ -1,3 +1,4 @@
+import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { erosionStageEvents, EROSION_STAGE_SYMBOLS, resolveErosionEvents, restoreErosionRules } from './erosion-settings.js';
 import { onLanguageChange } from './i18n.js';
@@ -32,6 +33,8 @@ export function initializeErosionModal(app) {
         const selected = modeButtons.find(button => button.dataset.erosionMode === draft.mode);
         document.getElementById('erosionModeName').textContent = selected.title;
         const inactive = draft.mode === 'legacy';
+        setSimulationSettingsHelp(dialog, inactive ? 'erosionSideways' :
+            draft.mode === 'channels-solid' ? 'erosionForward' : 'erosion');
         settings.classList.toggle('erosion-settings-inactive', inactive);
         settings.setAttribute('aria-disabled', String(inactive));
         slider.disabled = inactive;

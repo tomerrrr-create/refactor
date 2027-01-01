@@ -27,7 +27,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
  dialog.innerHTML=`
   <form>
    <header><h2 id="pulseSettingsTitle"></h2><button type="button" data-close>×</button></header>
-   <div data-cycle-toolbar class="preset-cycle-toolbar"></div>
+   <div data-cycle-toolbar data-settings-cycle-intro class="preset-cycle-toolbar"></div>
    <div class="pulse-settings-panel pulse-presets-panel">
     <fieldset data-preset-section><legend></legend><div data-presets class="pulse-presets"></div></fieldset>
    </div>

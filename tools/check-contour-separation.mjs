@@ -40,7 +40,7 @@ try{
  else for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844,lang:'he'},{width:320,height:568,lang:'ru'},{width:844,height:390,lang:'nl'}].filter(c=>!process.env.CONTOUR_LANG||c.lang===process.env.CONTOUR_LANG)){
   const fresh=await open('new',config),page=fresh.page,state=()=>page.evaluate(()=>splitTest.state()),action=page.locator('#btnContoursAction'),cracks=page.locator('#btnContour');
   const styleOf=selector=>page.locator(selector).evaluate(svg=>{const s=getComputedStyle(svg);return {stroke:s.stroke,weight:s.strokeWidth,width:s.width,height:s.height};});
-  assert.deepEqual(await styleOf('#btnContoursAction svg'),await styleOf('#btnResizeUp svg'),'Contours uses the neighboring white utility icon ink, weight and size');
+  assert.deepEqual(await styleOf('#btnContoursAction svg'),await styleOf('#btnResizeUp svg'),'Contours retains the neighboring utility icon dimensions and outline defaults');
   if(process.env.CONTOUR_VISUAL_ONLY){assert.deepEqual(fresh.errors,[]);await page.screenshot({path:path.join(artifacts,config.lang+'-icon.png')});console.log('PASS icon',JSON.stringify(config));await fresh.context.close();continue;}
   const initial=await state(),expected=await page.evaluate(()=>splitTest.expected());await action.click();assert.deepEqual((await state()).board,expected);assert.equal((await state()).armed,null);assert.equal((await state()).history,1);await page.locator('#btnUndo').click();assert.deepEqual((await state()).board,initial.board);await page.locator('#btnRedo').click();assert.deepEqual((await state()).board,expected);
   let text=await page.evaluate(()=>splitTest.recipe());assert(text.includes('CONTOUR_APPLY'));await replay(text,expected);

@@ -56,8 +56,8 @@ try {
         const page=await context.newPage(),errors=[];
         page.setDefaultTimeout(7000);
         page.on('pageerror',e=>errors.push(e.message));
-        await page.goto('http://127.0.0.1:'+server.address().port);
-        await page.waitForFunction(()=>window.modeLayoutTest?.ready);
+        await page.goto('http://127.0.0.1:'+server.address().port, {waitUntil:'domcontentloaded',timeout:30000});
+        await page.waitForFunction(()=>window.modeLayoutTest?.ready, null, {timeout:30000});
         await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());modeLayoutTest.enter();});
         const tap=async id=>{const locator=page.locator(id);await locator.scrollIntoViewIfNeeded();if(touch)await page.waitForTimeout(180);await (touch?locator.tap():locator.click());};
         // Native touch exercises drawer controls. Click dialog actions after the CDP swipe ends.
@@ -216,8 +216,8 @@ try {
         assert.deepEqual((await state()).logs, legacy.logs, 'Layout editing creates no logger commands');
         assert.equal((await state()).control, 'spiral');
 
-        await page.reload();
-        await page.waitForFunction(() => window.modeLayoutTest?.ready);
+        await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+        await page.waitForFunction(() => window.modeLayoutTest?.ready, null, {timeout:30000});
         await page.evaluate(() => {
             document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
             modeLayoutTest.enter();
@@ -353,8 +353,8 @@ try {
         const reassigned = JSON.parse(await readFile(await (await newDownload).path(), 'utf8'));
         assert.deepEqual(reassigned.families.cymatics.find(mode => mode.id === 'cosmic'), {id:'cosmic',inCycle:false});
         await apply();
-        await page.reload();
-        await page.waitForFunction(()=>window.modeLayoutTest?.ready);
+        await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+        await page.waitForFunction(()=>window.modeLayoutTest?.ready, null, {timeout:30000});
         await page.evaluate(()=>modeLayoutTest.enter());
         assert.deepEqual(await browserLayout(), reassigned);
 

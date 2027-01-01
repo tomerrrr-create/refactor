@@ -38,26 +38,30 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  let beforeDock;
  const phase=async id=>{
   await page.waitForFunction(id=>document.getElementById('startupIntro').dataset.stage===id,id).catch(async error=>{console.error('Expected stage',id,'actual',await page.locator('#startupIntro').getAttribute('data-stage'));await page.screenshot({path:'/tmp/intro-failure-'+touch+'.png'});throw error;});
-  const docked=touch&&(id==='magnet'||id==='brightness');
-  assert(await page.locator('#startupIntroCard').evaluate((e,docked)=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&(docked||r.top>=0&&r.bottom<=innerHeight);},docked),'instruction fits viewport horizontally, with scrolling available for docked cards '+id);
-  if(id==='sort'||id==='life')beforeDock=await artPosition();
-  if(id==='magnet'||id==='brightness'){
-   const layout=await page.locator('#startupIntroCard').evaluate(card=>{
+  const layout=await page.locator('#startupIntroCard').evaluate(card=>{
     const art=document.querySelector('#board').getBoundingClientRect();
     const hint=card.getBoundingClientRect();
     const panel=document.querySelector('#controlsContainer').getBoundingClientRect();
     const skip=document.querySelector('#startupIntroSkip').getBoundingClientRect();
     const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    const docked=card.classList.contains('startup-intro-dock');
     return {clearOfBoard:!intersects(hint,art),clearOfControls:!intersects(hint,panel),
+     docked, fits:hint.left>=0&&hint.right<=innerWidth&&(docked||hint.top>=0&&hint.bottom<=innerHeight),
      boardVisible:art.top>=0&&art.bottom<=innerHeight&&art.left>=0&&art.right<=innerWidth,
      belowControls:hint.top>=panel.bottom+7,skipClear:!intersects(skip,art),
-     icon:card.querySelector('.startup-intro-action-tile').getBoundingClientRect().width,
+     icon:card.querySelector('.startup-intro-action-tile')?.getBoundingClientRect().width,
      needsScroll:hint.bottom>innerHeight};
-   });
+  });
+  assert(layout.fits,'instruction fits the viewport or uses the scroll area '+id);
+  if(touch&&id!=='finish')assert(layout.clearOfBoard,'instruction leaves the mobile canvas clear '+id);
+  if(!touch||id==='finish')assert(!layout.docked,'desktop and finale keep their original positioning');
+  if(id==='magnet'||id==='brightness'){
    assert(layout.clearOfBoard&&layout.clearOfControls&&layout.boardVisible,`${id} leaves the canvas and controls visible: ${JSON.stringify(layout)}`);
-   if(docked){
-    assert(layout.belowControls&&layout.skipClear&&layout.icon<=34,`${id} sits below the controls without covering the canvas`);
-    assert.deepEqual(await artPosition(),beforeDock,`${id} preserves the position and size of the canvas and control panel`);
+   if(touch)assert(layout.docked&&layout.skipClear&&layout.icon<=34,`${id} uses the compact card on mobile`);
+  }
+  if(layout.docked){
+    assert(layout.belowControls&&layout.clearOfControls,`${id} sits below the control panel`);
+    if(beforeDock)assert.deepEqual(await artPosition(),beforeDock,`${id} preserves the position and size of the canvas and control panel`);
     if(layout.needsScroll){
      const cdp=await context.newCDPSession(page);
      const y=await page.evaluate(()=>innerHeight-52);
@@ -67,10 +71,9 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
      await cdp.detach();
      await page.waitForFunction(()=>document.querySelector('#appContainer').scrollTop>0);
     }
-   }
+  }else beforeDock=await artPosition();
+  if((layout.docked||id==='magnet'||id==='brightness')&&await page.locator('#startupIntroAction').isVisible()){
    await page.locator('#startupIntroAction').click({trial:true});
-  }else{
-   assert.equal(await page.locator('.startup-intro-dock, .startup-intro-scroll').count(),0,'other stages use their own layout');
   }
   const target={
    draw:'#btnSandpile',flow:'#btnGravitationalSort',gravity:'#btnGravitationalSort',sideways:'#btnGravitationalSort',
@@ -200,6 +203,17 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  assert.equal(await page.locator(helpControl).evaluate(e=>document.activeElement===e),true);
  await tap(helpControl);await tap('#btnHelpStartGuide');await phase('draw');
  await chooser.waitFor({state:'hidden'});
+ if(touch&&page.viewportSize().width===440&&page.viewportSize().height===956){
+  const original=await artPosition();
+  await page.setViewportSize({width:440,height:850});
+  await page.waitForFunction(()=>document.getElementById('startupIntroCard').classList.contains('startup-intro-dock'));
+  await phase('draw');
+  assert.deepEqual(await artPosition(),original,'the opening card docks without moving the canvas or toolbar');
+  await page.setViewportSize({width:440,height:956});
+  await page.waitForFunction(()=>!document.getElementById('startupIntroCard').classList.contains('startup-intro-dock'));
+  await phase('draw');
+  assert.deepEqual(await artPosition(),original,'restoring the taller viewport keeps the original layout');
+ }
  assert.equal(await page.locator('#startupIntroCard button:visible').count(),1);
  assert(await page.locator('#startupIntroAction .startup-intro-action-tile').isVisible());
  assert(!await page.locator('#helpModal').evaluate(e=>e.classList.contains('modal-visible')));

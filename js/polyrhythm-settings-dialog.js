@@ -1,3 +1,4 @@
+import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { POLYRHYTHM_PRESETS, POLYRHYTHM_CYCLE, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
     POLYRHYTHM_MIN_BLOCK_SIZE, POLYRHYTHM_MAX_BLOCK_SIZE, POLYRHYTHM_MAX_ROTATION_STEPS, POLYRHYTHM_MAX_PERIMETER_WIDTH,
@@ -34,7 +35,10 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     dialog.setAttribute('aria-labelledby','polyrhythmSettingsTitle');
     dialog.innerHTML = `<form>
         <header><h2 id="polyrhythmSettingsTitle"></h2><button type="button" data-close>×</button></header>
-        <div class="preset-cycle-toolbar polyrhythm-cycle-toolbar" dir="ltr" role="group"></div>
+        <section class="settings-cycle-selection" data-settings-cycle-intro>
+            <div class="preset-cycle-toolbar polyrhythm-cycle-toolbar" dir="ltr" role="group"></div>
+            <p class="settings-cycle-current" aria-live="polite"></p>
+        </section>
         <div class="polyrhythm-block-size polyrhythm-settings-fields">
             ${numberField('size',POLYRHYTHM_MIN_BLOCK_SIZE,POLYRHYTHM_MAX_BLOCK_SIZE)}
             ${numberField('perimeterWidth',1,POLYRHYTHM_MAX_PERIMETER_WIDTH)}
@@ -92,6 +96,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     const resetButton=form.querySelector('[data-reset]');
     const advanced=form.querySelector('[data-polyrhythm-advanced]');
     const toolbar = dialog.querySelector('.polyrhythm-cycle-toolbar');
+    const currentMode = dialog.querySelector('.settings-cycle-current');
     const summaries = sections.map(section=>section.querySelector('summary'));
     // Reveal invalid fields before the browser tries to focus them.
     form.addEventListener('invalid',event=>{
@@ -103,6 +108,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     },true);
     let slots, index, lastPaletteTone, blockGroups, visibleModes, titleKey, membershipKey;
     const cycleChecks=[];
+    // X origins center the visible paths inside each settings tile. The drawer uses its original viewBox.
+    const iconViewBoxOffsets=[-.55,0,0,.55,0,.55,-1.05];
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
         const button=document.createElement('button');
         button.type='button';
@@ -110,6 +117,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         button.dataset.cycleSlot=String(position);
         const svg=iconButton.querySelector('svg').cloneNode(true);
         showPolyrhythmCycleIcon(svg,position);
+        svg.setAttribute('viewBox', `${iconViewBoxOffsets[position]} 0 24 24`);
         button.append(svg);
         button.onclick=()=>{
             if (position===index || !form.reportValidity()) return;
@@ -121,6 +129,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         const item=document.createElement('div');
         item.className='polyrhythm-cycle-item';
         const label=document.createElement('label');
+        label.className='toolbar-cycle-toggle';
         const checkbox=document.createElement('input');
         checkbox.type='checkbox';
         checkbox.dataset.cycleEnabled=String(position);
@@ -211,6 +220,15 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
             input.disabled=blockRotationOnly.checked;
         }
         steppers.forEach(({update})=>update());
+        renderSlotIntro();
+    }
+    function renderSlotIntro() {
+        const name=getText('polyrhythm_preset_'+POLYRHYTHM_PRESETS[index].name);
+        if (currentMode.textContent!==name) currentMode.textContent=name;
+        const circles=polyrhythmUnifiedBlockGroup(index)==='circles';
+        setSimulationSettingsHelp(dialog, circles
+            ? (blockRotationOnly.checked ? 'polyrhythmCircleRotation' : 'polyrhythmCircles')
+            : (blockRotationOnly.checked ? 'polyrhythmSquareRotation' : 'polyrhythm'));
     }
     unifiedEnabled.addEventListener('change',()=>{
         storeBlockFields();
@@ -262,6 +280,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         dialog.querySelector('h2').textContent = getText(titleKey);
         dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
         toolbar.setAttribute('aria-label',getText('polyrhythm_presets'));
+        renderSlotIntro();
         form.querySelector('[data-unified-label]').textContent=getText('polyrhythm_unified_block_size');
         form.querySelector('[data-shift-label]').textContent=getText('polyrhythm_disable_block_shift');
         form.querySelector('[data-center-blocks-label]').textContent=getText('polyrhythm_center_blocks');

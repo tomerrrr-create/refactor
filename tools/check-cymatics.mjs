@@ -18,8 +18,21 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const target=button;
  await reveal(target);
  const r=await target.boundingBox();await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await page.mouse.move(r.x+r.width/2,r.y+r.height/2-35,{steps:5});await page.mouse.up();await dialog.waitFor({state:'visible'});
- const layout=await dialog.evaluate(d=>{const maps=d.querySelector('.cymatics-maps').getBoundingClientRect(),phase=d.querySelector('.cymatics-phase').getBoundingClientRect(),save=getComputedStyle(d.querySelector('[type=submit]'));return {focus:document.activeElement.id,below:maps.top>=phase.bottom,overflow:d.scrollWidth>d.clientWidth+1,maps:[...d.querySelectorAll('[data-cymatics-map]:not([hidden])')].map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {square:Math.abs(r.width-r.height)<1,icon:!!b.querySelector('svg'),label:b.getAttribute('aria-label'),title:b.title,nameAboveIcon:b.querySelector('.resonance-map-name').getBoundingClientRect().bottom<=b.querySelector('svg').getBoundingClientRect().top&&b.querySelector('.resonance-map-name').textContent===b.title,distinct:s.backgroundColor!==save.backgroundColor};})};});
- assert.equal(layout.focus,'cymaticsSettingsTitle');assert(layout.below&&!layout.overflow);assert.equal(layout.maps.length,7);assert(layout.maps.every(m=>m.square&&m.icon&&m.label&&m.title&&m.nameAboveIcon&&m.distinct),'map symbols below settings are distinct from save');
+ const layout=await dialog.evaluate(d=>{
+  const maps=d.querySelector('.cymatics-maps'),help=d.querySelector('[data-simulation-settings-help]'),settings=d.querySelector('.cracks-settings-body');
+  const ordered=maps.nextElementSibling===help&&help.nextElementSibling===settings;
+  const selected=maps.querySelector('[aria-pressed=true]');
+  return {
+   focus:document.activeElement.id,ordered,overflow:d.scrollWidth>d.clientWidth+1,
+   selectedName:maps.querySelector('.resonance-current-map').textContent===selected.title,
+   maps:[...maps.querySelectorAll('[data-cymatics-map]:not([hidden])')].map(b=>{
+    const r=b.getBoundingClientRect();
+    return Math.abs(r.width-r.height)<1&&!!b.querySelector('svg')&&b.getAttribute('aria-label')===b.title;
+   })
+  };
+ });
+ assert.equal(layout.focus,'cymaticsSettingsTitle');assert(layout.ordered&&!layout.overflow&&layout.selectedName);
+ assert.equal(layout.maps.length,7);assert(layout.maps.every(Boolean),'all seven labeled map symbols sit above the introduction');
  if(!resonanceDragChecked){resonanceDragChecked=true;const input=dialog.locator('#cymaticsFrequency');await input.scrollIntoViewIfNeeded();const r=await input.boundingBox(),value=await input.inputValue(),saved=(await state()).rules,x=r.x+r.width*.85,y=r.y+r.height/2;
   if(config.width<600){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width*.6,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
   else {await page.mouse.move(r.x+r.width*.6,y);await page.mouse.down();await page.mouse.move(x,y,{steps:8});await page.mouse.up();}
@@ -33,7 +46,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await openSettings();await tap(dialog.locator('[data-cymatics-map="'+name+'"]'));if(motion!==undefined)await dialog.locator('#cymaticsPhaseMotion').setChecked(motion);await tap(dialog.locator('[type=submit]'));
  }
  async function paint(col,row){const r=await canvas.boundingBox(),position={x:(col+.5)*r.width/41,y:(row+.5)*r.height/41};if(config.width<600)await canvas.tap({position});else await canvas.click({position});}
- if(!process.env.CYMATICS_THEME_ONLY&&!process.env.CYMATICS_DEFAULT_ONLY){
+ if(!process.env.CYMATICS_THEME_ONLY&&!process.env.CYMATICS_DEFAULT_ONLY&&!process.env.CYMATICS_LAYOUT_ONLY){
   await reveal(button);await page.evaluate(()=>cymaticsTest.drawer());await drawer.waitFor({state:'visible'});assert.equal(await drawer.locator('[data-drawer-evolution]').count(),await page.evaluate(async()=>{const {EVOLUTION_CATALOG}=await import('/js/evolution-drawer-settings.js');return EVOLUTION_CATALOG.length;}));assert.equal(await drawer.locator('[data-drawer-evolution=spiral]').count(),1);assert.equal(await drawer.locator('[data-drawer-slot="15"][data-drawer-evolution=cymatics]').count(),1);await tap(drawer.locator('[data-cancel]'));await drawer.waitFor({state:'hidden'});
  }
  if(!Object.keys(process.env).some(key=>/^CYMATICS_.*_ONLY$/.test(key)))await assign('cymatics');

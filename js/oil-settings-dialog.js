@@ -1,16 +1,13 @@
-import {setFluidExperimentTitle} from './fluid-experiment-icons.js';
 import {createFluidPresetPicker} from './fluid-presets.js';
 import {INITIAL_OIL_RULES,validateOilRules} from './simulations/oil.js';
 
-export function createOilSettingsDialog({getRules,saveRules,getText,getLang,onLanguageChange}){
- const dialog=document.createElement('dialog');
- dialog.id='oilSettingsDialog';
- dialog.className='erosion-settings-dialog ink-settings-dialog oil-settings-dialog';
- dialog.setAttribute('aria-labelledby','oilSettingsTitle');
- dialog.innerHTML='<form><header><h2 id="oilSettingsTitle"></h2><button type="button" data-close>×</button></header><p data-description></p><div data-oil-controls></div><footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>';
- document.body.append(dialog);
+export function createOilSettingsFields({getText,getLang}) {
+ const element=document.createElement('section');
+ element.className='oil-settings-fields';
+ const controlHost=document.createElement('div');
+ controlHost.dataset.oilControls='';
+ element.append(controlHost);
  let draft;
- const controlHost=dialog.querySelector('[data-oil-controls]');
  const presets=createFluidPresetPicker({kind:'oil',showDescriptions:false,getDraft:()=>draft,getLang,getText,onSelect:rules=>{
   draft=rules;
   refreshValues();
@@ -50,13 +47,6 @@ export function createOilSettingsDialog({getRules,saveRules,getText,getLang,onLa
  }
 
  function render(){
-  dialog.dir=getLang()==='he'?'rtl':'ltr';
-  setFluidExperimentTitle(dialog.querySelector('h2'),'oil',getText('help_oil'));
-  dialog.querySelector('[data-description]').textContent=getText('oil_description');
-  dialog.querySelector('[data-close]').setAttribute('aria-label',getText('saveModal_close'));
-  dialog.querySelector('[data-reset]').textContent=getText('evolution_reset_default');
-  dialog.querySelector('[data-cancel]').textContent=getText('gs_modal_cancel');
-  dialog.querySelector('[type=submit]').textContent=getText('gs_modal_save_close');
   for(const {key,label,decrease,increase} of controls){
    label.textContent=getText('oil_'+key);
    decrease.setAttribute('aria-label',getText('pulse_step_decrease')+' · '+label.textContent);
@@ -66,27 +56,11 @@ export function createOilSettingsDialog({getRules,saveRules,getText,getLang,onLa
   refreshValues();
  }
 
- const close=()=>dialog.close();
- dialog.querySelector('[data-close]').onclick=close;
- dialog.querySelector('[data-cancel]').onclick=close;
- dialog.querySelector('[data-reset]').onclick=()=>{
-  draft={...INITIAL_OIL_RULES};
-  refreshValues();
-  presets.sync();
- };
- dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
- dialog.querySelector('form').addEventListener('submit',event=>{
-  event.preventDefault();
-  if(saveRules(validateOilRules(draft))!==false)close();
- });
- onLanguageChange(()=>{if(dialog.open)render();});
  return {
-  open(){
-   draft=validateOilRules(getRules());
-   render();
-   dialog.showModal();
-   dialog.querySelector('h2').tabIndex=-1;
-   dialog.querySelector('h2').focus();
-  }
+  element,
+  render,
+  load(value){ draft=validateOilRules(value); render(); },
+  reset(){ draft={...INITIAL_OIL_RULES}; refreshValues(); presets.sync(); },
+  read(){ return validateOilRules(draft); }
  };
 }

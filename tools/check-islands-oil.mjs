@@ -8,7 +8,7 @@ try{for(const touch of [false,true]){
  await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);Math.random=()=>.25;},touch?'he':'en');
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let source=await readFile(path.join(root,'js/app.js'),'utf8');source=source.replace('      initializeApp();',`window.islandOilTest={
- setup:()=>{stopMacro();pauseLife();resetArmedState();activePaletteIndex=C.PALETTES.findIndex(p=>p.originalName==='Autumn into Winter 264');if(activePaletteIndex<0)activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,currentSortMethod));n=31;restoreSeparatorWidth(0);initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*13+Math.floor(i/n)*7)%paletteLen();t.isGold=i===0;});brushSize=3;brushShape='diamond';symmetryMode='off';selectedColorIndex=paletteLen()-1;selectedColor=palette().at(-1);setBrushMode(true,true);isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
+ setup:()=>{stopMacro();pauseLife();resetArmedState();cycleMemory.clear();activePaletteIndex=C.PALETTES.findIndex(p=>p.originalName==='Autumn into Winter 264');if(activePaletteIndex<0)activePaletteIndex=0;currentSortMethod='luminance';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,currentSortMethod));n=31;restoreSeparatorWidth(0);initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*13+Math.floor(i/n)*7)%paletteLen();t.isGold=i===0;});brushSize=3;brushShape='diamond';symmetryMode='off';selectedColorIndex=paletteLen()-1;selectedColor=palette().at(-1);setBrushMode(true,true);isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');dom.btnStepForward.classList.remove('control-hidden');history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
  state:()=>({n,armed:armedSimulation,session:islandsSession?restoreIslandsSession(islandsSession):null,playing:isLifePlaying,gen:currentGenerationCount,tiles:boardState.map(t=>({k:t.k,v:t.v,isGold:!!t.isGold})),logs:[...artRecipeLog],oilRules:{...oilRules},activity:evolutionTuning.islands.activity}),
  expected:()=>{const s=restoreOilState(islandsSession?.oilState??createOilState(n));return runOilGeneration({n,currentBoardState:structuredClone(boardState),currentPalette:palette(),oilRules:islandsSession?.oilRules??INITIAL_OIL_RULES},s).nextBoardState.map(t=>({k:t.k,v:t.v,isGold:!!t.isGold}));},
  tech:()=>modals.openTechnicianMenu(),
@@ -25,16 +25,16 @@ try{for(const touch of [false,true]){
  // Finish a paced swipe before releasing so Chromium does not fling the page.
  const swipe=async id=>{const r=await page.locator('#'+id).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-65*i/5}]});await page.waitForTimeout(40);}await page.waitForTimeout(120);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-65,{steps:5});await page.mouse.up();}};
  await page.evaluate(()=>islandOilTest.setup());assert.equal(await page.locator('#btnOil').count(),0);
- await tap('btnIslands');assert.equal((await state()).session.islandsVersion,1);assert(await page.locator('#iconIslands').isVisible());assert(!(await page.locator('.islands-oil-icon').isVisible()));
+ await tap('btnIslands');assert.equal((await state()).session.islandsVersion,1);assert(await page.locator('#iconIslands').isVisible());assert(!(await page.locator('#iconIslandsOil').isVisible()));
  await swipe('btnIslands');await page.locator('#islandsTuningDialog').waitFor({state:'visible'});await page.locator('#islandsTuning_activity').fill('0.17');await page.locator('#islandsTuningDialog [type=submit]').click();assert.equal((await state()).activity,.17);
- const original=await state();await tap('btnIslands');assert.equal((await state()).session.mode,'oil');assert.equal((await state()).gen,original.gen);assert.deepEqual((await state()).tiles,original.tiles);assert(await page.locator('.islands-oil-icon').isVisible());assert(!(await page.locator('#iconIslands').isVisible()));
+ const original=await state();await tap('btnIslands');assert.equal((await state()).session.mode,'oil');assert.equal((await state()).gen,original.gen);assert.deepEqual((await state()).tiles,original.tiles);assert(await page.locator('#iconIslandsOil').isVisible());assert(!(await page.locator('#iconIslands').isVisible()));
  await page.locator('#btnIslands').screenshot({path:path.join(artifacts,touch?'oil-icon-he.png':'oil-icon-en.png')});
- await swipe('btnIslands');await page.locator('#oilSettingsDialog').waitFor({state:'visible'});
- assert(!(await page.locator('#islandsTuningDialog').isVisible()));
- assert.equal(await page.locator('#oilSettingsDialog [data-preset]').count(),5);
- assert.equal(await page.locator('#oilSettingsDialog [data-preset=balanced]').getAttribute('aria-pressed'),'true');
- await page.locator('#oilSettingsDialog [data-preset=pearls]').click();
- await page.locator('#oilSettingsDialog [type=submit]').click();
+ await swipe('btnIslands');await page.locator('#islandsTuningDialog').waitFor({state:'visible'});
+ assert(await page.locator('#islandsTuning_activity').isHidden());
+ assert.equal(await page.locator('#islandsTuningDialog [data-preset]').count(),5);
+ assert.equal(await page.locator('#islandsTuningDialog [data-preset=balanced]').getAttribute('aria-pressed'),'true');
+ await page.locator('#islandsTuningDialog [data-preset=pearls]').click();
+ await page.locator('#islandsTuningDialog [type=submit]').click();
  assert.deepEqual((await state()).session.oilRules,{tension:90,drift:5,mobility:25});
  const expected=await page.evaluate(()=>islandOilTest.expected());await tap('btnStepForward');const stepped=await state();assert.deepEqual(stepped.tiles,expected);assert.equal(stepped.session.oilState.frame,1);
  await tap('btnUndo');assert.deepEqual((await state()).tiles,original.tiles);await tap('btnRedo');assert.deepEqual((await state()).session,stepped.session);
@@ -44,9 +44,9 @@ try{for(const touch of [false,true]){
  await tap('btnPlayPauseLife');await page.waitForFunction(()=>islandOilTest.state().gen>=10);const beforeSwitch=await state();
  await tap('btnIslands');assert((await state()).playing);assert.equal((await state()).session.mode,undefined);assert((await state()).gen>=beforeSwitch.gen);const classic=await state();await page.waitForTimeout(70);assert.equal((await state()).session.oilState.frame,classic.session.oilState.frame);
  await tap('btnIslands');assert((await state()).playing);assert.equal((await state()).session.mode,'oil');
- await swipe('btnIslands');await page.locator('#oilSettingsDialog').waitFor({state:'visible'});
- await page.locator('#oilSettingsDialog [data-preset=restless]').click();
- await page.locator('#oilSettingsDialog [type=submit]').click();
+ await swipe('btnIslands');await page.locator('#islandsTuningDialog').waitFor({state:'visible'});
+ await page.locator('#islandsTuningDialog [data-preset=restless]').click();
+ await page.locator('#islandsTuningDialog [type=submit]').click();
  assert((await state()).playing);assert.equal((await state()).session.oilRules.mobility,100);
  await page.waitForTimeout(100);
  // Native brush samples during embedded Oil must replay at the same generations.
