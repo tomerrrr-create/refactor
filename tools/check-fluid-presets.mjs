@@ -50,7 +50,7 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
   const dialog=page.locator(kind==='ink'?'#inkSettingsDialog':'#islandsTuningDialog'),cards=dialog.locator('[data-preset]');
   await open();
   if(kind==='ink'){
-   const glyph=dialog.locator('[data-settings-cycle-intro] [data-preset=whirlpools] svg');
+   const glyph=dialog.locator('[data-settings-cycle-intro] [data-cycle-preset=whirlpools] svg');
    assert.deepEqual(await glyph.locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),paths);
    assert.equal((await dialog.locator('h2').textContent()).trim(),(await toolbar.getAttribute('aria-label')).split(' · ')[0]);
   }
@@ -71,9 +71,10 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
    assert.deepEqual((await state())[kind],initial[kind],'preset selection stays a draft');assert.deepEqual((await state()).board,initial.board);
   }
   const last=FLUID_PRESETS[kind].at(-1),firstKey=Object.keys(last.rules)[0];
-  const firstControl=dialog.locator('#'+kind+'-'+firstKey+(kind==='oil'?'-decrease':''));
-  if(kind==='oil')await(touch?firstControl.tap():firstControl.click());
-  else await firstControl.fill('1');
+  const firstControl=dialog.locator(kind==='oil' ? '#oil-'+firstKey+'-decrease' :
+   '.ink-setting-row:has(#ink-'+firstKey+') [data-step="-1"]');
+  await(touch?firstControl.tap():firstControl.click());
+  if(kind==='ink') assert.equal(await dialog.locator('#ink-'+firstKey).inputValue(),String(last.rules[firstKey]-1));
   assert.equal(await dialog.locator('[data-preset][aria-pressed="true"]').count(),0);
   await dialog.locator('[data-reset]').click();assert.equal(await dialog.locator('[data-preset="'+defaultPreset+'"]').getAttribute('aria-pressed'),'true');
   await dialog.locator('[data-preset="'+last.id+'"]').click();await dialog.locator('[data-cancel]').click();assert.deepEqual((await state())[kind],initial[kind]);

@@ -1,4 +1,5 @@
 import { COLOR_VORTICES_CYCLE, FLUID_PRESETS, createFluidPresetPicker, fluidPresetCopy, matchingFluidPreset } from './fluid-presets.js';
+import { createSettingsRangeStepper } from './settings-range-stepper.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { DEFAULT_INK_PREFERENCES, validateInkRules } from './simulations/ink.js';
@@ -28,11 +29,12 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
     const current = dialog.querySelector('.settings-cycle-current');
     const controls = dialog.querySelector('[data-ink-controls]');
     let draft;
+    const fields = [];
 
     function syncSelection() {
         const preset = matchingFluidPreset('ink', draft);
         for (const button of cycle.children) {
-            button.setAttribute('aria-pressed', String(button.dataset.preset === preset?.id));
+            button.setAttribute('aria-pressed', String(button.dataset.cyclePreset === preset?.id));
         }
         const label = preset ? fluidPresetCopy(preset, getLang())[0] : getText('fluid_preset_custom');
         if (current.textContent !== label) current.textContent = label;
@@ -41,17 +43,12 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
 
     function selectRules(rules) {
         draft = rules;
-        for (const [key, value] of Object.entries(draft)) {
-            const input = dialog.querySelector('#ink-' + key);
-            input.value = value;
-            input.closest('label').querySelector('output').textContent = value + '%';
-        }
-        syncSelection();
+        updateFields();
     }
 
     const presets = createFluidPresetPicker({
         kind: 'ink', getDraft: () => draft, getLang, getText,
-        excludedPresets: COLOR_VORTICES_CYCLE, showDescriptions: false, onSelect: selectRules
+        showDescriptions: false, onSelect: selectRules
     });
     controls.before(presets.element);
 
@@ -61,7 +58,7 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'cycle-slot-button';
-        button.dataset.preset = id;
+        button.dataset.cyclePreset = id;
         button.append(document.querySelector(`#btnColorVortices [data-color-vortices-icon="${id}"]`).cloneNode(true));
         button.onclick = () => {
             selectRules({ ...preset.rules });
@@ -86,28 +83,35 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
         }
 
         presets.render();
-        syncSelection();
-        controls.replaceChildren();
-        for (const key of ['flow', 'swirl', 'viscosity']) {
-            const row = document.createElement('label');
-            row.className = 'ink-setting-row';
-            row.htmlFor = 'ink-' + key;
-            const title = document.createElement('span');
-            title.textContent = getText('ink_' + key);
-            const output = document.createElement('output');
-            output.htmlFor = row.htmlFor;
-            output.textContent = draft[key] + '%';
-            const input = document.createElement('input');
-            Object.assign(input, { id: row.htmlFor, type: 'range', min: 0, max: 100, step: 1, value: draft[key] });
-            input.addEventListener('input', () => {
-                draft[key] = Number(input.value);
-                output.textContent = draft[key] + '%';
-                presets.sync();
-                syncSelection();
-            });
-            row.append(title, output, input);
-            controls.append(row);
+        updateFields();
+    }
+
+    for (const key of ['flow', 'swirl', 'viscosity']) {
+        const row = document.createElement('div');
+        row.className = 'ink-setting-row';
+        const input = document.createElement('input');
+        Object.assign(input, { id: 'ink-' + key, type: 'range', min: 0, max: 100, step: 1 });
+        const label = document.createElement('label');
+        label.id = input.id + '-label';
+        label.htmlFor = input.id;
+        const stepper = createSettingsRangeStepper(input, label, getText);
+        input.addEventListener('input', () => {
+            draft[key] = input.valueAsNumber;
+            updateFields();
+            presets.sync();
+        });
+        row.append(label, stepper.group, input);
+        controls.append(row);
+        fields.push({key, input, label, stepper});
+    }
+
+    function updateFields() {
+        for (const {key, input, label, stepper} of fields) {
+            label.textContent = getText('ink_' + key);
+            input.value = draft[key];
+            stepper.render(true, draft[key] + '%');
         }
+        syncSelection();
     }
 
     const close = () => dialog.close();

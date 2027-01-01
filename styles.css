@@ -2919,7 +2919,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-presets-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) #cracksPresetCustom { font-size:11px; color:#a79774; }
 #cracksSettingsDialog .cracks-preset-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:start; gap:6px; width:min(100%,344px); margin-inline:auto; }
-#cracksSettingsDialog .cracks-presets-panel { padding-top:16px; border-top:1px solid #b89a5726; }
+#cracksSettingsDialog .cracks-growth-panel { padding-top:12px; border-top:1px solid #b89a5726; }
 #cracksSettingsDialog [data-cracks-preset] {
     display:grid; gap:5px; align-content:start; width:100%; min-width:0;
     padding:0; border:0; background:transparent; color:#d5d2c9; font:inherit; cursor:pointer;
@@ -3111,8 +3111,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 #cymaticsSettingsDialog .resonance-map-grid [hidden] { display:none; }
 .resonance-map-option { display:grid; justify-items:center; width:44px; }
-#cymaticsSettingsDialog [data-cymatics-map] { border:1px solid transparent; }
-#cymaticsSettingsDialog [data-cymatics-map][aria-pressed="true"] { border-color:var(--gold); }
 .settings-cycle-selection { display:grid; gap:4px; }
 .settings-cycle-selection[hidden] { display:none; }
 .settings-cycle-mark { color:var(--gold); opacity:1; pointer-events:none; }
@@ -3372,9 +3370,10 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog header { display:flex; justify-content:space-between; align-items:center; gap:16px; }
 .ink-settings-dialog h2 { margin:0; color:#e3c677; font-size:18px; }
 .ink-settings-dialog p:not(.simulation-settings-help-copy,.settings-cycle-current) { color:#b3b8af; line-height:1.6; font-size:13px; }
-.ink-settings-dialog .ink-setting-row { display:grid; text-align:start; grid-template-columns:1fr auto; gap:12px; margin:20px 0; color:#dcded7; }
-.ink-setting-row output { color:#d5aa48; font-variant-numeric:tabular-nums; }
-.ink-setting-row input { grid-column:1 / -1; width:100%; accent-color:#c2a14a; }
+.ink-settings-dialog [data-ink-controls] { margin-block-start:12px; }
+.ink-settings-dialog .ink-setting-row { display:grid; align-items:center; text-align:start; grid-template-columns:minmax(0,1fr) auto; gap:8px; color:#dcded7; }
+.ink-setting-row + .ink-setting-row { border-block-start:1px solid #b28b3626; }
+#inkSettingsDialog .fluid-preset-grid > :last-child { grid-column:1 / -1; }
 .ink-settings-dialog button:where(:not(.preset-cycle-toolbar button)) { min-height:40px; padding:8px 12px; border:1px solid #ffffff20; border-radius:9px; background:#282925; color:#deded5; font:inherit; font-size:13px; cursor:pointer; }
 .ink-settings-dialog button:where(:not(.preset-cycle-toolbar button)):focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
 .ink-settings-dialog button[type=submit] { background:#d5b45d; color:#17160f; border-color:#d5b45d; font-weight:600; }
@@ -4374,6 +4373,14 @@ p.simulation-settings-help-copy {
 .pulse-step-row > span { font-size:14px; }
 :is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value,.cracks-stepper) { display:flex; flex-shrink:0; align-items:center; font-size:14px; }
 :is(.pulse-range-value,.oil-range-value,.network-range-value,.cracks-stepper) output { inline-size:5ch; color:var(--gold); text-align:center; font-variant-numeric:tabular-nums; }
+.settings-range-stepper[hidden], .tuning-field > :is(input,output)[hidden], .tuning-growth-controls output[hidden], .ink-setting-row input[hidden] { display:none; }
+.settings-range-stepper { justify-self:end; }
+.settings-range-stepper output { inline-size:auto; min-inline-size:5ch; font-size:14px; }
+.settings-range-stepper button { touch-action:manipulation; }
+.evolution-tuning-dialog[data-compact-pattern] .tuning-field > .settings-range-stepper output { font-size:14px; }
+.tuning-field:has(.settings-range-stepper:not([hidden])) > label { grid-area:1 / 1; }
+.tuning-field > .settings-range-stepper { grid-area:1 / 2; }
+.tuning-field:has(.settings-range-stepper:not([hidden])) .tuning-growth-controls { grid-area:2 / 1 / 3 / -1; justify-self:start; }
 .pulse-range-value output.is-negative { color:#fff; }
 :is(.pulse-range-value,.oil-range-value,.polyrhythm-stepper,.network-range-value,.cracks-stepper) button { min-width:44px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; }
 .pulse-range-value [data-flip] { touch-action:manipulation; user-select:none; -webkit-touch-callout:none; border-radius:6px; }

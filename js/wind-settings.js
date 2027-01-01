@@ -105,10 +105,10 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
     const fields = new Map();
     for (const [field, min, max, step] of [['speed', .25, 3, .25], ['range', .15, 1, .05], ['colorSpan', .25, 3, .25], ['strength', .25, 3, .25], ['trail']]) {
         const row = document.createElement('div'); row.className = 'wind-settings-field';
-        row.innerHTML = `<label for="wind_${field}"></label><output for="wind_${field}"></output><input id="wind_${field}"/><p id="wind_${field}_note"></p>`;
+        row.innerHTML = `<label for="wind_${field}"></label><output for="wind_${field}"></output><input id="wind_${field}"/>${field === 'trail' ? '<p id="wind_trail_note"></p>' : ''}`;
         const input = row.querySelector('input'); input.type = field === 'trail' ? 'checkbox' : 'range';
         if (field !== 'trail') Object.assign(input, { min, max, step });
-        input.setAttribute('aria-describedby', `wind_${field}_note`);
+        if (field === 'trail') input.setAttribute('aria-describedby', 'wind_trail_note');
         input.addEventListener('input', () => { if (draft) { draft[field] = field === 'trail' ? input.checked : Number(input.value); draft.modes[draft.mode][field] = draft[field]; render(); } });
         fields.set(field, { row, input }); dialog.querySelector('.wind-settings-fields').append(row);
     }
@@ -137,7 +137,7 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
             row.hidden = Boolean(draft && (field === 'colorSpan' && draft.mode !== 'paint' || field === 'strength' && draft.mode === 'paint'));
             input.disabled = row.hidden;
             row.querySelector('label').textContent = getText('wind_' + field);
-            row.querySelector('p').textContent = getText('wind_' + field + '_note');
+            if (field === 'trail') row.querySelector('p').textContent = getText('wind_trail_note');
             if (!draft) continue;
             if (field === 'trail') { input.checked = draft.trail; row.querySelector('output').hidden = true; }
             else {

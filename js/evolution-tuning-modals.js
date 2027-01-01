@@ -1,4 +1,5 @@
 import { createOilSettingsFields } from './oil-settings-dialog.js';
+import { createSettingsRangeStepper } from './settings-range-stepper.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { INITIAL_EVOLUTION_TUNING, EVOLUTION_TUNING_LIMITS } from './evolution-tuning.js';
@@ -185,16 +186,19 @@ export function initializeEvolutionTuningModals(app) {
                     button.setAttribute('aria-pressed', String(Boolean(selected)));
                 }
             }
-            for (const [field, { row, label, note, input, output, autoToggle, autoText }] of fields) {
+            const stepperMode = mode === 'apollonian' || mode === 'voronoi';
+            for (const [field, { row, label, note, input, output, stepper, autoToggle, autoText }] of fields) {
                 row.hidden = Boolean(definition.modeDefaults && field !== 'colorAdvance' && !Object.hasOwn(modeDefaults ?? {}, field));
                 if (brightness) row.hidden = field !== (mode === 'contrast' ? 'contrast' : 'smoothing');
                 if (row.hidden) continue;
                 label.textContent = app.getText('tuning_' + field);
-                note.hidden = compact && field !== 'branchStart';
-                if (note.hidden) input.removeAttribute('aria-describedby');
-                else {
-                    note.textContent = app.getText('tuning_' + field + '_note');
-                    input.setAttribute('aria-describedby', note.id);
+                if (note) {
+                    note.hidden = compact && field !== 'branchStart';
+                    if (note.hidden) input.removeAttribute('aria-describedby');
+                    else {
+                        note.textContent = app.getText('tuning_' + field + '_note');
+                        input.setAttribute('aria-describedby', note.id);
+                    }
                 }
                 if (!draft) continue;
                 let value = draft[field];
@@ -211,6 +215,10 @@ export function initializeEvolutionTuningModals(app) {
                 input.value = value;
                 output.value = format(field, value, app.getText);
                 input.setAttribute('aria-valuetext', output.value);
+                if (stepper) {
+                    output.hidden = stepperMode;
+                    stepper.render(stepperMode, output.value);
+                }
             }
         }
         for (const value of definition.modes ?? []) {
@@ -257,7 +265,7 @@ export function initializeEvolutionTuningModals(app) {
         for (const field of definition.fields) {
             const row = document.createElement('div'); row.className = 'tuning-field';
             const id = `${simulation}Tuning_${field}`;
-            row.innerHTML = `<label for="${id}"></label><output for="${id}"></output><input id="${id}" type="range"/><p id="${id}Note"></p>`;
+            row.innerHTML = `<label for="${id}"></label><output for="${id}"></output><input id="${id}" type="range"/>${dla ? '' : `<p id="${id}Note"></p>`}`;
             const [min, max, step] = (definition.limits ?? EVOLUTION_TUNING_LIMITS[simulation])[field];
             const input = row.querySelector('input');
             Object.assign(input, { min, max, step });
@@ -275,6 +283,12 @@ export function initializeEvolutionTuningModals(app) {
                     draft.growthSpeedAuto = nodes.autoToggle.checked;
                     render();
                 });
+            }
+            if (patterns && ['growthSpeed', 'circleMinimum', 'seedDensity', 'crystalEdges', 'colorAdvance'].includes(field)) {
+                nodes.label.id = id + 'Label';
+                nodes.stepper = createSettingsRangeStepper(input, nodes.label, app.getText);
+                nodes.input.before(nodes.stepper.group);
+                nodes.stepper.render(false);
             }
             fields.set(field, nodes);
             input.addEventListener('input', () => { if (draft) { draft[field] = Number(input.value); render(); } });

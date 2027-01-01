@@ -43,15 +43,15 @@ export function createCracksSettingsDialog(app) {
         <p class="settings-cycle-current" aria-live="polite"></p>
       </section>
       <div class="cracks-settings-body">
+        <section class="cracks-settings-panel cracks-presets-panel" aria-labelledby="cracksPresetsTitle">
+          <div class="cracks-presets-heading"><h3 id="cracksPresetsTitle"></h3><span id="cracksPresetCustom" role="status"></span></div>
+          <div class="cracks-preset-grid" role="group" aria-labelledby="cracksPresetsTitle">${CRACKS_GROWTH_PRESETS.map(p=>`<button type="button" data-cracks-preset="${p.id}" aria-pressed="false" style="--preset-ink:${presetArt[p.id].ink}"><span class="cracks-preset-symbol"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${presetArt[p.id].path}"/></svg></span><span class="cracks-preset-name"></span></button>`).join('')}</div>
+        </section>
         <section class="cracks-settings-panel cracks-growth-panel">
           ${growthControls.map(stepperMarkup).join('')}
         </section>
         <section class="cracks-settings-panel cracks-material-panel" aria-labelledby="cracksMaterialStrengthLabel">
           ${stepperMarkup(materialControl)}
-        </section>
-        <section class="cracks-settings-panel cracks-presets-panel" aria-labelledby="cracksPresetsTitle">
-          <div class="cracks-presets-heading"><h3 id="cracksPresetsTitle"></h3><span id="cracksPresetCustom" role="status"></span></div>
-          <div class="cracks-preset-grid" role="group" aria-labelledby="cracksPresetsTitle">${CRACKS_GROWTH_PRESETS.map(p=>`<button type="button" data-cracks-preset="${p.id}" aria-pressed="false" style="--preset-ink:${presetArt[p.id].ink}"><span class="cracks-preset-symbol"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${presetArt[p.id].path}"/></svg></span><span class="cracks-preset-name"></span></button>`).join('')}</div>
         </section>
       </div>
       <footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer>

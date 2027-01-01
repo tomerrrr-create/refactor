@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '9c1aa5159f00b578d10c';
+const VERSION = '2a1bf262dad6eb0c060a';
 const ASSETS = [
     "./",
     "./index.html",
@@ -77,6 +77,7 @@ const ASSETS = [
     "./js/separator-cycle.js",
     "./js/separator-recording.js",
     "./js/settings-import-transition.js",
+    "./js/settings-range-stepper.js",
     "./js/sim-init-settings.js",
     "./js/simulation-settings-help-copy.js",
     "./js/simulation-settings-help.js",

@@ -183,7 +183,9 @@ try {
         const dynamicKeys = Object.keys(copy).filter(key=>key.startsWith('magnet_') || key.endsWith('Rotation') ||
             ['golden-waves','corners','recursive','bloom','circular-turbine2','circular-left','circular-a','circular-tornado','circular-black_hole',
                 'contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
-        const keys = finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
+        const polishOnly = process.env.SETTINGS_HELP_POLISH_ONLY === '1';
+        const keys = polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
+            finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
             process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
             process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy).filter(key=>!dynamicKeys.includes(key)), 'wind'];
         const screenshotKeys = [...cycleKeys];
@@ -274,15 +276,23 @@ try {
                 if (key==='ink') {
                     assert.equal(await row.locator('button').count(),3);
                     assert.equal(await dialog.locator('[data-preset]').count(),5);
-                    await choose('[data-preset=thick]');
+                    await choose('[data-cycle-preset=thick]');
                     assert.equal(await currentHelp(),'ink-thick');
                     assert.equal(await dialog.locator('#ink-viscosity').inputValue(),'100');
+                    const viscosity = dialog.locator('.ink-setting-row:has(#ink-viscosity)');
+                    assert(await viscosity.locator('[data-step="1"]').isDisabled());
+                    await tap(viscosity.locator('[data-step="-1"]'));
+                    assert.equal(await viscosity.locator('output').textContent(),'99%');
+                    await tap(viscosity.locator('[data-step="1"]'));
+                    assert.equal(await dialog.locator('[data-preset=thick]').getAttribute('aria-pressed'),'true');
+                    assert.equal(await dialog.locator('input[type=range]:visible').count(),0);
                 }
                 if (key==='wind') {
                     await choose('[data-mode=ripple]');
                     assert.equal(await currentHelp(),'wind-ripple');
                     assert.equal(await note.locator('.simulation-settings-help-copy').textContent(),translations.wind_mode_ripple_note[lang]);
                     assert(await dialog.locator('#wind_strength').isVisible());
+                    assert.equal(await dialog.locator('.wind-settings-field:has(input[type=range]) p').count(),0);
                     await choose('[data-mode=displace]');
                     assert.equal(await currentHelp(),'wind-displace');
                 }
@@ -348,7 +358,24 @@ try {
                     assert.equal(await cycle.locator('svg').count(),1);
                     assert.equal(await cycle.locator('button').count(),0);
                     if (key==='apollonian' || key==='voronoi') {
-                        assert(await form.locator('#fibonacciTuning_'+(key==='voronoi'?'seedDensity':'circleMinimum')).isVisible());
+                        assert.equal(await form.locator('input[type=range]:visible').count(),0);
+                        assert.equal(await form.locator('.settings-range-stepper:visible').count(),4);
+                        const growth = form.locator('.tuning-field:has(#fibonacciTuning_growthSpeed)');
+                        const auto = growth.locator('[data-growth-auto]');
+                        if (!(await auto.isChecked())) await tap(auto);
+                        assert(await growth.locator('[data-step="1"]').isDisabled());
+                        await tap(auto);
+                        for (const row of await form.locator('.tuning-field:has(.settings-range-stepper:visible)').all()) {
+                            const input = row.locator('input[type=range]');
+                            const start = Number(await input.inputValue());
+                            const step = Number(await input.getAttribute('step'));
+                            const plus = row.locator('[data-step="1"]');
+                            const delta = await plus.isEnabled() ? 1 : -1;
+                            await tap(row.locator(`[data-step="${delta}"]`));
+                            assert.equal(Number(await input.inputValue()),start + delta * step);
+                            await tap(row.locator(`[data-step="${-delta}"]`));
+                            assert.equal(Number(await input.inputValue()),start);
+                        }
                         assert(!(await form.locator('#fibonacciTuning_tileSize').isVisible()));
                     }
                 }
@@ -356,6 +383,14 @@ try {
             if (key === 'polyrhythm' || key === 'polyrhythmCircles') {
                 const form = page.locator('#polyrhythmSettingsDialog form');
                 const isCircle = key === 'polyrhythmCircles';
+                assert.equal(await form.locator('input[type=range]').count(),0);
+                const perimeter = form.locator('#polyrhythm-perimeterWidth');
+                const stepper = form.locator('.polyrhythm-number-row:has(#polyrhythm-perimeterWidth)');
+                const value = Number(await perimeter.inputValue());
+                const delta = await stepper.locator('[data-step="1"]').isEnabled() ? 1 : -1;
+                await tap(stepper.locator(`[data-step="${delta}"]`));
+                assert.equal(Number(await perimeter.inputValue()),value + delta * Number(await perimeter.getAttribute('step')));
+                await tap(stepper.locator(`[data-step="${-delta}"]`));
                 const before=await page.evaluate(()=>simulationHelpTest.rhythmState());
                 const toolbar=form.locator('.polyrhythm-cycle-toolbar');
                 const offsets=await toolbar.locator('.polyrhythm-cycle-item:visible').evaluateAll(items=>items.map(item=>{
@@ -447,6 +482,7 @@ try {
                         return mode;
                     },
                     dla:async () => {
+                        assert.equal(await panel.locator('#dlaTuning_batchSizeNote').count(),0);
                         assert.equal(await toolbar.locator('button svg').count(),2);
                         const mode = before.settings === 'genetics' ? 'no-genetics' : 'genetics';
                         const button = toolbar.locator(`[data-mode="${mode}"]`);
@@ -466,6 +502,7 @@ try {
                         assert.equal(await panel.locator('.cracks-stepper').count(),4);
                         assert.equal(await panel.locator('input[type=range]').count(),0);
                         assert.equal(await panel.locator('.cracks-preset-name:visible').count(),5);
+                        assert.equal(await panel.locator('.cracks-settings-body > section').first().getAttribute('aria-labelledby'),'cracksPresetsTitle');
                         const dimensions = () => panel.evaluate(form=>{
                             const dialog = form.closest('dialog');
                             const body = form.querySelector('.cracks-settings-body');
@@ -508,6 +545,15 @@ try {
                         const mark = toolbar.locator('input[data-resonance-cycle=heart]');
                         if (!(await mark.isChecked())) await tap(mark.locator('xpath=..'));
                         assert.equal(await toolbar.locator('[data-cymatics-map=cosmic]').getAttribute('aria-pressed'),'true');
+                        const resonanceButton = toolbar.locator('[data-cymatics-map=cosmic]');
+                        const style = await resonanceButton.evaluate(button=>{
+                            const computed=getComputedStyle(button);
+                            return {cycle:button.classList.contains('cycle-slot-button'),border:computed.borderTopWidth};
+                        });
+                        assert.deepEqual(style,{cycle:true,border:'0px'});
+                        assert.equal(await toolbar.locator('[data-cymatics-map][aria-pressed="true"]').count(),1);
+                        assert.equal(await panel.locator('#cymaticsFrequency').getAttribute('type'),'range');
+                        assert.equal(await panel.locator('#cymaticsStrength').getAttribute('type'),'range');
                         return {version:6,cycle:[...new Set([...before.settings.cycle,7])]};
                     }
                 }[key];
@@ -610,6 +656,7 @@ try {
                     await choose('[data-nudge-mode=nudgeBrighter]','nudgeBrighter');
                 } else {
                     await choose('[data-mode=living-h]','treeLush');
+                    assert.equal(await dialog.locator('.settings-cycle-current').textContent(),translations['tree_mode_living-h'][lang]);
                     await tap(dialog.locator('[data-tree-preset]').last());
                     await choose('[data-mode=living-f]','treeRegular');
                     await tap(dialog.locator('[data-tree-preset]').last());
@@ -656,7 +703,7 @@ try {
 
         await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
         await open('spiral');
-        if (!finalOnly) {
+        if (!finalOnly && !polishOnly) {
             const geom = help('spiral');
             const row = geom.locator('xpath=preceding-sibling::*[1]');
             await tap(row.locator('[data-method=radial]'));
@@ -684,7 +731,7 @@ try {
             await page.evaluate(()=>simulationHelpTest.expandedGeometric(false));
 
         }
-        if (!finalOnly && !process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
+        if (!finalOnly && !polishOnly && !process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
             ['wind',null,'windSettingsDialog','wind_settings'],
             ['tree','classic','treeSettingsDialog','help_tree'],
             ['tree','living-f','treeSettingsDialog','help_tree'],
