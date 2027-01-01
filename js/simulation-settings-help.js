@@ -4,12 +4,12 @@ import { renderSimulationSettingsPreview } from './simulation-settings-preview.j
 
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
 const COLLAPSIBLE_HELP = new Set(['gameOfLife', 'sandpile', 'pulseSparks', 'network', 'dla', 'contour', 'cymatics',
-    'crystal', 'polyrhythm', 'magnet']);
+    'crystal', 'polyrhythm', 'magnet', 'brightness', 'islands', 'erosion', 'gravitationalSort', 'nudgeBrighter', 'tree']);
 const TARGETS = {
     dlaTuningTitle: 'dla',
     cracksSettingsTitle: 'contour',
     golSettingsTitle: 'gameOfLife',
-    brightnessEvoTuningTitle: 'brightnessEvo',
+    brightnessEvoTuningTitle: 'brightness',
     islandsTuningTitle: 'islands',
     spiralSettingsTitle: 'spiral',
     magnetSettingsTitle: 'magnet',
@@ -26,7 +26,6 @@ const TARGETS = {
     fibonacciTuningTitle: 'crystal',
     treeSettingsTitle: 'tree',
     pulseSettingsTitle: 'pulseSparks',
-    oilSettingsTitle: 'oil',
     vorticesCycleTitle: 'vorticesCycle',
     contourSettingsTitle: 'contourAction',
     windSettingsTitle: 'wind',
@@ -83,30 +82,7 @@ function renderHelp(card) {
 function renderCopy(note, key) {
     const copy = simulationSettingsHelpCopy[key];
     const lang = getCurrentLang();
-    const text = key === 'wind' ? getText('wind_mode_paint_note') : copy[lang] ?? copy.en;
-    note.textContent = text;
-    if (key !== 'brightnessEvo') return;
-
-    const source = document.querySelector('#btnBrightnessEvo > svg');
-    const [brightness, contrast] = text.split('\n');
-    note.replaceChildren();
-    for (const [mode, description] of [['brightness', brightness], ['contrast', contrast]]) {
-        const row = document.createElement('span');
-        row.className = 'simulation-settings-help-mode';
-        const icon = source.cloneNode(false);
-        icon.removeAttribute('style');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.setAttribute('focusable', 'false');
-        const glyph = source.querySelector(`[data-brightness-icon="${mode}"]`);
-        const shape = glyph.cloneNode(false);
-        shape.append(...Array.from(glyph.children, child => child.cloneNode(true)));
-        icon.append(shape);
-        const label = document.createElement('span');
-        label.textContent = description;
-        row.append(icon, label);
-        if (note.hasChildNodes()) note.append('\n');
-        note.append(row);
-    }
+    note.textContent = key === 'wind' ? getText('wind_mode_paint_note') : copy[lang] ?? copy.en;
 }
 
 export function setSimulationSettingsHelp(dialog, key) {
@@ -114,11 +90,6 @@ export function setSimulationSettingsHelp(dialog, key) {
     if (!note || note.dataset.simulationSettingsHelp === key) return;
     note.dataset.simulationSettingsHelp = key;
     renderHelp(note);
-}
-
-export function setTreeSettingsPreview(dialog, mode) {
-    const preview = dialog.querySelector('.simulation-settings-preview');
-    if (preview) renderSimulationSettingsPreview(preview, 'tree', mode === 'living-h' ? 'tree-lush' : 'tree-regular');
 }
 
 function updateHelpDescription({card, note, dialog}) {

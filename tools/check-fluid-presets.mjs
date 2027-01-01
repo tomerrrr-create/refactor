@@ -21,7 +21,7 @@ try{for(const [lang,touch] of [['en',false],['he',true],['ru',false],['nl',true]
  play:togglePlayPauseLife,replay:text=>{pauseLife();macroQueue=parseMacroText(text);currentMacroStep=0;pendingMacroPalette=null;isMacroLoaded=true;playMacro();},done:()=>!isMacroPlaying&&!isLifePlaying&&!isMacroLoaded
  };initializeApp().then(()=>fluidTest.ready=true);`);
  for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
- source=source.replace('        networkSettingsUI=createNetworkSettingsDialog','        fluidTest.openOil=()=>oilSettingsUI.open();networkSettingsUI=createNetworkSettingsDialog');
+ source=source.replace('        networkSettingsUI=createNetworkSettingsDialog','        fluidTest.openOil=()=>modals.openIslandsSettingsModal();networkSettingsUI=createNetworkSettingsDialog');
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));
  await page.goto(base);await page.waitForFunction(()=>window.fluidTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  const state=()=>page.evaluate(()=>fluidTest.state());

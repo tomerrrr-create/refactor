@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '8bc3519c23d365d178a1';
+const VERSION = '9c24d7f9a63d9c4b9c02';
 const ASSETS = [
     "./",
     "./index.html",
@@ -197,6 +197,10 @@ const ASSETS = [
     "./icons/settings-help/dla-before.webp",
     "./icons/settings-help/erosion-after.webp",
     "./icons/settings-help/erosion-before.webp",
+    "./icons/settings-help/erosion-forward-after.webp",
+    "./icons/settings-help/erosion-forward-before.webp",
+    "./icons/settings-help/erosion-sideways-after.webp",
+    "./icons/settings-help/erosion-sideways-before.webp",
     "./icons/settings-help/fibonacci-after.webp",
     "./icons/settings-help/fibonacci-before.webp",
     "./icons/settings-help/fibonacci-waves-after.webp",
@@ -205,6 +209,9 @@ const ASSETS = [
     "./icons/settings-help/geometric-before.webp",
     "./icons/settings-help/gravity-after.webp",
     "./icons/settings-help/gravity-before.webp",
+    "./icons/settings-help/gravity-center-after.webp",
+    "./icons/settings-help/gravity-center-before.webp",
+    "./icons/settings-help/gravity-line-after.webp",
     "./icons/settings-help/ink-swirl-after.webp",
     "./icons/settings-help/ink-swirl-before.webp",
     "./icons/settings-help/islands-after.webp",
@@ -222,6 +229,7 @@ const ASSETS = [
     "./icons/settings-help/network-after.webp",
     "./icons/settings-help/network-before.webp",
     "./icons/settings-help/nudge-after.webp",
+    "./icons/settings-help/nudge-backward-after.webp",
     "./icons/settings-help/nudge-before.webp",
     "./icons/settings-help/octagonal-after.webp",
     "./icons/settings-help/octagonal-before.webp",

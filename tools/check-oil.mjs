@@ -28,7 +28,7 @@ try{for(const touch of [false,true]){
   }else{
    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-40,{steps:5});await page.mouse.up();
   }
-  await page.locator('#oilSettingsDialog').waitFor({state:'visible'});
+  await page.locator('#islandsTuningDialog').waitFor({state:'visible'});
  };
  const output=key=>page.locator('#oil-'+key);
  const setOilValue=async(key,value)=>{
@@ -42,8 +42,8 @@ try{for(const touch of [false,true]){
  await boot(false);
  if(process.env.OIL_SETTINGS_ONLY){
   await page.evaluate(()=>oilTest.setup());await chooseOil();await open();
-  const dialog=page.locator('#oilSettingsDialog');
-  assert.equal(await dialog.locator('input[type=range]').count(),0);
+  const dialog=page.locator('#islandsTuningDialog');
+  assert.equal(await dialog.locator('input[type=range]:visible').count(),0);
   assert.deepEqual(await dialog.locator('[data-preset]').evaluateAll(cards=>cards.map(card=>card.children.length)),[1,1,1,1,1]);
   assert.equal(await dialog.locator('.oil-setting-row').count(),3);
   for(const [key,value] of Object.entries({tension:80,drift:20,mobility:70})){
@@ -52,22 +52,22 @@ try{for(const touch of [false,true]){
    await tap('#oil-'+key+'-decrease');
    assert.equal(await output(key).textContent(),value+'%');
   }
-  await tap('#oilSettingsDialog [data-preset=rounded]');
+  await tap('#islandsTuningDialog [data-preset=rounded]');
   assert(await page.locator('#oil-tension-increase').isDisabled());
   assert(await page.locator('#oil-drift-decrease').isDisabled());
   await tap('#oil-tension-decrease');
   assert.equal(await output('tension').textContent(),'99%');
   assert.equal(await dialog.locator('[data-preset][aria-pressed=true]').count(),0);
-  await tap('#oilSettingsDialog [data-reset]');
+  await tap('#islandsTuningDialog [data-reset]');
   assert.equal(await output('tension').textContent(),'80%');
   assert.equal(await dialog.locator('[data-preset=balanced]').getAttribute('aria-pressed'),'true');
   await page.screenshot({path:path.join(artifacts,touch?'touch-settings.png':'desktop-settings.png'),animations:'disabled'});
-  await tap('#oilSettingsDialog [data-cancel]');
+  await tap('#islandsTuningDialog [data-cancel]');
   assert.equal((await state()).personal.tension,80);
-  await open();await tap('#oil-mobility-increase');await tap('#oilSettingsDialog [type=submit]');
+  await open();await tap('#oil-mobility-increase');await tap('#islandsTuningDialog [type=submit]');
   assert.equal((await state()).personal.mobility,71);
   await open();assert.equal(await output('mobility').textContent(),'71%');
-  await tap('#oilSettingsDialog [data-cancel]');
+  await tap('#islandsTuningDialog [data-cancel]');
   assert.deepEqual(errors,[]);
   console.log('PASS native settings',touch);
   await context.close();continue;
@@ -76,11 +76,11 @@ try{for(const touch of [false,true]){
  await page.evaluate(()=>oilTest.setup());await chooseOil();
  const before=await state();await tap('#btnStepForward');const stepped=await state();assert.equal(stepped.runtime.frame,1);await tap('#btnUndo');assert.deepEqual((await state()).tiles,before.tiles);assert.equal((await state()).runtime,null);await tap('#btnRedo');assert.deepEqual((await state()).runtime,stepped.runtime);
  const firstRecipe=(await state()).logs.join('\n');const firstPlayed=await replay(firstRecipe);assert.deepEqual(firstPlayed.tiles,stepped.tiles);assert.deepEqual(firstPlayed.runtime,stepped.runtime);
- await open();await setOilValue('tension',90);await page.locator('#oilSettingsDialog [data-cancel]').click();assert.equal((await state()).personal.tension,80);
+ await open();await setOilValue('tension',90);await page.locator('#islandsTuningDialog [data-cancel]').click();assert.equal((await state()).personal.tension,80);
  await tap('#btnPlayPauseLife');await page.waitForFunction(()=>oilTest.state().gen>=15);
  const rect=await page.locator('#boardCanvas').boundingBox(),a={x:rect.x+rect.width*.3,y:rect.y+rect.height*.4},b={x:rect.x+rect.width*.65,y:rect.y+rect.height*.55};
  if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:a.x+(b.x-a.x)*i/6,y:a.y+(b.y-a.y)*i/6}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:6});await page.mouse.up();}
- await tap('#btnCycleSort');await open();await setOilValue('tension',90);await setOilValue('drift',35);await page.locator('#oilSettingsDialog [type=submit]').click();assert((await state()).playing);assert.equal((await state()).personal.tension,90);await page.waitForTimeout(120);await tap('#btnPlayPauseLife');const live=await state();assert(live.logs.some(line=>line.includes('DRAW_STROKE')));assert(live.logs.some(line=>line.includes('SIMULATION_RULES')&&line.includes('"tension":90')));
+ await tap('#btnCycleSort');await open();await setOilValue('tension',90);await setOilValue('drift',35);await page.locator('#islandsTuningDialog [type=submit]').click();assert((await state()).playing);assert.equal((await state()).personal.tension,90);await page.waitForTimeout(120);await tap('#btnPlayPauseLife');const live=await state();assert(live.logs.some(line=>line.includes('DRAW_STROKE')));assert(live.logs.some(line=>line.includes('SIMULATION_RULES')&&line.includes('"tension":90')));
  const liveRecipe=live.logs.join('\n');await tap('#btnUndo');await tap('#btnRedo');assert.deepEqual((await state()).tiles,live.tiles);assert.deepEqual((await state()).runtime,live.runtime);const recipe=(await state()).logs.join('\n');const played=await replay(recipe);assert.deepEqual(played.tiles,live.tiles);assert.deepEqual(played.runtime,live.runtime);
  assert.deepEqual((await replay(liveRecipe)).tiles,live.tiles,'unresolved live replay is exact too');
  const project=await page.evaluate(()=>oilTest.project());await tap('#btnStepForward');await page.evaluate(p=>oilTest.restore(p),JSON.parse(JSON.stringify(project)));assert.deepEqual((await state()).runtime,project.islandsState.oilState);assert.deepEqual((await state()).tiles,live.tiles);
@@ -88,10 +88,10 @@ try{for(const touch of [false,true]){
  await chooseOil();await tap('#btnIslands');assert.equal((await state()).armed,null);
  await chooseOil();assert.equal((await state()).runtime,null);
  const mixed=await state();const mixedPlayed=await replay(mixed.logs.join('\n'));assert.deepEqual(mixedPlayed.tiles,mixed.tiles);assert.deepEqual(mixedPlayed.runtime,mixed.runtime);
- await open();await page.screenshot({path:path.join(artifacts,touch?'touch-settings.png':'desktop-settings.png')});await page.locator('#oilSettingsDialog [data-cancel]').click();
+ await open();await page.screenshot({path:path.join(artifacts,touch?'touch-settings.png':'desktop-settings.png')});await page.locator('#islandsTuningDialog [data-cancel]').click();
  // Visual sample begins with the user's existing pigments, rather than a generated object.
  await page.evaluate(()=>{oilTest.visual();});await chooseOil();await page.screenshot({path:path.join(artifacts,touch?'touch-before.png':'desktop-before.png')});await page.evaluate(()=>oilTest.stepMany(900));await page.waitForTimeout(400);await page.locator('#boardCanvas').screenshot({path:path.join(artifacts,touch?'touch-canvas.png':'desktop-canvas.png')});await page.screenshot({path:path.join(artifacts,touch?'touch-after.png':'desktop-after.png')});
  await page.evaluate(()=>{oilTest.setup();});await chooseOil();await page.evaluate(()=>oilTest.resize(59));await tap('#btnStepForward');assert.equal((await state()).runtime.n,59);const resized=await state();const resizedPlayed=await replay(resized.logs.join('\n'));assert.deepEqual(resizedPlayed.tiles,resized.tiles);assert.deepEqual(resizedPlayed.runtime,resized.runtime);
- await open();await setOilValue('tension',90);await page.locator('#oilSettingsDialog [type=submit]').click();await page.evaluate(()=>oilTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.tension,90);
+ await open();await setOilValue('tension',90);await page.locator('#islandsTuningDialog [type=submit]').click();await page.evaluate(()=>oilTest.tech());if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await tap('[data-profile-dot="0"]');await tap('#btnProfileSave');await boot(true);assert.equal((await state()).personal.tension,90);
  assert.deepEqual(errors,[]);console.log('PASS',JSON.stringify({touch,button:true,settings:true,nativePainting:true,sorting:true,undoRedo:true,macro:true,project:true,profile:true}));await context.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

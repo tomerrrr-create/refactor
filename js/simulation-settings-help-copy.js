@@ -23,12 +23,6 @@ export const simulationSettingsHelpCopy = {
         "ru": "Живые соседи определяют, какие клетки рождаются, выживают или исчезают. Новые клетки наследуют цвет от соседей.",
         "nl": "Levende buren bepalen welke cellen ontstaan, overleven of verdwijnen. Nieuwe cellen erven kleur van hun buren."
     },
-    "brightnessEvo": {
-        "he": "בהירות מקרבת גוונים שכנים ומרככת גבולות.\nניגודיות מרחיקה אותם ומחדדת את הגבולות.",
-        "en": "Brightness brings neighboring shades closer for softer edges.\nContrast pulls them apart for sharper edges.",
-        "ru": "Яркость сближает соседние оттенки и смягчает границы.\nКонтраст усиливает разницу и делает границы резче.",
-        "nl": "Helderheid brengt naburige tinten dichter bij elkaar en verzacht randen.\nContrast vergroot het verschil en verscherpt randen."
-    },
     "islands": {
         "he": "תאים מאמצים צבע משכניהם. איי הצבע גדלים, מתחברים ומשנים את קווי החוף שלהם.",
         "en": "Cells borrow color from their neighbors. Islands of color grow, join and reshape their shores.",
@@ -84,10 +78,10 @@ export const simulationSettingsHelpCopy = {
         "nl": "Kleuren verzamelen zich langs de stille lijnen van een staande golf. Verander de golf en het patroon verandert mee."
     },
     "nudgeBrighter": {
-        "he": "בכל דור הצבעים זזים צעד קדימה או אחורה בפלטה. הצורות נשארות במקומן.",
-        "en": "Each generation shifts colors one step forward or back in the palette. The shapes stay put.",
-        "ru": "В каждом поколении цвета сдвигаются на один шаг вперёд или назад по палитре. Формы остаются на месте.",
-        "nl": "Elke generatie schuiven kleuren één stap vooruit of achteruit in het palet. De vormen blijven op hun plek."
+        "he": "בכל דור הצבעים זזים צעד קדימה בפלטה. הצורות נשארות במקומן.",
+        "en": "Each generation shifts colors one step forward in the palette. The shapes stay put.",
+        "ru": "В каждом поколении цвета сдвигаются на один шаг вперёд по палитре. Формы остаются на месте.",
+        "nl": "Elke generatie schuiven kleuren één stap vooruit in het palet. De vormen blijven op hun plek."
     },
     "ink": {
         "he": "הצבעים נמתחים ומסתחררים כמו דיו בזרם. ציור תוך כדי ניגון מוסיף תנועה למערבולות.",
@@ -214,5 +208,59 @@ export const simulationSettingsHelpCopy = {
         "en": "Contours reveal the edges between colors.",
         "ru": "Контуры проявляют границы между цветами.",
         "nl": "Contourlijnen maken kleurovergangen zichtbaar."
+    },
+    "brightness": {
+        "he": "בהירות מקרבת גוונים שכנים ומרככת גבולות.",
+        "en": "Brightness brings neighboring shades closer for softer edges.",
+        "ru": "Яркость сближает соседние оттенки и смягчает границы.",
+        "nl": "Helderheid brengt naburige tinten dichter bij elkaar en verzacht randen."
+    },
+    "contrast": {
+        "he": "ניגודיות מרחיקה אותם ומחדדת את הגבולות.",
+        "en": "Contrast pulls them apart for sharper edges.",
+        "ru": "Контраст усиливает разницу и делает границы резче.",
+        "nl": "Contrast vergroot het verschil en verscherpt randen."
+    },
+    "erosionForward": {
+        "he": "הצבעים שזורמים כמו מים חוצבים קדימה ופותחים נתיבים בתוך הצבעים שמתחתיהם.",
+        "en": "Colors that flow like water carve straight ahead through the shades below them.",
+        "ru": "Цвета, текущие как вода, прорезают путь прямо сквозь оттенки под ними.",
+        "nl": "Kleuren die als water stromen, slijten recht vooruit door de tinten eronder."
+    },
+    "erosionSideways": {
+        "he": "צבעים זורמים יורדים ומתפזרים לצדדים כשהדרך חסומה, ושוחקים את הצבע שמתחתיהם.",
+        "en": "Flowing colors fall, spread sideways around obstacles and wear away the colors below.",
+        "ru": "Текущие цвета падают, обходят препятствия сбоку и размывают цвета под ними.",
+        "nl": "Stromende kleuren vallen, wijken zijwaarts uit rond obstakels en slijten de kleuren eronder af."
+    },
+    "gravityLine": {
+        "he": "צבעים נעים לאורך קווים בכיוון הנבחר. עוצמת הכבידה קובעת כמה מהם ינועו בכל צעד.",
+        "en": "Colors travel along lines in the selected direction. Gravity strength controls how many move on each step.",
+        "ru": "Цвета движутся по линиям в выбранном направлении. Сила гравитации определяет, сколько цветов сдвинется за шаг.",
+        "nl": "Kleuren bewegen langs lijnen in de gekozen richting. De zwaartekracht bepaalt hoeveel er per stap bewegen."
+    },
+    "gravityCenter": {
+        "he": "הצבעים נמשכים לכיוון מרכז הלוח, לפי סדר הפלטה הנוכחי.",
+        "en": "Colors are pulled toward the center of the board according to the palette’s current order.",
+        "ru": "Цвета тянутся к центру поля по текущему порядку палитры.",
+        "nl": "Kleuren trekken naar het midden van het bord volgens de huidige paletvolgorde."
+    },
+    "treeLush": {
+        "he": "ענפים חדשים מתמלאים בעלים. כשהעונות מתחלפות, גם העלווה והצבעים משתנים.",
+        "en": "New branches fill with leaves. The foliage and its colors can change with the seasons.",
+        "ru": "Новые ветви покрываются листьями. Листва и её цвета могут меняться со сменой сезонов.",
+        "nl": "Nieuwe takken krijgen bladeren. Het blad en zijn kleuren kunnen met de seizoenen veranderen."
+    },
+    "treeRegular": {
+        "he": "ענפים נמתחים ומתפצלים. הגזע מתעבה ועלים צומחים בהדרגה.",
+        "en": "Branches stretch and fork. The trunk thickens and leaves grow over time.",
+        "ru": "Ветви вытягиваются и раздваиваются. Ствол утолщается, и постепенно растут листья.",
+        "nl": "Takken groeien en splitsen. De stam wordt dikker en geleidelijk verschijnen bladeren."
+    },
+    "nudgeBackward": {
+        "he": "בכל דור הצבעים זזים צעד אחורה בסדר הפלטה, והצורות נשארות במקומן.",
+        "en": "Each generation shifts the colors one step back in the palette. The shapes stay put.",
+        "ru": "В каждом поколении цвета сдвигаются на один шаг назад по палитре. Формы остаются на месте.",
+        "nl": "Elke generatie schuiven de kleuren één stap terug in het palet. De vormen blijven op hun plek."
     }
 };

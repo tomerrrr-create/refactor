@@ -1,3 +1,4 @@
+import { createOilSettingsFields } from './oil-settings-dialog.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { INITIAL_EVOLUTION_TUNING, EVOLUTION_TUNING_LIMITS } from './evolution-tuning.js';
@@ -17,7 +18,7 @@ const definitions = {
         modeDefaults: { recursive: DEFAULT_RECURSIVE_SPIRAL_SETTINGS, corners: { ...DEFAULT_RECURSIVE_SPIRAL_SETTINGS, roundness: DEFAULT_CORNER_ROUNDNESS }, bloom: { rotation: DEFAULT_BLOOM_ROTATION }, 'golden-waves': { smartSources: true, sourceCount: 2 }, crystal: DEFAULT_CRYSTAL_PREFERENCES, ...DEFAULT_MAP_PREFERENCES },
         defaults: { colorAdvance: DEFAULT_FIBONACCI_COLOR_ADVANCE },
         limits: { sourceCount: [2,8,1], roundness: CORNER_ROUNDNESS_RANGE, colorAdvance: FIBONACCI_COLOR_ADVANCE_RANGE, ...RECURSIVE_SPIRAL_LIMITS, ...CRYSTAL_LIMITS, ...MAP_LIMITS } },
-    islands: { title: 'tuning_islands_title', button: 'btnIslands', fields: ['activity'] },
+    islands: { title: 'tuning_islands_title', button: 'btnIslands', modes: ['classic','oil'], fields: ['activity'] },
     dla: { title: 'dla_modal_title', button: 'btnDla', modes: ['genetics', 'no-genetics'], fields: ['batchSize'] }
 };
 const breatheModeIcons = { solo: 'iconBreatheSolo', group: 'iconBreatheGroup', 'random-cell': 'iconBreatheRandomCell', 'random-color': 'iconBreatheRandomColor' };
@@ -48,12 +49,16 @@ export function initializeEvolutionTuningModals(app) {
         dialog.setAttribute('aria-labelledby', `${simulation}TuningTitle`);
         const dla = simulation === 'dla';
         const patterns = simulation === 'fibonacci';
+        const brightness = simulation === 'brightnessEvo';
+        const islands = simulation === 'islands';
+        const iconCycle = dla || brightness || islands;
+        const modeLabel = value => app.getText(islands ? (value === 'oil' ? 'help_oil' : 'tuning_mode_islands_classic') : 'tuning_mode_' + value);
         // Static structure only; all labels and values use textContent.
         dialog.innerHTML = `<form>
             <button type="button" class="modal-dismiss" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-            ${dla ? '' : '<div class="tuning-heading-icon" aria-hidden="true"></div>'}
+            ${iconCycle ? '' : '<div class="tuning-heading-icon" aria-hidden="true"></div>'}
             <h2 id="${simulation}TuningTitle"></h2>
-            ${dla || patterns ? `<section class="settings-cycle-selection" data-settings-cycle-intro>
+            ${iconCycle || patterns ? `<section class="settings-cycle-selection" data-settings-cycle-intro>
                 <div class="preset-cycle-toolbar" role="group"></div>
                 <p class="settings-cycle-current" aria-live="polite"></p>
             </section>` : '<div class="tuning-modes" role="group"></div>'}
@@ -74,6 +79,8 @@ export function initializeEvolutionTuningModals(app) {
         const currentMode = dialog.querySelector('.settings-cycle-current');
         const cycle = modeGroup.closest('[data-settings-cycle-intro]');
         const patternOptions = new Map();
+        const oil = islands ? createOilSettingsFields({getText:app.getText,getLang:app.getCurrentLang}) : null;
+        if (oil) dialog.querySelector('.tuning-fields').after(oil.element);
         const patternField = dialog.querySelector('[data-bloom-pattern]');
         const patternLabel = patternField?.querySelector('p');
         const patternButtons = patternField?.querySelector('.tuning-modes');
@@ -113,8 +120,13 @@ export function initializeEvolutionTuningModals(app) {
         const fields = new Map();
         function render() {
             dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
-            if (simulation === 'brightnessEvo') {
-                dialog.querySelector('.tuning-heading-icon').classList.toggle('mode-contrast', mode === 'contrast');
+            if (brightness && mode) setSimulationSettingsHelp(dialog, mode);
+            if (oil && mode) {
+                const isOil = mode === 'oil';
+                setSimulationSettingsHelp(dialog, isOil ? 'oil' : 'islands');
+                oil.element.hidden = !isOil;
+                dialog.querySelector('.tuning-fields').hidden = isOil;
+                if (isOil && draft) oil.render();
             }
             if(sourceChoice) {
                 sourceChoice.hidden = mode !== 'golden-waves';
@@ -144,14 +156,14 @@ export function initializeEvolutionTuningModals(app) {
             dialog.querySelector('[type=submit]').textContent = app.getText('gs_modal_save_close');
             modeGroup.setAttribute('aria-label', app.getText('tuning_mode'));
             for (const button of patterns ? [] : modeGroup.children) {
-                const label = app.getText('tuning_mode_' + button.dataset.mode);
-                if (simulation === 'breathe' || dla) {
+                const label = modeLabel(button.dataset.mode);
+                if (simulation === 'breathe' || iconCycle) {
                     button.title = label; button.setAttribute('aria-label', label);
                 } else button.textContent = label;
                 button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
             }
-            if (dla && mode) {
-                const label = app.getText('tuning_mode_' + mode);
+            if (iconCycle && mode) {
+                const label = modeLabel(mode);
                 if (currentMode.textContent !== label) currentMode.textContent = label;
             }
             if (patternField) {
@@ -173,6 +185,7 @@ export function initializeEvolutionTuningModals(app) {
             }
             for (const [field, { row, label, note, input, output, autoToggle, autoText }] of fields) {
                 row.hidden = Boolean(definition.modeDefaults && field !== 'colorAdvance' && !Object.hasOwn(modeDefaults ?? {}, field));
+                if (brightness) row.hidden = field !== (mode === 'contrast' ? 'contrast' : 'smoothing');
                 if (row.hidden) continue;
                 label.textContent = app.getText('tuning_' + field);
                 note.hidden = compact && field !== 'branchStart';
@@ -219,6 +232,21 @@ export function initializeEvolutionTuningModals(app) {
                 }
                 button.append(icon);
             }
+            if (brightness || islands) {
+                button.className = 'cycle-slot-button';
+                const source = document.querySelector(islands
+                    ? (value === 'oil' ? '#iconIslandsOil' : '#iconIslands') : '#btnBrightnessEvo > svg');
+                const svg = source.cloneNode(islands);
+                svg.removeAttribute('id');
+                svg.removeAttribute('style');
+                svg.setAttribute('aria-hidden', 'true');
+                if (brightness) svg.append(source.querySelector(`[data-brightness-icon="${value}"]`).cloneNode(true));
+                else {
+                    svg.removeAttribute('class');
+                    svg.querySelector('.islands-proximity-mark')?.remove();
+                }
+                button.append(svg);
+            }
             button.addEventListener('click', () => { mode = value; render(); });
             modeGroup.append(button);
         }
@@ -254,11 +282,19 @@ export function initializeEvolutionTuningModals(app) {
         dialog.querySelector('[data-close]').addEventListener('click', close);
         dialog.querySelector('[data-cancel]').addEventListener('click', close);
         dialog.querySelector('[data-reset]').addEventListener('click', () => {
-            draft = { ...(definition.defaults ?? INITIAL_EVOLUTION_TUNING[simulation]), ...definition.modeDefaults?.[mode] }; render();
+            if (islands && mode === 'oil') oil.reset();
+            else if (brightness) {
+                const field = mode === 'contrast' ? 'contrast' : 'smoothing';
+                draft[field] = INITIAL_EVOLUTION_TUNING.brightnessEvo[field];
+            } else draft = { ...(definition.defaults ?? INITIAL_EVOLUTION_TUNING[simulation]), ...definition.modeDefaults?.[mode] };
+            render();
         });
         dialog.querySelector('form').addEventListener('submit', event => {
             event.preventDefault();
-            if (draft && app.saveEvolutionTuning(simulation, draft, mode, patternDrafts)) close();
+            if (!draft) return;
+            const saved = oil ? app.saveIslandsSettings(draft, oil.read(), mode) :
+                app.saveEvolutionTuning(simulation, draft, mode, patternDrafts);
+            if (saved) close();
         });
         dialog.addEventListener('close', () => {
             if (!dialog.open) draft = null;
@@ -276,6 +312,7 @@ export function initializeEvolutionTuningModals(app) {
             if (!app.canEditEvolutionTuning(simulation) || dialog.open) return;
             draft = { ...app.getEvolutionTuning()[simulation] };
             mode = app.getEvolutionTuningMode(simulation);
+            if (oil) oil.load(app.getIslandsOilSettings());
             if (patterns) {
                 patternDrafts = {};
                 const choices = app.getPatternSettingsModes(mode);
@@ -321,7 +358,6 @@ export function initializeEvolutionTuningModals(app) {
                     icon.removeAttribute('id');
                     icon.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
                 }
-                headingIcon.dataset.islandsMode = trigger.classList.contains('mode-proximity') ? 'proximity' : 'classic';
                 headingIcon.replaceChildren(...(icon ? [icon] : []));
             }
             render(); dialog.showModal();

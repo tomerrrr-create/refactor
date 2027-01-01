@@ -20,7 +20,7 @@ window.simulationHelpTest = {
         dom.controlsContainer.classList.add('sim-mode-active');
         const ordinary = {
             dla: modals.openDlaSettingsModal, contour: modals.openCracksSettingsModal,
-            gameOfLife: modals.openGolSettingsModal, brightnessEvo: modals.openBrightnessSettingsModal,
+            gameOfLife: modals.openGolSettingsModal, brightness: modals.openBrightnessSettingsModal,
             islands: modals.openIslandsSettingsModal, spiral: modals.openSpiralSettingsModal,
             magnet: modals.openMagnetSettingsModal, gravitationalSort: modals.openGravitationalSortSettingsModal,
             sandpile: modals.openChiFlowSettingsModal, erosion: modals.openErosionSettingsModal,
@@ -36,14 +36,17 @@ window.simulationHelpTest = {
         if (key === 'polyrhythm' || key === 'polyrhythmCircles') return this.openPolyrhythm(key);
         if (ordinary[key]) {
             if (['spiral','breathe','tree'].includes(key)) experimentalSimulations.set(key, true);
-            armSimulation(key);
+            armSimulation(key === 'brightness' ? 'brightnessEvo' : key);
+            if (key === 'erosion') erosionRules = {...erosionRules, mode:'channels'};
+            if (key === 'gravitationalSort') cycleGravitationalSortMode('up');
+            if (key === 'islands') setManualIslandsMode('classic');
             if (key === 'magnet') selectMagnetMode('magnet');
             return ordinary[key]();
         }
         if (key === 'oil') {
             armSimulation('islands');
             setManualIslandsMode('oil');
-            return this.openOil();
+            return modals.openIslandsSettingsModal();
         }
         if (key === 'ink') {
             armSimulation('ink');
@@ -78,6 +81,17 @@ window.simulationHelpTest = {
     magnetState() {
         return {method:magnetRules.method, limit:magnetAnchorLimit};
     },
+    moreSettingsState(key) {
+        const values = {
+            brightness:()=>({mode:brightnessEvoMode,...evolutionTuning.brightnessEvo}),
+            islands:()=>({mode:islandsSession.mode,activity:evolutionTuning.islands.activity,oil:oilRules}),
+            erosion:()=>erosionRules,
+            gravitationalSort:()=>({mode:gsMode,cycle:gravityCycle,strength:gravitationalSortRules.strength}),
+            nudgeBrighter:()=>({mode:armedSimulation, timing:getNudgeTiming()}),
+            tree:()=>treeRules
+        };
+        return values[key]();
+    },
     expandedGeometric(value) {
         experimentalSimulations.set('expandedGeometricFlow',value);
     },
@@ -97,7 +111,6 @@ source = source.replace('        initializeSimulationSettingsHelp();', `
         initializeSimulationSettingsHelp();
         simulationHelpTest.liveCycle = key => key === 'gameOfLife'
             ? contextForModals.getGameOfLifeCycle() : contextForModals.getChiFlowCycle();
-        simulationHelpTest.openOil = () => oilSettingsUI.open();
         simulationHelpTest.openPolyrhythm = (key, dual=true) => {
             experimentalSimulations.set('polyrhythmCircles',dual);
             armSimulation('polyrhythm');
@@ -156,12 +169,15 @@ try {
         const newKeys = ['pulseSparks','network','dla','contour','cymatics'];
         const patternKeys = ['crystal','octagonal','pinwheel-map','apollonian','voronoi'];
         const updatedKeys = [...patternKeys,'polyrhythm','polyrhythmCircles','magnet'];
-        const cycleKeys = ['gameOfLife','sandpile','spiral',...newKeys,...updatedKeys];
+        const latestKeys = ['brightness','islands','erosion','gravitationalSort','nudgeBrighter','tree'];
+        const cycleKeys = ['gameOfLife','sandpile','spiral',...newKeys,...updatedKeys,...latestKeys,'oil'];
         const collapsibleKeys = [...cycleKeys.filter(key=>key!=='spiral'),'fibonacci'];
-        const dynamicKeys = Object.keys(copy).filter(key=>key.startsWith('magnet_') || key.endsWith('Rotation'));
-        const keys = process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
+        const dynamicKeys = Object.keys(copy).filter(key=>key.startsWith('magnet_') || key.endsWith('Rotation') ||
+            ['contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
+        const keys = process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
+            process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
             process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy).filter(key=>!dynamicKeys.includes(key)), 'wind'];
-        const screenshotKeys = [...cycleKeys, 'brightnessEvo','pulseSparks','tree'];
+        const screenshotKeys = [...cycleKeys];
         await openDisplay();
         assert(await toggle.isChecked(),'enabled on a fresh browser');
         await closeTechnicians();
@@ -276,6 +292,17 @@ try {
                 const isCircle = key === 'polyrhythmCircles';
                 const before=await page.evaluate(()=>simulationHelpTest.rhythmState());
                 const toolbar=form.locator('.polyrhythm-cycle-toolbar');
+                const offsets=await toolbar.locator('.polyrhythm-cycle-item:visible').evaluateAll(items=>items.map(item=>{
+                    const center = element => {
+                        const rect=element.getBoundingClientRect();
+                        return rect.left + rect.width / 2;
+                    };
+                    const glyph=item.querySelector('g[display="inline"]');
+                    const box=glyph.getBBox();
+                    const inkCenter=new DOMPoint(box.x+box.width/2,box.y+box.height/2).matrixTransform(glyph.getScreenCTM()).x;
+                    return Math.abs(inkCenter - center(item.querySelector('input')));
+                }));
+                assert(offsets.every(offset=>offset<0.25),key+' centers each cycle-membership dot below its icon: '+offsets);
                 const slots=await toolbar.locator('button:visible').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.cycleSlot)));
                 assert.deepEqual(slots,isCircle ? [4,5,6] : [1,0,3,2]);
                 assert.equal(await form.locator('h2').textContent(),translations[isCircle?'polyrhythm_circles':'polyrhythm_squares'][lang]);
@@ -450,26 +477,86 @@ try {
                 assert.equal(await note.locator('.simulation-settings-help-copy').textContent(), copy.spiral[lang]);
                 assert.equal(await frames.last().getAttribute('src'),diamondImage);
             }
-            if (key === 'brightnessEvo') {
-                const rows = await note.locator('.simulation-settings-help-mode').evaluateAll(elements =>
-                    elements.map(row => {
-                        const icon = row.querySelector('svg');
-                        const bounds = row.getBoundingClientRect();
-                        const mark = icon.getBoundingClientRect();
-                        const text = row.lastElementChild.getBoundingClientRect();
-                        return {
-                            mode: icon.firstElementChild.dataset.brightnessIcon,
-                            hiddenFromAT: icon.getAttribute('aria-hidden') === 'true',
-                            visible: mark.width > 0 && mark.height > 0,
-                            atStart: row.closest('[dir]').dir === 'rtl' ? mark.left >= text.right : mark.right <= text.left,
-                            top: bounds.top,
-                            bottom: bounds.bottom
-                        };
-                    })
-                );
-                assert.deepEqual(rows.map(row => row.mode), ['brightness', 'contrast']);
-                assert(rows.every(row => row.hiddenFromAT && row.visible && row.atStart));
-                assert(rows[1].top > rows[0].bottom);
+            if (latestKeys.includes(key)) {
+                const ids = {brightness:'brightnessEvoTuningDialog',islands:'islandsTuningDialog',
+                    erosion:'erosionSettingsDialog',gravitationalSort:'gravitationalSortSettingsModal',
+                    nudgeBrighter:'nudgeSettingsDialog',tree:'treeSettingsDialog'};
+                const dialog=page.locator('#'+ids[key]);
+                const toolbar=dialog.locator('[data-settings-cycle-intro]');
+                const state=()=>page.evaluate(key=>simulationHelpTest.moreSettingsState(key),key);
+                const before=await state();
+                const choose=async (selector,helpKey)=>{
+                    await tap(toolbar.locator(selector));
+                    assert.equal(await dialog.locator('.simulation-settings-help-copy').textContent(),copy[helpKey][lang]);
+                    await dialog.locator('.simulation-settings-preview img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+                    assert.equal(await toolbar.locator(selector).getAttribute('aria-pressed'),'true');
+                };
+                if (key==='brightness') {
+                    await choose('[data-mode=contrast]','contrast');
+                    assert(await dialog.locator('#brightnessEvoTuning_contrast').isVisible());
+                    assert(await dialog.locator('#brightnessEvoTuning_smoothing').isHidden());
+                    await choose('[data-mode=brightness]','brightness');
+                    assert(await dialog.locator('#brightnessEvoTuning_smoothing').isVisible());
+                } else if (key==='islands') {
+                    const activity=dialog.locator('#islandsTuning_activity');
+                    await activity.evaluate(input=>{input.value='.18';input.dispatchEvent(new Event('input',{bubbles:true}));});
+                    await choose('[data-mode=oil]','oil');
+                    assert(await activity.isHidden());
+                    await tap(dialog.locator('[data-preset=pearls]'));
+                    const oil=await dialog.locator('#oil-tension').textContent();
+                    await choose('[data-mode=classic]','islands');
+                    assert.equal(await activity.inputValue(),'0.18');
+                    await choose('[data-mode=oil]','oil');
+                    assert.equal(await dialog.locator('#oil-tension').textContent(),oil);
+                    assert.deepEqual(await state(),before,'both Islands modes remain drafts');
+                    await tap(dialog.locator('[type=submit]'));
+                    await dialog.waitFor({state:'hidden'});
+                    const after=await state();
+                    assert.equal(after.mode,'oil');
+                    assert.equal(after.activity,.18);
+                    assert.equal(after.oil.tension,Number.parseInt(oil,10));
+                    await open('islands');
+                } else if (key==='erosion') {
+                    await choose('[data-erosion-mode=legacy]','erosionSideways');
+                    assert(await dialog.locator('#erosionEvents').isDisabled());
+                    await choose('[data-erosion-mode=channels-solid]','erosionForward');
+                    assert(await dialog.locator('#erosionEvents').isEnabled());
+                    await choose('[data-erosion-mode=channels]','erosion');
+                } else if (key==='gravitationalSort') {
+                    const membership=toolbar.locator('input[data-gravity-cycle=center_x]');
+                    const initial=await membership.isChecked();
+                    await choose('[data-direction=center_x]','gravityCenter');
+                    assert.equal(await membership.isChecked(),initial);
+                    await tap(membership.locator('xpath=..'));
+                    assert.notEqual(await membership.isChecked(),initial);
+                    assert.equal(await toolbar.locator('[data-direction=center_x]').getAttribute('aria-pressed'),'true');
+                    await choose('[data-direction=triangle_gravity]','gravityLine');
+                    assert.deepEqual(await state(),before,'direction and membership are separate drafts');
+                    await tap(dialog.locator('#btnGsSettingsSave'));
+                    await dialog.waitFor({state:'hidden'});
+                    assert.equal((await state()).mode,'triangle_gravity');
+                    assert.equal((await state()).cycle.includes('center_x'),!initial);
+                    await open('gravitationalSort');
+                } else if (key==='nudgeBrighter') {
+                    await choose('[data-nudge-mode=nudgeDarker]','nudgeBackward');
+                    assert.equal((await state()).mode,'nudgeDarker');
+                    assert.deepEqual((await state()).timing,before.timing);
+                    await choose('[data-nudge-mode=nudgeBrighter]','nudgeBrighter');
+                } else {
+                    await choose('[data-mode=living-h]','treeLush');
+                    await tap(dialog.locator('[data-tree-preset]').last());
+                    await choose('[data-mode=living-f]','treeRegular');
+                    await tap(dialog.locator('[data-tree-preset]').last());
+                    assert.deepEqual(await state(),before,'editing Tree presets leaves the active tree alone');
+                    await tap(dialog.locator('[type=submit]'));
+                    await dialog.waitFor({state:'hidden'});
+                    const saved=await state();
+                    assert.equal(saved.mode,'living-f');
+                    assert.notDeepEqual(saved.lushH,before.lushH);
+                    assert.notDeepEqual(saved.living,before.living);
+                    await open('tree');
+                }
+                if (!['islands','tree','gravitationalSort'].includes(key)) assert.deepEqual(await state(),before,key+' leaves settings untouched while editing');
             }
             const layout = await note.evaluate(el=>{
                 const heading = el.parentElement.querySelector('.simulation-settings-header');
@@ -532,8 +619,8 @@ try {
         if (!process.env.SETTINGS_HELP_CYCLES_ONLY) for (const [kind,mode,dialogId,titleKey] of [
             ['wind',null,'windSettingsDialog','wind_settings'],
             ['tree','classic','treeSettingsDialog','help_tree'],
-            ['tree','living-f','treeSettingsDialog','tree_mode_living-f'],
-            ['tree','living-h','treeSettingsDialog','tree_mode_living-h'],
+            ['tree','living-f','treeSettingsDialog','help_tree'],
+            ['tree','living-h','treeSettingsDialog','help_tree'],
             ['fibonacci','recursive','fibonacciTuningDialog','tuning_recursive_title'],
             ['fibonacci','corners','fibonacciTuningDialog','tuning_corners_title'],
             ['fibonacci','bloom','fibonacciTuningDialog','tuning_bloom_title']
@@ -565,7 +652,7 @@ try {
             assert(await note.evaluate(el=>el.hidden),key+' help stays hidden');
             assert(!(await note.isVisible()),key+' help takes up no visible space');
             if (cycleKeys.includes(key)) await note.locator('xpath=preceding-sibling::*[1]').waitFor({state:'visible'});
-            if (['oil','ink','network'].includes(key)) {
+            if (['ink','network'].includes(key)) {
                 assert(await page.locator('dialog[open] [data-description]').isVisible(),key+' keeps its existing description');
             }
             assert(await note.evaluate(el=>Boolean(el.parentElement.getClientRects().length)),key+' settings still open');

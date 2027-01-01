@@ -1,3 +1,4 @@
+import { LINE_GRAVITY_MODES } from './gravity-cycle.js';
 import { createColorOrderGuide } from './color-order-guide.js';
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
 import { LUMINANCE_SORT_ICON } from './colors.js';
@@ -1444,37 +1445,54 @@ function refreshGravitationalStrength(direction) {
     app.dom.gravitationalSortSettingsModal.querySelector('[data-gravity-strength]').classList.toggle('gravity-strength-inactive', fixedStrength);
 }
 
+let gravityDraftDirection;
+const gravityCycleChecks = new Map();
+
 function selectedGravityModes() {
-    return app.dom.gsDirectionButtons.filter(button => button.getAttribute('aria-pressed') === 'true');
+    return [...gravityCycleChecks].filter(([, checkbox]) => checkbox.checked).map(([button]) => button.dataset.direction);
 }
 
 function updateGravityCycleAvailability() {
     const selected = selectedGravityModes();
-    for (const button of app.dom.gsDirectionButtons) {
-        button.setAttribute('aria-disabled', String(selected.length === 1 && selected[0] === button));
+    for (const checkbox of gravityCycleChecks.values()) checkbox.disabled = selected.length === 1 && checkbox.checked;
+}
+
+function renderGravitySelection() {
+    const {gravitationalSortSettingsModal, gsDirectionButtons} = app.dom;
+    const label = app.getText('geometric_flow_cycle_title');
+    for (const button of gsDirectionButtons) {
+        const name = app.getText(button.dataset.i18nTitle);
+        button.setAttribute('aria-label', name);
+        button.setAttribute('aria-pressed', String(button.dataset.direction === gravityDraftDirection));
+        gravityCycleChecks.get(button).setAttribute('aria-label', label + ' · ' + name);
     }
+    const selected = gsDirectionButtons.find(button => button.dataset.direction === gravityDraftDirection);
+    gravitationalSortSettingsModal.querySelector('.settings-cycle-current').textContent =
+        selected?.getAttribute('aria-label') ?? '';
+    setSimulationSettingsHelp(gravitationalSortSettingsModal, LINE_GRAVITY_MODES.includes(gravityDraftDirection)
+        ? 'gravityLine' : gravityDraftDirection === 'center_x' ? 'gravityCenter' : 'gravitationalSort');
+    refreshGravitationalStrength(gravityDraftDirection);
 }
 
 function openGravitationalSortSettingsModal() {
     if (app.isBreathing()) return;
     const rules = app.getGravitationalSortRules();
+    gravityDraftDirection = rules.direction;
     const enabled = app.getGravityCycle();
-    for (const button of app.dom.gsDirectionButtons) {
-        button.setAttribute('aria-pressed', String(enabled.includes(button.dataset.direction)));
-    }
+    for (const [button, checkbox] of gravityCycleChecks) checkbox.checked = enabled.includes(button.dataset.direction);
     updateGravityCycleAvailability();
-    refreshGravitationalStrength(rules.direction);
+    renderGravitySelection();
     app.dom.gsStrengthSlider.value = rules.strength * 100;
     app.dom.gsStrengthValue.textContent = `${Math.round(rules.strength * 100)}%`;
     app.dom.gravitationalSortSettingsModal.style.display = 'flex';
+    focusSettingsHeading(app.dom.gravitationalSortSettingsModal);
     setTimeout(() => app.dom.gravitationalSortSettingsModal.classList.add('modal-visible'), 10);
 }
 
 function saveGravitationalSortSettings() {
-    const newRules = { ...app.getGravitationalSortRules() };
+    const newRules = { ...app.getGravitationalSortRules(), direction: gravityDraftDirection };
     if (!app.dom.gsStrengthSlider.disabled) newRules.strength = parseInt(app.dom.gsStrengthSlider.value, 10) / 100;
-    const enabled = selectedGravityModes().map(button => button.dataset.direction);
-    if (app.saveGravitySettings(newRules, enabled)) closeGravitationalSortSettingsModal();
+    if (app.saveGravitySettings(newRules, selectedGravityModes())) closeGravitationalSortSettingsModal();
 }
 // --- START: Added for Contour Settings ---
 function openContourSettingsModal() {
@@ -1856,8 +1874,44 @@ export function initializeModals(appContext) {
         updateNudgeSpeedValue();
     });
     const nudgeDialog = document.getElementById('nudgeSettingsDialog');
+    const nudgeToolbar = nudgeDialog.querySelector('[data-nudge-modes]');
+    const nudgeModeKeys = new Map([
+        ['nudgeBrighter', 'help_nudge_forward'], ['nudgeDarker', 'help_nudge_backward']
+    ]);
+    for (const [mode] of nudgeModeKeys) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'cycle-slot-button';
+        button.dataset.nudgeMode = mode;
+        const icon = document.getElementById(mode === 'nudgeBrighter' ? 'btnNudgeBrighter' : 'btnNudgeDarker')
+            .querySelector('svg').cloneNode(true);
+        if (mode === 'nudgeBrighter') icon.querySelector('path').setAttribute('d', 'M8 5 C 8 12, 8 20, 17 20');
+        icon.setAttribute('aria-hidden', 'true');
+        button.append(icon);
+        button.addEventListener('click', () => {
+            app.setNudgeSettingsMode(mode);
+            renderNudgeMode();
+        });
+        nudgeToolbar.append(button);
+    }
+    function renderNudgeMode() {
+        const mode = app.getNudgeSettingsMode();
+        nudgeToolbar.setAttribute('aria-label', app.getText('tuning_mode'));
+        for (const button of nudgeToolbar.children) {
+            const key = nudgeModeKeys.get(button.dataset.nudgeMode);
+            button.title = app.getText(key).split('\n')[0];
+            button.setAttribute('aria-label', button.title);
+            button.setAttribute('aria-pressed', String(button.dataset.nudgeMode === mode));
+            button.disabled = app.isNudgeReplayActive();
+        }
+        nudgeDialog.querySelector('.settings-cycle-current').textContent =
+            app.getText(nudgeModeKeys.get(mode)).split('\n')[0];
+        setSimulationSettingsHelp(nudgeDialog, mode === 'nudgeDarker' ? 'nudgeBackward' : 'nudgeBrighter');
+    }
+    onLanguageChange(() => { if (nudgeDialog.open) renderNudgeMode(); });
     function openNudgeSettingsModal() {
         updateNudgeSpeedValue();
+        renderNudgeMode();
         nudgeDialog.showModal();
         focusSettingsHeading(nudgeDialog);
     }
@@ -2440,14 +2494,28 @@ for (const [buttonId, rules] of Object.entries(PRESET_RULES)) {
 
 
 
-    // Gravitational Sort Settings Modal
+    // Direction selection and toolbar membership are independent draft controls.
     for (const button of app.dom.gsDirectionButtons) {
+        const item = document.createElement('div');
+        item.className = 'gravity-cycle-item';
+        const label = document.createElement('label');
+        label.className = 'toolbar-cycle-toggle';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.dataset.gravityCycle = button.dataset.direction;
+        button.before(item);
+        label.append(checkbox);
+        item.append(button, label);
+        gravityCycleChecks.set(button, checkbox);
+        checkbox.addEventListener('change', updateGravityCycleAvailability);
         button.addEventListener('click', () => {
-            if (button.getAttribute('aria-disabled') === 'true') return;
-            button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
-            updateGravityCycleAvailability();
+            gravityDraftDirection = button.dataset.direction;
+            renderGravitySelection();
         });
     }
+    onLanguageChange(() => {
+        if (app.dom.gravitationalSortSettingsModal.style.display === 'flex') renderGravitySelection();
+    });
     app.dom.gsStrengthSlider.addEventListener('input', () => {
         app.dom.gsStrengthValue.textContent = `${app.dom.gsStrengthSlider.value}%`;
     });

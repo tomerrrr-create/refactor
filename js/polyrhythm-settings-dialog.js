@@ -108,6 +108,8 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
     },true);
     let slots, index, lastPaletteTone, blockGroups, visibleModes, titleKey, membershipKey;
     const cycleChecks=[];
+    // X origins center the visible paths inside each settings tile. The drawer uses its original viewBox.
+    const iconViewBoxOffsets=[-.55,0,0,.55,0,.55,-1.05];
     const slotButtons=POLYRHYTHM_PRESETS.map((_,position)=>{
         const button=document.createElement('button');
         button.type='button';
@@ -115,6 +117,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         button.dataset.cycleSlot=String(position);
         const svg=iconButton.querySelector('svg').cloneNode(true);
         showPolyrhythmCycleIcon(svg,position);
+        svg.setAttribute('viewBox', `${iconViewBoxOffsets[position]} 0 24 24`);
         button.append(svg);
         button.onclick=()=>{
             if (position===index || !form.reportValidity()) return;

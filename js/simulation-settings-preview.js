@@ -15,8 +15,11 @@ const examples = {
     oil: 'oil', contourAction: 'contours', wind: 'wind', spiral: 'geometric',
     crystal: 'crystal', 'pinwheel-map': 'pinwheel', octagonal: 'octagonal',
     apollonian: 'apollonian', voronoi: 'voronoi',
-    brightnessEvo: [['brightness'], ['contrast']],
-    tree: [['tree-regular', 'tree_mode_living-f'], ['tree-lush', 'tree_mode_living-h']],
+    brightness:'brightness', contrast:'contrast',
+    erosionForward:'erosion-forward', erosionSideways:'erosion-sideways',
+    gravityLine:'gravity-line', gravityCenter:'gravity-center',
+    nudgeBackward:'nudge-backward', treeLush:'tree-lush', treeRegular:'tree-regular',
+    tree:'tree-regular',
     fibonacci: [['fibonacci', 'tuning_recursive_title'], ['fibonacci-waves', 'tuning_golden-waves_title']],
     vorticesCycle: [['circular-turbine', 'spiral_turbine2'], ['circle-inward', 'spiral_black_hole'],
         ['circular-tornado', 'spiral_tornado']],
@@ -37,7 +40,9 @@ const sharedStartingBoards = {
     'magnet-time':'magnet-field',
     'magnet-expand':'magnet-field',
     'polyrhythm-square-rotation':'polyrhythm-circles',
-    'polyrhythm-circle-rotation':'polyrhythm-circles'
+    'polyrhythm-circle-rotation':'polyrhythm-circles',
+    'gravity-line':'gravity-center',
+    'nudge-backward':'gravity-center'
 };
 
 export function renderSimulationSettingsPreview(container, key, preferred) {
