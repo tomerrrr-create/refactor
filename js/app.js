@@ -7907,6 +7907,15 @@ else if (action.eventName === 'Invert Colors') {
             getStartupProfile: loadStartupProfile,
             saveStartupProfile,
             getDefaultStartupSettings: () => settingsProfiles.defaults().settings.startup,
+            getDefaultGameOfLifeCycle: () => {
+                const defaults = settingsProfiles.defaults();
+                return {
+                    slots: defaults.settings.cycles.gameOfLife,
+                    sources: defaults.identity.gameOfLife.sources,
+                    genetics: defaults.settings.gameOfLifeGenetics ?? 'rgb',
+                    deadColor: defaults.settings.gameOfLifeDeadColor ?? 'current'
+                };
+            },
             getDefaultChiFlowCycle: () => {
                 const defaults = settingsProfiles.defaults();
                 return { slots: defaults.settings.cycles.chiFlow, sources: defaults.identity.chiFlow.sources };

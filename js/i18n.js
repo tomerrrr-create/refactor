@@ -628,6 +628,7 @@ export const translations = {
 
   evolution_presets: {"en": "Presets", "he": "פריסטים", "ru": "Пресеты", "nl": "Voorinstellingen"},
   evolution_reset: {"en": "Reset", "he": "איפוס", "ru": "Сброс", "nl": "Herstellen"},
+  settings_reset_all: {en:"Reset all settings to defaults",he:"איפוס כל ההגדרות לברירות המחדל",ru:"Восстановить все настройки по умолчанию",nl:"Herstel alle standaardinstellingen"},
   evolution_reset_default: {"en": "Reset to Default", "he": "איפוס לברירת המחדל", "ru": "По умолчанию", "nl": "Standaard herstellen"},
   evolution_cancel: {"en": "Cancel", "he": "ביטול", "ru": "Отмена", "nl": "Annuleren"},
   evolution_save_close: {"en": "Save & Close", "he": "שמור וסגור", "ru": "Сохранить и закрыть", "nl": "Opslaan en sluiten"},
@@ -665,7 +666,7 @@ export const translations = {
   smooth_rendering: {"en": "Smooth rendering", "he": "תצוגה מוחלקת", "ru": "Сглаживание", "nl": "Vloeiende weergave"},
   smooth_rendering_note: {"en": "Display only · without separators. Saved images stay crisp.", "he": "תצוגה בלבד · ללא מפרידים. תמונות שמורות נשארות חדות.", "ru": "Только отображение · без разделителей. Сохранённые изображения остаются чёткими.", "nl": "Alleen weergave · zonder scheidingslijnen. Opgeslagen afbeeldingen blijven scherp."},
   spiral_tornado: {"en":"Tornado","he":"טורנדו","ru":"Торнадо","nl":"Tornado"},
-  spiral_b: {"en": "Pinwheel", "he": "שבשבת", "ru": "Вертушка", "nl": "Windmolentje"},
+  spiral_b: {en:"Frozen",he:"קפוא",ru:"Застывший",nl:"Bevroren"},
   spiral_radial: {"en": "Diamond", "he": "יהלום", "ru": "Ромб", "nl": "Diamant"},
 
   help_pulseSparks: earthPulseName,
@@ -724,7 +725,7 @@ export const translations = {
   spiral_horizontal: {en:"Horizontal Gravity",he:"גרביטציה אופקית",ru:"Горизонтальная гравитация",nl:"Horizontale zwaartekracht"},
   spiral_vertical: {en:"Vertical Gravity",he:"גרביטציה אנכית",ru:"Вертикальная гравитация",nl:"Verticale zwaartekracht"},
   spiral_left: {"en": "Turbine", "he": "טורבינה", "ru": "Турбина", "nl": "Turbine"},
-  spiral_turbine2: {en:"Turbine 2",he:"טורבינה 2",ru:"Турбина 2",nl:"Turbine 2"},
+  spiral_turbine2: {en:"Vortex",he:"מערבולת",ru:"Вихрь",nl:"Draaikolk"},
   help_creation_guide_title: {en:"From an empty board to a drawing",he:"מהלוח הריק לציור",ru:"От пустого поля к рисунку",nl:"Van leeg bord naar tekening"},
   help_creation_prepare: {en:"Prepare the board",he:"הכינו את הלוח",ru:"Подготовьте поле",nl:"Bereid het bord voor"},
   help_creation_palette_detail: {en:"Swipe up on Palette and choose a palette.",he:"החליקו מעלה על פלטה ובחרו פלטה.",ru:"Смахните вверх по кнопке палитры и выберите палитру.",nl:"Veeg omhoog op Palet en kies een palet."},
@@ -860,7 +861,7 @@ export const translations = {
   debug_init_description: { en: "What happens when you long-press the simulation entry button.", he: "מה קורה בלחיצה ארוכה על כפתור הכניסה לסימולציה.", ru: "Что происходит при долгом нажатии кнопки входа в симуляцию.", nl: "Wat er gebeurt wanneer je de knop voor de simulatiemodus lang indrukt." },
   debug_back: { en: "Back to help", he: "חזרה לעזרה", ru: "Назад к справке", nl: "Terug naar hulp" },
 
-  spiral_black_hole: {"en": "Circle", "he": "עיגול", "ru": "Круг", "nl": "Cirkel"},
+  spiral_black_hole: {en:"Perfect Circle",he:"מעגל מושלם",ru:"Идеальный круг",nl:"Perfecte cirkel"},
   help_category_evolution: { en: "Evolution", he: "אבולוציה", ru: "Эволюция", nl: "Evolutie" },
   help_category_controls: { en: "Controls", he: "כלי שליטה", ru: "Управление", nl: "Bediening" },
   help_category_evolution_modes: { en: "Evolution modes", he: "מצבי אבולוציה", ru: "Режимы эволюции", nl: "Evolutiemodi" },

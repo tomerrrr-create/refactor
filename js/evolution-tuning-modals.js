@@ -1,3 +1,5 @@
+import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { INITIAL_OIL_RULES } from './simulations/oil.js';
 import { createOilSettingsFields } from './oil-settings-dialog.js';
 import { TESSELLATION_MODES } from './evolution-drawer-settings.js';
 import { createSettingsRangeStepper } from './settings-range-stepper.js';
@@ -75,14 +77,14 @@ export function initializeEvolutionTuningModals(app) {
         </form>`;
         document.body.append(dialog);
         let draft = null, mode;
-        let patternDrafts;
+        let patternDrafts, patternModes = [];
         const sourceChoice = dialog.querySelector('[data-smart-sources]');
-        sourceChoice?.querySelector('input').addEventListener('change',event=>{ if(draft) draft.smartSources=event.target.checked; });
+        sourceChoice?.querySelector('input').addEventListener('change',event=>{ if(draft) { draft.smartSources=event.target.checked; renderReset(); } });
         const modeGroup = dialog.querySelector('.tuning-modes, .preset-cycle-toolbar');
         const currentMode = dialog.querySelector('.settings-cycle-current');
         const cycle = modeGroup.closest('[data-settings-cycle-intro]');
         const patternOptions = new Map();
-        const oil = islands ? createOilSettingsFields({getText:app.getText,getLang:app.getCurrentLang}) : null;
+        const oil = islands ? createOilSettingsFields({getText:app.getText,getLang:app.getCurrentLang,onChange:renderReset}) : null;
         if (oil) dialog.querySelector('.tuning-fields').after(oil.element);
         const patternField = dialog.querySelector('[data-bloom-pattern]');
         const patternLabel = patternField?.querySelector('p');
@@ -121,6 +123,26 @@ export function initializeEvolutionTuningModals(app) {
             dialog.querySelector('.tuning-fields').before(presetGroup);
         }
         const fields = new Map();
+        const reset = dialog.querySelector('[data-reset]');
+        const usesResetDot = simulation !== 'breathe';
+        if (usesResetDot) moveSettingsResetDot(reset, modeGroup);
+        const defaults = definition.defaults ?? INITIAL_EVOLUTION_TUNING[simulation];
+        function renderReset() {
+            if (!usesResetDot) {
+                reset.textContent = app.getText('evolution_reset_default');
+                return;
+            }
+            if (!draft) {
+                renderSettingsResetDot(reset, app.getText, true);
+                return;
+            }
+            const atDefaults = patterns ? draft.colorAdvance === defaults.colorAdvance && patternModes.every(id => {
+                const expected = definition.modeDefaults[id] ?? {};
+                const rules = id === mode ? draft : patternDrafts[id] ?? app.getPatternSettings(id);
+                return Object.entries(expected).every(([key, value]) => rules[key] === value);
+            }) : settingsMatch(draft, defaults) && (!oil || settingsMatch(oil.read(), INITIAL_OIL_RULES));
+            renderSettingsResetDot(reset, app.getText, atDefaults);
+        }
         function render() {
             dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
             if (brightness && mode) setSimulationSettingsHelp(dialog, mode);
@@ -155,11 +177,11 @@ export function initializeEvolutionTuningModals(app) {
                 if (currentMode.textContent !== modeTitle) currentMode.textContent = modeTitle;
             }
             dialog.querySelector('[data-close]').setAttribute('aria-label', app.getText('saveModal_close'));
-            dialog.querySelector('[data-reset]').textContent = app.getText('evolution_reset_default');
+            renderReset();
             dialog.querySelector('[data-cancel]').textContent = app.getText('gs_modal_cancel');
             dialog.querySelector('[type=submit]').textContent = app.getText('gs_modal_save_close');
             modeGroup.setAttribute('aria-label', app.getText('tuning_mode'));
-            for (const button of patterns ? [] : modeGroup.children) {
+            for (const button of patterns ? [] : modeGroup.querySelectorAll('[data-mode]')) {
                 const label = modeLabel(button.dataset.mode);
                 if (simulation === 'breathe' || iconCycle) {
                     button.title = label; button.setAttribute('aria-label', label);
@@ -298,12 +320,12 @@ export function initializeEvolutionTuningModals(app) {
         const close = () => dialog.close();
         dialog.querySelector('[data-close]').addEventListener('click', close);
         dialog.querySelector('[data-cancel]').addEventListener('click', close);
-        dialog.querySelector('[data-reset]').addEventListener('click', () => {
-            if (islands && mode === 'oil') oil.reset();
-            else if (brightness) {
-                const field = mode === 'contrast' ? 'contrast' : 'smoothing';
-                draft[field] = INITIAL_EVOLUTION_TUNING.brightnessEvo[field];
-            } else draft = { ...(definition.defaults ?? INITIAL_EVOLUTION_TUNING[simulation]), ...definition.modeDefaults?.[mode] };
+        reset.addEventListener('click', () => {
+            if (patterns) {
+                patternDrafts = Object.fromEntries(patternModes.map(id => [id, { ...definition.modeDefaults[id] }]));
+            }
+            draft = { ...defaults, ...definition.modeDefaults?.[mode] };
+            oil?.reset();
             render();
         });
         dialog.querySelector('form').addEventListener('submit', event => {
@@ -335,6 +357,7 @@ export function initializeEvolutionTuningModals(app) {
                 const choices = isFibonacciCycle()
                     ? FIBONACCI_MODES.map(id => ({id, button:definition.button}))
                     : app.getPatternSettingsModes(mode);
+                patternModes = choices.map(({id}) => id);
                 cycle.hidden = !choices.length;
                 patternOptions.clear();
                 modeGroup.replaceChildren();
@@ -377,6 +400,7 @@ export function initializeEvolutionTuningModals(app) {
                     patternOptions.set(id, button);
                     modeGroup.append(button);
                 }
+                moveSettingsResetDot(reset, modeGroup);
             }
             const headingIcon = dialog.querySelector('.tuning-heading-icon');
             if (headingIcon) {

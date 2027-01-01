@@ -1,3 +1,4 @@
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { erosionStageEvents, EROSION_STAGE_SYMBOLS, resolveErosionEvents, restoreErosionRules } from './erosion-settings.js';
@@ -12,7 +13,7 @@ export function initializeErosionModal(app) {
     const value = document.getElementById('erosionEventsValue');
     const settings = document.getElementById('erosionEventsSettings');
     const reset = document.getElementById('btnErosionReset');
-    let draft;
+    let draft, defaults;
 
     function render() {
         dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
@@ -20,8 +21,7 @@ export function initializeErosionModal(app) {
             node.textContent = app.getText(node.dataset.erosionText);
         });
         document.getElementById('btnErosionClose').setAttribute('aria-label', app.getText('saveModal_close'));
-        reset.title = app.getText('evolution_reset_default');
-        reset.setAttribute('aria-label', reset.title);
+        renderSettingsResetDot(reset, app.getText, !draft || settingsMatch(draft, { ...defaults, mode: draft.mode }));
         mode.setAttribute('aria-label', app.getText('erosion_mode_label'));
         modeButtons.forEach(button => {
             const label = app.getText(button.dataset.erosionLabel);
@@ -56,7 +56,7 @@ export function initializeErosionModal(app) {
     reset.addEventListener('click', () => {
         if (!draft) return;
         // Reset both channel rates in the draft, retaining the selected mode.
-        draft = { ...app.getDefaultErosionRules(), mode: draft.mode };
+        draft = { ...defaults, mode: draft.mode };
         render();
     });
     modeButtons.forEach(button => button.addEventListener('click', () => {
@@ -91,6 +91,7 @@ export function initializeErosionModal(app) {
     onLanguageChange(render);
     return function openErosionSettingsModal() {
         if (!app.canEditErosion() || dialog.open) return;
+        defaults = restoreErosionRules(app.getDefaultErosionRules());
         draft = restoreErosionRules(app.getErosionRules());
         render();
         dialog.showModal();

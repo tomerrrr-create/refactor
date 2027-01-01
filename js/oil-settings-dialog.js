@@ -1,7 +1,7 @@
 import {createFluidPresetPicker} from './fluid-presets.js';
 import {INITIAL_OIL_RULES,validateOilRules} from './simulations/oil.js';
 
-export function createOilSettingsFields({getText,getLang}) {
+export function createOilSettingsFields({getText,getLang,onChange=()=>{}}) {
  const element=document.createElement('section');
  element.className='oil-settings-fields';
  const controlHost=document.createElement('div');
@@ -11,6 +11,7 @@ export function createOilSettingsFields({getText,getLang}) {
  const presets=createFluidPresetPicker({kind:'oil',showDescriptions:false,getDraft:()=>draft,getLang,getText,onSelect:rules=>{
   draft=rules;
   refreshValues();
+  onChange();
  }});
  controlHost.before(presets.element);
 
@@ -30,6 +31,7 @@ export function createOilSettingsFields({getText,getLang}) {
    draft[key]=Math.max(0,Math.min(100,draft[key]+step));
    refreshValues();
    presets.sync();
+   onChange();
   }
   decrease.onclick=()=>adjust(-1);
   increase.onclick=()=>adjust(1);

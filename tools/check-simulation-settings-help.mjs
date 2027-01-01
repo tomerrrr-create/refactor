@@ -28,6 +28,7 @@ window.simulationHelpTest = {
             cymatics: () => cymaticsSettingsUI.open(), nudgeBrighter: modals.openNudgeSettingsModal,
             network: () => networkSettingsUI.open(),
             tree: () => { selectTreeMode('classic'); treeSettingsUI.open(); },
+            'tree-cycle': () => { selectTreeMode('living-h'); treeSettingsUI.open(); },
             pulseSparks: () => pulseSettingsUI.open()
         };
         if (key === 'wind') { windSettings = selectWindMode(windSettings,'paint'); return windSettingsUI.open(); }
@@ -35,7 +36,7 @@ window.simulationHelpTest = {
         if (key === 'contourAction') return modals.openContourSettingsModal();
         if (key === 'polyrhythm' || key === 'polyrhythmCircles') return this.openPolyrhythm(key);
         if (ordinary[key]) {
-            armSimulation(key === 'brightness' ? 'brightnessEvo' : key);
+            armSimulation(({brightness:'brightnessEvo','tree-cycle':'tree'})[key] ?? key);
             if (key === 'erosion') erosionRules = {...erosionRules, mode:'channels'};
             if (key === 'gravitationalSort') cycleGravitationalSortMode('up');
             if (key === 'islands') setManualIslandsMode('classic');
@@ -58,6 +59,8 @@ window.simulationHelpTest = {
         activateFibonacciControl(key === 'fibonacci' ? 'golden-waves' : key);
         return modals.openFibonacciSettingsModal();
     },
+    prepareResetChecks() { n=31; initializeBoardAndCanvas(true); },
+    workspace: () => ({settings:getWorkspaceSettings(), board:boardState.map(tile=>tile.k), logs:[...artRecipeLog]}),
     cycleDialogState(key) {
         const settings = {
             pulseSparks:()=>getPulseSettingsCycle().index,
@@ -129,6 +132,7 @@ await mkdir(artifacts,{recursive:true});
 
 try {
     const copyOnly = process.env.SETTINGS_HELP_COPY_ONLY === '1';
+    const resetDotsOnly = process.env.SETTINGS_RESET_DOTS_ONLY === '1';
     const profiles = [['en',1280,900],['he',320,640],['ru',390,844],['nl',1280,900]];
     const viewports = copyOnly ? [...profiles, ['en',320,640], ['ru',320,640], ['nl',320,640]] : profiles;
     for (const [lang,width,height] of viewports) {
@@ -141,10 +145,10 @@ try {
         },lang);
         const page = await context.newPage(), errors = [];
         page.setDefaultTimeout(6000);
-        page.on('pageerror',error=>errors.push(error.message));
-        await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+        page.on('pageerror',error=>{errors.push(error.message); console.error(error.stack);});
+        await page.goto(url,{waitUntil:'domcontentloaded',timeout:resetDotsOnly?90000:30000});
         const ready = async ()=>{
-            await page.waitForFunction(()=>window.simulationHelpTest?.ready).catch(error=>{
+            await page.waitForFunction(()=>window.simulationHelpTest?.ready,null,{timeout:resetDotsOnly?90000:30000}).catch(error=>{
                 throw new Error(errors.join("\n") || error.message);
             });
             await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));
@@ -167,6 +171,141 @@ try {
         const help = key=>page.locator(updatedDialogs[key] ? updatedDialogs[key]+' .simulation-settings-help'
             : '[data-simulation-settings-help="'+key+'"]');
         const close = key=>tap(help(key).locator('xpath=..').locator('.simulation-settings-close'));
+        if (resetDotsOnly) {
+            await page.evaluate(()=>simulationHelpTest.prepareResetChecks());
+            const orbNames = {
+                en:['Vortex','Perfect Circle','Diamond','Octagon','Frozen'],
+                he:['מערבולת','מעגל מושלם','יהלום','מתומן','קפוא'],
+                ru:['Вихрь','Идеальный круг','Ромб','Восьмиугольник','Застывший'],
+                nl:['Draaikolk','Perfecte cirkel','Diamant','Achthoek','Bevroren']
+            };
+            const settingsState = () => page.evaluate(() => simulationHelpTest.workspace());
+            await open('spiral');
+            const orb = page.locator('#spiralSettingsModal'), orbCaption = orb.locator('.settings-cycle-current');
+            const orbModes = orb.locator('#geometricFlowCycleOptions button');
+            assert.equal(await orbModes.count(),5);
+            for (const [index,name] of orbNames[lang].entries()) {
+                await tap(orbModes.nth(index));
+                assert.equal(await orbCaption.textContent(),name);
+                assert.equal(await orb.locator('#geometricFlowCycleOptions button[aria-pressed=true]').count(),1);
+            }
+            assert.equal(await orb.locator('.cycle-reset-dot').count(),0);
+            assert(await orbCaption.evaluate(caption => caption.getBoundingClientRect().bottom <=
+                caption.closest('[data-settings-cycle-intro]').nextElementSibling.getBoundingClientRect().top + 1));
+            await tap(orb.locator('#btnSpiralSettingsCancel'));
+            const cases = [
+                ['gameOfLife','#gameOfLifeSettingsModal','#btnGolPresetMaze, #btnGolPresetSpace','#golCycleToolbar [data-cycle-slot="1"]','#btnGolSettingsSave'],
+                ['sandpile','#chiFlowSettingsModal','#btnChiPresetCrystals','#chiCycleToolbar [data-cycle-slot="1"]','#btnChiSettingsSave'],
+                ['erosion','#erosionSettingsDialog','#erosionEvents','[data-erosion-mode="channels-solid"]'],
+                ['cymatics','#cymaticsSettingsDialog','#cymaticsStrength','[data-cymatics-map="clouds"]'],
+                ['polyrhythm','#polyrhythmSettingsDialog','[name="disableShift"]','.polyrhythm-cycle-item:visible .cycle-slot-button'],
+                ['polyrhythmCircles','#polyrhythmSettingsDialog','[name="disableShift"]','.polyrhythm-cycle-item:visible .cycle-slot-button'],
+                ['tree-cycle','#treeSettingsDialog','[data-tree-preset]:not([aria-pressed=true])','[data-tree-modes] [data-mode="living-f"]'],
+                ['wind','#windSettingsDialog','#wind_speed','[data-mode="ripple"]'],
+                ['brightness','#brightnessEvoTuningDialog','#brightnessEvoTuning_smoothing','[data-mode="contrast"]'],
+                ['islands','#islandsTuningDialog','#islandsTuning_activity','[data-mode="oil"]'],
+                ['fibonacci','#fibonacciTuningDialog','#fibonacciTuning_sourceCount','[data-mode="corners"]'],
+                ['crystal','#fibonacciTuningDialog','[data-crystal-preset="bold"]','[data-mode="octagonal"]'],
+                ['contour','#cracksSettingsDialog','#cracksCurvature-increase','[data-cracks-area="dead"]'],
+                ['ink','#inkSettingsDialog','#ink-flow'],
+                ['network','#networkSettingsDialog','[data-network-background="luminance"]'],
+                ['dla','#dlaTuningDialog','#dlaTuning_batchSize','[data-mode="no-genetics"]'],
+                ['contourAction','#contourSettingsModal','#contourSensitivitySlider',null,'#btnContourSettingsSave'],
+                ['apollonian','#fibonacciTuningDialog','#fibonacciTuning_colorAdvance'],
+                ['voronoi','#fibonacciTuningDialog','#fibonacciTuning_colorAdvance']
+            ];
+            const failures = [];
+            for (const [key,id,control,other,save = '[type=submit]'] of cases) {
+                if (process.env.SETTINGS_RESET_KEY && process.env.SETTINGS_RESET_KEY !== key) continue;
+                try {
+                    await open(key);
+                    const dialog = page.locator(id), dot = dialog.locator('.cycle-reset-dot');
+                    await dot.waitFor({state:'visible'});
+                    assert.equal(await dot.count(),1,key);
+                    assert(await dot.evaluate(button => {
+                        const bounds = button.getBoundingClientRect();
+                        const group = button.parentElement;
+                        return bounds.width >= 38 && bounds.height >= 43 && group.scrollWidth <= group.clientWidth + 1;
+                    }),key+' reset fits the toolbar and has a full touch target');
+                    assert.equal(await dot.getAttribute('aria-label'),translations.settings_reset_all[lang],key);
+                    if (await dot.isEnabled()) await tap(dot);
+                    assert(await dot.isDisabled(),key+' factory draft disables reset');
+                    await tap(dialog.locator(save));
+                    await dialog.waitFor({state:'hidden'});
+
+                    async function change() {
+                        const input = dialog.locator(control).first();
+                        await input.evaluate(node => {
+                            for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+                                if (parent instanceof HTMLDetailsElement) parent.open = true;
+                            }
+                        });
+                        if (await input.evaluate(node => node.type === 'range' || node.type === 'number')) {
+                            await input.evaluate(node => {
+                                const next = Number(node.value) + (Number(node.step) || 1);
+                                node.value = next <= Number(node.max) ? String(next) : node.min;
+                                node.dispatchEvent(new Event('input',{bubbles:true}));
+                            });
+                        } else await tap(input);
+                        assert(await dot.isEnabled(),key+' change enables reset');
+                    }
+                    await open(key);
+                    await dot.waitFor({state:'visible'});
+                    assert(await dot.isDisabled(),key+' saved defaults reopen disabled');
+                    const baseline = await settingsState();
+                    await change();
+                    await tap(dialog.locator(save));
+                    await dialog.waitFor({state:'hidden'});
+                    await open(key);
+                    await dot.waitFor({state:'visible'});
+                    assert(await dot.isEnabled(),key+' saved changes reopen enabled');
+                    const changed = await settingsState();
+                    if (other) {
+                        const target = dialog.locator(other).first();
+                        await tap(target);
+                        assert(await dot.isEnabled(),key+' remains enabled after switching modes');
+                    }
+                    const selected = await dialog.locator('[aria-pressed="true"][data-mode], [data-cycle-slot][aria-pressed="true"], [data-polyrhythm-slot][aria-pressed="true"], [data-cymatics-map][aria-pressed="true"], [data-cracks-area][aria-pressed="true"], [data-erosion-mode][aria-pressed="true"]').evaluateAll(nodes=>nodes.map(node=>node.outerHTML));
+                    if (!touch && key === 'gameOfLife') {
+                        await dot.focus();
+                        await page.keyboard.press('Enter');
+                    } else await tap(dot);
+                    assert(await dot.isDisabled(),key+' reset disables dot');
+                    assert.deepEqual(await dialog.locator('[aria-pressed="true"][data-mode], [data-cycle-slot][aria-pressed="true"], [data-polyrhythm-slot][aria-pressed="true"], [data-cymatics-map][aria-pressed="true"], [data-cracks-area][aria-pressed="true"], [data-erosion-mode][aria-pressed="true"]').evaluateAll(nodes=>nodes.map(node=>node.outerHTML)),selected,key+' keeps selection');
+                    assert.deepEqual(await settingsState(),changed,key+' reset does not change live settings or board');
+                    await tap(dialog.locator('.simulation-settings-close'));
+                    await dialog.waitFor({state:'hidden'});
+                    await open(key);
+                    await dot.waitFor({state:'visible'});
+                    assert(await dot.isEnabled(),key+' cancelling preserves saved changes');
+                    await tap(dot);
+                    await tap(dialog.locator(save));
+                    await dialog.waitFor({state:'hidden'});
+                    await open(key);
+                    await dot.waitFor({state:'visible'});
+                    assert(await dot.isDisabled(),key+' saving applies defaults');
+                    assert.deepEqual((await settingsState()).board,baseline.board,key+' saves preserve pixels');
+                    await tap(dialog.locator('.simulation-settings-close'));
+                    await dialog.waitFor({state:'hidden'});
+                    console.log(JSON.stringify({lang,width,key,reset:true}));
+                } catch (error) {
+                    failures.push(error);
+                    console.error(key, error);
+                    await page.evaluate(() => {
+                        document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+                        for (const id of ['gameOfLifeSettingsModal', 'chiFlowSettingsModal', 'contourSettingsModal']) {
+                            const modal = document.getElementById(id);
+                            modal.classList.remove('modal-visible');
+                            modal.style.display = 'none';
+                        }
+                    });
+                }
+            }
+            if (failures.length) throw new AggregateError(failures, lang+' reset-dot checks failed');
+            assert.deepEqual(errors,[]);
+            await context.close();
+            continue;
+        }
         const newKeys = ['pulseSparks','network','dla','contour','cymatics'];
         const patternKeys = ['crystal','octagonal','pinwheel-map','apollonian','voronoi'];
         const updatedKeys = [...patternKeys,'polyrhythm','polyrhythmCircles','magnet'];
@@ -268,10 +407,11 @@ try {
                 const currentHelp = () => note.getAttribute('data-simulation-settings-help');
                 if (['turing','contourAction'].includes(key)) {
                     assert.equal(await row.locator('svg').count(),1);
-                    assert.equal(await row.locator('button').count(),0);
+                    assert.equal(await row.locator('button').count(),key==='contourAction'?1:0);
                 }
                 if (key==='ink') {
-                    assert.equal(await row.locator('button').count(),3);
+                    assert.equal(await row.locator('[data-cycle-preset]').count(),3);
+                    assert.equal(await row.locator('.cycle-reset-dot').count(),1);
                     assert.equal(await dialog.locator('[data-preset]').count(),5);
                     await choose('[data-cycle-preset=thick]');
                     assert.equal(await currentHelp(),'ink-thick');
@@ -391,11 +531,13 @@ try {
                     await open('crystal');
                 } else {
                     if (['octagonal','pinwheel-map'].includes(key)) {
-                        assert.equal(await cycle.locator('button').count(),3);
+                        assert.equal(await cycle.locator('[data-mode]').count(),3);
+                        assert.equal(await cycle.locator('.cycle-reset-dot').count(),1);
                         await checkSteppers();
                     } else {
                         assert.equal(await cycle.locator('svg').count(),1);
-                        assert.equal(await cycle.locator('button').count(),0);
+                        assert.equal(await cycle.locator('[data-mode]').count(),0);
+                        assert.equal(await cycle.locator('.cycle-reset-dot').count(),1);
                     }
                     if (key==='apollonian' || key==='voronoi') {
                         await checkSteppers();
@@ -467,9 +609,11 @@ try {
                 assert.equal(await note.locator('p').count(), 1, key+' intro contains only the original copy');
                 const resetStyle = await toolbar.locator('.cycle-reset-dot').evaluate(button=>{
                     const dot = getComputedStyle(button, '::before');
-                    return [dot.content, dot.width, dot.height, dot.borderRadius, dot.backgroundColor];
+                    return [dot.content, dot.width, dot.height, dot.borderRadius, dot.backgroundColor,
+                        button.disabled ? 'rgb(117, 96, 51)' : 'rgb(213, 170, 72)'];
                 });
-                assert.deepEqual(resetStyle,['""','6px','6px','50%','rgb(213, 170, 72)']);
+                assert.deepEqual(resetStyle.slice(0,4),['""','6px','6px','50%']);
+                assert.equal(resetStyle[4],resetStyle[5]);
                 const fields = key === 'gameOfLife' ? {birth:'#golBirthChipsContainer', survival:'#golSurvivalChipsContainer'} :
                     {awakening:'#chiAwakeningChipsContainer', flow:'#chiFlowChipsContainer'};
                 for (const [field, selector] of Object.entries(fields)) {
@@ -499,7 +643,8 @@ try {
                     },
                     network:async () => {
                         assert.equal(await toolbar.locator('svg.network-spatial-icon').count(),1);
-                        assert.equal(await toolbar.locator('button').count(),0);
+                        assert.equal(await toolbar.locator('button').count(),1);
+                        assert.equal(await toolbar.locator('.cycle-reset-dot').count(),1);
                         const mode = before.settings === 'luminance' ? 'auto' : 'luminance';
                         await tap(panel.locator(`[data-network-background="${mode}"]`));
                         return mode;

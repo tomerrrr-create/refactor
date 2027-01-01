@@ -1,3 +1,4 @@
+import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { LINE_GRAVITY_MODES } from './gravity-cycle.js';
 import { createColorOrderGuide } from './color-order-guide.js';
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
@@ -189,13 +190,22 @@ function closeResizeModal() {
 let spiralDraftMethod = null;
 
 function showSpiralMethod(method) {
+    const caption = app.dom.spiralSettingsModal.querySelector('.settings-cycle-current');
     for (const button of app.dom.spiralMethodButtons) {
         const selected = button.dataset.method === method;
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
-        button.title = button.querySelector('span').textContent;
+        button.title = app.getText(button.querySelector('[data-debug-text]').dataset.debugText);
+        if (selected && caption.textContent !== button.title) caption.textContent = button.title;
     }
 }
+
+onLanguageChange(() => {
+    if (app?.dom.spiralSettingsModal.classList.contains('modal-visible')) {
+        const selected = [...app.dom.spiralMethodButtons].find(button => button.classList.contains('active'));
+        if (selected) showSpiralMethod(selected.dataset.method);
+    }
+});
 
 function closeSpiralSettingsModal() {
     app.dom.spiralSettingsModal.style.display = 'none';
@@ -258,14 +268,17 @@ function closePaletteModal() {
 
 
 
+let golOpenTimer, golCloseTimer;
 function closeGolSettingsModal() {
+    clearTimeout(golOpenTimer);
+    clearTimeout(golCloseTimer);
     golCycleMembership = null;
     app.dom.btnGolSettingsSave.disabled = false;
     app.dom.gameOfLifeSettingsModal.classList.remove('modal-visible');
     // --- START MODIFICATION ---
     // (הסרת הקוד הישן שטיפל בגבולות האדומים של שדות הטקסט)
     // --- END MODIFICATION ---
-    setTimeout(() => app.dom.gameOfLifeSettingsModal.style.display = 'none', 300);
+    golCloseTimer = setTimeout(() => app.dom.gameOfLifeSettingsModal.style.display = 'none', 300);
     app.resetWasLongPress();
 }
 
@@ -511,6 +524,7 @@ updateActiveChiPresetButton();
             ...presetCycleDefinition('sandpile'),
             toolbar: document.getElementById('chiCycleToolbar'),
             defaults: defaultChiCycle.slots, defaultSources: defaultChiCycle.sources,
+            disableResetAtDefaults: true, resetLabel: 'settings_reset_all',
             readRules: readChiCycleRules, writeRules: writeChiCycleRules,
             saveButton: app.dom.btnChiSettingsSave, getText: app.getText
         });
@@ -1349,6 +1363,8 @@ function applyGolPreset(survivalArray, birthArray) {
 
 function openGolSettingsModal() {
     if (app.isBreathing()) return;
+    clearTimeout(golOpenTimer);
+    clearTimeout(golCloseTimer);
     
     // --- START: MODIFICATION ---
     // במקום להגדיר טקסט, נפעיל את הפונקציה שמעדכנת את הכפתורים
@@ -1359,10 +1375,19 @@ function openGolSettingsModal() {
 updateActivePresetButton();
     // --- END: MODIFICATION ---
     
+    const factory = app.getDefaultGameOfLifeCycle();
     golCycleMembership = bindPresetCycleEditor({
         ...presetCycleDefinition('gameOfLife'),
         toolbar: document.getElementById('golCycleToolbar'),
-        defaults: [app.C.defaultGameOfLifeRules, PRESET_RULES.btnGolPresetShuffle, PRESET_RULES.btnGolPresetCoral], defaultSources: ['btnGolPresetPaint3', 'btnGolPresetShuffle', 'btnGolPresetCoral'],
+        defaults: factory.slots, defaultSources: factory.sources,
+        disableResetAtDefaults: true, resetLabel: 'settings_reset_all',
+        hasAdditionalResetChanges: () => golGeneticsDraft !== factory.genetics || golDeadColorDraft !== factory.deadColor,
+        onResetClick() {
+            golGeneticsDraft = factory.genetics;
+            golDeadColorDraft = factory.deadColor;
+            refreshGolGeneticsButton();
+            refreshGolDeadColorButton();
+        },
         readRules: readGolCycleRules,
         writeRules: rules => applyGolPreset(rules.survival, rules.birth),
         save: (slots, index, sources, yoursRules) => {
@@ -1379,6 +1404,7 @@ updateActivePresetButton();
     geneticsButton.addEventListener('click', () => {
         golGeneticsDraft = golGeneticsDraft === 'rgb' ? 'palette-order' : 'rgb';
         refreshGolGeneticsButton();
+        golCycleMembership.refresh();
     });
     document.getElementById('golCycleToolbar').prepend(geneticsButton);
     const deadColorButton = document.createElement('button');
@@ -1389,11 +1415,12 @@ updateActivePresetButton();
     deadColorButton.addEventListener('click',()=>{
         golDeadColorDraft = golDeadColorDraft === 'current' ? 'luminance' : 'current';
         refreshGolDeadColorButton();
+        golCycleMembership.refresh();
     });
     geneticsButton.after(deadColorButton);
     refreshGolGeneticsButton();refreshGolDeadColorButton();
     app.dom.gameOfLifeSettingsModal.style.display = 'flex';
-    setTimeout(() => app.dom.gameOfLifeSettingsModal.classList.add('modal-visible'), 10);
+    golOpenTimer = setTimeout(() => app.dom.gameOfLifeSettingsModal.classList.add('modal-visible'), 10);
 }
 
 
@@ -1494,10 +1521,13 @@ function openContourSettingsModal() {
         button.setAttribute('aria-label', button.title);
     }
     app.dom.btnContourSettingsCancel.textContent = app.getText('gs_modal_cancel'); // Re-use "Cancel"
-    app.dom.btnContourSettingsReset.textContent = app.getText('evolution_reset_default');
     app.dom.btnContourSettingsSave.textContent = app.getText('gs_modal_save_close'); // Re-use "Save & Close"
 
     // 2. Get current rules and set UI elements
+    if (!app.dom.btnContourSettingsReset.classList.contains('cycle-reset-dot')) {
+        moveSettingsResetDot(app.dom.btnContourSettingsReset,
+            app.dom.contourSettingsModal.querySelector('.preset-cycle-toolbar'));
+    }
     populateContourSettings(app.getContourRules());
 
     // 3. Show the modal
@@ -1516,6 +1546,14 @@ function selectContourLineColor(lineColor) {
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
     }
+    renderContourReset();
+}
+
+function renderContourReset() {
+    const color = app.dom.contourSettingsModal.querySelector('.contour-color-btn.active')?.dataset.color;
+    renderSettingsResetDot(app.dom.btnContourSettingsReset, app.getText, settingsMatch({
+        sensitivity: Number(app.dom.contourSensitivitySlider.value), lineColor: color
+    }, DEFAULT_CONTOUR_ACTION_RULES));
 }
 
 function populateContourSettings(rules) {
@@ -2492,7 +2530,7 @@ for (const [buttonId, rules] of Object.entries(PRESET_RULES)) {
     app.dom.contourSettingsModal.addEventListener('keydown', event => {
         if (event.key === 'Escape') { event.preventDefault(); closeContourSettingsModal(); }
         if (event.key !== 'Tab') return;
-        const targets = [...app.dom.contourSettingsModal.querySelectorAll('button, input:not(:disabled)')].filter(e => e.getClientRects().length);
+        const targets = [...app.dom.contourSettingsModal.querySelectorAll('button:not(:disabled), input:not(:disabled)')].filter(e => e.getClientRects().length);
         const first=targets[0],last=targets.at(-1);
         if (event.shiftKey && document.activeElement===first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement===last) { event.preventDefault(); first.focus(); }
@@ -2501,6 +2539,7 @@ for (const [buttonId, rules] of Object.entries(PRESET_RULES)) {
     // Listen for slider changes to update the text value
     app.dom.contourSensitivitySlider.addEventListener('input', () => {
         app.dom.contourSensitivityValue.textContent = `${app.dom.contourSensitivitySlider.value}%`;
+        renderContourReset();
     });
 
     app.dom.contourColorButtons.forEach(btn => {
