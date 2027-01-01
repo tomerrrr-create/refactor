@@ -1,5 +1,5 @@
 import { snapshotTuringRuntime, TURING_INTRO_VERSION } from './simulations/turing.js';
-import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,LOTUS_TRAIL_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,isPulseEmissionInterval,PULSE_NEIGHBOR_OPTIONS,pulseNeighborPreference,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseSlotControls,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
+import {createPulseState,restorePulseState,runPulseSparksGeneration,INITIAL_PULSE_RULES,PULSE_INTERVAL,LOTUS_TRAIL_VERSION,PULSE_CYCLE_VERSION,PULSE_PRESET_CYCLE,pulseSnapshotCycleIndex,createPulseCycle,validatePulseCycle,pulsePresetForRules,pulseUsesSeed,validatePulsePreferences,validatePulseSnapshot,pulseSlotControls,capturePulseCycleSlot} from './simulations/pulse-sparks.js';
 import {createPulseSettingsDialog,setPulseCycleGlyph} from './pulse-settings-dialog.js';
 import {createTreeGrowthDebug} from './tree-growth-debug.js';
 import {TREE_MODES,DEFAULT_TREE_CYCLE_MODE,TREE_HUMAN_MODES,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,treeModeRules,selectTreePreferencesMode,updateTreePreferences} from './tree-settings.js';
@@ -2337,15 +2337,6 @@ function activeEvolutionControl() {
 function matchesEvolutionControl(simulation) {
     return activeEvolutionControl() === simulation || (isNudgeSimulation(simulation) && isNudgeSimulation());
 }
-function disarmHiddenExperiment(id) {
-    const active = activeEvolutionControl();
-    if (active !== id && !(id === 'patterns' && isPatternEvolution(active))) return;
-    if (isLifePlaying) pauseLife();
-    const wasFibonacci = armedSimulation === 'fibonacci';
-    armSimulation(null);
-    if (wasFibonacci) window.logArtEvent('Fibonacci Off', '---');
-}
-
 // Remember a selection, never an engine's running cursor or artwork.
 function currentCycleMode(simulation) {
     return ({gameOfLife:gameOfLifeMode,sandpile:chiFlowMode,gravitationalSort:gsMode,
@@ -2981,7 +2972,6 @@ if (simulationName === 'magnet') {
                 cycleLayoutVersion: 1, gravityCycleVersion: GRAVITY_CYCLE_VERSION, gravityCycle: [...gravityCycle],
                 resonanceCycle: [...resonanceCycle],
                 magnetAnchorLimit, wind: structuredClone(windSettings),
-                breatheVisible: experimentalSimulations.visible('breathe'),
                 treeGrowthDebug: experimentalSimulations.visible('treeGrowthDebug'),
                 polyrhythmDualMode: experimentalSimulations.visible('polyrhythmCircles'),
                 fibonacciColorAdvance,
@@ -3071,11 +3061,7 @@ if (simulationName === 'magnet') {
                 fibonacciState.map = { ...fibonacciState.map, settings: fibonacciMapSettings[fibonacciState.mode] };
             }
         }
-        for (const [id, visible] of [['breathe', preferences.breatheVisible], ['treeGrowthDebug', preferences.treeGrowthDebug??false]]) {
-            if (visible === undefined) continue;
-            experimentalSimulations.set(id, visible);
-            if (!visible) disarmHiddenExperiment(id);
-        }
+        experimentalSimulations.set('treeGrowthDebug', preferences.treeGrowthDebug ?? false);
         refreshExperimentalSimulationControls?.();
         updateWindButtonUI();
       }
@@ -3129,7 +3115,6 @@ if (simulationName === 'magnet') {
         const {squareImpact, ...pulsePreferences} = importedPulseRules;
         pulseRules = {...pulsePreferences,...pulseCycle.slots[pulseCycle.index],offsetMode:'accumulate'};
         pulseRulesFromArtwork = false;
-        modals?.refreshPulsePreferences();
         const previousTreeMode=getTreeRules().mode??'classic';
         treeRules=validateTreePreferences(settings.rules.tree??DEFAULT_TREE_RULES);
         // Profile/settings imports also respect the human visibility choice.
@@ -5071,9 +5056,8 @@ function selectPulsePreset(mode) {
     if (index < 0) return;
     pulseCycle.index = index;
     const {squareImpact, mixed, ...current} = pulseRules;
-    pulseRules = {...current,...pulseCycle.slots[index],collisionPolicy:'priority'};
+    pulseRules = {...current,...pulseCycle.slots[index],collisionPolicy:'priority',emissionInterval:PULSE_INTERVAL};
     pulseRulesFromArtwork = false;
-    modals?.refreshPulsePreferences();
 }
 function updatePulseButtonUI() {
     const button = dom.btnPulseSparks;
@@ -5109,22 +5093,6 @@ function cyclePulsePreset() {
     window.logArtEvent('SIMULATION_RULES',getSimulationRecordingDetails());
     updatePulseButtonUI();
 }
-function setPulseEmissionInterval(value) {
-    if (!isPulseEmissionInterval(value) || value === pulseRules.emissionInterval || isMacroLoaded || isMacroPlaying) return;
-    pulseRules.emissionInterval = value;
-    recordLiveSimulationRules('pulseSparks');
-    persistWorkspaceSettings(getWorkspaceSettings());
-    settingsProfiles?.scheduleCapture();
-}
-
-function setPulseCollisionNeighborMode(value) {
-    if (!PULSE_NEIGHBOR_OPTIONS.includes(value) || value === pulseRules.collisionNeighborMode || isMacroLoaded || isMacroPlaying) return;
-    pulseRules.collisionNeighborMode = value;
-    recordLiveSimulationRules('pulseSparks');
-    persistWorkspaceSettings(getWorkspaceSettings());
-    settingsProfiles?.savePulseCycle();
-}
-
 function savePulseSettings(slots,index,sources,controlPresets,presets,behavior) {
     if (armedSimulation!=='pulseSparks'||isBreathing||isMacroLoaded||isMacroPlaying) return false;
     pulseCycle = validatePulseCycle({version:PULSE_CYCLE_VERSION,slots,index,sources,presets});
@@ -7886,10 +7854,6 @@ else if (action.eventName === 'Invert Colors') {
                 isSimModeActive && armedSimulation === simulation && !isBreathing &&
                 !isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand,
             refreshProfiles: () => settingsProfiles?.refresh(),
-            getPulseEmissionInterval: () => pulseRules.emissionInterval,
-            setPulseEmissionInterval,
-            getPulseCollisionNeighborMode: () => pulseNeighborPreference(pulseRules.collisionNeighborMode),
-            setPulseCollisionNeighborMode,
             getTuringRuntimeHistory: () => turingRuntimeHistoryEnabled,
             setTuringRuntimeHistory,
             refreshLuminanceAnchor: () => luminanceAnchorPreference?.refresh(),
@@ -8309,7 +8273,7 @@ updateBrightnessEvoButtonUI();
                     if (enabled) evolutionSlots=placePolyrhythmCircles(evolutionSlots);
                     if (armedSimulation==='polyrhythm') rememberCurrentCycle();
                     updatePolyrhythmButtonUI();
-                } else if(!enabled)disarmHiddenExperiment(id);
+                }
                 const restoredPatterns = id==='patternsCombined' && !enabled && restoreSeparatePatternSlots();
                 updateInkButtonUI();
                 evolutionDrawer?.applyLayout();

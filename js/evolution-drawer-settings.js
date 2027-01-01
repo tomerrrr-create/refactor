@@ -59,7 +59,7 @@ const previousCatalog = requiredCatalog.filter(({ id }) =>
     !isPatternEvolution(id) && !['tree','pulseSparks','polyrhythm','colorVortices'].includes(id));
 const legacyPatternsPage = Object.freeze([...PATTERN_EVOLUTIONS.map(({ id }) => id), null, null, null, null, null]);
 // Physical left-to-right order, shared by first launch, factory profiles and Reset.
-export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
+export const LEGACY_DRAWER_LAYOUT_WITH_BREATHE = Object.freeze([
     'sandpile', 'magnet', 'gameOfLife', 'brightnessEvo', 'islands',
     'nudgeBrighter', 'gravitationalSort', null, 'erosion', 'contour',
     'ink', 'dla', 'pulseSparks', 'network', 'turing',
@@ -67,7 +67,12 @@ export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze([
     'crystal', 'octagonal', 'apollonian', 'voronoi', 'pinwheel-map',
     'breathe', 'polyrhythm', null, null, 'colorVortices'
 ]);
-export const EVOLUTION_DRAWER_SLOT_COUNT = DEFAULT_EVOLUTION_LAYOUT.length;
+export const EVOLUTION_DRAWER_SLOT_COUNT = LEGACY_DRAWER_LAYOUT_WITH_BREATHE.length;
+export const DEFAULT_EVOLUTION_LAYOUT = Object.freeze(swapEvolutionSlots(
+    [...LEGACY_DRAWER_LAYOUT_WITH_BREATHE],
+    LEGACY_DRAWER_LAYOUT_WITH_BREATHE.indexOf('breathe'),
+    EVOLUTION_DRAWER_SLOT_COUNT
+));
 // Older ten/twenty-place preferences remain readable. Upgrade once: layouts
 // already reserving the two navigation places keep their exact assignments.
 function reserveNavigation(slots) {

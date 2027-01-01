@@ -712,7 +712,6 @@ export const translations = {
   pulse_preset_jasmineEcho: {"en":"Jasmine","he":"Jasmine","ru":"Jasmine","nl":"Jasmine"},
   pulse_preset_crosscurrent: {"en":"Core","he":"Core","ru":"Core","nl":"Core"},
   pulse_emission_cooldown: {en:"Cooldown",he:"צינון",ru:"Пауза",nl:"Afkoeltijd"},
-  pulse_emission_interval: {en:"Earth Pulse emission interval (generations)",he:"מרווח בין פעימות (בדורות)",ru:"Интервал импульсов (в поколениях)",nl:"Interval tussen pulsen (generaties)"},
   pulse_sources: {"en":"Sources","he":"מקורות","ru":"Источники","nl":"Bronnen"},
   pulse_sources_both: {"en": "Prime + Fibonacci", "he": "ראשוניים ופיבונאצ׳י", "ru": "Простые и Фибоначчи", "nl": "Priem + Fibonacci"},
   pulse_sources_prime: {"en": "Primes", "he": "ראשוניים", "ru": "Простые", "nl": "Priemgetallen"},

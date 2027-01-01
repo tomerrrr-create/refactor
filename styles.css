@@ -1866,8 +1866,6 @@ button, .ctrl {
 #technicianSettingsScroll .technician-effect-heading { font-size: 15px; }
 /* Keep native selects readable without triggering focus zoom on iOS. */
 #technicianSettingsScroll select { font-size: 16px; }
-#pulseFeatureSettings .pulse-neighbor-option { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
-#pulseCollisionNeighbors { min-width:0; color-scheme:dark; }
 
 .technician-badge { font-size: 11px; border: 1px solid #b28b3645; padding: 4px 8px; border-radius: 20px; }
 .technician-option-title { font-size: 16px; }
@@ -1898,7 +1896,7 @@ button, .ctrl {
 .init-settings { display: flex; flex-direction: column; gap: 14px; text-align: start; padding-top: 20px; }
 .init-settings-note { color: #95958b; font-size: 13px; line-height: 1.6; margin: 0; }
 .init-settings label { color: #e3c677; font-size: 14px; }
-.init-settings select, #pulseCollisionNeighbors { width: 100%; min-height: 44px; background: #161710; color: #eaeaea; border: 1px solid #b28b3659; border-radius: 8px; padding: 8px 12px; font: inherit; }
+.init-settings select { width: 100%; min-height: 44px; background: #161710; color: #eaeaea; border: 1px solid #b28b3659; border-radius: 8px; padding: 8px 12px; font: inherit; }
 .init-settings input { width: 100%; min-height: 32px; accent-color: #d5aa48; }
 .init-settings output { color: #eaeaea; padding-inline-start: 8px; }
 .nudge-speed-heading, .nudge-auto-label { display:flex; align-items:center; gap:8px; }
@@ -3279,17 +3277,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #technicianSettingsScroll :is(#abTestSettings, #technicianSettings) :is(.technician-option, .technician-effect-heading, legend, .drawer-name-options button) { color: var(--ab-text); }
 #technicianSettingsScroll :is(#abTestSettings, #technicianSettings) .technician-group-title { margin-block-end: 0; font-weight: 650; }
 #btnReopenOpeningChoice:disabled { opacity: .6; cursor: default; }
-#pulseEmissionInterval {
-  flex: 0 0 5.5rem;
-  width: 5.5rem;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 1px solid #b28b3659;
-  border-radius: 8px;
-  background: #171717;
-  color: inherit;
-  font-size: 16px;
-}
 #technicianSettingsScroll .technician-start-settings > .technician-group-title {margin-top:0;}
 
 /* Magnet uses the Save tile grid and Evolution map frame, header and footer. */

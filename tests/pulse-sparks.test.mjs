@@ -637,12 +637,13 @@ test('standalone rules serialize through settings and profiles without runtime',
  assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,settings.rules.pulseSparks);
 });
 
-test('legacy profiles with partial rules and old recipes retain their historical preferences',()=>{
+test('legacy profiles keep supported preferences and old recipes keep the recorded interval',()=>{
  const settings=defaultWorkspaceSettings();
  settings.rules.pulseSparks={...PULSE_PRESETS.undertow,emissionInterval:13};
  const inherited=validateProfileSnapshot({settings}).settings.rules.pulseSparks;
- assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionCooldown:60,collisionNeighborMode:'all',singlePointCollisions:true,emissionLimit:null}));
+ assert.deepEqual(inherited,validatePulseRules({...settings.rules.pulseSparks,emissionInterval:8,emissionCooldown:60,collisionNeighborMode:'all',singlePointCollisions:true,emissionLimit:null}));
  const oldSnapshot=validatePulseSnapshot({pulseVersion:1,rules:settings.rules.pulseSparks,state:createPulseState(9)});
+ assert.equal(oldSnapshot.rules.emissionInterval,13);
  assert.equal(oldSnapshot.rules.emissionJitter,false,'an older recording uses its original fixed timing');
  assert.equal(oldSnapshot.rules.emissionCooldown,4,'older recordings keep the original cooldown');
  assert.equal(oldSnapshot.rules.collisionNeighborMode,'all','older recordings keep their original neighbor mode');
@@ -961,9 +962,9 @@ test('extended cooldown checkpoints finish after a shorter duration is selected'
  assert.throws(()=>restorePulseState({...state,emissionCooldowns:[61]}));
 });
 
-test('interval changes preserve traveling waves and serialize through profiles, TXT and exact continuation',()=>{
+test('profiles and TXT use eight generations while older snapshots continue exactly',()=>{
  const settings=defaultWorkspaceSettings(),rules=validatePulseRules({...PULSE_PRESETS.interactions,emissionInterval:24});settings.rules.pulseSparks=rules;
- assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,rules);assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,rules);
+ assert.deepEqual(deserializeWorkspaceSettings(serializeWorkspaceSettings(settings)).rules.pulseSparks,{...rules,emissionInterval:8});assert.deepEqual(validateProfileSnapshot({settings}).settings.rules.pulseSparks,{...rules,emissionInterval:8});
  const board=Array.from({length:81},(_,i)=>tile(i%12));let state;
  for(let f=0;f<8;f++)state=runPulseSparksGeneration(9,board,palette,state,PULSE_PRESETS.interactions).state;
  const before=structuredClone(state);const snapshot=validatePulseSnapshot(JSON.parse(JSON.stringify({pulseVersion:1,rules,state})));assert.deepEqual(snapshot.state,before);
@@ -1001,7 +1002,7 @@ test('legacy per-cycle controls migrate from the selected slot and named presets
  settings.rules.pulseSparks={...INITIAL_PULSE_RULES,emissionInterval:23};
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
  assert.deepEqual(pulseSlotControls(restored.rules.pulseSparks),controls);
- assert.equal(restored.rules.pulseSparks.emissionInterval,23);
+ assert.equal(restored.rules.pulseSparks.emissionInterval,8);
  assert.deepEqual(restored.cycles.pulseSparks,{...defaults,index:2,
   slots:[PULSE_PRESETS.interactions,...defaults.slots.slice(1)],
   presets:{fibonacciEcho:{...PULSE_PRESETS.fibonacciEcho,fibonacciFibonacci:-7}}});
@@ -1033,7 +1034,7 @@ test('factory cycle and three-slot profile migration preserve custom assignments
   sources:['interactions','fibonacciEcho','custom-2'],index:0
  });
  assert.deepEqual(migrated.rules.pulseSparks,
-  validatePulseRules({...PULSE_PRESETS.interactions,showPulses:false,emissionInterval:19}));
+  validatePulseRules({...PULSE_PRESETS.interactions,showPulses:false,emissionInterval:8}));
 });
 
 test('previous four-slot profiles refresh the factory order and retain custom positions',()=>{

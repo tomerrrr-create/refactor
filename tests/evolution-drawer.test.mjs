@@ -6,10 +6,10 @@ import {translations} from '../js/i18n.js';
 const ids=slots=>slots.filter(id=>id!==null).sort();
 const complete=slots=>{assert.deepEqual(ids(slots),EVOLUTION_CATALOG.filter(e=>!e.optional || slots.includes(e.id)).map(e=>e.id).sort());assert(INTERNAL_NAV_SLOTS.every(i=>slots[i]===null));};
 test('permanent drawers reserve bottom center and retain the approved default order',()=>{
- assert.equal(DEFAULT_EVOLUTION_LAYOUT.length,30);
+ assert.equal(DEFAULT_EVOLUTION_LAYOUT.length,31);
  assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(0,10),['sandpile','magnet','gameOfLife','brightnessEvo','islands','nudgeBrighter','gravitationalSort',null,'erosion','contour']);
  assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(10,20),['ink','dla','pulseSparks','network','turing','cymatics','tree',null,'fibonacci','spiral']);
- assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(20),['crystal','octagonal','apollonian','voronoi','pinwheel-map','breathe','polyrhythm',null,null,'colorVortices']);
+ assert.deepEqual(DEFAULT_EVOLUTION_LAYOUT.slice(20),['crystal','octagonal','apollonian','voronoi','pinwheel-map',null,'polyrhythm',null,null,'colorVortices','breathe']);
  complete(DEFAULT_EVOLUTION_LAYOUT);
  for(const e of EVOLUTION_CATALOG)for(const lang of ['en','he','ru','nl'])assert(translations[e.key]?.[lang]);
  for(const lang of ['en','he','ru','nl'])assert(translations.drawer_navigation_slot[lang]);
@@ -57,7 +57,7 @@ test('arranging occupied and empty places preserves every simulation and protect
  const moved=moveEvolutionSlot(swap,13,28);assert.equal(moved[13],null);assert.equal(moved[28],'nudgeBrighter');complete(moved);
  assert.deepEqual(original,DEFAULT_EVOLUTION_LAYOUT);assert.deepEqual(moveEvolutionSlot(moved,28,28),moved);
  assert.deepEqual(assignEvolutionSlot(original,18,'nudgeBrighter'),moveEvolutionSlot(original,5,18));
- for(const [from,to] of [[-1,0],[0,31],[.5,0],[28,0],[0,7],[0,17],[0,27],[7,0]])assert.throws(()=>moveEvolutionSlot(original,from,to));
+ for(const [from,to] of [[-1,0],[0,32],[.5,0],[28,0],[0,7],[0,17],[0,27],[7,0]])assert.throws(()=>moveEvolutionSlot(original,from,to));
  for(const reserved of INTERNAL_NAV_SLOTS)assert.throws(()=>assignEvolutionSlot(original,reserved,'dla'));
 });
 test('stockpile moves and swaps share the drawer move and settings format',()=>{
@@ -146,10 +146,10 @@ test('Tessellations releases slots and restores only the places still free after
 
 test('the optional circular Polyrhythm control takes a free tile and keeps a saved placement',()=>{
  const layout=placePolyrhythmCircles(DEFAULT_EVOLUTION_LAYOUT);
- assert.equal(layout[28],'polyrhythmCircles');
- assert(layout.every((id,index)=>index===28 || id===DEFAULT_EVOLUTION_LAYOUT[index]));
+ assert.equal(layout[25],'polyrhythmCircles');
+ assert(layout.every((id,index)=>index===25 || id===DEFAULT_EVOLUTION_LAYOUT[index]));
  assert.deepEqual(validateEvolutionSlots(layout),layout);
- const moved=moveEvolutionSlot(layout,28,0);
+ const moved=moveEvolutionSlot(layout,25,0);
  assert.deepEqual(placePolyrhythmCircles(moved),moved);
  assert(!validateEvolutionSlots(DEFAULT_EVOLUTION_LAYOUT).includes('polyrhythmCircles'));
 });

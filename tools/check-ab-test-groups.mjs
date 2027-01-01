@@ -21,7 +21,7 @@ const groups={
  technicianColorEntry:['compactColorsToggle','luminanceAnchorToggle'],
  technicianModesEntry:['simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
  technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
- technicianFeaturesEntry:['breatheExperimentToggle','treeGrowthDebugExperimentToggle','polyrhythmCirclesExperimentToggle','patternsCombinedExperimentToggle','turingRuntimeHistoryToggle']
+ technicianFeaturesEntry:['treeGrowthDebugExperimentToggle','polyrhythmCirclesExperimentToggle','patternsCombinedExperimentToggle','turingRuntimeHistoryToggle']
 };
 try {
  for (const touch of [false,true]) {
@@ -83,7 +83,7 @@ try {
   await tap(page.locator('#btnTechnicianCloseTop'));await open();
   const settings=await page.evaluate(()=>abTest.settings());
   assert.deepEqual(await page.locator('#abTestSettings > details').evaluateAll(es=>es.map(e=>e.id)),Object.keys(groups));
-  assert.deepEqual(await page.locator('#featureSettings > details').evaluateAll(es=>es.map(e=>e.id)),['pulseFeatureSettings']);
+  assert.deepEqual(await page.locator('#featureSettings > details').evaluateAll(es=>es.map(e=>e.id)),[]);
   assert.equal(await page.locator('#abTestSettings details[open]').count(),0);
   for (const [id,controls] of Object.entries(groups)) {
    assert.deepEqual(await page.locator('#'+id+' input[type=checkbox]').evaluateAll(es=>es.map(e=>e.id)),controls);
@@ -92,8 +92,7 @@ try {
    if(id==='technicianFeaturesEntry'){
     assert.equal(await page.locator('#treeFeatureSettings, #treeExperimentToggle, #treeVariantsExperimentToggle').count(),0);
     assert.equal(await page.locator('label:has(#treeGrowthDebugExperimentToggle) > span').textContent(),'Tree Growth Log');
-    assert(await page.locator('#pulseShowPulsesToggle').isHidden());
-    await tap(page.locator('#pulseFeatureSettings > summary'));
+    assert.equal(await page.locator('#pulseFeatureSettings, #breatheExperimentToggle').count(),0);
    }
    for(const control of controls)assert(await page.locator('#'+control).isVisible(),control+' accessible');
   }

@@ -2,10 +2,9 @@
 import { COMBINED_PATTERN_MEMBERS } from './evolution-drawer-settings.js';
 
 // Browser storage preserves the legacy preference and defaults for older profiles.
-export const DEFAULT_EXPERIMENT_VISIBILITY = Object.freeze({ breathe:false, treeGrowthDebug:false, polyrhythmCircles:true });
+export const DEFAULT_EXPERIMENT_VISIBILITY = Object.freeze({ treeGrowthDebug:false, polyrhythmCircles:true });
 const PATTERNS_COMBINED = { id:'patternsCombined', key:'drawer_patterns_combined', defaultVisible:true };
 export const EXPERIMENTAL_SIMULATIONS = Object.freeze([
-    {id:'breathe',button:'btnShowBreatheMenu',key:'tooltip_breathe',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.breathe},
     {id:'treeGrowthDebug',key:'tree_growth_log',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.treeGrowthDebug},
     {id:'polyrhythmCircles',button:'btnPolyrhythmCircles',key:'polyrhythm_dual_mode',defaultVisible:DEFAULT_EXPERIMENT_VISIBILITY.polyrhythmCircles},
     PATTERNS_COMBINED
