@@ -4016,6 +4016,10 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
     text-align:start;
 }
 .startup-intro-dock #startupIntroInstruction { margin:0; font-size:12px; line-height:1.4; }
+.startup-intro-dock:has(#startupIntroAction[hidden]) {
+    grid-template-columns:minmax(0, 1fr);
+}
+.startup-intro-dock .startup-intro-actions:has(#startupIntroAction[hidden]) { display:none; }
 .startup-intro-dock #startupIntroAction.startup-intro-square-action:not([hidden]) {
     gap:3px; margin:0; padding:0 3px; font-size:11px; line-height:1.2;
 }

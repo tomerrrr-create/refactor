@@ -121,29 +121,48 @@ export function createStartupIntro({
     }
 
     function positionLabel() {
-        if (!active()) return;
-        const docked = (stage === 'magnet' || stage === 'brightness') && window.innerWidth < 768;
-        setLessonDock(docked);
-        if (docked) return;
+        if (!active() || card.classList.contains('startup-intro-dock')) return;
+        const width = document.documentElement.clientWidth;
+        const narrow = width < 768;
+        if (narrow && (stage === 'magnet' || stage === 'brightness')) {
+            setLessonDock(true);
+            return;
+        }
         const boardBounds = board.getBoundingClientRect();
         const bounds = target.getBoundingClientRect();
-        const width = document.documentElement.clientWidth;
         const height = window.innerHeight;
         const panel = controls.getBoundingClientRect();
-        let left = bounds.left + (bounds.width - card.offsetWidth) / 2;
-        let top = Math.max(boardBounds.bottom + 8, bounds.top - card.offsetHeight - 10);
+        const cardWidth = card.offsetWidth;
+        const cardHeight = card.offsetHeight;
+        let left = bounds.left + (bounds.width - cardWidth) / 2;
+        let top = Math.max(boardBounds.bottom + 8, bounds.top - cardHeight - 10);
         if (stage === 'finish') {
-            left = boardBounds.left + (boardBounds.width - card.offsetWidth) / 2;
-            top = boardBounds.top + (boardBounds.height - card.offsetHeight) / 2;
-        } else if (boardBounds.left > card.offsetWidth + 20) {
-            left = boardBounds.left - card.offsetWidth - 12;
-            top = bounds.top + (bounds.height - card.offsetHeight) / 2;
-        } else if (top < panel.bottom && top + card.offsetHeight > panel.top) {
-            top = panel.bottom + 8 + card.offsetHeight <= height
-                ? panel.bottom + 8 : panel.top - card.offsetHeight - 8;
+            left = boardBounds.left + (boardBounds.width - cardWidth) / 2;
+            top = boardBounds.top + (boardBounds.height - cardHeight) / 2;
+        } else if (boardBounds.left > cardWidth + 20) {
+            left = boardBounds.left - cardWidth - 12;
+            top = bounds.top + (bounds.height - cardHeight) / 2;
+        } else if (top < panel.bottom && top + cardHeight > panel.top) {
+            top = panel.bottom + 8 + cardHeight <= height
+                ? panel.bottom + 8 : panel.top - cardHeight - 8;
         }
-        card.style.left = Math.max(8, Math.min(width - card.offsetWidth - 8, left)) + 'px';
-        card.style.top = Math.max(8, Math.min(height - card.offsetHeight - 8, top)) + 'px';
+        left = Math.max(8, Math.min(width - cardWidth - 8, left));
+        top = Math.max(8, Math.min(height - cardHeight - 8, top));
+        const mobileLayout = narrow || window.matchMedia('(pointer: coarse)').matches;
+        const coversBoard = left < boardBounds.right && left + cardWidth > boardBounds.left &&
+            top < boardBounds.bottom && top + cardHeight > boardBounds.top;
+        if (stage !== 'finish' && mobileLayout && coversBoard) {
+            setLessonDock(true);
+            return;
+        }
+        card.style.left = left + 'px';
+        card.style.top = top + 'px';
+    }
+
+    function relayoutLabel() {
+        // Keep a docked card in the scroll flow until the stage or viewport changes.
+        setLessonDock(false);
+        positionLabel();
     }
 
     function restoreTarget() {
@@ -229,7 +248,7 @@ export function createStartupIntro({
                 } else action.prepend(icon);
             }
         }
-        positionLabel();
+        relayoutLabel();
         if (ready && (hadActionFocus || next === 'finish')) focus();
     }
 
@@ -319,7 +338,7 @@ export function createStartupIntro({
         guide.hidden = true;
         delete guide.dataset.stage;
         pointers.clear();
-        window.removeEventListener('resize', positionLabel);
+        window.removeEventListener('resize', relayoutLabel);
         window.removeEventListener('scroll', positionLabel, true);
         document.removeEventListener('keydown', handleKeys, true);
         document.removeEventListener('pointerdown', pointerDown, true);
@@ -344,7 +363,7 @@ export function createStartupIntro({
         guide.hidden = false;
         skip.textContent = getText('intro_skip');
         showStage('draw');
-        window.addEventListener('resize', positionLabel);
+        window.addEventListener('resize', relayoutLabel);
         window.addEventListener('scroll', positionLabel, true);
         document.addEventListener('keydown', handleKeys, true);
         document.addEventListener('pointerdown', pointerDown, true);
