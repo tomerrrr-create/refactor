@@ -1,4 +1,4 @@
-import { getGeneticColor, findClosestColorIndex } from '../colors.js';
+import { createAverageGeneticColorMatcher } from '../colors.js';
 // --- DLA Helper functions, now adapted for boardState ---
 
 function getStickingNeighborColors({ walker, n, dlaState, currentBoardState, currentPalette }) {
@@ -57,6 +57,7 @@ export function runDlaGeneration({ n, currentBoardState, currentPalette, dlaStat
         if (!dlaState || !dlaState.isInitialized) return { nextBoardState: currentBoardState, nextDlaState: dlaState };
 
         const pLen = currentPalette.length;
+        const matchGeneticColor = createAverageGeneticColorMatcher(currentPalette);
         const batchSize = dlaTuning?.batchSize ?? 100;
         let processedCount = 0;
 
@@ -125,8 +126,7 @@ const parentColors = getStickingNeighborColors({
 });
 
                         if (parentColors.length > 0) {
-                            const geneticColor = getGeneticColor(parentColors, 'average');
-                            colorIndex = findClosestColorIndex(geneticColor, currentPalette);
+                            colorIndex = matchGeneticColor(parentColors);
                         } else {
                             // THE FIX: Use the intelligent fallback instead of the old color-cycling logic.
                             colorIndex = nextDlaState.lastSuccessfulColorIndex;

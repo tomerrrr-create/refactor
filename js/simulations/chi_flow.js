@@ -52,19 +52,18 @@ export function generateSandpile(currentBoardState, currentPalette, chiFlowRules
         }
     }
 
-    // --- התחלת מנגנון ההצתה (Ignition) ---
-    // (הקוד שהוספנו קודם נשאר כאן ללא שינוי, הוא עדיין רלוונטי)
-    let activeCellsCount = 0;
+    // Ignition only applies below this threshold.
+    const ignitionThreshold = 150;
     const activeCellsIndices = [];
 
     for (let i = 0; i < currentBoardState.length; i++) {
         if (currentBoardState[i].k > 0) {
-            activeCellsCount++;
             activeCellsIndices.push(i);
+            if (activeCellsIndices.length === ignitionThreshold) break;
         }
     }
 
-    if (activeCellsCount > 0 && activeCellsCount < 150) {
+    if (activeCellsIndices.length > 0 && activeCellsIndices.length < ignitionThreshold) {
         for (const index of activeCellsIndices) {
             const row = Math.floor(index / n);
             const col = index % n;
