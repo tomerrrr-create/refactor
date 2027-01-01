@@ -132,7 +132,8 @@ await mkdir(artifacts,{recursive:true});
 
 try {
     const copyOnly = process.env.SETTINGS_HELP_COPY_ONLY === '1';
-    const resetDotsOnly = process.env.SETTINGS_RESET_DOTS_ONLY === '1';
+    const resetPositionOnly = process.env.SETTINGS_RESET_POSITION_ONLY === '1';
+    const resetDotsOnly = resetPositionOnly || process.env.SETTINGS_RESET_DOTS_ONLY === '1';
     const profiles = [['en',1280,900],['he',320,640],['ru',390,844],['nl',1280,900]];
     const patternLayoutOnly = process.env.SETTINGS_HELP_PATTERN_LAYOUT_ONLY === '1';
     const viewports = patternLayoutOnly ? [['en',1280,900], ['he',440,956], ['en',320,568]] : copyOnly ? [...profiles, ['en',320,640], ['ru',320,640], ['nl',320,640]] : profiles;
@@ -214,6 +215,65 @@ try {
             await context.close();
             continue;
         }
+        if (process.env.SETTINGS_CYCLE_DOTS_ONLY === '1') {
+            const cases = [
+                ['gravitationalSort','#gravitationalSortSettingsModal','#btnGsSettingsSave','#btnGsSettingsCancel'],
+                ['cymatics','#cymaticsSettingsDialog','[type=submit]','[data-cancel]'],
+                ['polyrhythm','#polyrhythmSettingsDialog','[type=submit]','[data-cancel]'],
+                ['polyrhythmCircles','#polyrhythmSettingsDialog','[type=submit]','[data-cancel]']
+            ];
+            for (const [key,selector,save,cancel] of cases) {
+                const dialog = page.locator(selector);
+                const marks = dialog.locator('.toolbar-cycle-toggle:visible input');
+                const read = async () => {
+                    await marks.first().waitFor();
+                    return marks.evaluateAll(nodes=>nodes.map(node=>node.checked));
+                };
+                await open(key);
+                await dialog.waitFor();
+                const defaults = await read();
+                assert(defaults.length > 1 && defaults.some(Boolean),key);
+                assert(await marks.evaluateAll(nodes => nodes.every(node => {
+                    const visual = getComputedStyle(node.parentElement,'::before');
+                    const target = node.getBoundingClientRect();
+                    const icon = node.parentElement.previousElementSibling.getBoundingClientRect();
+                    return visual.width === '4px' && visual.backgroundColor === (node.checked ? 'rgb(213, 170, 72)' : 'rgb(117, 96, 51)')
+                        && target.height >= 44 && target.width >= 40
+                        && Math.abs(target.x+target.width/2-icon.x-icon.width/2) <= 1
+                        && target.top >= icon.bottom-1;
+                })),key+' has aligned dots and full-size targets');
+                const current = defaults.findIndex(state=>!state);
+                const index = current === -1 ? 0 : current;
+                const selected = () => dialog.locator('[data-settings-cycle-intro] button[aria-pressed=true]').evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-label')));
+                const active = await selected();
+                if (touch) await tap(marks.nth(index));
+                else await marks.nth(index).press('Space');
+                const draft = await read();
+                assert.equal(draft[index],!defaults[index],key);
+                assert.deepEqual(await selected(),active,key+' dot keeps the edited mode');
+                await tap(dialog.locator(cancel));
+                await dialog.waitFor({state:'hidden'});
+                await open(key);
+                assert.deepEqual(await read(),defaults,key+' cancels membership drafts');
+                await tap(marks.nth(index));
+                await tap(dialog.locator(save));
+                await dialog.waitFor({state:'hidden'});
+                await open(key);
+                assert.deepEqual(await read(),draft,key+' saves membership drafts');
+                const states = await read();
+                for (const position of states.keys()) {
+                    if (states[position] && await marks.nth(position).isEnabled()) await tap(marks.nth(position));
+                }
+                assert.equal((await read()).filter(Boolean).length,1,key);
+                assert(await marks.locator('xpath=self::input[@disabled]').count(),key+' cannot remove the final member');
+                await tap(dialog.locator(cancel));
+                await dialog.waitFor({state:'hidden'});
+                console.log(JSON.stringify({lang,width,key,membership:true}));
+            }
+            assert.deepEqual(errors,[]);
+            await context.close();
+            continue;
+        }
         if (resetDotsOnly) {
             await page.evaluate(()=>simulationHelpTest.prepareResetChecks());
             const orbNames = {
@@ -268,9 +328,17 @@ try {
                     assert(await dot.evaluate(button => {
                         const bounds = button.getBoundingClientRect();
                         const group = button.parentElement;
-                        return bounds.width >= 38 && bounds.height >= 43 && group.scrollWidth <= group.clientWidth + 1;
+                        const icons = [...group.querySelectorAll('button:not(.cycle-reset-dot), .settings-cycle-mark')].filter(icon => icon.getClientRects().length);
+                        return bounds.width >= 38 && bounds.height >= 43 && group.scrollWidth <= group.clientWidth + 1
+                            && icons.every(icon => icon.getBoundingClientRect().right <= bounds.left + 1);
                     }),key+' reset fits the toolbar and has a full touch target');
                     assert.equal(await dot.getAttribute('aria-label'),translations.settings_reset_all[lang],key);
+                    if (resetPositionOnly) {
+                        await tap(dialog.locator('.simulation-settings-close'));
+                        await dialog.waitFor({state:'hidden'});
+                        console.log(JSON.stringify({lang,width,key,resetPosition:true}));
+                        continue;
+                    }
                     if (await dot.isEnabled()) await tap(dot);
                     assert(await dot.isDisabled(),key+' factory draft disables reset');
                     await tap(dialog.locator(save));

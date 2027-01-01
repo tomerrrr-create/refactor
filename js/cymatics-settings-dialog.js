@@ -35,10 +35,9 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
         const icon=document.querySelector(`#btnCymatics > [data-cymatics-map-icon="${name}"], #btnInk > [data-vortices-icon="${name}"]`);
         b.append(icon.cloneNode(true));
         b.addEventListener('click',()=>{if(!draft||!allowedMaps.includes(name))return;rulesChanged=true;const selected=selectCymaticsMap(draft,version,draftFrequencies,draftStrengths);draft=selected.rules;draftFrequencies=selected.frequencies;draftStrengths=selected.strengths;render();});
-        const toggle=document.createElement('label');toggle.className='toolbar-cycle-toggle resonance-cycle-toggle';
+        const toggle=document.createElement('label');toggle.className='toolbar-cycle-toggle';
         const input=document.createElement('input');input.type='checkbox';input.value=String(version);input.dataset.resonanceCycle=name;
-        const check=document.createElement('span');check.textContent='✓';check.setAttribute('aria-hidden','true');
-        toggle.append(input,check);card.append(b,toggle);maps.append(card);
+        toggle.append(input);card.append(b,toggle);maps.append(card);
         mapOptions.push({name,version,card,b,toggle,input});
         input.addEventListener('change',()=>{
             if(!cycleDraft)return;

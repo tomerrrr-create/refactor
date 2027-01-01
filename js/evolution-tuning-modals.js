@@ -125,7 +125,6 @@ export function initializeEvolutionTuningModals(app) {
         const fields = new Map();
         const reset = dialog.querySelector('[data-reset]');
         const usesResetDot = simulation !== 'breathe';
-        if (usesResetDot) moveSettingsResetDot(reset, modeGroup);
         const defaults = definition.defaults ?? INITIAL_EVOLUTION_TUNING[simulation];
         function renderReset() {
             if (!usesResetDot) {
@@ -284,6 +283,7 @@ export function initializeEvolutionTuningModals(app) {
             button.addEventListener('click', () => { mode = value; render(); });
             modeGroup.append(button);
         }
+        if (usesResetDot) moveSettingsResetDot(reset, modeGroup);
         modeGroup.classList.toggle('breathe-mode-icons', simulation === 'breathe');
         modeGroup.hidden = !patterns && !definition.modes;
         for (const field of definition.fields) {

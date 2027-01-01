@@ -129,7 +129,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   await openSettings();
   assert.deepEqual(await checks(),['circular','cosmic','diagonal','heart','interference']);
   assert(await mark('interference').isEnabled(),'Interference can be parked');
-  assert(await dialog.locator('.resonance-cycle-toggle:visible').evaluateAll(labels=>labels.every(label=>{
+  assert(await dialog.locator('.toolbar-cycle-toggle:visible').evaluateAll(labels=>labels.every(label=>{
    const box=label.getBoundingClientRect(),button=label.previousElementSibling.getBoundingClientRect();
    return box.width>=44&&box.height>=44&&box.top>=button.bottom;
   })));
