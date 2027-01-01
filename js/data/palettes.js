@@ -2027,7 +2027,13 @@ colors: (function() {
   },
   {
     originalName: "Forest Light",
-    emoji: '🌿',
+    iconHTML: `<svg viewBox="0 0 24 24" style="width: var(--icon-size); height: var(--icon-size);" aria-hidden="true">
+      <path d="M14.8 7.4 7.4 19.8h6.2l2.5-12.4Z" fill="#9DB147" opacity=".72"/>
+      <path d="m7 4-3.6 5.5H5L2.5 14h1.8L2 18.5h4v2h2v-2h3.7L9.3 14H11L8.5 9.5h1.8Z" fill="#6DAC82"/>
+      <path d="m18.6 9.6-3 4.4h1.3L14 18.8h3.6v1.7h1.9v-1.7H23L20.2 14h1.3Z" fill="#94B9A8"/>
+      <path d="m14.5 10.1-2.8 6.8" fill="none" stroke="#CFD96F" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M15.4 2.2c.5 2.7 1.3 3.5 4 4-2.7.5-3.5 1.3-4 4-.5-2.7-1.3-3.5-4-4 2.7-.5 3.5-1.3 4-4Z" fill="#EFF6C3"/>
+    </svg>`,
     colors: [
       // Deep forest and evergreen needles
       "#071B11", "#081E13", "#092014", "#0A2316", "#0C2517", "#0D2819", "#0E2B1A", "#102E1C",

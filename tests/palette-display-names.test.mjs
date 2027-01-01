@@ -75,7 +75,7 @@ test('active palettes retain stable recording identities and group sizes', () =>
 });
 
 test('Forest Light stays green from its deepest shadows to its lightest leaves', () => {
-    const {colors} = PALETTES.find(palette => palette.originalName === 'Forest Light');
+    const {colors, iconHTML} = PALETTES.find(palette => palette.originalName === 'Forest Light');
     for (const color of colors) {
         const rgb = Number.parseInt(color.slice(1), 16);
         const red = rgb >> 16;
@@ -83,6 +83,10 @@ test('Forest Light stays green from its deepest shadows to its lightest leaves',
         const blue = rgb & 255;
         assert.ok(green > red && green > blue, color);
     }
+    const iconColors = [...iconHTML.matchAll(/(?:fill|stroke)="(#[0-9A-F]{6})"/g)].map(match => match[1]);
+    assert.ok(new Set(iconColors).size > 1);
+    assert.ok(iconColors.every(color => colors.includes(color)));
+    assert.equal(PALETTES.filter(palette => palette.iconHTML === iconHTML).length, 1);
 });
 
 test('all active and archived palette labels are localized without changing recording identities', () => {
