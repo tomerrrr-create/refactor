@@ -104,6 +104,9 @@ export function initializeEvolutionTuningModals(app) {
         const fields = new Map();
         function render() {
             dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
+            if (simulation === 'brightnessEvo') {
+                dialog.querySelector('.tuning-heading-icon').classList.toggle('mode-contrast', mode === 'contrast');
+            }
             if(sourceChoice) {
                 sourceChoice.hidden = mode !== 'golden-waves';
                 sourceChoice.querySelector('span').textContent = app.getText('golden_waves_smart_sources');

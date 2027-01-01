@@ -628,6 +628,7 @@ function openTuringSettingsModal() {
     }
     updateTuringPresetButtons(activeId);
     app.dom.turingSettingsModal.classList.remove('hidden');
+    app.dom.turingSettingsModal.firstElementChild.scrollTop = 0;
 }
 // --- END: Turing Patterns Modal Logic ---
 

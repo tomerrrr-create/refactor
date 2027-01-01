@@ -55,6 +55,7 @@ const displayNames = {
     "Childhood in Gothenburg": {"en": "Childhood in Gothenburg", "he": "הילדות בגוטנבורג", "ru": "Детство в Гётеборге", "nl": "Jeugd in Göteborg"},
     "Winter of Japan": {"en": "Winter of Japan", "he": "החורף של יפן", "ru": "Зима в Японии", "nl": "Winter in Japan"},
     "Tidal Clay": {"en": "Tidal Clay", "he": "חמר הגאות", "ru": "Глина прилива", "nl": "Getijdenklei"},
+    "Forest Light": {"en": "Forest Light", "he": "אור היער", "ru": "Свет леса", "nl": "Boslicht"},
     "Jasmine Dream": {"en": "Jasmine Dream", "he": "חלום יסמין", "ru": "Жасминовый сон", "nl": "Jasmijndroom"},
     "Japanese Spring": {"en": "Japanese Spring", "he": "אביב יפני", "ru": "Японская весна", "nl": "Japanse lente"},
     "Brazilian Summer": {"en": "Brazilian Summer", "he": "קיץ ברזילאי", "ru": "Бразильское лето", "nl": "Braziliaanse zomer"},

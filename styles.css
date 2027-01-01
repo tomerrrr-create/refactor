@@ -1371,9 +1371,9 @@ body {
 #btnBrightnessEvo.mode-brightness.simulation-active svg {
     stroke: var(--gold);
 }
-#btnBrightnessEvo [data-brightness-icon="contrast"],
-#btnBrightnessEvo.mode-contrast [data-brightness-icon="brightness"] { display: none; }
-#btnBrightnessEvo.mode-contrast [data-brightness-icon="contrast"] { display: block; }
+:is(#btnBrightnessEvo, #brightnessEvoTuningDialog .tuning-heading-icon) [data-brightness-icon="contrast"],
+:is(#btnBrightnessEvo, #brightnessEvoTuningDialog .tuning-heading-icon).mode-contrast [data-brightness-icon="brightness"] { display: none; }
+:is(#btnBrightnessEvo, #brightnessEvoTuningDialog .tuning-heading-icon).mode-contrast [data-brightness-icon="contrast"] { display: block; }
 
 /* --- DLA Button States --- */
 #btnDla.mode-genetics.simulation-active svg circle {
@@ -4199,7 +4199,7 @@ p.simulation-settings-help {
 #treeSettingsDialog form:has(> .simulation-settings-help:not([hidden])) {
     grid-template-rows:auto auto auto minmax(0,1fr) auto;
 }
-#turingSettingsModal > div:has(> .simulation-settings-help:not([hidden])) {
+#turingSettingsModal > div {
     max-height:calc(100dvh - 32px);
     overflow-y:auto;
 }
