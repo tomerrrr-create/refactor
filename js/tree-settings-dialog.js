@@ -1,5 +1,6 @@
 import { defaultTreeRulesForMode, treeControlsForMode, treePresetsForMode, validateTreeRules } from './tree-settings.js';
 import { focusSettingsHeading } from './dialog-focus.js';
+import { setTreeSettingsPreview } from './simulation-settings-help.js';
 
 export function createTreeSettingsDialog({
     getRules, saveRules, canOpen, getText, getLang, onLanguageChange, button
@@ -221,6 +222,7 @@ export function createTreeSettingsDialog({
                         `<div class="cracks-control"><label for="tree-${c.key}"></label><output for="tree-${c.key}"></output><p class="tree-control-help" id="tree-help-${c.key}"></p><input id="tree-${c.key}" data-tree-setting="${c.key}" aria-describedby="tree-help-${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}"></div>`
                     ).join('');
             render();
+            setTreeSettingsPreview(dialog, draft.mode);
             dialog.showModal();
             tablist.scrollTop = body.scrollTop = 0;
             focusSettingsHeading(dialog);

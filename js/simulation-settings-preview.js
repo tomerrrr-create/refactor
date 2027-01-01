@@ -1,0 +1,87 @@
+import { getCurrentLang, getText } from './i18n.js';
+
+const labels = {
+    en: { before:'Before', after:'After', examples:'Preview examples', brightness:'Brightness', contrast:'Contrast' },
+    he: { before:'לפני', after:'אחרי', examples:'תצוגות מקדימות', brightness:'בהירות', contrast:'ניגודיות' },
+    ru: { before:'До', after:'После', examples:'Примеры', brightness:'Яркость', contrast:'Контраст' },
+    nl: { before:'Voor', after:'Na', examples:'Voorbeelden', brightness:'Helderheid', contrast:'Contrast' }
+};
+
+const tessellations = [
+    ['crystal', 'fibonacci_crystal'], ['octagonal', 'fibonacci_octagonal'],
+    ['pinwheel', 'fibonacci_pinwheel-map']
+];
+
+const examples = {
+    dla: 'dla', contour: 'cracks', gameOfLife: 'life', islands: 'islands',
+    magnet: 'magnet', gravitationalSort: 'gravity', sandpile: 'chi', erosion: 'erosion',
+    breathe: 'breathe', turing: 'turing', cymatics: 'resonance', polyrhythm: 'polyrhythm',
+    nudgeBrighter: 'nudge', ink: 'ink-swirl', network: 'network', pulseSparks: 'pulse',
+    oil: 'oil', contourAction: 'contours', wind: 'wind', spiral: 'geometric',
+    crystal: 'crystal', 'pinwheel-map': 'pinwheel', octagonal: 'octagonal',
+    apollonian: 'apollonian', voronoi: 'voronoi',
+    brightnessEvo: [['brightness'], ['contrast']],
+    tree: [['tree-regular', 'tree_mode_living-f'], ['tree-lush', 'tree_mode_living-h']],
+    fibonacci: [['fibonacci', 'tuning_recursive_title'], ['fibonacci-waves', 'tuning_golden-waves_title']],
+    vorticesCycle: [['circular-turbine', 'spiral_turbine2'], ['circle-inward', 'spiral_black_hole'],
+        ['circular-tornado', 'spiral_tornado']],
+    tessellations
+};
+
+export function renderSimulationSettingsPreview(container, key, preferred) {
+    const group = examples[key];
+    if (!group) {
+        container.replaceChildren();
+        return;
+    }
+    const copy = labels[getCurrentLang()] ?? labels.en;
+    const options = typeof group === 'string' ? [[group]] : group;
+    const controls = document.createElement('div');
+    controls.className = 'simulation-preview-options';
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', copy.examples);
+    const pair = document.createElement('div');
+    pair.className = 'simulation-preview-pair';
+    const arrow = document.createElement('span');
+    arrow.className = 'simulation-preview-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = getCurrentLang() === 'he' ? '←' : '→';
+
+    const panels = ['before', 'after'].map(phase => {
+        const figure = document.createElement('figure');
+        const image = document.createElement('img');
+        image.alt = '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.width = image.height = 192;
+        const caption = document.createElement('figcaption');
+        caption.textContent = copy[phase];
+        figure.append(image, caption);
+        return {phase, figure, image};
+    });
+
+    function show(id) {
+        container.dataset.example = id;
+        for (const {phase, image} of panels) {
+            image.src = new URL(`../icons/settings-help/${id}-${phase}.webp`, import.meta.url);
+        }
+        for (const button of controls.children) {
+            button.setAttribute('aria-pressed', String(button.dataset.example === id));
+        }
+    }
+
+    if (options.length > 1) {
+        for (const [id, label] of options) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.example = id;
+            button.textContent = label ? getText(label) : copy[id];
+            button.addEventListener('click', () => show(id));
+            controls.append(button);
+        }
+    }
+    pair.append(panels[0].figure, arrow, panels[1].figure);
+    const current = preferred ?? container.dataset.example;
+    show(options.some(([id]) => id === current) ? current : options[0][0]);
+    container.replaceChildren(...(controls.childElementCount ? [controls, pair] : [pair]));
+}

@@ -1,5 +1,6 @@
 import { getCurrentLang, getText, onLanguageChange } from './i18n.js';
 import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
+import { renderSimulationSettingsPreview } from './simulation-settings-preview.js';
 
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
 const TARGETS = {
@@ -26,7 +27,7 @@ const TARGETS = {
     oilSettingsTitle: 'oil',
     vorticesCycleTitle: 'vorticesCycle',
     contourSettingsTitle: 'contourAction',
-    windSettingsTitle: null,
+    windSettingsTitle: 'wind',
     pulseEmissionLimitDialogTitle: null,
     pulseCollisionNeighborsDialogTitle: null
 };
@@ -69,13 +70,18 @@ function standardizeHeader(heading) {
     return {header, close};
 }
 
-function renderCopy(note) {
-    const key = note.dataset.simulationSettingsHelp;
+function renderHelp(card, preferred) {
+    const key = card.dataset.simulationSettingsHelp;
+    card.dir = getCurrentLang() === 'he' ? 'rtl' : 'ltr';
+    card.lang = getCurrentLang();
+    renderCopy(card.querySelector('p'), key);
+    renderSimulationSettingsPreview(card.querySelector('.simulation-settings-preview'), key, preferred);
+}
+
+function renderCopy(note, key) {
     const copy = simulationSettingsHelpCopy[key];
     const lang = getCurrentLang();
-    note.dir = lang === 'he' ? 'rtl' : 'ltr';
-    note.lang = lang;
-    const text = copy[lang] ?? copy.en;
+    const text = key === 'wind' ? getText('wind_mode_paint_note') : copy[lang] ?? copy.en;
     note.textContent = text;
     if (key !== 'brightnessEvo') return;
 
@@ -105,7 +111,12 @@ export function setSimulationSettingsHelp(dialog, key) {
     const note = dialog.querySelector('[data-simulation-settings-help]');
     if (!note || note.dataset.simulationSettingsHelp === key) return;
     note.dataset.simulationSettingsHelp = key;
-    renderCopy(note);
+    renderHelp(note);
+}
+
+export function setTreeSettingsPreview(dialog, mode) {
+    const preview = dialog.querySelector('.simulation-settings-preview');
+    if (preview) renderSimulationSettingsPreview(preview, 'tree', mode === 'living-h' ? 'tree-lush' : 'tree-regular');
 }
 
 export function initializeSimulationSettingsHelp() {
@@ -116,18 +127,23 @@ export function initializeSimulationSettingsHelp() {
         const {header, close} = standardizeHeader(heading);
         closeButtons.push(close);
         if (!key) continue;
+        const card = document.createElement('div');
+        card.className = 'simulation-settings-help';
+        card.dataset.simulationSettingsHelp = key;
         const note = document.createElement('p');
         note.id = headingId + 'Help';
-        note.className = 'simulation-settings-help';
-        note.dataset.simulationSettingsHelp = key;
-        header.after(note);
-        notes.push({note, dialog: heading.closest('dialog, [role="dialog"]')});
+        note.className = 'simulation-settings-help-copy';
+        const preview = document.createElement('div');
+        preview.className = 'simulation-settings-preview';
+        card.append(note, preview);
+        header.after(card);
+        notes.push({card, note, dialog: heading.closest('dialog, [role="dialog"]')});
     }
 
     function apply(enabled) {
         toggle.checked = enabled;
-        for (const {note, dialog} of notes) {
-            note.hidden = !enabled;
+        for (const {card, note, dialog} of notes) {
+            card.hidden = !enabled;
             if (!dialog) continue;
             const description = (dialog.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== note.id);
             if (enabled) description.push(note.id);
@@ -146,7 +162,7 @@ export function initializeSimulationSettingsHelp() {
     function translate() {
         const closeLabel = getText('saveModal_close');
         closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
-        notes.forEach(({note}) => renderCopy(note));
+        notes.forEach(({card}) => renderHelp(card));
     }
     translate();
     onLanguageChange(translate);

@@ -30,6 +30,7 @@ window.simulationHelpTest = {
             tree: () => { selectTreeMode('classic'); treeSettingsUI.open(); },
             pulseSparks: () => pulseSettingsUI.open()
         };
+        if (key === 'wind') return windSettingsUI.open();
         if (key === 'technicians') return modals.openTechnicianMenu();
         if (key === 'contourAction') return modals.openContourSettingsModal();
         if (key === 'polyrhythm') return this.openPolyrhythm();
@@ -77,7 +78,7 @@ for (const ms of [5000,1500,2000]) source = source.replace('await new Promise(r 
 const server = createServer(async (req,res) => {
     const file = new URL(req.url,'http://local').pathname.slice(1) || 'index.html';
     try {
-        const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html';
+        const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.webp') ? 'image/webp' : 'text/html';
         const content = file === 'js/app.js' ? source : await readFile(path.join(root,file));
         res.setHeader('Content-Type',type);
         res.end(content);
@@ -121,7 +122,7 @@ try {
         const closeTechnicians = ()=>tap(page.locator('#btnTechnicianCloseTop'));
         const help = key=>page.locator('[data-simulation-settings-help="'+key+'"]');
         const close = key=>tap(help(key).locator('xpath=preceding-sibling::*[1]').locator('.simulation-settings-close'));
-        const keys = Object.keys(copy);
+        const keys = [...Object.keys(copy), 'wind'];
         await openDisplay();
         assert(await toggle.isChecked(),'enabled on a fresh browser');
         await closeTechnicians();
@@ -130,7 +131,24 @@ try {
             await open(key);
             const note = help(key);
             await note.waitFor({state:'visible'});
-            assert.equal(await note.textContent(),copy[key][lang],key);
+            assert.equal(await note.locator('.simulation-settings-help-copy').textContent(),
+                key === 'wind' ? translations.wind_mode_paint_note[lang] : copy[key][lang],key);
+            const preview = note.locator('.simulation-settings-preview');
+            const frames = preview.locator('img');
+            await frames.first().scrollIntoViewIfNeeded();
+            await page.waitForFunction(key => [...document.querySelectorAll(
+                `[data-simulation-settings-help="${key}"] img`)].every(img => img.naturalWidth > 0), key);
+            assert.equal(await frames.count(), 2);
+            for (const button of await preview.locator('button').all()) {
+                const example = await button.getAttribute('data-example');
+                await tap(button);
+                assert.equal(await preview.getAttribute('data-example'), example);
+                assert.equal(await button.getAttribute('aria-pressed'), 'true');
+            }
+            assert(await note.evaluate(el => {
+                const copy = el.querySelector('.simulation-settings-help-copy');
+                return el.closest('dialog, [role=dialog]')?.getAttribute('aria-describedby').split(/\s+/).includes(copy.id);
+            }));
             if (key === 'brightnessEvo') {
                 const rows = await note.locator('.simulation-settings-help-mode').evaluateAll(elements =>
                     elements.map(row => {
@@ -163,16 +181,16 @@ try {
                 return {
                     centered: Math.abs((titleBounds.left+titleBounds.right)-(headingBounds.left+headingBounds.right))<2,
                     rightClose: closeBounds.left >= titleBounds.right && closeBounds.right >= headingBounds.right - 13,
-                    gold: style.color === 'rgb(45, 33, 21)' && style.backgroundImage.includes('rgb(245, 225, 174)'),
+                    ivory: style.color === 'rgb(38, 41, 33)' && style.backgroundColor === 'rgb(252, 247, 233)',
                     title: (heading.matches('h2') ? heading : heading.querySelector('h2')).textContent.trim(),
                     ordered: heading.matches('h2, header') && bounds.top >= headingBounds.bottom - 1,
                     withinWidth: bounds.left >= -1 && bounds.right <= document.documentElement.clientWidth + 1,
-                    readable: parseFloat(getComputedStyle(el).fontSize) >= 13
+                    readable: parseFloat(getComputedStyle(el.querySelector('p')).fontSize) >= 14
                 };
             });
             assert(layout.ordered && layout.withinWidth && layout.readable,key+' fits below its title');
             assert(layout.centered && layout.rightClose,key+' centers its title and keeps the close control on the right');
-            assert(layout.gold,key+' uses the gold treatment');
+            assert(layout.ivory,key+' uses the ivory treatment');
             assert(layout.title && !/settings|rules|הגדרות|חוקים|настройк|правил|instelling|regels/i.test(layout.title),
                 key+' shows only its name: '+layout.title);
             if (['brightnessEvo','pulseSparks','tree','crystal'].includes(key)) {
@@ -195,6 +213,11 @@ try {
             const dialog=page.locator('#'+dialogId);
             await dialog.waitFor({state:'visible'});
             assert.equal((await dialog.locator('h2').textContent()).trim(),translations[titleKey][lang],kind+' title');
+            if (kind === 'tree') {
+                const preview = dialog.locator('.simulation-settings-preview');
+                assert.equal(await preview.getAttribute('data-example'), mode === 'living-h' ? 'tree-lush' : 'tree-regular');
+                await preview.waitFor({state:'visible'});
+            }
             await dialog.evaluate(el=>el.close());
         }
 
