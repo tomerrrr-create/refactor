@@ -3,7 +3,8 @@ import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
 import { renderSimulationSettingsPreview } from './simulation-settings-preview.js';
 
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
-const COLLAPSIBLE_HELP = new Set(['gameOfLife', 'sandpile', 'pulseSparks', 'network', 'dla', 'contour', 'cymatics']);
+const COLLAPSIBLE_HELP = new Set(['gameOfLife', 'sandpile', 'pulseSparks', 'network', 'dla', 'contour', 'cymatics',
+    'crystal', 'polyrhythm', 'magnet']);
 const TARGETS = {
     dlaTuningTitle: 'dla',
     cracksSettingsTitle: 'contour',
@@ -22,7 +23,7 @@ const TARGETS = {
     nudgeSettingsTitle: 'nudgeBrighter',
     inkSettingsTitle: 'ink',
     networkSettingsTitle: 'network',
-    fibonacciTuningTitle: 'fibonacci',
+    fibonacciTuningTitle: 'crystal',
     treeSettingsTitle: 'tree',
     pulseSettingsTitle: 'pulseSparks',
     oilSettingsTitle: 'oil',

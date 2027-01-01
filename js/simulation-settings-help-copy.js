@@ -161,11 +161,53 @@ export const simulationSettingsHelpCopy = {
         "ru": "Выберите, как закручиваются цвета: по спирали внутрь или вокруг центра.",
         "nl": "Kies hoe kleuren wervelen: naar binnen of rond het middelpunt."
     },
-    "tessellations": {
-        "he": "בחרו ריצוף פנרוז, גביש מתומן או שבשבת. כל דגם מתרחב ומשנה גוונים בקצב משלו.",
-        "en": "Grow a Penrose, octagonal or pinwheel tiling. Each pattern spreads and shifts shades at its own pace.",
-        "ru": "Вырастите мозаику Пенроуза, восьмиугольную мозаику или вертушку. Каждый узор растёт и меняет оттенки в своём темпе.",
-        "nl": "Laat een Penrose-, achthoekig of pinwheelpatroon groeien. Elk patroon breidt uit en verkleurt op zijn eigen tempo."
+    "polyrhythmCircles": {
+        "he": "שני מקצבים מזיזים את הצבעים לאורך השורות והטורים. פעימות משותפות מסובבות קבוצות צבע.",
+        "en": "Two beats move colors along rows and columns. Shared beats turn groups of color.",
+        "ru": "Два ритма двигают цвета по строкам и столбцам. На общих ударах группы цветов поворачиваются.",
+        "nl": "Twee ritmes verplaatsen kleuren langs rijen en kolommen. Op gezamenlijke tellen draaien kleurgroepen."
+    },
+    "polyrhythmCircleRotation": {
+        "he": "הצבעים משתנים בפעימות של סיבוב. הצבע יכול להתחלף לפי סדר הפלטה.",
+        "en": "Color changes follow the rotation beat. Hues can advance through the palette.",
+        "ru": "Цвета меняются в ритме вращения. Оттенки могут сдвигаться по порядку палитры.",
+        "nl": "Kleuren veranderen op het ritme van de draaiing. Tinten kunnen door het palet opschuiven."
+    },
+    "polyrhythmSquareRotation": {
+        "he": "ריבועי צבע מסתובבים עם כיוון השעון בפעימות קבועות.",
+        "en": "Squares of color turn clockwise on a steady beat.",
+        "ru": "Цветные квадраты поворачиваются по часовой стрелке в ровном ритме.",
+        "nl": "Kleurvierkanten draaien met de klok mee op een vast ritme."
+    },
+    "magnet_field_cosmic_magnet": {
+        "he": "כל נקודות העוגן יוצרות שדה אחד. כל צבע נע רק בכיוון שבו המשיכה חזקה ביותר.",
+        "en": "Your anchor marks form one field. Colors take only the strongest path inward.",
+        "ru": "Все точки-якоря создают единое поле. Цвета движутся только в направлении самой сильной тяги.",
+        "nl": "Je ankerpunten vormen één veld. Kleuren volgen alleen de sterkste aantrekkingsrichting."
+    },
+    "magnet_field_magnet": {
+        "he": "כל נקודות העוגן יוצרות שדה אחד. צבעים נמשכים לתוכו ויכולים לזרום מסביב לחסימות.",
+        "en": "Your anchor marks form one field. Colors flow inward and can bend around blockages.",
+        "ru": "Все точки-якоря создают единое поле. Цвета текут внутрь и могут огибать препятствия.",
+        "nl": "Je ankerpunten vormen één veld. Kleuren stromen naar binnen en kunnen om blokkades heen buigen."
+    },
+    "magnet_cosmic_magnet": {
+        "he": "צבעים נעים במסלול הישיר ביותר אל העוגן. כשהדרך חסומה, הם מחכים.",
+        "en": "Colors take the most direct step toward the anchor. If the way is blocked, they wait.",
+        "ru": "Цвета делают самый прямой шаг к якорю. Если путь перекрыт, они ждут.",
+        "nl": "Kleuren nemen de meest directe stap naar het anker. Is de weg geblokkeerd, dan wachten ze."
+    },
+    "magnet_time_magnet": {
+        "he": "צבעים שקרובים לעוגן בסדר הפלטה נעים לעברו. גוונים אחרים נדחקים החוצה.",
+        "en": "Colors near the anchor in palette order drift toward it. Other shades are pushed outward.",
+        "ru": "Цвета, близкие к якорю по порядку палитры, тянутся к нему. Другие оттенки смещаются наружу.",
+        "nl": "Kleuren die in het palet dicht bij het anker liggen, drijven ernaartoe. Andere tinten schuiven naar buiten."
+    },
+    "magnet_expand": {
+        "he": "צבעים נעים החוצה מצבע העוגן ומתפשטים בציור.",
+        "en": "Colors move away from the anchor, spreading outward across the drawing.",
+        "ru": "Цвета отдаляются от якоря и расходятся по рисунку.",
+        "nl": "Kleuren bewegen weg van het anker en verspreiden zich over de tekening."
     },
     "contourAction": {
         "he": "קווי מתאר נחשפים בגבולות בין צבעים.",

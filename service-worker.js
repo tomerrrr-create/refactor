@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '61e66a986cb5951dafbd';
+const VERSION = '8bc3519c23d365d178a1';
 const ASSETS = [
     "./",
     "./index.html",
@@ -213,6 +213,12 @@ const ASSETS = [
     "./icons/settings-help/life-before.webp",
     "./icons/settings-help/magnet-after.webp",
     "./icons/settings-help/magnet-before.webp",
+    "./icons/settings-help/magnet-cosmic-after.webp",
+    "./icons/settings-help/magnet-expand-after.webp",
+    "./icons/settings-help/magnet-field-after.webp",
+    "./icons/settings-help/magnet-field-before.webp",
+    "./icons/settings-help/magnet-field-cosmic-after.webp",
+    "./icons/settings-help/magnet-time-after.webp",
     "./icons/settings-help/network-after.webp",
     "./icons/settings-help/network-before.webp",
     "./icons/settings-help/nudge-after.webp",
@@ -225,6 +231,10 @@ const ASSETS = [
     "./icons/settings-help/pinwheel-before.webp",
     "./icons/settings-help/polyrhythm-after.webp",
     "./icons/settings-help/polyrhythm-before.webp",
+    "./icons/settings-help/polyrhythm-circle-rotation-after.webp",
+    "./icons/settings-help/polyrhythm-circles-after.webp",
+    "./icons/settings-help/polyrhythm-circles-before.webp",
+    "./icons/settings-help/polyrhythm-square-rotation-after.webp",
     "./icons/settings-help/pulse-after.webp",
     "./icons/settings-help/pulse-before.webp",
     "./icons/settings-help/resonance-after.webp",

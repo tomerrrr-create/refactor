@@ -4889,11 +4889,30 @@ function selectFibonacciMode(mode) {
     updateFibonacciButtonUI();
 }
 
-function saveFibonacciSettings(draft) {
+function saveFibonacciSettings(draft, mode, patternDrafts) {
     const { colorAdvance } = draft;
     if (armedSimulation !== 'fibonacci' || !experimentalSimulations.visible(activeEvolutionControl()) ||
         isMacroLoaded || isMacroPlaying || isExecutingMacroCommand || !isFibonacciColorAdvance(colorAdvance)) return false;
     const state = getFibonacciState();
+    let tessellationSettings;
+    if (patternDrafts && experimentalSimulations.visible('patternsCombined') &&
+        TESSELLATION_MODES.includes(state.mode) && TESSELLATION_MODES.includes(mode)) {
+        try {
+            tessellationSettings = Object.fromEntries(
+                Object.entries({...patternDrafts, [mode]:draft}).map(([id, settings]) => [
+                    id, id === 'crystal' ? validateCrystalSettings(settings) : validateMapSettings(id, settings)
+                ])
+            );
+        } catch { return false; }
+        if (state.mode !== mode) {
+            selectFibonacciMode(mode);
+            rememberCurrentCycle();
+        }
+        for (const [id, settings] of Object.entries(tessellationSettings)) {
+            if (id === 'crystal') fibonacciCrystalSettings = settings;
+            else fibonacciMapSettings[id] = settings;
+        }
+    }
     if (state.mode === 'golden-waves') {
         if (typeof draft.smartSources !== 'boolean' || !isGoldenWaveSourceCount(draft.sourceCount)) return false;
         if (draft.smartSources !== fibonacciSmartSources || (state.smartSources??Boolean(state.sources)) !== draft.smartSources || (state.sourceCount??2)!==draft.sourceCount) setGoldenWaveSources(state,draft.smartSources,crypto.getRandomValues(new Uint32Array(1))[0],draft.sourceCount);
@@ -4917,12 +4936,12 @@ function saveFibonacciSettings(draft) {
         setBloomRotation(state, fibonacciBloomRotation);
     } else if (state.mode === 'crystal') {
         let crystalSettings;
-        try { crystalSettings = validateCrystalSettings(draft); } catch { return false; }
+        try { crystalSettings = tessellationSettings?.crystal ?? validateCrystalSettings(draft); } catch { return false; }
         fibonacciCrystalSettings = crystalSettings;
         state.crystalSettings = crystalSettings;
     } else if (state.map) {
         let settings;
-        try { settings = validateMapSettings(state.mode, draft); } catch { return false; }
+        try { settings = tessellationSettings?.[state.mode] ?? validateMapSettings(state.mode, draft); } catch { return false; }
         fibonacciMapSettings = { ...fibonacciMapSettings, [state.mode]: settings };
         state.map = { ...state.map, settings };
     }
@@ -8120,13 +8139,16 @@ else if (action.eventName === 'Invert Colors') {
                         (fibonacciState?.mode === 'crystal' ? fibonacciState.crystalSettings ?? CLASSIC_CRYSTAL_SETTINGS : fibonacciCrystalSettings))
             } }),
             getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode })[simulation],
-            getFibonacciSettingsHelpKey: mode => experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(mode)
-                ? 'tessellations' : PATTERN_EVOLUTIONS.some(pattern => pattern.id === mode) ? mode : 'fibonacci',
+            getFibonacciSettingsHelpKey: mode => PATTERN_EVOLUTIONS.some(pattern => pattern.id === mode) ? mode : 'fibonacci',
+            getPatternSettingsModes: mode => (experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(mode)
+                ? TESSELLATION_MODES : [mode]).map(id => PATTERN_EVOLUTIONS.find(pattern => pattern.id === id)).filter(Boolean),
+            getPatternSettings: mode => mode === 'crystal' ? fibonacciCrystalSettings : fibonacciMapSettings[mode],
             getTuningPaletteSize: paletteLen,
             getEvolutionTuningTrigger: simulation => simulation === 'fibonacci'
                 ? PATTERN_EVOLUTIONS.find(({ id }) => id === activeEvolutionControl())?.button : undefined,
             canEditEvolutionTuning: simulation => armedSimulation === simulation && !(simulation==='islands'&&islandsSession?.mode==='oil') && experimentalSimulations.visible(activeEvolutionControl()) && !isBreathing && !isMacroLoaded && !isMacroPlaying,
-            saveEvolutionTuning: (simulation, draft, mode) => simulation === 'fibonacci' ? saveFibonacciSettings(draft) : saveEvolutionTuning(simulation, draft, mode),
+            saveEvolutionTuning: (simulation, draft, mode, patternDrafts) => simulation === 'fibonacci'
+                ? saveFibonacciSettings(draft, mode, patternDrafts) : saveEvolutionTuning(simulation, draft, mode),
             getDlaRules: () => dlaRules, setDlaRules: (r) => { dlaRules = r; },
             canEditCracksSettings: () => armedSimulation === 'contour' && contourMode === 'cracks' && !isBreathing && !isMacroLoaded && !isMacroPlaying,
             getCracksSettings: () => ({ ...getCracksMaterial(), ...(cracksState && cracksState.version<3 ? DEFAULT_CRACKS_GROWTH : getCracksGrowth()), ...(cracksState && cracksState.version<3 ? {enabled:false} : {}) }),
@@ -8304,7 +8326,10 @@ updateBrightnessEvoButtonUI();
         const polyrhythmSettingsUI=createPolyrhythmSettingsDialog({
             getCycle:()=>{
                 const control=activePolyrhythmControl();
-                return {slots:polyrhythmSlots,index:polyrhythmIndex,modes:polyrhythmControlModes(control),titleKey:polyrhythmControlLabel(control),
+                const group=polyrhythmUnifiedBlockGroup(polyrhythmIndex);
+                return {slots:polyrhythmSlots,index:polyrhythmIndex,
+                    modes:POLYRHYTHM_CYCLE.filter(index=>polyrhythmUnifiedBlockGroup(index)===group),
+                    titleKey:group==='circles' ? 'polyrhythm_circles' : 'polyrhythm_squares',
                     membershipKey:control==='polyrhythmCircles' ? 'enabledInDualMode' : 'enabled',blockGroups:polyrhythmBlockGroups};
             },saveCycle:savePolyrhythmSettings,
             iconButton:dom.btnPolyrhythm,getText,getLang:getCurrentLang,onLanguageChange

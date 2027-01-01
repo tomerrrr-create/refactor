@@ -33,10 +33,11 @@ window.simulationHelpTest = {
         if (key === 'wind') return windSettingsUI.open();
         if (key === 'technicians') return modals.openTechnicianMenu();
         if (key === 'contourAction') return modals.openContourSettingsModal();
-        if (key === 'polyrhythm') return this.openPolyrhythm();
+        if (key === 'polyrhythm' || key === 'polyrhythmCircles') return this.openPolyrhythm(key);
         if (ordinary[key]) {
             if (['spiral','breathe','tree'].includes(key)) experimentalSimulations.set(key, true);
             armSimulation(key);
+            if (key === 'magnet') selectMagnetMode('magnet');
             return ordinary[key]();
         }
         if (key === 'oil') {
@@ -53,8 +54,8 @@ window.simulationHelpTest = {
             return this.openVorticesCycle();
         }
         experimentalSimulations.set('patterns', true);
-        experimentalSimulations.set('patternsCombined', key === 'tessellations');
-        activateFibonacciControl(key === 'tessellations' ? 'crystal' : key === 'fibonacci' ? 'golden-waves' : key);
+        experimentalSimulations.set('patternsCombined', key === 'crystal');
+        activateFibonacciControl(key === 'fibonacci' ? 'golden-waves' : key);
         return modals.openFibonacciSettingsModal();
     },
     cycleDialogState(key) {
@@ -66,6 +67,16 @@ window.simulationHelpTest = {
             cymatics:()=>({version:getCymaticsRules().resonanceVersion, cycle:[...resonanceCycle]})
         };
         return {settings:settings[key](), histories:[history.length, future.length], board:boardState.map(t=>t.k)};
+    },
+    patternState() {
+        return {mode:fibonacciState.mode, crystal:fibonacciCrystalSettings, maps:fibonacciMapSettings,
+            history:history.length, artwork:boardState.map(tile=>tile.k)};
+    },
+    rhythmState() {
+        return {index:polyrhythmIndex, slots:polyrhythmSlots, groups:polyrhythmBlockGroups};
+    },
+    magnetState() {
+        return {method:magnetRules.method, limit:magnetAnchorLimit};
     },
     expandedGeometric(value) {
         experimentalSimulations.set('expandedGeometricFlow',value);
@@ -87,7 +98,12 @@ source = source.replace('        initializeSimulationSettingsHelp();', `
         simulationHelpTest.liveCycle = key => key === 'gameOfLife'
             ? contextForModals.getGameOfLifeCycle() : contextForModals.getChiFlowCycle();
         simulationHelpTest.openOil = () => oilSettingsUI.open();
-        simulationHelpTest.openPolyrhythm = () => polyrhythmSettingsUI.open();
+        simulationHelpTest.openPolyrhythm = (key, dual=true) => {
+            experimentalSimulations.set('polyrhythmCircles',dual);
+            armSimulation('polyrhythm');
+            selectPolyrhythmSlot(key === 'polyrhythmCircles' ? 4 : 2);
+            polyrhythmSettingsUI.open();
+        };
         simulationHelpTest.openVorticesCycle = () => vorticesCycleUI.open();`);
 for (const ms of [5000,1500,2000]) source = source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
 const server = createServer(async (req,res) => {
@@ -138,10 +154,14 @@ try {
         const help = key=>page.locator('[data-simulation-settings-help="'+key+'"]');
         const close = key=>tap(help(key).locator('xpath=..').locator('.simulation-settings-close'));
         const newKeys = ['pulseSparks','network','dla','contour','cymatics'];
-        const cycleKeys = ['gameOfLife','sandpile','spiral',...newKeys];
-        const collapsibleKeys = cycleKeys.filter(key=>key!=='spiral');
-        const keys = process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy), 'wind'];
-        const screenshotKeys = [...cycleKeys, 'brightnessEvo','pulseSparks','tree','crystal'];
+        const patternKeys = ['crystal','octagonal','pinwheel-map','apollonian','voronoi'];
+        const updatedKeys = [...patternKeys,'polyrhythm','polyrhythmCircles','magnet'];
+        const cycleKeys = ['gameOfLife','sandpile','spiral',...newKeys,...updatedKeys];
+        const collapsibleKeys = [...cycleKeys.filter(key=>key!=='spiral'),'fibonacci'];
+        const dynamicKeys = Object.keys(copy).filter(key=>key.startsWith('magnet_') || key.endsWith('Rotation'));
+        const keys = process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
+            process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy).filter(key=>!dynamicKeys.includes(key)), 'wind'];
+        const screenshotKeys = [...cycleKeys, 'brightnessEvo','pulseSparks','tree'];
         await openDisplay();
         assert(await toggle.isChecked(),'enabled on a fresh browser');
         await closeTechnicians();
@@ -214,6 +234,74 @@ try {
                     return card.closest('dialog, [role=dialog]').getAttribute('aria-describedby')?.split(' ').includes(card.querySelector('p').id);
                 }, key);
                 assert.equal(await described(),true);
+            }
+            if (patternKeys.includes(key)) {
+                const form = page.locator('#fibonacciTuningDialog form');
+                const cycle = form.locator('[data-settings-cycle-intro]');
+                if (key === 'crystal') {
+                    const before = await page.evaluate(()=>simulationHelpTest.patternState());
+                    const combinedOctagonal = cycle.locator('[data-mode=octagonal]');
+                    assert.deepEqual(await cycle.locator('[data-mode]').evaluateAll(buttons=>buttons.map(button=>button.dataset.mode)),['crystal','octagonal','pinwheel-map']);
+                    await tap(form.locator('[data-crystal-preset=classic]'));
+                    await tap(combinedOctagonal);
+                    assert.equal(await form.locator('.simulation-settings-help-copy').textContent(),copy.octagonal[lang]);
+                    assert.equal(await cycle.locator('.settings-cycle-current').textContent(),translations.tuning_octagonal_title[lang]);
+                    const edges = form.locator('#fibonacciTuning_crystalEdges');
+                    await edges.evaluate(input=>{input.value='175';input.dispatchEvent(new Event('input',{bubbles:true}));});
+                    await tap(cycle.locator('[data-mode=pinwheel-map]'));
+                    assert.equal(await form.locator('.simulation-settings-help-copy').textContent(),copy['pinwheel-map'][lang]);
+                    await tap(combinedOctagonal);
+                    assert.equal(await edges.inputValue(),'175');
+                    assert.deepEqual(await page.evaluate(()=>simulationHelpTest.patternState()),before,'switching tessellation slots only edits the draft');
+                    await tap(form.locator('[type=submit]'));
+                    await form.locator('xpath=..').waitFor({state:'hidden'});
+                    const after=await page.evaluate(()=>simulationHelpTest.patternState());
+                    assert.equal(after.mode,'octagonal');
+                    assert.equal(after.maps.octagonal.crystalEdges,175);
+                    assert.equal(after.crystal.tileSize,2,'the Penrose edit is saved with the octagonal draft');
+                    assert.deepEqual(after.artwork,before.artwork);
+                    assert.equal(after.history,before.history);
+                    await open('crystal');
+                } else {
+                    assert.equal(await cycle.locator('svg').count(),1);
+                    assert.equal(await cycle.locator('button').count(),0);
+                    if (key==='apollonian' || key==='voronoi') {
+                        assert(await form.locator('#fibonacciTuning_'+(key==='voronoi'?'seedDensity':'circleMinimum')).isVisible());
+                        assert(!(await form.locator('#fibonacciTuning_tileSize').isVisible()));
+                    }
+                }
+            }
+            if (key === 'polyrhythm' || key === 'polyrhythmCircles') {
+                const form = page.locator('#polyrhythmSettingsDialog form');
+                const isCircle = key === 'polyrhythmCircles';
+                const before=await page.evaluate(()=>simulationHelpTest.rhythmState());
+                const toolbar=form.locator('.polyrhythm-cycle-toolbar');
+                const slots=await toolbar.locator('button:visible').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.cycleSlot)));
+                assert.deepEqual(slots,isCircle ? [4,5,6] : [1,0,3,2]);
+                assert.equal(await form.locator('h2').textContent(),translations[isCircle?'polyrhythm_circles':'polyrhythm_squares'][lang]);
+                const rotationSlot=isCircle?6:1;
+                await tap(toolbar.locator(`[data-cycle-slot="${rotationSlot}"]`));
+                assert.equal(await form.locator('.simulation-settings-help-copy').textContent(),copy[isCircle?'polyrhythmCircleRotation':'polyrhythmSquareRotation'][lang]);
+                await form.locator('.simulation-settings-preview img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+                assert.equal(await form.locator('[name=blockRotationOnly]').isChecked(),true);
+                assert.deepEqual(await page.evaluate(()=>simulationHelpTest.rhythmState()),before);
+                await tap(form.locator('[data-cancel]'));
+                assert.deepEqual(await page.evaluate(()=>simulationHelpTest.rhythmState()),before);
+                await page.evaluate(key=>simulationHelpTest.openPolyrhythm(key,false),key);
+                assert.deepEqual(await toolbar.locator('button:visible').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.cycleSlot))),slots);
+            }
+            if (key === 'magnet') {
+                const panel = page.locator('#magnetSettingsModal .magnet-settings-panel');
+                const before=await page.evaluate(()=>simulationHelpTest.magnetState());
+                const toolbar=panel.locator('#magnetMethodContainer');
+                for (const method of ['field_cosmic_magnet','cosmic_magnet','field_magnet','time_magnet','expand','magnet']) {
+                    await tap(toolbar.locator(`[data-method="${method}"]`));
+                    assert.equal(await panel.locator('.settings-cycle-current').textContent(),translations['magnet_method_'+method][lang]);
+                    assert.equal(await panel.locator('.simulation-settings-help-copy').textContent(),copy[method==='magnet'?method:'magnet_'+method][lang]);
+                    await panel.locator('.simulation-settings-preview img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+                    assert.equal(await panel.locator('#magnetAnchorLimit').isVisible(),!method.startsWith('field_'));
+                }
+                assert.deepEqual(await page.evaluate(()=>simulationHelpTest.magnetState()),before);
             }
             if (key === 'gameOfLife' || key === 'sandpile') {
                 const toolbar = note.locator('xpath=preceding-sibling::*[1]');

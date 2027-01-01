@@ -40,22 +40,11 @@ try{for(const touch of process.env.MAGNET_REFERENCE_ONLY?[false]:[false,true]){
  assert.equal(await page.locator('#magnetMethodContainer button').count(),6);
  const names=(process.env.MAGNET_LANG|| (touch?'he':'en'))==='he'?['קוסמי משולב','קוסמי','רגיל','רגיל משולב','מגנט זמן','התרחבות']:
   ['Combined Cosmic','Cosmic','Regular','Combined Regular','Time Magnet','Expand'];
- assert.deepEqual(await page.locator('#magnetMethodContainer .magnet-method-label').allTextContents(),names);
- const tileLayout=await page.locator('#magnetMethodContainer').evaluate(async container=>{
-  const colors=new Set([...document.querySelectorAll('#saveModal .save-tile')].map(tile=>tile.style.backgroundColor));
-  return [...container.querySelectorAll('button')].map(button=>{
-   const tile=button.querySelector('.magnet-method-tile');
-   const rect=tile.getBoundingClientRect();
-   const label=button.querySelector('bdi').getBoundingClientRect();
-   return {square:Math.abs(rect.width-rect.height)<1&&rect.width>=44&&rect.width<=66, labelBelow:label.top>=rect.bottom,
-    savePalette:colors.has(tile.style.backgroundColor), color:tile.style.backgroundColor};
-  });
- });
- assert(tileLayout.every(tile=>tile.square&&tile.labelBelow&&tile.savePalette));
- assert.equal(new Set(tileLayout.map(tile=>tile.color)).size,6);
+ assert.deepEqual(await page.locator('#magnetMethodContainer button').evaluateAll(buttons=>buttons.map(b=>b.getAttribute('aria-label'))),names);
+ assert.equal(await page.locator('#magnetSettingsModal .settings-cycle-current').textContent(),names[0]);
+ assert.equal(await page.locator('#magnetMethodContainer button svg').count(),6);
  await page.screenshot({path:touch?'/tmp/magnet-redesign-touch.png':'/tmp/magnet-redesign-desktop.png'});
- const limits=await page.locator('#magnetAnchorLimit button').evaluateAll(buttons=>buttons.map(button=>[button.offsetWidth,button.offsetHeight]));
- assert.deepEqual(limits,[[44,44],[44,44],[44,44]]);
+ assert(await page.locator('#magnetAnchorLimit').isHidden());
  assert.equal(await page.locator('#magnetMethodContainer').getByRole('button',{name:names[0],exact:true}).getAttribute('aria-pressed'),'true');
  const toolbarIcons=['iconModeFieldCosmicMagnet','iconModeCosmicMagnet','iconModeMagnet','iconModeFieldMagnet','iconModeTimeMagnet','iconModeExpand'];
  for(const [index,method] of [...cycle,'time_magnet','expand'].entries()){
@@ -85,10 +74,8 @@ try{for(const touch of process.env.MAGNET_REFERENCE_ONLY?[false]:[false,true]){
  assert(await page.locator('#magnetMethodContainer').evaluate(container=>{
   const bounds=container.getBoundingClientRect();
   return [...container.querySelectorAll('button')].every(button=>{
-   const rect=button.getBoundingClientRect(),label=button.querySelector('bdi');
-   const tile=button.querySelector('.magnet-method-tile').getBoundingClientRect();
-   return rect.left>=bounds.left&&rect.right<=bounds.right+1&&rect.height>=44&&
-    tile.left>=bounds.left&&tile.right<=bounds.right+1&&label.scrollWidth<=label.clientWidth+1;
+   const rect=button.getBoundingClientRect();
+   return rect.left>=bounds.left&&rect.right<=bounds.right+1&&rect.height>=44&&button.textContent.trim()==='';
   });
  }));
  await page.screenshot({path:touch?'/tmp/magnet-redesign-narrow-touch.png':'/tmp/magnet-redesign-narrow.png'});

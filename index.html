@@ -1813,16 +1813,15 @@
     </button>
     
     <header class="magnet-settings-header">
-      <svg class="magnet-settings-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v9a7 7 0 0 0 14 0V4h-4v9a3 3 0 0 1-6 0V4Z"/><path d="M5 8h4m6 0h4"/></svg>
       <h2 id="magnetSettingsTitle" data-debug-text="magnet_modal_title">מגנט</h2>
     </header>
+    <section class="settings-cycle-selection" data-settings-cycle-intro>
+      <span id="magnetModeLabel" class="sr-only" data-debug-text="magnet_mode_label">סוג המגנט</span>
+      <div id="magnetMethodContainer" class="preset-cycle-toolbar" role="group" aria-labelledby="magnetModeLabel"></div>
+      <p class="settings-cycle-current" aria-live="polite"></p>
+    </section>
 
     <div class="magnet-settings-body">
-    <div class="magnet-settings-section">
-      <h3 id="magnetModeLabel" data-debug-text="magnet_mode_label">סוג המגנט</h3>
-      <div id="magnetMethodContainer" role="group" aria-labelledby="magnetModeLabel"></div>
-    </div>
-
     <section class="magnet-settings-section" aria-labelledby="magnetAnchorLimitLabel">
       <h3 id="magnetAnchorLimitLabel" data-debug-text="magnet_anchor_limit">Anchor points</h3>
       <div id="magnetAnchorLimit" role="group" aria-labelledby="magnetAnchorLimitLabel" aria-describedby="magnetAnchorLimitNote"></div>

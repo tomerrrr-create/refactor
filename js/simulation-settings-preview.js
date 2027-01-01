@@ -7,11 +7,6 @@ const labels = {
     nl: { before:'Voor', after:'Na', examples:'Voorbeelden', brightness:'Helderheid', contrast:'Contrast' }
 };
 
-const tessellations = [
-    ['crystal', 'fibonacci_crystal'], ['octagonal', 'fibonacci_octagonal'],
-    ['pinwheel', 'fibonacci_pinwheel-map']
-];
-
 const examples = {
     dla: 'dla', contour: 'cracks', gameOfLife: 'life', islands: 'islands',
     magnet: 'magnet', gravitationalSort: 'gravity', sandpile: 'chi', erosion: 'erosion',
@@ -25,7 +20,24 @@ const examples = {
     fibonacci: [['fibonacci', 'tuning_recursive_title'], ['fibonacci-waves', 'tuning_golden-waves_title']],
     vorticesCycle: [['circular-turbine', 'spiral_turbine2'], ['circle-inward', 'spiral_black_hole'],
         ['circular-tornado', 'spiral_tornado']],
-    tessellations
+    polyrhythmSquareRotation: 'polyrhythm-square-rotation',
+    polyrhythmCircles: 'polyrhythm-circles',
+    polyrhythmCircleRotation: 'polyrhythm-circle-rotation',
+    magnet_field_cosmic_magnet: 'magnet-field-cosmic',
+    magnet_field_magnet: 'magnet-field',
+    magnet_cosmic_magnet: 'magnet-cosmic',
+    magnet_time_magnet: 'magnet-time',
+    magnet_expand: 'magnet-expand'
+};
+
+// Use the same starting board when comparing related simulation modes.
+const sharedStartingBoards = {
+    'magnet-field-cosmic':'magnet-field',
+    'magnet-cosmic':'magnet-field',
+    'magnet-time':'magnet-field',
+    'magnet-expand':'magnet-field',
+    'polyrhythm-square-rotation':'polyrhythm-circles',
+    'polyrhythm-circle-rotation':'polyrhythm-circles'
 };
 
 export function renderSimulationSettingsPreview(container, key, preferred) {
@@ -63,7 +75,8 @@ export function renderSimulationSettingsPreview(container, key, preferred) {
     function show(id) {
         container.dataset.example = id;
         for (const {phase, image} of panels) {
-            image.src = new URL(`../icons/settings-help/${id}-${phase}.webp`, import.meta.url);
+            const sample = phase === 'before' ? sharedStartingBoards[id] ?? id : id;
+            image.src = new URL(`../icons/settings-help/${sample}-${phase}.webp`, import.meta.url);
         }
         for (const button of controls.children) {
             button.setAttribute('aria-pressed', String(button.dataset.example === id));

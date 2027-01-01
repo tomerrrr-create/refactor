@@ -1,6 +1,8 @@
 import { createColorOrderGuide } from './color-order-guide.js';
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
-import { LUMINANCE_SORT_ICON, getRelativeLuminance } from './colors.js';
+import { LUMINANCE_SORT_ICON } from './colors.js';
+import { setSimulationSettingsHelp } from './simulation-settings-help.js';
+import { onLanguageChange } from './i18n.js';
 import { DEFAULT_CONTOUR_ACTION_RULES } from './contour-action-settings.js';
 import { initializeMacroOverlaySettings } from './macro-overlay-settings.js';
 import { createCompactColorPicker } from './compact-color-picker.js';
@@ -2607,13 +2609,13 @@ let tempMagnetRules = { method: 'magnet', anchorColorIndex: -1 };
 let tempMagnetAnchorLimit = 300;
 // The six accents are shared with the Save actions: copper, slate, ochre,
 // burgundy, olive and muted gold. Keep tile colors independent of artwork.
-const magnetMethodStyles = {
-    field_magnet: {iconId: 'iconModeFieldMagnet', color: '#556B2F'},
-    field_cosmic_magnet: {iconId: 'iconModeFieldCosmicMagnet', color: '#607D8B'},
-    magnet: {iconId: 'iconModeMagnet', color: '#D2691E'},
-    cosmic_magnet: {iconId: 'iconModeCosmicMagnet', color: '#CD853F'},
-    time_magnet: {iconId: 'iconModeTimeMagnet', color: '#8B3A3A'},
-    expand: {iconId: 'iconModeExpand', color: '#C2A14A'}
+const magnetMethodIcons = {
+    field_magnet: 'iconModeFieldMagnet',
+    field_cosmic_magnet: 'iconModeFieldCosmicMagnet',
+    magnet: 'iconModeMagnet',
+    cosmic_magnet: 'iconModeCosmicMagnet',
+    time_magnet: 'iconModeTimeMagnet',
+    expand: 'iconModeExpand'
 };
 
 function closeMagnetSettingsModal() {
@@ -2621,59 +2623,59 @@ function closeMagnetSettingsModal() {
     app.resetWasLongPress();
 }
 
-function renderMagnetMethodButtons() {
-    const container = app.dom.magnetMethodContainer;
-    container.innerHTML = '';
-
-    MAGNET_METHODS.forEach(method => {
-        const {iconId, color} = magnetMethodStyles[method];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'magnet-method-button';
-        btn.setAttribute('aria-pressed', String(tempMagnetRules.method === method));
-        btn.dataset.method = method;
-
-        const tile = document.createElement('span');
-        tile.className = 'magnet-method-tile';
-        tile.style.backgroundColor = color;
-        tile.style.color = getRelativeLuminance(color) < 0.179 ? '#fff' : '#000';
-        tile.setAttribute('aria-hidden', 'true');
-        const originalIcon = document.getElementById(iconId);
-        if (originalIcon) {
-            const iconClone = originalIcon.cloneNode(true);
-            iconClone.style.display = 'block';
-            iconClone.removeAttribute('id');
-            tile.append(iconClone);
-        } else {
-            tile.textContent = '⬡';
-        }
-
-        const label = document.createElement('bdi');
-        label.className = 'magnet-method-label';
-        label.textContent = app.getText('magnet_method_' + method);
-        btn.append(tile, label);
-
-        btn.addEventListener('click', () => {
-            tempMagnetRules.method = method;
-            renderMagnetLimitButtons();
-            renderMagnetMethodButtons();
-            container.querySelector(`[data-method="${method}"]`).focus({ preventScroll: true });
-        });
-
-        container.appendChild(btn);
-    });
+function updateMagnetMethod() {
+    const {method} = tempMagnetRules;
+    const {magnetMethodContainer, magnetSettingsModal} = app.dom;
+    for (const button of magnetMethodContainer.children) {
+        const label = app.getText('magnet_method_' + button.dataset.method);
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.setAttribute('aria-pressed', String(button.dataset.method === method));
+    }
+    const caption = magnetSettingsModal.querySelector('.settings-cycle-current');
+    const name = app.getText('magnet_method_' + method);
+    if (caption.textContent !== name) caption.textContent = name;
+    setSimulationSettingsHelp(magnetSettingsModal, method === 'magnet' ? 'magnet' : 'magnet_' + method);
 }
 
+onLanguageChange(() => {
+    if (app?.dom.magnetSettingsModal.style.display === 'flex') updateMagnetMethod();
+});
 
+function renderMagnetMethodButtons() {
+    const container = app.dom.magnetMethodContainer;
+    if (!container.childElementCount) {
+        for (const method of MAGNET_METHODS) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'cycle-slot-button';
+            button.dataset.method = method;
+            const icon = document.getElementById(magnetMethodIcons[method]).cloneNode(true);
+            icon.removeAttribute('id');
+            icon.style.display = 'block';
+            icon.setAttribute('aria-hidden', 'true');
+            button.append(icon);
+            button.addEventListener('click', () => {
+                tempMagnetRules.method = method;
+                updateMagnetMethod();
+                renderMagnetLimitButtons();
+            });
+            container.append(button);
+        }
+    }
+    updateMagnetMethod();
+}
 
 function renderMagnetLimitButtons() {
     const container = document.getElementById('magnetAnchorLimit');
     container.replaceChildren();
+    const combined = isCombinedMagnetMode(tempMagnetRules.method);
+    container.closest('section').hidden = combined;
     const accents = ['#607D8B', '#6B8E23', '#CD853F', '#FF7F50', '#C2A14A'];
     for (const [index, limit] of app.magnetAnchorLimits.entries()) {
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'magnet-limit-button';
-        button.disabled = isCombinedMagnetMode(tempMagnetRules.method);
+        button.disabled = combined;
         button.dataset.limit = String(limit);
         button.textContent = limit.toLocaleString('en-US');
         button.style.setProperty('--magnet-accent', accents[index]);
@@ -2820,6 +2822,7 @@ function openMagnetSettingsModal() {
     renderMagnetAnchorSwatches();
 
     app.dom.magnetSettingsModal.style.display = 'flex';
+    focusSettingsHeading(app.dom.magnetSettingsModal);
     setTimeout(() => app.dom.magnetSettingsModal.classList.add('modal-visible'), 10);
 }
 
