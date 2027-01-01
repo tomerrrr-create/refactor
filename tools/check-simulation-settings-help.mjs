@@ -232,16 +232,31 @@ try {
                 await open(key);
                 await dialog.waitFor();
                 const defaults = await read();
+                await dialog.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)));
                 assert(defaults.length > 1 && defaults.some(Boolean),key);
-                assert(await marks.evaluateAll(nodes => nodes.every(node => {
-                    const visual = getComputedStyle(node.parentElement,'::before');
+                const geometry = await marks.evaluateAll(nodes => nodes.map(node => {
+                    const marker = node.parentElement.querySelector('.polyrhythm-membership-dot');
+                    const visual = marker ? getComputedStyle(marker) : getComputedStyle(node.parentElement,'::before');
                     const target = node.getBoundingClientRect();
+                    const labelStyle = getComputedStyle(node.parentElement);
                     const icon = node.parentElement.previousElementSibling.getBoundingClientRect();
-                    return visual.width === '4px' && visual.backgroundColor === (node.checked ? 'rgb(213, 170, 72)' : 'rgb(117, 96, 51)')
-                        && target.height >= 44 && target.width >= 40
-                        && Math.abs(target.x+target.width/2-icon.x-icon.width/2) <= 1
-                        && target.top >= icon.bottom-1;
-                })),key+' has aligned dots and full-size targets');
+                    return {
+                        width:visual.width,
+                        expectedWidth:marker ? '5px' : '4px',
+                        color:visual.backgroundColor,
+                        expectedColor:node.checked ? 'rgb(213, 170, 72)' : 'rgb(117, 96, 51)',
+                        targetHeight:target.height,
+                        targetWidth:target.width,
+                        centerOffset:Math.abs(target.x+target.width/2-icon.x-icon.width/2),
+                        belowIcon:target.top-icon.bottom,
+                        alignItems:labelStyle.alignItems,
+                        markerGap:marker ? marker.getBoundingClientRect().top-icon.bottom : target.top-icon.bottom+parseFloat(labelStyle.paddingBlockStart)
+                    };
+                }));
+                assert(geometry.every(({width,expectedWidth,color,expectedColor,targetHeight,targetWidth,centerOffset,belowIcon,alignItems,markerGap})=>
+                    width === expectedWidth && color === expectedColor && targetHeight >= 44 && targetWidth >= 40
+                    && centerOffset <= 1 && belowIcon >= -1 && alignItems === 'start' && markerGap >= 3 && markerGap <= 7
+                ),key+' has aligned dots and full-size targets: '+JSON.stringify(geometry));
                 const current = defaults.findIndex(state=>!state);
                 const index = current === -1 ? 0 : current;
                 const selected = () => dialog.locator('[data-settings-cycle-intro] button[aria-pressed=true]').evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-label')));

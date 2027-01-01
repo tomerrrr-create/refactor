@@ -3459,8 +3459,9 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #geometricFlowCycleOptions .geometric-shape { justify-items:center; }
 .geometric-shape { min-width:0; display:grid;  }
 .toolbar-cycle-toggle {
-  position:relative; display:grid; place-items:center;
+  position:relative; display:grid; place-items:start center;
   width:100%; min-width:40px; min-height:44px;
+  box-sizing:border-box; padding-block-start:5px;
   border-radius:8px; cursor:pointer;
 }
 .toolbar-cycle-toggle::before { width:4px; height:4px; }
@@ -3470,6 +3471,16 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 .toolbar-cycle-toggle:has(input:focus-visible) { outline:1px solid var(--gold); outline-offset:-2px; }
 .toolbar-cycle-toggle:has(input:disabled) { cursor:default; }
+.polyrhythm-cycle-item .toolbar-cycle-toggle { width:40px; }
+.polyrhythm-cycle-item .toolbar-cycle-toggle::before { content:none; }
+.polyrhythm-membership-dot {
+  width:5px; height:5px; border-radius:50%;
+  background:#756033; pointer-events:none;
+}
+.polyrhythm-cycle-item input:checked + .polyrhythm-membership-dot {
+  background:#d5aa48; box-shadow:0 0 7px #d5aa4840;
+}
+
 @media (hover:hover) and (pointer:fine) {
   .toolbar-cycle-toggle:has(input:enabled):hover { background:#d5aa4814; }
 }

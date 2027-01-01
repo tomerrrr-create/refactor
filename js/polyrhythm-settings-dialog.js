@@ -136,7 +136,10 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         checkbox.type='checkbox';
         checkbox.dataset.cycleEnabled=String(position);
         checkbox.addEventListener('change',updateCycleMembership);
-        label.append(checkbox);
+        const dot=document.createElement('span');
+        dot.className='polyrhythm-membership-dot';
+        dot.setAttribute('aria-hidden','true');
+        label.append(checkbox,dot);
         item.append(button,label);
         cycleChecks.push(checkbox);
         return button;
