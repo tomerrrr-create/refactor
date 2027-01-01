@@ -396,6 +396,17 @@ export function sortColorsArray(colorsArray, method) {
 
 
 // --- Genetics & Simulation Color Helpers ---
+function averageRgb(colors) {
+    if (colors.length === 0) return [0, 0, 0];
+    let r = 0, g = 0, b = 0;
+    for (const color of colors) {
+        r += color[0];
+        g += color[1];
+        b += color[2];
+    }
+    return [r, g, b].map(channel => Math.round(channel / colors.length));
+}
+
 export function getGeneticColor(parentHexColors, method = 'randomMix') {
     if (parentHexColors.length === 0) return 'rgb(0,0,0)';
     
@@ -407,9 +418,7 @@ export function getGeneticColor(parentHexColors, method = 'randomMix') {
   
     switch (method) {
         case 'average':
-            r = Math.round(parentRgbColors.reduce((sum, c) => sum + c[0], 0) / parentRgbColors.length);
-            g = Math.round(parentRgbColors.reduce((sum, c) => sum + c[1], 0) / parentRgbColors.length);
-            b = Math.round(parentRgbColors.reduce((sum, c) => sum + c[2], 0) / parentRgbColors.length);
+            [r, g, b] = averageRgb(parentRgbColors);
             break;
         case 'dominant':
             let dominantColor = parentRgbColors[0];
@@ -442,22 +451,31 @@ export function getGeneticColor(parentHexColors, method = 'randomMix') {
 }
   
 export function findClosestColorIndex(targetRgb, colorPalette) {
+    return findClosestRgbIndex(targetRgb.match(/\d+/g).map(Number), colorPalette.map(hexToRgb));
+}
+
+export function createAverageGeneticColorMatcher(colorPalette) {
+    // One ordered palette per generation. Decode it only when a cell inherits color.
+    let paletteRgb;
+    return parentHexColors => {
+        paletteRgb ??= colorPalette.map(hexToRgb);
+        const target = averageRgb(parentHexColors.map(hexToRgb).filter(Boolean));
+        return findClosestRgbIndex(target, paletteRgb);
+    };
+}
+
+function findClosestRgbIndex(target, paletteRgb) {
     let closestIndex = 0;
     let minDistance = Infinity;
-    const target = targetRgb.match(/\d+/g).map(Number);
-  
-    colorPalette.forEach((hex, index) => {
-        const rgb = hexToRgb(hex); // מחזיר מערך [r, g, b]
-        if (!rgb) return;
-        const dist = Math.sqrt(
-            Math.pow(target[0] - rgb[0], 2) +
-            Math.pow(target[1] - rgb[1], 2) +
-            Math.pow(target[2] - rgb[2], 2)
-        );
+    for (let index = 0; index < paletteRgb.length; index++) {
+        const rgb = paletteRgb[index];
+        if (!rgb) continue;
+        const dr = target[0] - rgb[0], dg = target[1] - rgb[1], db = target[2] - rgb[2];
+        const dist = dr * dr + dg * dg + db * db;
         if (dist < minDistance) {
             minDistance = dist;
             closestIndex = index;
         }
-    });
+    }
     return closestIndex;
 }

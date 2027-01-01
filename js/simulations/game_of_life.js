@@ -1,4 +1,4 @@
-import { getGeneticColor, findClosestColorIndex, firstLuminanceIndex } from '../colors.js';
+import { createAverageGeneticColorMatcher, firstLuminanceIndex } from '../colors.js';
 
 export function gameOfLifeDeadIndex(currentPalette, rules, originalPalette = currentPalette) {
     return rules.deadColor === 'luminance' ? firstLuminanceIndex(currentPalette, originalPalette) : 0;
@@ -9,6 +9,7 @@ export function runGameOfLifeGeneration({ n, currentBoardState, currentPalette, 
     const darkestIndex = gameOfLifeDeadIndex(currentPalette, gameOfLifeRules, originalPalette);
     const anchoredDead = gameOfLifeRules.deadColor === 'luminance';
     const lightestIndex = currentPalette.length - 1;
+    const matchGeneticColor = createAverageGeneticColorMatcher(currentPalette);
 
     // 1. Read the current state from the data array into a 2D grid for easier neighbor calculation
     let internalCurrentState = [];
@@ -74,8 +75,7 @@ export function runGameOfLifeGeneration({ n, currentBoardState, currentPalette, 
                         if (anchoredDead && newK === darkestIndex && lightestIndex > 0)
                             newK = darkestIndex < lightestIndex ? darkestIndex + 1 : darkestIndex - 1;
                     } else {
-                        const geneticColor = getGeneticColor(neighborColors, 'average');
-                        newK = findClosestColorIndex(geneticColor, currentPalette);
+                        newK = matchGeneticColor(neighborColors);
                     }
                 }
             }

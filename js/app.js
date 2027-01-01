@@ -3880,13 +3880,7 @@ function handleDragPaint(targetIndex) {
     if (targetIndex === -1 || targetIndex === pointerState.lastPaintedIndex) return;
     pointerState.lastPaintedIndex = targetIndex;
 
-    const baseTiles = getTilesInRadius(targetIndex, brushSize);
-    const finalTiles = new Set();
-    baseTiles.forEach(baseIndex => {
-        getSymmetricIndices(baseIndex).forEach(symIndex => finalTiles.add(symIndex));
-    });
-
-    const targetIndices = Array.from(finalTiles);
+    const targetIndices = getBrushTargetIndices(targetIndex);
 
     if (isRainbowModeActive) {
         applyActionToTiles(targetIndices, tile => {
@@ -4250,24 +4244,14 @@ function onPointerUp(e) {
         if (isContinuousBrushOn && !isCancelled) handleContinuousDrag(upIndex, e);
         if (!isCancelled && !isBrushModeOn && pointerState.dragSourceIndex !== null && upIndex !== -1) {
             const sourceData = { ...boardState[pointerState.dragSourceIndex] };
-            const baseTiles = getTilesInRadius(upIndex, brushSize);
-            const finalTiles = new Set();
-            baseTiles.forEach(baseIndex => {
-                getSymmetricIndices(baseIndex).forEach(symIndex => finalTiles.add(symIndex));
-            });
-            const targetIndices = Array.from(finalTiles);
+            const targetIndices = getBrushTargetIndices(upIndex);
             applyActionToTiles(targetIndices, tile => {
                 tile.k = sourceData.k;
                 tile.isGold = sourceData.isGold;
             });
         }
     } else if (!pointerState.suppressClick && upIndex !== -1) {
-         const baseTiles = getTilesInRadius(upIndex, brushSize);
-         const finalTiles = new Set();
-         baseTiles.forEach(baseIndex => {
-             getSymmetricIndices(baseIndex).forEach(symIndex => finalTiles.add(symIndex));
-         });
-         const targetIndices = Array.from(finalTiles);
+        const targetIndices = getBrushTargetIndices(upIndex);
 
         if (isRainbowModeActive) {
             applyActionToTiles(targetIndices, tile => {
@@ -4508,19 +4492,38 @@ function getTilesInRadius(centerIndex, size) {
     return getBrushTiles(centerIndex, n, size, brushShape);
 }
 
-    function getSymmetricIndices(index) {
-          if (index === -1) return [];
-          if (symmetryMode === 'off') return [index];
-          const row = Math.floor(index / n);
-          const col = index % n;
-          const N = n - 1;
-          const indices = new Set([index]);
-          if (symmetryMode === 'horizontal' || symmetryMode === 'mandala' || symmetryMode === 'kaleidoscope') indices.add(row * n + (N - col));
-          if (symmetryMode === 'vertical' || symmetryMode === 'mandala' || symmetryMode === 'kaleidoscope') indices.add((N - row) * n + col);
-          if (symmetryMode === 'mandala' || symmetryMode === 'kaleidoscope') indices.add((N - row) * n + (N - col));
-          if (symmetryMode === 'kaleidoscope') Array.from(indices).map(idx => ({ r: Math.floor(idx / n), c: idx % n })).forEach(pt => indices.add(pt.c * n + pt.r));
-          return Array.from(indices);
-      }
+function addSymmetricIndices(indices, index) {
+    if (index === -1) return;
+    indices.add(index);
+    if (symmetryMode === 'off') return;
+    const row = Math.floor(index / n);
+    const col = index % n;
+    const reflectedRow = n - 1 - row;
+    const reflectedCol = n - 1 - col;
+    const reflectBoth = symmetryMode === 'mandala' || symmetryMode === 'kaleidoscope';
+    if (symmetryMode === 'horizontal' || reflectBoth) indices.add(row * n + reflectedCol);
+    if (symmetryMode === 'vertical' || reflectBoth) indices.add(reflectedRow * n + col);
+    if (reflectBoth) indices.add(reflectedRow * n + reflectedCol);
+    if (symmetryMode === 'kaleidoscope') {
+        // Preserve target order for Rainbow and for the recorded brush packet.
+        indices.add(col * n + row);
+        indices.add(reflectedCol * n + row);
+        indices.add(col * n + reflectedRow);
+        indices.add(reflectedCol * n + reflectedRow);
+    }
+}
+
+function getSymmetricIndices(index) {
+    const indices = new Set();
+    addSymmetricIndices(indices, index);
+    return Array.from(indices);
+}
+
+function getBrushTargetIndices(index) {
+    const indices = new Set();
+    for (const baseIndex of getTilesInRadius(index, brushSize)) addSymmetricIndices(indices, baseIndex);
+    return Array.from(indices);
+}
       
       function updateSymmetryButtonUI() {
           const parts = {
