@@ -217,15 +217,6 @@ export function parkTessellationModes(value, previousHomes = {}) {
     return {slots,homes};
 }
 
-export function restoreTessellationModes(value, homes) {
-    const slots=[...value];
-    for (const [id, index] of Object.entries(homes)) {
-        const from=slots.indexOf(id);
-        if (from>=EVOLUTION_DRAWER_SLOT_COUNT && slots[index]===null) swapEvolutionSlots(slots,from,index);
-    }
-    return slots;
-}
-
 export function assignEvolutionSlot(value,slot,id) {
     const slots=validateEvolutionSlots(value);
     id=evolutionControlId(id);

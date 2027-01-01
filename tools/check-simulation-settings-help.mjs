@@ -35,7 +35,6 @@ window.simulationHelpTest = {
         if (key === 'contourAction') return modals.openContourSettingsModal();
         if (key === 'polyrhythm' || key === 'polyrhythmCircles') return this.openPolyrhythm(key);
         if (ordinary[key]) {
-            if (['breathe','tree'].includes(key)) experimentalSimulations.set(key, true);
             armSimulation(key === 'brightness' ? 'brightnessEvo' : key);
             if (key === 'erosion') erosionRules = {...erosionRules, mode:'channels'};
             if (key === 'gravitationalSort') cycleGravitationalSortMode('up');
@@ -56,7 +55,6 @@ window.simulationHelpTest = {
             selectVorticesMode(CIRCULAR_MODE_CYCLE[0]);
             return this.openVorticesCycle();
         }
-        experimentalSimulations.set('patternsCombined', key === 'crystal');
         activateFibonacciControl(key === 'fibonacci' ? 'golden-waves' : key);
         return modals.openFibonacciSettingsModal();
     },
@@ -107,8 +105,7 @@ source = source.replace('        initializeSimulationSettingsHelp();', `
         initializeSimulationSettingsHelp();
         simulationHelpTest.liveCycle = key => key === 'gameOfLife'
             ? contextForModals.getGameOfLifeCycle() : contextForModals.getChiFlowCycle();
-        simulationHelpTest.openPolyrhythm = (key, dual=true) => {
-            experimentalSimulations.set('polyrhythmCircles',dual);
+        simulationHelpTest.openPolyrhythm = key => {
             armSimulation('polyrhythm');
             selectPolyrhythmSlot(key === 'polyrhythmCircles' ? 4 : 2);
             polyrhythmSettingsUI.open();
@@ -181,8 +178,10 @@ try {
         const dynamicKeys = Object.keys(copy).filter(key=>key.startsWith('magnet_') || key.endsWith('Rotation') ||
             ['golden-waves','corners','recursive','bloom','circular-turbine2','circular-left','circular-a','circular-tornado','circular-black_hole',
                 'contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
-        const polishOnly = process.env.SETTINGS_HELP_POLISH_ONLY === '1';
-        const keys = copyOnly ? ['ink','wind'] : polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
+        const tessellationSteppersOnly = process.env.SETTINGS_HELP_TESSELLATION_STEPPERS_ONLY === '1';
+        const polishOnly = tessellationSteppersOnly || process.env.SETTINGS_HELP_POLISH_ONLY === '1';
+        const keys = tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
+            copyOnly ? ['ink','wind'] : polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
             finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
             process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
             process.env.SETTINGS_HELP_CYCLES_ONLY ? cycleKeys : [...Object.keys(copy).filter(key=>!dynamicKeys.includes(key)), 'wind'];
@@ -287,6 +286,8 @@ try {
                     assert.equal(await dialog.locator('input[type=range]:visible').count(),0);
                 }
                 if (key==='wind') {
+                    assert.equal(await dialog.locator('input[type=range]:visible').count(),3);
+                    assert.equal(await dialog.locator('.settings-range-stepper').count(),0);
                     await choose('[data-mode=ripple]');
                     assert.equal(await currentHelp(),'wind-ripple');
                     assert.equal(await note.locator('.simulation-settings-help-copy').textContent(),translations.wind_mode_ripple_note[lang]);
@@ -333,17 +334,48 @@ try {
             if (patternKeys.includes(key)) {
                 const form = page.locator('#fibonacciTuningDialog form');
                 const cycle = form.locator('[data-settings-cycle-intro]');
+                const checkSteppers = async () => {
+                    assert.equal(await form.locator('input[type=range]:visible').count(),0);
+                    const steppers = form.locator('.settings-range-stepper:visible');
+                    assert.equal(await steppers.count(),4);
+                    const growth = form.locator('.tuning-field:has(#fibonacciTuning_growthSpeed)');
+                    const auto = growth.locator('[data-growth-auto]');
+                    const wasAutomatic = await auto.isChecked();
+                    if (!wasAutomatic) await tap(auto);
+                    assert(await growth.locator('[data-step="1"]').isDisabled());
+                    assert(await growth.locator('[data-step="-1"]').isDisabled());
+                    await tap(auto);
+                    for (const stepper of await steppers.all()) {
+                        const input = stepper.locator('xpath=..').locator('input[type=range]');
+                        const start = Number(await input.inputValue());
+                        const step = Number(await input.getAttribute('step'));
+                        const delta = await stepper.locator('[data-step="1"]').isEnabled() ? 1 : -1;
+                        const display = await stepper.locator('output').textContent();
+                        await tap(stepper.locator(`[data-step="${delta}"]`));
+                        assert.equal(Number(await input.inputValue()),start + delta * step);
+                        assert.notEqual(await stepper.locator('output').textContent(),display);
+                        await tap(stepper.locator(`[data-step="${-delta}"]`));
+                        assert.equal(await stepper.locator('output').textContent(),display);
+                    }
+                    if (wasAutomatic) await tap(auto);
+                };
                 if (key === 'crystal') {
                     const before = await page.evaluate(()=>simulationHelpTest.patternState());
                     const combinedOctagonal = cycle.locator('[data-mode=octagonal]');
                     assert.deepEqual(await cycle.locator('[data-mode]').evaluateAll(buttons=>buttons.map(button=>button.dataset.mode)),['crystal','octagonal','pinwheel-map']);
+                    await checkSteppers();
                     await tap(form.locator('[data-crystal-preset=classic]'));
                     await tap(combinedOctagonal);
+                    await checkSteppers();
                     assert.equal(await form.locator('.simulation-settings-help-copy').textContent(),copy.octagonal[lang]);
                     assert.equal(await cycle.locator('.settings-cycle-current').textContent(),translations.tuning_octagonal_title[lang]);
                     const edges = form.locator('#fibonacciTuning_crystalEdges');
-                    await edges.evaluate(input=>{input.value='175';input.dispatchEvent(new Event('input',{bubbles:true}));});
+                    const edgesPlus = form.locator('.tuning-field:has(#fibonacciTuning_crystalEdges) [data-step="1"]');
+                    for (let value = Number(await edges.inputValue()); value < 175; value += 25) {
+                        await tap(edgesPlus);
+                    }
                     await tap(cycle.locator('[data-mode=pinwheel-map]'));
+                    await checkSteppers();
                     assert.equal(await form.locator('.simulation-settings-help-copy').textContent(),copy['pinwheel-map'][lang]);
                     await tap(combinedOctagonal);
                     assert.equal(await edges.inputValue(),'175');
@@ -358,27 +390,15 @@ try {
                     assert.equal(after.history,before.history);
                     await open('crystal');
                 } else {
-                    assert.equal(await cycle.locator('svg').count(),1);
-                    assert.equal(await cycle.locator('button').count(),0);
+                    if (['octagonal','pinwheel-map'].includes(key)) {
+                        assert.equal(await cycle.locator('button').count(),3);
+                        await checkSteppers();
+                    } else {
+                        assert.equal(await cycle.locator('svg').count(),1);
+                        assert.equal(await cycle.locator('button').count(),0);
+                    }
                     if (key==='apollonian' || key==='voronoi') {
-                        assert.equal(await form.locator('input[type=range]:visible').count(),0);
-                        assert.equal(await form.locator('.settings-range-stepper:visible').count(),4);
-                        const growth = form.locator('.tuning-field:has(#fibonacciTuning_growthSpeed)');
-                        const auto = growth.locator('[data-growth-auto]');
-                        if (!(await auto.isChecked())) await tap(auto);
-                        assert(await growth.locator('[data-step="1"]').isDisabled());
-                        await tap(auto);
-                        for (const row of await form.locator('.tuning-field:has(.settings-range-stepper:visible)').all()) {
-                            const input = row.locator('input[type=range]');
-                            const start = Number(await input.inputValue());
-                            const step = Number(await input.getAttribute('step'));
-                            const plus = row.locator('[data-step="1"]');
-                            const delta = await plus.isEnabled() ? 1 : -1;
-                            await tap(row.locator(`[data-step="${delta}"]`));
-                            assert.equal(Number(await input.inputValue()),start + delta * step);
-                            await tap(row.locator(`[data-step="${-delta}"]`));
-                            assert.equal(Number(await input.inputValue()),start);
-                        }
+                        await checkSteppers();
                         assert(!(await form.locator('#fibonacciTuning_tileSize').isVisible()));
                     }
                 }
@@ -418,7 +438,7 @@ try {
                 assert.deepEqual(await page.evaluate(()=>simulationHelpTest.rhythmState()),before);
                 await tap(form.locator('[data-cancel]'));
                 assert.deepEqual(await page.evaluate(()=>simulationHelpTest.rhythmState()),before);
-                await page.evaluate(key=>simulationHelpTest.openPolyrhythm(key,false),key);
+                await page.evaluate(key=>simulationHelpTest.openPolyrhythm(key),key);
                 assert.deepEqual(await toolbar.locator('button:visible').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.cycleSlot))),slots);
             }
             if (key === 'magnet') {

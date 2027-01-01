@@ -7,10 +7,10 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.modeTest={
- setup(sim,creation=false){pauseLife();resetArmedState();n=13;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%7;t.isGold=false;});isSimModeActive=!creation;dom.controlsContainer.classList.toggle('sim-mode-active',!creation);dom.btnToggleSimMode.classList.toggle('active',!creation);dom.btnPlayPauseLife.classList.toggle('control-hidden',creation);updateSimulationUtilityControl();armSimulation(sim,{recordIslandsStart:false});artRecipeLog=[];historyRecipeCursor=0;},
+ setup(sim,creation=false){pauseLife();resetArmedState();n=13;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%7;t.isGold=false;});isSimModeActive=!creation;evolutionOrientedLayout=false;updateEvolutionOrientedLayout();dom.controlsContainer.classList.toggle('sim-mode-active',!creation);dom.btnToggleSimMode.classList.toggle('active',!creation);dom.btnPlayPauseLife.classList.toggle('control-hidden',creation);updateSimulationUtilityControl();armSimulation(sim,{recordIslandsStart:false});artRecipeLog=[];historyRecipeCursor=0;},
  start:togglePlayPauseLife,pause:pauseLife,toggle:toggleSimMode,step:stepForward,
  wind:setWindMode, restingTheme:applySimulationTheme,
- state:()=>({playing:isLifePlaying,armed:armedSimulation,gen:currentGenerationCount,n,mode:isSimModeActive,loaded:isMacroLoaded,log:[...artRecipeLog]}),
+ state:()=>({playing:isLifePlaying,armed:armedSimulation,gen:currentGenerationCount,n,mode:isSimModeActive,loaded:isMacroLoaded,log:[...artRecipeLog],board:boardState.map(({k,v,isGold})=>[k,v,isGold])}),
  macro(text){if(isLifePlaying)pauseLife();macroQueue=parseMacroText(text);settingsProfiles.beginReplay();isMacroLoaded=true;currentMacroStep=0;playMacro();}
  };initializeApp().then(()=>modeTest.ready=true);`);
 for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');
@@ -20,14 +20,15 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,height:844},{lang:'ru',width:375,height:667},{lang:'nl',width:1024,height:768}]){
  const context=await browser.newContext({viewport:{width:cfg.width,height:cfg.height},isMobile:cfg.width<600,hasTouch:cfg.width<600,serviceWorkers:'block'});
  await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridOpeningChoice','false');},cfg.lang);
- await context.addInitScript(()=>localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({breathe:true})));
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base);await page.waitForFunction(()=>window.modeTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  const button=page.locator('#btnToggleSimMode'),state=()=>page.evaluate(()=>modeTest.state());
  const rects=()=>page.evaluate(()=>['btnToggleSimMode','btnSave','btnInvert','btnRandom','btnCycleSort','btnUndo','btnRedo','btnPlayPauseLife'].map(id=>{const e=document.getElementById(id);return [id,e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight];}));
  const save=page.locator('#btnSave'), saveModal=page.locator('#saveModal'), playbackControls=[button,save];
+ const tap=control=>cfg.width<600?control.tap():control.click();
  const restoredControls=async()=>{for(const control of playbackControls)await control.waitFor({state:'visible'});};
  const hiddenControls=async()=>{
-  for(const control of playbackControls){
+  assert(await save.isVisible());
+  for(const control of [button]){
    assert(!(await control.isVisible()));
    assert(await control.evaluate(element=>{
     const bounds=element.getBoundingClientRect();
@@ -37,6 +38,7 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
    }));
   }
  };
+ if (process.env.SAVE_DURING_PLAYBACK_ONLY !== '1') {
  // The playing halo follows the active button, independent of the playback theme.
  const life='#btnGameOfLife', gravity='#btnGravitationalSort', breathe='#btnShowBreatheMenu';
  const drawer=page.locator('#btnEvolutionDrawerInternal');
@@ -89,18 +91,20 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  assert.equal((await halo(gravity)).playState,'paused');
  assert(await pager.isVisible());
  assert.equal(await drawerPosition(),'0');
- await drawer.click();
- await page.locator(breathe).click();
- await page.emulateMedia({reducedMotion:'reduce'});
- await page.locator('#btnPlayPauseLife').click();await awaitHalo(breathe,1);
- assert.equal((await halo(breathe)).name,'none','reduced motion keeps a steady halo for Breathe');
- await page.locator('#btnPlayPauseLife').click();await awaitHalo(breathe,0);
- await page.emulateMedia({reducedMotion:'no-preference'});
- await drawer.click();
- for(const sim of ['nudgeBrighter','nudgeDarker','gameOfLife','brightnessEvo','gravitationalSort','erosion','dla','contour','cymatics','islands','turing','magnet','spiral','sandpile','breathe']){
+ }
+ for(const sim of ['nudgeBrighter','nudgeDarker','gameOfLife','brightnessEvo','gravitationalSort','erosion','dla','contour','cymatics','islands','turing','magnet','spiral','sandpile','breathe','polyrhythm','pulseSparks','fibonacci']){
   await page.evaluate(sim=>modeTest.setup(sim),sim);await restoredControls();const before=await rects();await page.evaluate(()=>modeTest.start());await hiddenControls();assert.deepEqual(await rects(),before,'grid geometry remains fixed during '+sim);
   const running=await state();await button.evaluate(e=>{e.click();e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));e.dispatchEvent(new PointerEvent('pointerdown',{pointerId:77,button:0,bubbles:true,clientX:10,clientY:10}));e.dispatchEvent(new PointerEvent('pointerup',{pointerId:77,button:0,bubbles:true,clientX:10,clientY:50}));});await page.evaluate(()=>modeTest.toggle());
-  assert.equal((await state()).playing,true);assert.equal((await state()).mode,running.mode);assert.equal((await state()).n,running.n);assert.equal(await page.locator('#technicianDialog[open]').count(),0);await save.evaluate(e=>e.click());assert(!(await saveModal.isVisible()));await page.evaluate(()=>modeTest.pause());await restoredControls();assert.deepEqual(await rects(),before,'grid geometry remains fixed after '+sim);
+  assert.equal((await state()).playing,true);assert.equal((await state()).mode,running.mode);assert.equal((await state()).n,running.n);assert.equal(await page.locator('#technicianDialog[open]').count(),0);await tap(save);
+  await saveModal.waitFor({state:'visible'});
+  const paused=await state();
+  assert(!paused.playing,sim+' stops before Save opens');
+  assert.equal(paused.armed,running.armed);
+  assert.equal(paused.log.filter(line=>line.includes(' PAUSE ->')).length,1);
+  await tap(page.locator('#btnModalClose'));
+  await saveModal.waitFor({state:'hidden'});
+  assert.deepEqual(await state(),paused,sim+' stays paused on the same board when leaving Save');
+  await restoredControls();assert.deepEqual(await rects(),before,'grid geometry remains fixed after '+sim);
  }
  await page.evaluate(()=>{modeTest.setup('nudgeBrighter');modeTest.wind(true);});await restoredControls();await page.evaluate(()=>modeTest.wind(false));
  // A normal single step keeps the control available.
@@ -109,11 +113,18 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  const r=await button.boundingBox();await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await page.evaluate(()=>modeTest.start());await page.waitForTimeout(700);await page.mouse.up();assert.equal((await state()).n,13);assert.equal((await state()).playing,true);await hiddenControls();await page.evaluate(()=>modeTest.pause());await restoredControls();
  // A delayed panel transition must not cancel playback that started meanwhile.
  await page.evaluate(()=>{modeTest.toggle();modeTest.start();});await page.waitForTimeout(600);assert.equal((await state()).playing,true);assert.equal((await state()).mode,true);assert.equal(await page.locator('#controlsContainer').evaluate(e=>e.style.opacity),'1');await hiddenControls();await page.evaluate(()=>modeTest.pause());
- // The controls also hide if playback starts on the creation panel.
+ // The panel switch also hides if playback starts on the creation panel.
  await page.evaluate(()=>{modeTest.setup('nudgeBrighter',true);modeTest.start();});await hiddenControls();await page.evaluate(()=>modeTest.pause());await restoredControls();
- // The controls hide during a recorded simulation and return after completion.
+ // Save cannot interrupt a recorded simulation.
  await page.evaluate(()=>{modeTest.setup('nudgeBrighter');modeTest.macro('[00:00:00.000] INIT_STATE -> {"recipeVersion":2,"n":13,"pal":0,"sort":"luminance","sep":0,"board":"169x1"}\n[00:00:00.100] PLAY -> Armed: nudgeBrighter | Sort: luminance | Rules: {"nudgeTimingVersion":1,"intervalMs":100}\n[00:00:00.500] [GEN:3] PAUSE -> ---');});
- await page.waitForFunction(()=>modeTest.state().playing);await hiddenControls();await page.waitForFunction(()=>!modeTest.state().loaded);await restoredControls();
+ const macroSaveAttempt=await page.waitForFunction(()=>{
+  if (!modeTest.state().playing) return false;
+  const saveButton=document.getElementById('btnSave');
+  saveButton.click();
+  return {playing:modeTest.state().playing,modal:document.getElementById('saveModal').classList.contains('modal-visible')};
+ });
+ assert.deepEqual(await macroSaveAttempt.jsonValue(),{playing:true,modal:false});
+ await page.waitForFunction(()=>!modeTest.state().loaded);await restoredControls();
  // A capture requested while paused must not reopen Save once Play starts.
  await page.evaluate(()=>{
   modeTest.setup('nudgeBrighter');
@@ -129,6 +140,9 @@ try{for(const cfg of [{lang:'en',width:1280,height:900},{lang:'he',width:390,hei
  await page.evaluate(()=>modeTest.pause());await restoredControls();
  await save.click();await saveModal.waitFor({state:'visible'});
  await page.locator('#btnModalClose').click();await saveModal.waitFor({state:'hidden'});
+ if (process.env.SAVE_DURING_PLAYBACK_ONLY === '1') {
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({...cfg,saveDuringPlayback:true}));await context.close();continue;
+ }
  // The restored control still opens Technicians by the existing upward swipe.
  const restored=await button.boundingBox();await page.mouse.move(restored.x+restored.width/2,restored.y+restored.height/2);await page.mouse.down();await page.mouse.move(restored.x+restored.width/2,restored.y+restored.height/2-40,{steps:5});await page.mouse.up();await page.locator('#technicianDialog').waitFor({state:'visible'});await page.evaluate(()=>document.getElementById('technicianDialog').close());
  await mkdir('/tmp/mode-switch-playback',{recursive:true});await page.screenshot({path:`/tmp/mode-switch-playback/${cfg.lang}-paused.png`});assert.deepEqual(errors,[]);console.log(JSON.stringify({...cfg,passed:true}));await context.close();

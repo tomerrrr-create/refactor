@@ -1,4 +1,5 @@
 import { createOilSettingsFields } from './oil-settings-dialog.js';
+import { TESSELLATION_MODES } from './evolution-drawer-settings.js';
 import { createSettingsRangeStepper } from './settings-range-stepper.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
@@ -186,7 +187,7 @@ export function initializeEvolutionTuningModals(app) {
                     button.setAttribute('aria-pressed', String(Boolean(selected)));
                 }
             }
-            const stepperMode = mode === 'apollonian' || mode === 'voronoi';
+            const stepperMode = TESSELLATION_MODES.includes(mode) || mode === 'apollonian' || mode === 'voronoi';
             for (const [field, { row, label, note, input, output, stepper, autoToggle, autoText }] of fields) {
                 row.hidden = Boolean(definition.modeDefaults && field !== 'colorAdvance' && !Object.hasOwn(modeDefaults ?? {}, field));
                 if (brightness) row.hidden = field !== (mode === 'contrast' ? 'contrast' : 'smoothing');
@@ -284,7 +285,7 @@ export function initializeEvolutionTuningModals(app) {
                     render();
                 });
             }
-            if (patterns && ['growthSpeed', 'circleMinimum', 'seedDensity', 'crystalEdges', 'colorAdvance'].includes(field)) {
+            if (patterns && ['growthSpeed', 'tileSize', 'circleMinimum', 'seedDensity', 'crystalEdges', 'colorAdvance'].includes(field)) {
                 nodes.label.id = id + 'Label';
                 nodes.stepper = createSettingsRangeStepper(input, nodes.label, app.getText);
                 nodes.input.before(nodes.stepper.group);

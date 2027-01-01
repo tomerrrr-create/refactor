@@ -901,7 +901,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const growthDialog=page.locator('#fibonacciTuningDialog');
  const auto=growthDialog.locator('[data-growth-auto]');
  const speed=growthDialog.locator('#fibonacciTuning_growthSpeed');
- const output=growthDialog.locator('output[for="fibonacciTuning_growthSpeed"]');
+ const output=growthDialog.locator('output[for="fibonacciTuning_growthSpeed"]:visible');
  const tangent=page.locator('#btnTangentCircles');
  const openGrowth=async button=>{
   await swipe(button,0,-35);
@@ -919,7 +919,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  }
  await openGrowth(tangent);
  await auto.uncheck();assert(await speed.isEnabled());assert.equal(await speed.inputValue(),'50');
- await speed.fill('75');
+ await tap(growthDialog.locator('.tuning-field:has(#fibonacciTuning_growthSpeed) [data-step="1"]'));
  await auto.check();assert.equal(await output.textContent(),'10%');
  await finishGrowth('[type=submit]');
  await openGrowth(tangent);

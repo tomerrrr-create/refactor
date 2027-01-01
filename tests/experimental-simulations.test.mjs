@@ -26,31 +26,15 @@ test('invalid or unavailable storage is safe and retains session choices',()=>{
  const flags=createExperimentalSimulationFlags({storage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}});
  flags.set('treeGrowthDebug',true);assert(flags.visible('treeGrowthDebug'));flags.set('treeGrowthDebug',false);assert(!flags.visible('treeGrowthDebug'));
 });
-test('Polyrhythm starts in Dual Mode and keeps an explicit opt-out',()=>{
- const saved=new Map();
- const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
+test('Tessellations and split Polyrhythm stay enabled despite old opt-outs',()=>{
+ const storage={getItem:()=>JSON.stringify({patternsCombined:false,polyrhythmCircles:false})};
  const flags=createExperimentalSimulationFlags({storage});
  assert(flags.visible('polyrhythmCircles'));
- flags.set('polyrhythmCircles',false);
- assert.equal(createExperimentalSimulationFlags({storage}).visible('polyrhythmCircles'),false);
-});
-test('Patterns Combined hides only the secondary Tessellations controls and keeps its choice',()=>{
- const saved=new Map();
- const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
- const flags=createExperimentalSimulationFlags({storage});
- assert(flags.visible('patternsCombined'));
- assert.equal(saved.size,0);
  assert(flags.visible('crystal'));
  assert(!flags.visible('octagonal'));
  assert(!flags.visible('pinwheel-map'));
  assert(flags.visible('apollonian'));
  assert(flags.visible('voronoi'));
- assert(createExperimentalSimulationFlags({storage}).visible('patternsCombined'));
- flags.set('patternsCombined',false);
- assert(flags.visible('octagonal'));
- assert(flags.visible('pinwheel-map'));
- const reopened=createExperimentalSimulationFlags({storage});
- assert(!reopened.visible('patternsCombined'));
- assert(reopened.visible('octagonal'));
- assert(reopened.visible('pinwheel-map'));
+ assert.throws(()=>flags.set('patternsCombined',false));
+ assert.throws(()=>flags.set('polyrhythmCircles',false));
 });

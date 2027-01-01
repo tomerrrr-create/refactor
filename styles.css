@@ -1140,7 +1140,7 @@ body {
     visibility: hidden;
 }
 
-:root[data-simulation-running] #controlsContainer > :is(#btnSave, #btnToggleSimMode) {
+:root[data-simulation-running] #controlsContainer > #btnToggleSimMode {
     visibility: hidden;
     pointer-events: none;
     transition: none;

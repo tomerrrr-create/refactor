@@ -21,12 +21,12 @@ const groups={
  technicianColorEntry:['compactColorsToggle','luminanceAnchorToggle'],
  technicianModesEntry:['simulationStripAutoplayToggle','evolutionOrientedLayoutToggle','rememberEvolutionModesToggle','sortStripAllMethodsToggle'],
  technicianEvolutionDrawerEntry:['keepPlayingDrawerBorderToggle','keepPlayingDrawerGridToggle','keepPausedDrawerBorderToggle','keepPausedDrawerGridToggle'],
- technicianFeaturesEntry:['treeGrowthDebugExperimentToggle','polyrhythmCirclesExperimentToggle','patternsCombinedExperimentToggle','turingRuntimeHistoryToggle']
+ technicianFeaturesEntry:['treeGrowthDebugExperimentToggle','turingRuntimeHistoryToggle']
 };
 try {
  for (const touch of [false,true]) {
   const context=await browser.newContext({viewport:touch?{width:320,height:667}:{width:1280,height:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
-  await context.addInitScript(()=>{localStorage.setItem('userLanguage','en');localStorage.setItem('colorGridOpeningChoice','false');});
+  await context.addInitScript(()=>{localStorage.setItem('userLanguage','en');localStorage.setItem('colorGridOpeningChoice','false');localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({patternsCombined:false,polyrhythmCircles:false}));});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const tap=locator=>touch?locator.tap():locator.click();
@@ -92,7 +92,7 @@ try {
    if(id==='technicianFeaturesEntry'){
     assert.equal(await page.locator('#treeFeatureSettings, #treeExperimentToggle, #treeVariantsExperimentToggle').count(),0);
     assert.equal(await page.locator('label:has(#treeGrowthDebugExperimentToggle) > span').textContent(),'Tree Growth Log');
-    assert.equal(await page.locator('#pulseFeatureSettings, #breatheExperimentToggle').count(),0);
+    assert.equal(await page.locator('#pulseFeatureSettings, #breatheExperimentToggle, #patternsCombinedExperimentToggle, #polyrhythmCirclesExperimentToggle').count(),0);
    }
    for(const control of controls)assert(await page.locator('#'+control).isVisible(),control+' accessible');
   }

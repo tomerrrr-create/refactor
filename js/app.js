@@ -37,7 +37,7 @@ import {POLYRHYTHM_PRESETS,POLYRHYTHM_CYCLE,DEFAULT_POLYRHYTHM_ROTATION,createPo
 import {createPolyrhythmSettingsDialog,showPolyrhythmCycleIcon} from './polyrhythm-settings-dialog.js';
 import {createCymaticsState,restoreCymaticsState,validateCymaticsSnapshot,runCymaticsGeneration} from './simulations/cymatics.js';
 import {createCymaticsSettingsDialog} from './cymatics-settings-dialog.js';
-import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,placePolyrhythmCircles,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution,restoreTessellationModes} from './evolution-drawer-settings.js';
+import {EVOLUTION_CATALOG,DEFAULT_EVOLUTION_SLOTS,DEFAULT_EVOLUTION_LAYOUT,validateEvolutionSlots,placePolyrhythmCircles,PATTERN_EVOLUTIONS,TESSELLATION_MODES,isPatternEvolution} from './evolution-drawer-settings.js';
 import {createEvolutionDrawer} from './evolution-drawer.js';
 import { CONTOUR_LINE_COLORS, CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, validateCracksBrush, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, DEFAULT_CRACKS_GROWTH, validateCracksGrowth } from './cracks-settings.js';
 import { createCracksState, createCracksSession, restoreCracksState, runCracksGeneration, queueCracksGrowth, prepareCracksResume } from './simulations/cracks.js';
@@ -2314,13 +2314,6 @@ function activeVorticesMode() {
     if (armedSimulation === 'spiral') return vorticesModeFor(armedSimulation, spiralMode);
     return vorticesModeFor(armedSimulation);
 }
-function restoreSeparatePatternSlots() {
-    if (!Object.keys(evolutionTessellationHomes).length) return false;
-    evolutionSlots=restoreTessellationModes(evolutionSlots,evolutionTessellationHomes);
-    evolutionTessellationHomes={};
-    return true;
-}
-
 const CIRCULAR_MODE_CYCLE = Object.freeze(['left']);
 const CIRCULAR_SETTINGS_MODES = Object.freeze(CIRCULAR_TOOLBAR_MODES.filter(mode => !GEOMETRIC_FLOW_MOVED_MODES.includes(mode)));
 const isGeometricGravityMode = mode => mode === 'pinwheel' || GEOMETRIC_FLOW_MOVED_MODES.includes(mode);
@@ -2328,7 +2321,7 @@ const isGeometricGravityMode = mode => mode === 'pinwheel' || GEOMETRIC_FLOW_MOV
 function activeEvolutionControl() {
     if (armedSimulation==='polyrhythm') return activePolyrhythmControl();
     if (armedSimulation === 'fibonacci' && isPatternEvolution(fibonacciState?.mode)) {
-        return experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(fibonacciState.mode)
+        return TESSELLATION_MODES.includes(fibonacciState.mode)
             ? 'crystal' : fibonacciState.mode;
     }
     if (armedSimulation === 'gravitationalSort' && isGeometricGravityMode(gsMode)) return 'spiral';
@@ -2371,7 +2364,7 @@ function evolutionPreviewCycle(simulation) {
         case 'colorVortices': return COLOR_VORTICES_CYCLE;
         case 'cymatics': return resonanceCycle;
         case 'tree': return TREE_HUMAN_MODES;
-        case 'crystal': return experimentalSimulations.visible('patternsCombined') ? TESSELLATION_MODES : [];
+        case 'crystal': return TESSELLATION_MODES;
         default: return previewCycleModes[simulation] ?? [];
     }
 }
@@ -2797,7 +2790,12 @@ if (simulationName === 'magnet') {
           else setBrushMode(false);
       }
 
+      function pauseSimulationForModal() {
+        if (!isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand) pauseLife();
+      }
+
       function openSaveModalWithPreview() {
+        if (isLifePlaying) pauseSimulationForModal();
         if (isLifePlaying) return;
         dom.btnSave.disabled = true;
         canvas.toBlob((blob) => {
@@ -2973,7 +2971,6 @@ if (simulationName === 'magnet') {
                 resonanceCycle: [...resonanceCycle],
                 magnetAnchorLimit, wind: structuredClone(windSettings),
                 treeGrowthDebug: experimentalSimulations.visible('treeGrowthDebug'),
-                polyrhythmDualMode: experimentalSimulations.visible('polyrhythmCircles'),
                 fibonacciColorAdvance,
                 fibonacciRecursive: { ...fibonacciRecursiveSettings },
                 fibonacciCornerRoundness, fibonacciBloomRotation, fibonacciSmartSources, fibonacciSourceCount,
@@ -3022,7 +3019,6 @@ if (simulationName === 'magnet') {
             windPainter?.stop();
             windSettings = structuredClone(preferences.wind);
         }
-        if (preferences.polyrhythmDualMode !== undefined) experimentalSimulations.set('polyrhythmCircles',preferences.polyrhythmDualMode);
         if (preferences.rememberSimulationModes !== undefined) cycleMemory.setEnabled(preferences.rememberSimulationModes);
         if (preferences.fibonacciColorAdvance !== undefined) {
             fibonacciColorAdvance = preferences.fibonacciColorAdvance;
@@ -3077,9 +3073,8 @@ if (simulationName === 'magnet') {
         document.getElementById('simulationStripAutoplayToggle').checked = simulationStripAutoplay;
         if (settings.simulationPreferences) applySimulationPreferences(settings.simulationPreferences);
         const layout = validateEvolutionSlots(settings.evolutionSlots);
-        evolutionSlots = experimentalSimulations.visible('polyrhythmCircles') ? placePolyrhythmCircles(layout) : layout;
+        evolutionSlots = placePolyrhythmCircles(layout);
         evolutionTessellationHomes = settings.evolutionTessellationHomes ?? {};
-        if (settings.evolutionTessellationHomes && !experimentalSimulations.visible('patternsCombined')) restoreSeparatePatternSlots();
         evolutionDrawer?.applyLayout();
         if (settings.gameOfLifeGenetics === 'palette-order') gameOfLifeRules.genetics = 'palette-order';
         else delete gameOfLifeRules.genetics;
@@ -3511,7 +3506,7 @@ function handlePointerDownCtrl(e) {
 
       
       function handleCtrlClick(e, actionFn) {
-        if (isBreathing && e.currentTarget.id !== 'btnPlayPauseLife') return;
+        if (isBreathing && e.currentTarget !== dom.btnSave && e.currentTarget.id !== 'btnPlayPauseLife') return;
         if (wasLongPress) { wasLongPress = false; return; }
         actionFn();
       }
@@ -4754,13 +4749,12 @@ function updateFibonacciButtonUI() {
     dom.btnFibonacci.setAttribute('aria-pressed', String(active));
     dom.btnFibonacci.title = `${getText('help_fibonacci')} · ${getText('fibonacci_' + displayMode)}`;
     dom.btnFibonacci.setAttribute('aria-label', dom.btnFibonacci.title);
-    const combined = experimentalSimulations.visible('patternsCombined');
     for (const { id, button, key } of PATTERN_EVOLUTIONS) {
         const element = document.getElementById(button);
         element.classList.toggle('simulation-active', control === id);
         element.setAttribute('aria-pressed', String(control === id));
         if (id === 'crystal') {
-            if (combined && !element.querySelector('[data-tessellation-mode]')) {
+            if (!element.querySelector('[data-tessellation-mode]')) {
                 element.querySelector('svg').dataset.tessellationMode = id;
                 for (const pattern of PATTERN_EVOLUTIONS.filter(({id})=>TESSELLATION_MODES.includes(id) && id !== 'crystal')) {
                     const icon = document.querySelector('#'+pattern.button+' > svg').cloneNode(true);
@@ -4768,11 +4762,11 @@ function updateFibonacciButtonUI() {
                     element.append(icon);
                 }
             }
-            const displayed = combined ? (control === id ? fibonacciState.mode : cycleMemory.entry(id) ?? id) : id;
+            const displayed = control === id ? fibonacciState.mode : cycleMemory.entry(id) ?? id;
             for (const icon of element.querySelectorAll('[data-tessellation-mode]')) {
                 icon.style.display = icon.dataset.tessellationMode === displayed ? '' : 'none';
             }
-            element.title = combined ? getText('drawer_tessellations') + ' · ' + getText('fibonacci_' + displayed) : getText(key);
+            element.title = getText('drawer_tessellations') + ' · ' + getText('fibonacci_' + displayed);
         } else element.title = getText(key);
         element.setAttribute('aria-label', element.title);
     }
@@ -4834,7 +4828,7 @@ function saveFibonacciSettings(draft, mode, patternDrafts) {
             rememberCurrentCycle();
         }
     }
-    if (patternDrafts && experimentalSimulations.visible('patternsCombined') &&
+    if (patternDrafts &&
         TESSELLATION_MODES.includes(state.mode) && TESSELLATION_MODES.includes(mode)) {
         try {
             tessellationSettings = Object.fromEntries(
@@ -5318,13 +5312,12 @@ function currentPolyrhythmState(){
 }
 function getPolyrhythmState(){
     const state=currentPolyrhythmState();
-    return restorePolyrhythmState(experimentalSimulations.visible('polyrhythmCircles')
-        ? {...state,presetIndex:polyrhythmIndex} : state);
+    return restorePolyrhythmState({...state,presetIndex:polyrhythmIndex});
 }
 function installRecordedPolyrhythm(state) {
     polyrhythmState=state;
     if (state.presetIndex!==undefined) polyrhythmIndex=state.presetIndex;
-    else if (experimentalSimulations.visible('polyrhythmCircles') && activePolyrhythmControl()==='polyrhythmCircles') {
+    else if (activePolyrhythmControl()==='polyrhythmCircles') {
         polyrhythmIndex=enabledPolyrhythmCycle()[0];
     }
     updatePolyrhythmButtonUI();
@@ -5378,13 +5371,12 @@ function isPolyrhythmControl(control) {
     return control==='polyrhythm' || control==='polyrhythmCircles';
 }
 function activePolyrhythmControl() {
-    return experimentalSimulations.visible('polyrhythmCircles') && polyrhythmUnifiedBlockGroup(polyrhythmIndex)==='circles'
+    return polyrhythmUnifiedBlockGroup(polyrhythmIndex)==='circles'
         ? 'polyrhythmCircles' : 'polyrhythm';
 }
 function polyrhythmControlModes(control) {
     if (control==='polyrhythmCircles') return POLYRHYTHM_CYCLE.filter(index=>polyrhythmUnifiedBlockGroup(index)==='circles');
-    if (experimentalSimulations.visible('polyrhythmCircles')) return POLYRHYTHM_CYCLE.filter(index=>polyrhythmUnifiedBlockGroup(index)!=='circles');
-    return POLYRHYTHM_CYCLE;
+    return POLYRHYTHM_CYCLE.filter(index=>polyrhythmUnifiedBlockGroup(index)!=='circles');
 }
 function enabledPolyrhythmCycle(control='polyrhythm') {
     const modes=polyrhythmControlModes(control);
@@ -5396,7 +5388,7 @@ function enabledPolyrhythmCycle(control='polyrhythm') {
 }
 function polyrhythmControlLabel(control) {
     if (control==='polyrhythmCircles') return 'polyrhythm_circles';
-    return experimentalSimulations.visible('polyrhythmCircles') ? 'polyrhythm_squares' : 'help_polyrhythm';
+    return 'polyrhythm_squares';
 }
 function updatePolyrhythmButtonUI() {
     for (const [control,button] of [['polyrhythm',dom.btnPolyrhythm],['polyrhythmCircles',dom.btnPolyrhythmCircles]]) {
@@ -7846,9 +7838,7 @@ else if (action.eventName === 'Invert Colors') {
         }
         const contextForModals = {
             canStartTutorial, openStartupTutorial,
-            pauseSimulationForHelp: () => {
-                if (!isMacroLoaded && !isMacroPlaying && !isExecutingMacroCommand) pauseLife();
-            },
+            pauseSimulationForModal,
             isStartupIntroActive: startupIntro.active,
             canBrowseEvolutionPreset: simulation => ['gameOfLife','sandpile'].includes(simulation) &&
                 isSimModeActive && armedSimulation === simulation && !isBreathing &&
@@ -8076,7 +8066,7 @@ else if (action.eventName === 'Invert Colors') {
             getEvolutionTuningMode: simulation => ({ brightnessEvo: brightnessEvoMode, breathe: breatheEvoMode, dla: dlaMode, fibonacci: fibonacciState?.mode, islands: islandsSession?.mode === 'oil' ? 'oil' : 'classic' })[simulation],
             getIslandsOilSettings: () => islandsSession?.oilRules ?? oilRules,
             saveIslandsSettings,
-            getPatternSettingsModes: mode => (experimentalSimulations.visible('patternsCombined') && TESSELLATION_MODES.includes(mode)
+            getPatternSettingsModes: mode => (TESSELLATION_MODES.includes(mode)
                 ? TESSELLATION_MODES : [mode]).map(id => PATTERN_EVOLUTIONS.find(pattern => pattern.id === id)).filter(Boolean),
             getPatternSettings: mode => {
                 if (mode === 'golden-waves') return {smartSources:fibonacciSmartSources, sourceCount:fibonacciSourceCount};
@@ -8265,40 +8255,20 @@ updateBrightnessEvoButtonUI();
             getText,getLang:getCurrentLang,onLanguageChange});
         refreshExperimentalSimulationControls = initializeExperimentalSimulationControls({flags:experimentalSimulations,getText,onLanguageChange,
             canChange:()=>!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
-            onChange:(id,enabled)=>{
-                if (id==='polyrhythmCircles') {
-                    prepareStrip.close({immediate:true});
-                    cycleMemory.clearPreview('polyrhythm');
-                    cycleMemory.clearPreview('polyrhythmCircles');
-                    if (enabled) evolutionSlots=placePolyrhythmCircles(evolutionSlots);
-                    if (armedSimulation==='polyrhythm') rememberCurrentCycle();
-                    updatePolyrhythmButtonUI();
-                }
-                const restoredPatterns = id==='patternsCombined' && !enabled && restoreSeparatePatternSlots();
-                updateInkButtonUI();
-                evolutionDrawer?.applyLayout();
-                if(id==='patternsCombined'){
-                    prepareStrip.close({immediate:true});
-                    cycleMemory.clearPreview('crystal');
-                    rememberCurrentCycle();
-                    refreshCycleIcons();
-                }
-                if(id==='treeGrowthDebug')updateTreeGrowthDebug();
-                if (restoredPatterns||id==='treeGrowthDebug'||id==='polyrhythmCircles') {
-                    persistWorkspaceSettings(getWorkspaceSettings());
-                    settingsProfiles?.scheduleCapture();
-                }
+            onChange:()=>{
+                updateTreeGrowthDebug();
+                persistWorkspaceSettings(getWorkspaceSettings());
+                settingsProfiles?.scheduleCapture();
             }
         });
-        if (experimentalSimulations.visible('polyrhythmCircles')) evolutionSlots=placePolyrhythmCircles(evolutionSlots);
+        evolutionSlots=placePolyrhythmCircles(evolutionSlots);
         evolutionDrawer = createEvolutionDrawer({
             isVisible:experimentalSimulations.visible,
-            getLabelKey:({id,key})=>isPolyrhythmControl(id) ? polyrhythmControlLabel(id) : id==='crystal'&&experimentalSimulations.visible('patternsCombined')?'drawer_tessellations':key,
-            combinePatterns:()=>experimentalSimulations.visible('patternsCombined'),
+            getLabelKey:({id,key})=>isPolyrhythmControl(id) ? polyrhythmControlLabel(id) : id==='crystal'?'drawer_tessellations':key,
             getTessellationHomes:()=>evolutionTessellationHomes,
             getDefaultSlots:()=>{
                 const layout=settingsProfiles?.defaults().settings.evolutionSlots ?? DEFAULT_EVOLUTION_LAYOUT;
-                return experimentalSimulations.visible('polyrhythmCircles') ? placePolyrhythmCircles(layout) : layout;
+                return placePolyrhythmCircles(layout);
             },
             controls:dom.controlsContainer,getSlots:()=>evolutionSlots,getActive:activeEvolutionControl,isRunning:()=>isLifePlaying,onResetCycles:resetAllEvolutionCycles,
             canNavigate:()=>isSimModeActive&&!isMacroLoaded&&!isMacroPlaying&&!isExecutingMacroCommand,
@@ -8307,8 +8277,7 @@ updateBrightnessEvoButtonUI();
             getText,getLang:getCurrentLang,onLanguageChange,
             onPresentationChange: () => { if (isSimModeActive) updateLayout(); },
             onSave:(slots,homes)=>{if(!isSimModeActive||isLifePlaying||isBreathing||isMacroLoaded||isMacroPlaying)return false;
-                evolutionSlots=validateEvolutionSlots(slots);
-                if (experimentalSimulations.visible('polyrhythmCircles')) evolutionSlots=placePolyrhythmCircles(evolutionSlots);
+                evolutionSlots=placePolyrhythmCircles(validateEvolutionSlots(slots));
                 evolutionTessellationHomes=homes;
                 evolutionDrawer.applyLayout();persistWorkspaceSettings(getWorkspaceSettings());settingsProfiles?.scheduleCapture();return true;}
         });
@@ -8588,7 +8557,7 @@ dom.btnWind.addEventListener('keydown', event => {
             [dom.btnTree,'tree',toggleTreeSimulation,()=>treeSettingsUI.open()],
             [dom.btnFibonacci, 'fibonacci', () => cycleFibonacciMode(), modals.openFibonacciSettingsModal],
             ...PATTERN_EVOLUTIONS.map(({ id, button }) => [document.getElementById(button), id, () => {
-                if(id==='crystal'&&experimentalSimulations.visible('patternsCombined')) cycleFibonacciMode(id,TESSELLATION_MODES);
+                if(id==='crystal') cycleFibonacciMode(id,TESSELLATION_MODES);
                 else togglePattern(id);
             }, modals.openFibonacciSettingsModal]),
             [dom.btnTuring, 'turing', () => armSimulation('turing'), modals.openTuringSettingsModal],
@@ -8684,7 +8653,7 @@ dom.btnWind.addEventListener('keydown', event => {
                     resetEvolutionCycle(simulation);
                     return false;
                 },
-                onExtendedHold: () => evolutionExplanation.show(button, simulation==='crystal'&&experimentalSimulations.visible('patternsCombined')
+                onExtendedHold: () => evolutionExplanation.show(button, simulation==='crystal'
                     ? 'tessellations' : isNudgeSimulation(simulation) && isNudgeSimulation() ? armedSimulation : simulation),
                 canInteract: () => !isBreathing && experimentalSimulations.visible(simulation),
                 canOpen: () => Boolean(onOpen) && (!['colorVortices', 'network', 'pulseSparks', 'brightnessEvo', 'breathe', 'islands', 'dla', 'spiral', 'gravitationalSort', 'fibonacci'].includes(simulation) || !isMacroLoaded) && !evolutionExplanation.isOpen() && matchesEvolutionControl(simulation) && (simulation!=='ink'||canEditVorticesCycle()),

@@ -4,7 +4,7 @@ import { bindPickerGestures } from './picker-gestures.js';
 import { PALETTES } from './data/palettes.js';
 import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, EVOLUTION_DRAWER_SLOT_COUNT, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames, COMBINED_PATTERN_MEMBERS, parkTessellationModes } from './evolution-drawer-settings.js';
 
-export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEFAULT_EVOLUTION_LAYOUT,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,getLabelKey=entry=>entry.key,combinePatterns=()=>false,getTessellationHomes=()=>({}),onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
+export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEFAULT_EVOLUTION_LAYOUT,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,getLabelKey=entry=>entry.key,getTessellationHomes=()=>({}),onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
     const trigger=document.createElement('button');
     trigger.id='btnEvolutionDrawerInternal';trigger.type='button';trigger.className='evolution-drawer-internal';
     trigger.setAttribute('aria-controls','evolutionDrawerDialog');
@@ -58,8 +58,7 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
     let draft=null,draftHomes={},selected=null,page=0,cancelNameEdit;
     const slotsNow=()=>validateEvolutionSlots(getSlots());
     function setDraft(slots, homes = {}) {
-        if (combinePatterns()) ({slots:draft, homes:draftHomes}=parkTessellationModes(slots,homes));
-        else { draft=slots; draftHomes={}; }
+        ({slots:draft, homes:draftHomes}=parkTessellationModes(slots,homes));
     }
     const pageCount=()=>3;
     const displaySlots=()=>slotsNow().slice(0,EVOLUTION_DRAWER_SLOT_COUNT);
@@ -543,7 +542,7 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
             const end=stockpile?draft.length+1:start+EVOLUTION_PAGE_SIZE;
             for(let index=start;index<end;index++){
                 const id=draft[index]??null;
-                if (stockpile && combinePatterns() && COMBINED_PATTERN_MEMBERS.includes(id)) continue;
+                if (stockpile && COMBINED_PATTERN_MEMBERS.includes(id)) continue;
                 const button=document.createElement('button');
                 button.type='button';
                 button.dataset.mapSlot=String(index);

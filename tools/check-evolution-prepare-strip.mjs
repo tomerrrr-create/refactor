@@ -21,14 +21,14 @@ await mkdir('/tmp/evolution-prepare-strip',{recursive:true});
 try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.STRIP_LAYOUT_ONLY ? [375] : [390,320])) {
  const mouse = Boolean(process.env.STRIP_MOUSE_ONLY);
  const context=await browser.newContext({viewport:{width,height:process.env.STRIP_LAYOUT_ONLY ? 667 : 844},isMobile:!mouse,hasTouch:!mouse,serviceWorkers:'block'});
- await context.addInitScript(()=>{localStorage.setItem('userLanguage','en');localStorage.setItem('colorGridOpeningChoice','false');localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({spiral:true,fibonacci:true}));});
+ await context.addInitScript(()=>{localStorage.setItem('userLanguage','en');localStorage.setItem('colorGridOpeningChoice','false');localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({spiral:true,fibonacci:true,patternsCombined:false}));});
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.stripTest?.ready);
  const state=()=>page.evaluate(()=>stripTest.state());
  const setup=engine=>page.evaluate(engine=>stripTest.setup(engine),engine);
  const strip=page.locator('#evolutionPrepareStrip');
  async function show(id){for(let i=0;i<3;i++){if(await page.locator('#'+id).isVisible())return;await (mouse ? page.locator('#btnEvolutionDrawerInternal').click() : page.locator('#btnEvolutionDrawerInternal').tap());}assert.fail('Not visible '+id);}
- async function hold(id,ms=1350){const box=await page.locator('#'+id).boundingBox();if(mouse){await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await new Promise(resolve=>setTimeout(resolve,ms));await page.mouse.up();return;}const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});await new Promise(resolve=>setTimeout(resolve,ms));await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+ async function hold(id,ms=1350){const element=page.locator('#'+id);await element.scrollIntoViewIfNeeded();const box=await element.boundingBox();if(mouse){await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await new Promise(resolve=>setTimeout(resolve,ms));await page.mouse.up();return;}const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});await new Promise(resolve=>setTimeout(resolve,ms));await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
  const tap = locator => mouse ? locator.click() : locator.tap();
  async function switches(){await page.evaluate(()=>stripTest.pause());await page.evaluate(()=>stripTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#technicianModesEntry > summary').click();}
  if(process.env.TESSELLATIONS_ONLY==='1'){
@@ -47,9 +47,7 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
   await setup('gravitationalSort');await page.evaluate(()=>stripTest.pause());
   await show('btnPenroseCrystal');
   const original=await slots();
-  assert(await page.locator('#btnOctagonalCrystal').isVisible());
-  assert(await page.locator('#btnPinwheelTiles').isVisible());
-  await features();assert(!await flag.isChecked());await flag.check();await closeTech();
+  await features();assert.equal(await flag.count(),0);await closeTech();
   assert(await page.locator('#btnOctagonalCrystal').isHidden());
   assert(await page.locator('#btnPinwheelTiles').isHidden());
   assert(await page.locator('#btnTangentCircles').isVisible());
@@ -80,17 +78,15 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
   assert((await state()).playing);
   await tap(button);assert.equal(await mode(),'crystal');
   await tap(button);assert.equal(await mode(),'octagonal');
-  await features();await flag.uncheck();await closeTech();
   assert((await state()).playing);
-  assert.equal((await state()).active,'octagonal');
-  assert(await page.locator('#btnOctagonalCrystal').isVisible());
+  assert.equal((await state()).active,'crystal');
+  assert(await page.locator('#btnOctagonalCrystal').isHidden());
   assert.deepEqual(await slots(),original);
-  await features();await flag.check();await closeTech();
-  assert((await state()).playing);
   assert.equal(await mode(),'octagonal');assert.equal(await icon(),'octagonal');
   await switches();await page.locator('#simulationStripAutoplayToggle').check();await closeTech();
   await setup('gravitationalSort');await show('btnPenroseCrystal');
-  await hold('btnPenroseCrystal',700);
+  assert((await state()).playing,'preparation starts while Gravity is running');
+  await hold('btnPenroseCrystal',850);
   await tap(strip.locator('[data-mode="octagonal"]'));await strip.waitFor({state:'hidden'});
   assert.equal(await mode(),'octagonal');assert((await state()).playing);
   await page.waitForFunction(()=>stripTest.state().gen>=4);
@@ -109,14 +105,13 @@ try { for (const width of (process.env.STRIP_MOUSE_ONLY ? [1280] : process.env.S
   await page.keyboard.press('Escape');
   const recorded=await state();
   const recipe=await page.evaluate(()=>stripTest.recipe());
-  await features();await flag.uncheck();await closeTech();
   await page.locator('#projectFileInput').setInputFiles({name:'tessellations.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});
   await page.waitForFunction(()=>stripTest.state().loaded);
   await page.locator('#btnMacroPlay').click();
   await page.waitForFunction(()=>!stripTest.state().loaded);
-  assert.deepEqual((await state()).tiles,recorded.tiles,'a combined recipe replays with the controls separate');
+  assert.deepEqual((await state()).tiles,recorded.tiles,'the recording replays exactly through the permanent Tessellations control');
   assert.deepEqual(errors,[]);
-  console.log(mouse?'mouse':'touch','Tessellations visibility, cycle, preparation, handoff and live switch passed');
+  console.log(mouse?'mouse':'touch','Tessellations visibility, cycle, preparation, handoff and replay passed');
   await context.close();continue;
  }
  await switches();assert.equal(await page.locator('#prepareStripTouchToggle,#prepareStripMouseToggle').count(),0,'retired switches are absent');
