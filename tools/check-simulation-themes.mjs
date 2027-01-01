@@ -246,7 +246,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#btnNudgeBrighter'),'::before').opacity)>.99);
  assert.deepEqual(await toolColors(),idleColors);
  assert.equal(await opacity(),'1');
- assert(!(await page.locator('#btnSave').isVisible()));
+ assert(await page.locator('#btnSave').isVisible());
  assert(!(await page.locator('#btnToggleSimMode').isVisible()));
  await tap('#btnPlayPauseLife');
  await page.locator('#btnSave').waitFor({state:'visible'});

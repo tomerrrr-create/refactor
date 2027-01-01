@@ -24,7 +24,7 @@ import { GAME_OF_LIFE_PRESETS, CHI_FLOW_PRESETS } from './constants.js';
 import { RANDOM_STARTUP_PALETTE } from './startup-settings.js';
 import { RELATIVE_SEPARATOR_LEVELS, relativeSeparatorLevel } from './relative-separators.js';
 import { DEFAULT_SIM_INIT } from './sim-init-settings.js';
-import { PATTERN_EVOLUTIONS, EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, EVOLUTION_PAGE_SIZE, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
+import { PATTERN_EVOLUTIONS, EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, EVOLUTION_DRAWER_SLOT_COUNT, EVOLUTION_PAGE_SIZE, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName } from './evolution-drawer-settings.js';
 import { DEFAULT_SORT_CYCLE, moveSortMethod, sortCycleWithInactive } from './sort-cycle-settings.js';
 // js/ui-modals.js
 
@@ -188,17 +188,6 @@ function closeResizeModal() {
 // --- START: Spiral Settings Helper Functions ---
 let spiralDraftMethod = null;
 
-function updateGeometricFlowCycleAvailability() {
-    const inputs = app.dom.geometricFlowCycleInputs;
-    const selected = inputs.filter(input => input.checked);
-    for (const input of inputs) input.disabled = selected.length === 1 && selected[0] === input;
-}
-
-function showGeometricFlowCycle(enabled) {
-    for (const input of app.dom.geometricFlowCycleInputs) input.checked = enabled.includes(input.value);
-    updateGeometricFlowCycleAvailability();
-}
-
 function showSpiralMethod(method) {
     for (const button of app.dom.spiralMethodButtons) {
         const selected = button.dataset.method === method;
@@ -217,17 +206,6 @@ function closeSpiralSettingsModal() {
 
 function openSpiralSettingsModal() {
     spiralDraftMethod = null;
-    const expanded = app.usesExpandedGeometricFlow();
-    const options = app.dom.geometricFlowCycleOptions;
-    options.toggleAttribute('data-expanded', expanded);
-    for (const row of options.querySelectorAll('[data-expanded-geometric-flow]')) row.hidden = !expanded;
-    for (const toggle of options.querySelectorAll('.toolbar-cycle-toggle')) toggle.hidden = expanded;
-    app.dom.btnSpiralSettingsReset.hidden = expanded;
-    const cycleHint = document.getElementById('geometricFlowCycleHint');
-    cycleHint.hidden = expanded;
-    if (expanded) options.removeAttribute('aria-describedby');
-    else options.setAttribute('aria-describedby', cycleHint.id);
-    showGeometricFlowCycle(app.getGeometricFlowCycle());
     app.dom.spiralSettingsModal.style.display = 'flex';
     // השהייה קטנטנה כדי לאפשר לאנימציה לעבוד כמו שצריך
     setTimeout(() => {
@@ -239,7 +217,7 @@ function openSpiralSettingsModal() {
     
     const currentMethod = (app.getSpiralRules?.() ?? app.spiralRules)?.method;
     const hasCurrentShape = [...app.dom.spiralMethodButtons].some(button =>
-        button.dataset.method === currentMethod && !button.parentElement.hidden);
+        button.dataset.method === currentMethod);
     showSpiralMethod(hasCurrentShape ? currentMethod : app.getGeometricFlowCycle()[0]);
 }
 // --- END: Spiral Settings Helper Functions ---
@@ -866,7 +844,7 @@ function openColorPickerModal(targetTileIndex = null, { guardOpeningClick = fals
 function openHelpChoice(trigger) {
     const dialog = document.getElementById('helpChoiceDialog');
     if (dialog.open) return;
-    app.pauseSimulationForHelp();
+    app.pauseSimulationForModal();
     helpChoiceReturnFocus = trigger;
     dialog.dir = app.getCurrentLang() === 'he' ? 'rtl' : 'ltr';
     const start = document.getElementById('btnHelpStartGuide');
@@ -1162,8 +1140,9 @@ function populateHelpModal() {
     // Help reads each factory drawer from above its selector, counterclockwise.
     // This changes the reference list only, never the actual drawer arrangement.
     const helpDrawerOrder = [2, 1, 6, 8, 3, 0, 5, 9, 4];
-    const orderedEvolutions = Array.from({length: Math.ceil(DEFAULT_EVOLUTION_LAYOUT.length / EVOLUTION_PAGE_SIZE)}, (_, page) =>
-        helpDrawerOrder.map(slot => DEFAULT_EVOLUTION_LAYOUT[page * EVOLUTION_PAGE_SIZE + slot])).flat().filter(Boolean)
+    const orderedEvolutions = Array.from({length: EVOLUTION_DRAWER_SLOT_COUNT / EVOLUTION_PAGE_SIZE}, (_, page) =>
+        helpDrawerOrder.map(slot => DEFAULT_EVOLUTION_LAYOUT[page * EVOLUTION_PAGE_SIZE + slot]))
+        .flat().filter(Boolean).concat(DEFAULT_EVOLUTION_LAYOUT.slice(EVOLUTION_DRAWER_SLOT_COUNT))
         .map(id => EVOLUTION_CATALOG.find(evolution => evolution.id === id));
     const patternButtons = new Set(PATTERN_EVOLUTIONS.map(pattern => pattern.button));
 
@@ -1180,7 +1159,7 @@ function populateHelpModal() {
 
     const helpData = {
         ...Object.fromEntries(PATTERN_EVOLUTIONS.map(({id,button,key}) => [button,app.getText(key)+'\n'+app.getText('help_pattern_'+id)])),
-        btnWind: app.getText(document.getElementById('brushWindSelectorToggle').checked ? 'help_wind_selector' : 'help_wind'),
+        btnWind: app.getText('help_wind_selector'),
         btnCycleSort: app.getText('help_sort'), btnSpiral: app.getText('help_spiral'), btnMagnetModes: app.getText('help_magnet'),
         btnContour: app.getText('help_contour'), btnContoursAction: app.getText('help_contour_action'), btnSandpile: app.getText('help_sandpile'), btnTuring: app.getText('help_turing'),
         btnNudgeBrighter: app.getText('help_nudge'), btnNudgeDarker: app.getText('help_nudge_backward'),
@@ -2119,30 +2098,6 @@ export function initializeModals(appContext) {
     const turingRuntimeHistory = document.getElementById('turingRuntimeHistoryToggle');
     turingRuntimeHistory.addEventListener('change', () => app.setTuringRuntimeHistory(turingRuntimeHistory.checked));
 
-    const pulseEmissionInterval = document.getElementById('pulseEmissionInterval');
-    const pulseCollisionNeighbors = document.getElementById('pulseCollisionNeighbors');
-    const pulseShowPulses = document.getElementById('pulseShowPulsesToggle');
-    function refreshPulsePreferences() {
-        pulseEmissionInterval.value = app.getPulseEmissionInterval();
-        pulseShowPulses.checked = app.getPulseVisibility();
-        pulseCollisionNeighbors.value = app.getPulseCollisionNeighborMode();
-    }
-    pulseShowPulses.addEventListener('change', () => app.setPulseVisibility(pulseShowPulses.checked));
-    pulseCollisionNeighbors.addEventListener('change', () => {
-        app.setPulseCollisionNeighborMode(pulseCollisionNeighbors.value);
-        refreshPulsePreferences();
-    });
-    pulseEmissionInterval.addEventListener('change', () => {
-        app.setPulseEmissionInterval(pulseEmissionInterval.valueAsNumber);
-        refreshPulsePreferences();
-    });
-    pulseEmissionInterval.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && !event.isComposing) {
-            event.preventDefault();
-            pulseEmissionInterval.blur();
-        }
-    });
-
     function openTechnicianMenu(trigger = app.dom.btnOpenDebug) {
         technicianReturnFocus = trigger;
         if (!technicianUpdate.disabled) technicianUpdateStatus.textContent = '';
@@ -2159,7 +2114,6 @@ export function initializeModals(appContext) {
         refreshSmoothControl();
         refreshBloomControls();
         turingRuntimeHistory.checked = app.getTuringRuntimeHistory();
-        refreshPulsePreferences();
         fillInitForm(app.getSimulationInit());
         fillStartupForm(app.getStartupSettings());
         showTechnicianSection();
@@ -2249,12 +2203,7 @@ export function initializeModals(appContext) {
     addStartupOptions('startupBrushColor', ['none', 'first', 'darkest', 'lightest', 'rainbow'].map(value => [value, '', 'startup_color_' + value]));
     addStartupOptions('startupSymmetry', app.C.SYMMETRY_MODES.map(value => [value, '', 'symmetry_' + value]));
     addStartupOptions('startupInterface', ['creative', 'simulation'].map(value => [value, '', 'startup_mode_' + value]));
-    let startupSkipChoiceDraft = false;
-    document.getElementById('openingChoiceToggle').addEventListener('change', event => {
-        startupSkipChoiceDraft = !event.target.checked;
-    });
     function fillStartupForm(settings) {
-        startupSkipChoiceDraft = settings.skipOpeningChoice === true;
         document.getElementById('startupProfile').value = app.getStartupProfile();
         Object.entries(startupFields).forEach(([key, id]) => { document.getElementById(id).value = key === 'separatorPx' ? relativeSeparatorLevel(settings[key]) : settings[key]; });
         document.getElementById('startupBrushValue').value = brushSizeLabel(settings.brushSize);
@@ -2279,7 +2228,6 @@ export function initializeModals(appContext) {
             const value = document.getElementById(id).value;
             return [key, ['boardSize', 'separatorPx', 'brushSize'].includes(key) ? Number(value) : value];
         }));
-        settings.skipOpeningChoice = startupSkipChoiceDraft;
         const persisted = app.saveStartupSettings(settings);
         const profilePersisted = app.saveStartupProfile(Number(document.getElementById('startupProfile').value));
         startupStatus.textContent = app.getText(persisted && profilePersisted ? 'startup_saved' : 'startup_saved_session');
@@ -2634,11 +2582,7 @@ app.dom.btnChiPresetElectric.addEventListener('click', (e) => applyChiPreset('El
 
 // --- START: Added for Spiral Settings ---
     app.dom.btnSpiralSettingsCancel.addEventListener('click', closeSpiralSettingsModal);
-    app.dom.btnSpiralSettingsReset.addEventListener('click', () => showGeometricFlowCycle(app.getDefaultGeometricFlowCycle()));
-    app.dom.geometricFlowCycleOptions.addEventListener('change', updateGeometricFlowCycleAvailability);
     app.dom.btnSpiralSettingsSave.addEventListener('click', () => {
-        const enabled = app.dom.geometricFlowCycleInputs.filter(input => input.checked).map(input => input.value);
-        if (!app.saveGeometricFlowCycle(enabled)) return;
         if (spiralDraftMethod) app.syncSpiralModeFromModal(spiralDraftMethod);
         closeSpiralSettingsModal();
     });
@@ -2922,7 +2866,6 @@ return {
         closeModalSlowly,
         showSaveStatus, clearSaveStatus,
         openTechnicianMenu,
-        refreshPulsePreferences,
         openSortCycleModal,
         openSeparatorCycleModal,
         openResizeModal,

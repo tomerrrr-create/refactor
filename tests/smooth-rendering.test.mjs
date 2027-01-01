@@ -108,14 +108,14 @@ for (const size of [9, 21]) for (const gap of [6, 5, 3, 2]) test(`PNG export ${s
 });
 
 
-test('pulse signal marks render only on the screen and never mutate artwork or export colors',()=>{
+test('retired pulse signal preference cannot draw markers or mutate artwork',()=>{
     const h=harness(),before=JSON.stringify(h.boardState);let marks=0;
     h.ctx.fillRect=()=>marks++;
     h.armedSimulation='spiral';h.spiralMode='pulse_sparks';h.pulseRules.showPulses=true;
     h.spiralRules.pulseState={n:h.n,front:[[1,1,5],[2,2,5]]};
-    h.renderToScreen(null);assert.equal(marks,2);
-    h.renderBoard(h.ctx,720,720,null,false,0);assert.equal(marks,2);
-    h.pulseRules.showPulses=false;h.renderToScreen(null);assert.equal(marks,2,'off hides signals without stopping runtime');
+    h.renderToScreen(null);assert.equal(marks,0);
+    h.renderBoard(h.ctx,720,720,null,false,0);assert.equal(marks,0);
+    h.pulseRules.showPulses=false;h.renderToScreen(null);assert.equal(marks,0);
     assert.equal(JSON.stringify(h.boardState),before);
-    h.spiralMode='down';h.renderToScreen(null);assert.equal(marks,2);
+    h.spiralMode='down';h.renderToScreen(null);assert.equal(marks,0);
 });

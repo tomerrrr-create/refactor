@@ -2,9 +2,9 @@ import { SIMULATION_DRAWER_COLORS, getDrawerColor, getThemeColorLabel, resetDraw
 import { focusSettingsHeading } from './dialog-focus.js';
 import { bindPickerGestures } from './picker-gestures.js';
 import { PALETTES } from './data/palettes.js';
-import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, EVOLUTION_DRAWER_SLOT_COUNT, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, evolutionSlotOrder, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames, COMBINED_PATTERN_MEMBERS, parkTessellationModes } from './evolution-drawer-settings.js';
+import { EVOLUTION_CATALOG, DEFAULT_EVOLUTION_LAYOUT, INTERNAL_NAV_SLOTS, EVOLUTION_PAGE_SIZE, EVOLUTION_DRAWER_SLOT_COUNT, validateEvolutionSlots, moveEvolutionSlot, evolutionControlId, DRAWER_NAME_OPTIONS, MAX_DRAWER_NAME_LENGTH, normalizeCustomDrawerName, loadDrawerNames, persistDrawerNames, COMBINED_PATTERN_MEMBERS, parkTessellationModes } from './evolution-drawer-settings.js';
 
-export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEFAULT_EVOLUTION_LAYOUT,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,showPatterns=()=>false,getLabelKey=entry=>entry.key,combinePatterns=()=>false,getTessellationHomes=()=>({}),onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
+export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEFAULT_EVOLUTION_LAYOUT,getActive,isRunning,canNavigate,canFollowMacro,canEdit,isVisible=()=>true,getLabelKey=entry=>entry.key,getTessellationHomes=()=>({}),onSave,onResetCycles,onPresentationChange,getText,getLang,onLanguageChange}) {
     const trigger=document.createElement('button');
     trigger.id='btnEvolutionDrawerInternal';trigger.type='button';trigger.className='evolution-drawer-internal';
     trigger.setAttribute('aria-controls','evolutionDrawerDialog');
@@ -58,11 +58,10 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
     let draft=null,draftHomes={},selected=null,page=0,cancelNameEdit;
     const slotsNow=()=>validateEvolutionSlots(getSlots());
     function setDraft(slots, homes = {}) {
-        if (combinePatterns()) ({slots:draft, homes:draftHomes}=parkTessellationModes(slots,homes));
-        else { draft=slots; draftHomes={}; }
+        ({slots:draft, homes:draftHomes}=parkTessellationModes(slots,homes));
     }
     const pageCount=()=>3;
-    const displaySlots=()=>{const slots=slotsNow();return evolutionSlotOrder(slots,showPatterns()).map(i=>slots[i]);};
+    const displaySlots=()=>slotsNow().slice(0,EVOLUTION_DRAWER_SLOT_COUNT);
     const entry=id=>EVOLUTION_CATALOG.find(e=>e.id===evolutionControlId(id));
     const label=id=>getText(getLabelKey(entry(id))).split('\n')[0];
     const drawerNames=loadDrawerNames();
@@ -82,7 +81,7 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
         if(dialog.open)render();
     }
     const navigateAllowed=()=>canNavigate();
-    const canOpenMap=()=>navigateAllowed()&&(canEdit()||(showPatterns()&&isRunning()));
+    const canOpenMap=()=>navigateAllowed()&&(canEdit()||isRunning());
     function icon(id){
         const source=document.getElementById(entry(id).button),holder=document.createElement('span');
         holder.className='drawer-icon';holder.setAttribute('aria-hidden','true');
@@ -142,7 +141,6 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
         const compactName = drawerCompactName(page);
         if (compactSymbol.textContent !== compactName) compactSymbol.textContent = compactName;
         compactSymbol.hidden = !usesInFrameName() || !name;
-        pager.toggleAttribute('data-two-drawers', !showPatterns());
         for (let index = 0; index < 3; index++) {
             const dot = pager.children[index];
             dot.toggleAttribute('data-current', index === page);
@@ -527,11 +525,8 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
         dialog.querySelector('[data-cancel]').textContent=getText('gs_modal_cancel');
         dialog.querySelector('[type=submit]').textContent=getText('gs_modal_save_close');
         const pages=dialog.querySelector('.drawer-pages');pages.replaceChildren();
-        dialog.toggleAttribute('data-patterns',showPatterns());
         if(!draft)return;
-        const order=evolutionSlotOrder(draft,showPatterns());
-        const savedIndex=index=>index<EVOLUTION_DRAWER_SLOT_COUNT?order[index]:index;
-        dialog.querySelector('.drawer-selection').textContent=selected===null?'':getText('drawer_destination').replace('{name}',label(draft[savedIndex(selected)]));
+        dialog.querySelector('.drawer-selection').textContent=selected===null?'':getText('drawer_destination').replace('{name}',label(draft[selected]));
         const colors=tilePalette.originalColors??tilePalette.colors;
         for(let drawer=0;drawer<=pageCount();drawer++){
             const stockpile=drawer===pageCount();
@@ -546,8 +541,8 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
             const start=stockpile?EVOLUTION_DRAWER_SLOT_COUNT:drawer*EVOLUTION_PAGE_SIZE;
             const end=stockpile?draft.length+1:start+EVOLUTION_PAGE_SIZE;
             for(let index=start;index<end;index++){
-                const id=draft[savedIndex(index)]??null;
-                if (stockpile && combinePatterns() && COMBINED_PATTERN_MEMBERS.includes(id)) continue;
+                const id=draft[index]??null;
+                if (stockpile && COMBINED_PATTERN_MEMBERS.includes(id)) continue;
                 const button=document.createElement('button');
                 button.type='button';
                 button.dataset.mapSlot=String(index);
@@ -555,7 +550,6 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
                 else button.dataset.drawerSlot=String(index);
                 if(INTERNAL_NAV_SLOTS.includes(index)){
                     button.className='drawer-reserved-slot';button.disabled=true;button.dataset.page=String(drawer);
-                    button.toggleAttribute('data-named-drawer',showPatterns());
                     button.toggleAttribute('data-blank-drawer', !pageLabel(drawer));
                     const preview=mapSymbol.cloneNode(true);
                     preview.querySelector('.drawer-page-full-name').textContent=pageLabel(drawer);
@@ -581,7 +575,7 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
                     if(selected===null){if(id===null)return;selected=index;}
                     else if(selected===index)selected=null;
                     else{
-                        draft=moveEvolutionSlot(draft,savedIndex(selected),savedIndex(index));
+                        draft=moveEvolutionSlot(draft,selected,index);
                         if(stockpile)focusIndex=Math.min(index,draft.length-1);
                         selected=null;
                     }
@@ -620,7 +614,7 @@ export function createEvolutionDrawer({controls,getSlots,getDefaultSlots=()=>DEF
         else endSwipe(false);
     };
     bindPickerGestures(trigger,{onTap:()=>changePage(1),onOpen:open,onHold:resetCycles,canInteract:navigateAllowed,canOpen:canOpenMap,
-        upwardSwipeDistance:()=>showPatterns()?14:undefined,onSwipeSideFallback:swipePage,
+        upwardSwipeDistance:()=>14,onSwipeSideFallback:swipePage,
         onHorizontalDrag:previewSwipe,shouldCommitHorizontalDrag,onEnd:endSwipe});
 
     function isOverDrawer({clientX, clientY}) {

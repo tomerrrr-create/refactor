@@ -108,7 +108,7 @@ try{for(const touch of [false,true]){
  await tap('#btnUndo');assert.deepEqual((await state()).tiles,drawing.tiles);assert.equal((await state()).flag,true);
  await tap('#btnRedo');assert((await state()).tiles.every(t=>t[0]===0));assert.equal((await state()).flag,true);
  const recorded=await state(),recipe=await page.evaluate(()=>layoutTest.recipe());await page.evaluate(text=>layoutTest.replay(text),recipe);await page.waitForFunction(()=>layoutTest.done(),null,{timeout:30000});assert.deepEqual((await state()).tiles,recorded.tiles);assert.equal((await state()).flag,true);
- await page.evaluate(()=>layoutTest.fixture());await tap('#btnGravitationalSort');await tap('#btnPlayPauseLife');await page.waitForFunction(()=>layoutTest.state().playing);await historyPositions(true);assert(!(await page.locator('#btnSave').isVisible()),'Capture stays unavailable during playback');
+ await page.evaluate(()=>layoutTest.fixture());await tap('#btnGravitationalSort');await tap('#btnPlayPauseLife');await page.waitForFunction(()=>layoutTest.state().playing);await historyPositions(true);assert(await page.locator('#btnSave').isVisible(),'Save is available during playback');
  await swipe('#btnDark',0,45);await page.waitForTimeout(150);assert((await state()).playing);assert((await state()).mode,'cannot switch panels during playback');
  await tap('#btnPlayPauseLife');await page.waitForFunction(()=>!layoutTest.state().playing);
  await page.locator('#btnSave').waitFor({state:'visible'});const paused=await state();await swipe('#btnDark',0,45);await page.waitForFunction(()=>!layoutTest.state().mode);await page.waitForTimeout(600);assert.deepEqual((await state()).tiles,paused.tiles);assert.deepEqual((await state()).logs,paused.logs,'panel gesture adds no logger action');

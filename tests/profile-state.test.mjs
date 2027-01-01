@@ -227,7 +227,7 @@ test('factory profiles keep unspecified settings and have distinct startup, sort
     expected.simulationPreferences = { circularCycle: ['turbine2', 'black_hole'], cycleLayoutVersion: 1, gravityCycleVersion: 3 };
     expected.simulationPlaybackTheme = 'gold';
     expected.rules.erosion.erosionStages.channels = 4;
-    Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation', skipOpeningChoice:true });
+    Object.assign(expected.startup, { paletteName: '@random', fill: 'random', brushColor: 'first', separatorPx: 0, boardSize: 249, symmetry: 'off', interfaceMode:'simulation' });
     expected.cycles.chiFlow = ['Nova', 'Harmony', 'Ripples'].map(name => structuredClone(CHI_FLOW_PRESETS[name]));
     assert.deepEqual(one, expected);
     assert.equal(two.startup.paletteName, '@random');
@@ -308,9 +308,9 @@ test('factory reset restores the selected profile independently of personal save
     assert.deepEqual([0, 1, 2].map(i => factoryProfileSnapshot(i).settings.simulationTheme), ['gold', 'gold', 'teal']);
     for (const index of [0, 1, 2]) {
         const preferences = factoryProfileSnapshot(index).settings.simulationPreferences;
-        assert.equal(preferences.geometricFlowVisible, true);
-        assert.equal(preferences.breatheVisible, false);
-        assert.equal(preferences.fibonacciVisible, true);
+        assert(!Object.hasOwn(preferences, 'geometricFlowVisible'));
+        assert(!Object.hasOwn(preferences, 'breatheVisible'));
+        assert(!Object.hasOwn(preferences, 'fibonacciVisible'));
         assert.equal(preferences.rememberSimulationModes, true);
     }
     assert.equal(factoryProfileSnapshot(1).settings.startup.paletteName, '@random');
@@ -714,12 +714,12 @@ test('older profiles adopt browser simulation preferences once and keep later pr
     const legacy = createProfileState(initial(), browser);
     legacy.persist();
     const first = change(initial(), settings => {
-        settings.simulationPreferences = { geometricFlowVisible: true, gravityCycleVersion: 2, gravityCycle: ['reverse_right'], magnetAnchorLimit: 600 };
+        settings.simulationPreferences = { gravityCycleVersion: 2, gravityCycle: ['reverse_right'], magnetAnchorLimit: 600 };
     });
     const migrated = createProfileState(first, browser);
     assert.deepEqual(migrated.draft(1).settings.simulationPreferences, first.settings.simulationPreferences);
     const custom = change(migrated.draft(), settings => {
-        settings.simulationPreferences = { geometricFlowVisible: false, gravityCycleVersion: 2, gravityCycle: ['up'], magnetAnchorLimit: 1000 };
+        settings.simulationPreferences = { gravityCycleVersion: 2, gravityCycle: ['up'], magnetAnchorLimit: 1000 };
     });
     migrated.replace(custom);
     const reopened = createProfileState(first, browser);
@@ -728,13 +728,13 @@ test('older profiles adopt browser simulation preferences once and keep later pr
 });
 
 
-test('factory profiles retain legacy board settings with current layout and chooser defaults',()=>{
+test('factory profiles retain legacy board settings with current layout defaults',()=>{
  const formerTwo=factoryProfileSnapshot(1,{legacyOrder:true});formerTwo.settings.evolutionOrientedLayout=true;
  formerTwo.settings.evolutionSlots=factoryProfileSnapshot(0).settings.evolutionSlots;
  formerTwo.settings.simulationPreferences.circularCycle=['turbine2','black_hole'];
  assert.deepEqual(factoryProfileSnapshot(0),formerTwo);
  for(const [index,formerIndex] of [[1,0],[2,2]]){
-  const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});former.settings.startup.skipOpeningChoice=true;
+  const former=factoryProfileSnapshot(formerIndex,{legacyOrder:true});
   assert.deepEqual(factoryProfileSnapshot(index),index===2 ? withCurrentProfileThreeDefaults(former) : former);
  }
 });

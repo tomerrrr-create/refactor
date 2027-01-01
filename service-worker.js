@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '3ae6052a5617be869801';
+const VERSION = '290a9fe50dc9101b2977';
 const ASSETS = [
     "./",
     "./index.html",
@@ -54,7 +54,6 @@ const ASSETS = [
     "./js/network-settings-dialog.js",
     "./js/nudge-settings.js",
     "./js/oil-settings-dialog.js",
-    "./js/opening-choice.js",
     "./js/palette-color-transition.js",
     "./js/palette-display-names.js",
     "./js/palette-group-transition.js",

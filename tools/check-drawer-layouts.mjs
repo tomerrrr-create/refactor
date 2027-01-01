@@ -1,5 +1,6 @@
 // Native selection and geometry for Compact, Tall and Below frame.
 import assert from 'node:assert/strict';
+import { EVOLUTION_DRAWER_SLOT_COUNT, INTERNAL_NAV_SLOTS, moveEvolutionSlot } from '../js/evolution-drawer-settings.js';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
@@ -8,6 +9,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 let source=await readFile(root+'js/app.js','utf8');
 source=source.replace('      initializeApp();',`window.drawerLayoutTest={
  setup(){pauseLife();resetArmedState();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=i%paletteLen();t.isGold=false;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');armSimulation('gravitationalSort');evolutionDrawer.applyLayout();updateLayout();},
+ slots:()=>[...evolutionSlots], importLayout(slots){const settings=getWorkspaceSettings();importWorkspaceSettings({...settings,evolutionSlots:slots,simulationPreferences:{...settings.simulationPreferences,polyrhythmDualMode:false}});},
  tech:()=>modals.openTechnicianMenu(),map:()=>evolutionDrawer.open(),creation:()=>toggleSimMode({immediate:true}),
  state:()=>({tiles:boardState.map(t=>t.k),logs:[...artRecipeLog],history:history.length,active:armedSimulation})
 };initializeApp().then(()=>drawerLayoutTest.ready=true);`);
@@ -18,48 +20,38 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 await mkdir('/tmp/drawer-layouts',{recursive:true});
 try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844,lang:'he'},{width:320,height:568,lang:'en'}]){
  const touch=config.width<600,context=await browser.newContext({viewport:config,hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
- await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),config.lang);
+ await context.addInitScript(lang=>{localStorage.setItem('userLanguage',lang);localStorage.setItem('colorGridExperimentalSimulationsV1',JSON.stringify({patternsCombined:false,polyrhythmCircles:false}));},config.lang);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const tap=id=>touch?page.locator(id).tap():page.locator(id).click();
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.drawerLayoutTest?.ready);await page.evaluate(()=>drawerLayoutTest.setup());
  const menu=async()=>{await page.evaluate(()=>drawerLayoutTest.tech());await tap('#btnConfigureAbTest');await tap('#technicianEvolutionDrawerEntry > summary');};
  const close=()=>tap('#btnTechnicianCloseTop');
  if(process.env.DRAWER_PATTERN_SLOTS_ONLY==='1'){
-  const combined=page.locator('#patternsCombinedExperimentToggle');
   const openMap=()=>page.evaluate(()=>drawerLayoutTest.map());
   const map=page.locator('#evolutionDrawerDialog');
-  const octagonal=map.locator('[data-drawer-slot="26"]');
-  const pinwheel=map.locator('[data-drawer-slot="28"]');
-  async function features(){
-   await page.evaluate(()=>drawerLayoutTest.tech());
-   await tap('#btnConfigureAbTest');await tap('#btnConfigureFeatures');
+  const slot=index=>map.locator(`[data-drawer-slot="${index}"]`);
+  let legacy=await page.evaluate(()=>drawerLayoutTest.slots());
+  const free=legacy.slice(0,EVOLUTION_DRAWER_SLOT_COUNT).flatMap((id,index)=>id===null&&!INTERNAL_NAV_SLOTS.includes(index)?[index]:[]).slice(0,2);
+  assert.equal(free.length,2);
+  for (const [index,id] of ['octagonal','pinwheel-map'].entries()) legacy=moveEvolutionSlot(legacy,legacy.indexOf(id),free[index]);
+  await page.evaluate(slots=>drawerLayoutTest.importLayout(slots),legacy);
+  await openMap();
+  for (const id of ['octagonal','pinwheel-map']) assert.equal(await map.locator(`[data-drawer-evolution="${id}"]`).count(),0);
+  for (const id of ['crystal','apollonian','voronoi','polyrhythm','polyrhythmCircles']) {
+   assert.equal(await map.locator(`[data-drawer-evolution="${id}"]`).count(),1);
   }
-  const stored=id=>`[data-stockpile-slot][data-drawer-evolution="${id}"]`;
-  const saveMap=async()=>{await tap('#evolutionDrawerDialog [type="submit"]');await map.waitFor({state:'hidden'});};
-  await features();assert(await combined.isChecked(),'combining is On on first launch');await combined.uncheck();await close();
-  await openMap();
-  await tap(stored('octagonal'));await tap('[data-drawer-slot="26"]');
-  await tap(stored('pinwheel-map'));await tap('[data-drawer-slot="28"]');
-  await saveMap();
-  await features();await combined.check();await close();
-  await openMap();
-  assert(await octagonal.isEnabled());assert(await pinwheel.isEnabled());
-  assert.equal(await octagonal.getAttribute('data-drawer-evolution'),null);
-  assert.equal(await pinwheel.getAttribute('data-drawer-evolution'),null);
-  await tap('[data-drawer-slot="23"]');await tap('[data-drawer-slot="26"]');
-  await saveMap();
+  for (const index of free) assert.equal(await slot(index).getAttribute('data-drawer-evolution'),null);
+  await tap(`[data-drawer-slot="${legacy.indexOf('apollonian')}"]`);
+  await tap(`[data-drawer-slot="${free[0]}"]`);
+  await tap('#evolutionDrawerDialog [type="submit"]');
+  await map.waitFor({state:'hidden'});
   await page.reload();await page.waitForFunction(()=>window.drawerLayoutTest?.ready);
-  await page.evaluate(()=>drawerLayoutTest.setup());
-  await features();assert(await combined.isChecked());await combined.uncheck();await close();
-  await openMap();
-  assert.equal(await octagonal.getAttribute('data-drawer-evolution'),'apollonian');
-  assert.equal(await pinwheel.getAttribute('data-drawer-evolution'),'pinwheel-map');
-  assert(await map.locator('[data-stockpile-slot][data-drawer-evolution="octagonal"]').isVisible());
-  await tap('#evolutionDrawerDialog [data-cancel]');
-  await page.reload();await page.waitForFunction(()=>window.drawerLayoutTest?.ready);
-  await features();assert(!await combined.isChecked(),'explicit Off survives reload');
+  await page.evaluate(()=>drawerLayoutTest.setup());await openMap();
+  assert.equal(await slot(free[0]).getAttribute('data-drawer-evolution'),'apollonian');
+  assert.equal(await slot(free[1]).getAttribute('data-drawer-evolution'),null);
+  assert.equal(await map.locator('[data-drawer-evolution="polyrhythmCircles"]').count(),1);
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({config,combinedPatternSlots:true}));
+  console.log(JSON.stringify({config,combinedPatternSlots:true,splitPolyrhythm:true}));
   await context.close();continue;
  }
  if(process.env.DRAWER_MAP_NAMES_ONLY==='1'){

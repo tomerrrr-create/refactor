@@ -9,7 +9,7 @@ import {DEFAULT_INK_PREFERENCES,validateInkRules} from '../js/simulations/ink.js
 import {validateContourActionRules} from '../js/contour-action-settings.js';
 import {INITIAL_CYMATICS_RULES,validateCymaticsRules,validateCymaticsFrequencies,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,validateCymaticsStrengths,selectCymaticsMap} from '../js/cymatics-settings.js';
 import {INITIAL_CRACKS_GROWTH} from '../js/cracks-settings.js';
-import {validateEvolutionSlots} from '../js/evolution-drawer-settings.js';
+import {placePolyrhythmCircles,validateEvolutionSlots} from '../js/evolution-drawer-settings.js';
 import {restorePolygonFlowPhase} from '../js/simulations/polygon-circulation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ const apply = source.slice(source.indexOf('function applyWorkspacePreferences(')
 function harness() {
     const noop = () => {};
     const context = vm.createContext({experimentalSimulations:{visible:()=>false},INITIAL_PULSE_RULES,validatePulsePreferences,createPulseCycle,pulsePresetForRules,DEFAULT_TREE_RULES,validateTreeRules,validateTreePreferences,getTreeRules:()=>DEFAULT_TREE_RULES,vorticesModeFor,restorePolygonFlowPhase,activeEvolutionControl:()=>null,DEFAULT_NETWORK_PREFERENCES,validateNetworkRules,validateOilRules,validateInkRules,DEFAULT_INK_PREFERENCES,
-        validateContourActionRules, INITIAL_CYMATICS_RULES, validateCymaticsRules, createCymaticsFrequencies, rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength, INITIAL_CRACKS_GROWTH, validateEvolutionSlots, evolutionDrawer:null, evolutionSlots:[], gameOfLifeRules: {}, validateEvolutionTuning: value => value, islandsSession: null, armedSimulation: null,
+        validateContourActionRules, INITIAL_CYMATICS_RULES, validateCymaticsRules, createCymaticsFrequencies, rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength, INITIAL_CRACKS_GROWTH, placePolyrhythmCircles, validateEvolutionSlots, evolutionDrawer:null, evolutionSlots:[], gameOfLifeRules: {}, validateEvolutionTuning: value => value, islandsSession: null, armedSimulation: null,
         applySimulationTheme: noop, createPulseControlPresets, defaultPolyrhythmCycle:validatePolyrhythmCycle(POLYRHYTHM_PRESETS), enabledPolyrhythmCycle: () => [0], selectPolyrhythmSlot: noop,
         resolvePolyrhythmBlockGroups,
         normalizeSeparatorCycle: () => null, DEFAULT_SEPARATOR_CYCLE: [5, 3, 1, 0],
