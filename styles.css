@@ -1561,7 +1561,9 @@ body {
     #golBirthChipsContainer {
         flex-wrap: nowrap !important; /* הכרח שורה אחת */
         overflow-x: auto;             /* אפשר גלילה הצידה אם צריך */
-        justify-content: center;      /* מירכוז */
+        /* Align to the start when the row overflows so the first chip stays reachable. */
+        justify-content: flex-start;
+        justify-content: safe center;
         gap: 3px !important;          /* צמצום רווחים */
         padding-bottom: 4px;          /* מונע חיתוך של הצל */
         
