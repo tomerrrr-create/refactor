@@ -1525,11 +1525,10 @@ body {
 /* --- END: New Contour Settings Modal Styles --- */
 
 
-/* --- Game of Life Responsive Fix --- */
+/* Game of Life and Chi Flow rule rows share the same responsive layout. */
 
 /* 1. הגדרות ברירת מחדל (דסקטופ) - מראה נקי ומרווח */
-#golSurvivalChipsContainer,
-#golBirthChipsContainer {
+.simulation-rule-chips {
     display: flex;
     justify-content: center;
     flex-wrap: wrap; /* בדסקטופ: אפשר לרדת שורה, זה בסדר */
@@ -1557,8 +1556,7 @@ body {
 
 /* 2. הגדרות מובייל בלבד (עד רוחב 600px) - שורה אחת קומפקטית */
 @media (max-width: 600px) {
-    #golSurvivalChipsContainer,
-    #golBirthChipsContainer {
+    .simulation-rule-chips {
         flex-wrap: nowrap !important; /* הכרח שורה אחת */
         overflow-x: auto;             /* אפשר גלילה הצידה אם צריך */
         /* Align to the start when the row overflows so the first chip stays reachable. */
@@ -1573,8 +1571,7 @@ body {
     }
     
     /* הסתרת פס גלילה לכרום/ספארי */
-    #golSurvivalChipsContainer::-webkit-scrollbar,
-    #golBirthChipsContainer::-webkit-scrollbar {
+    .simulation-rule-chips::-webkit-scrollbar {
         display: none;
     }
 

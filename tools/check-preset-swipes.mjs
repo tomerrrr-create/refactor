@@ -83,6 +83,19 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    ? ['golSurvivalChipsContainer','golBirthChipsContainer']
    : ['chiAwakeningChipsContainer','chiFlowChipsContainer','chiReachSlider'];
   for(const control of ruleControls) assert(await rules.locator('#'+control).isVisible());
+  const chipRows=await rules.locator('.simulation-rule-chips').evaluateAll(rows=>rows.map(row=>{
+   const css=getComputedStyle(row);
+   const positions=new Set([...row.children].map(chip=>chip.offsetTop));
+   return {wrap:css.flexWrap,overflowX:css.overflowX,gap:css.columnGap,lines:positions.size};
+  }));
+  assert.equal(chipRows.length,2);
+  for(const row of chipRows){
+   if(config.width<=600) assert.deepEqual(row,{wrap:'nowrap',overflowX:'auto',gap:'3px',lines:1});
+   else {
+    assert.equal(row.wrap,'wrap');
+    assert.equal(row.gap,'6px');
+   }
+  }
   const grid=modal.locator('.simulation-preset-grid').first();
   assert.equal(await grid.evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length),3);
   if(config.width<600) await tap(morePresets);
