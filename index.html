@@ -1314,8 +1314,8 @@
       <h2 id="golSettingsTitle" class="text-xl font-bold text-center text-gray-200" data-debug-text="gol_modal_title">Game of Life</h2>
       <div id="golCycleToolbar" data-settings-cycle-intro class="preset-cycle-toolbar"></div>
       
-      <div class="flex flex-col gap-2">
-        <h3 class="font-semibold text-gray-300" data-debug-text="evolution_presets">Presets</h3>
+      <section class="simulation-preset-card" aria-labelledby="golPresetTitle">
+        <h3 id="golPresetTitle" data-debug-text="evolution_presets">Presets</h3>
         <div class="grid grid-flow-col grid-rows-5 gap-2">
                 <button id="btnGolPresetPaint3" data-debug-text="gol_preset_paint3" class="gol-preset-btn">Paint 3</button>
                 <button id="btnGolPresetPaint" data-debug-text="gol_preset_paint" class="gol-preset-btn">Paint 4</button>
@@ -1337,7 +1337,7 @@
 
 
         </div>
-      </div>
+      </section>
 
       <div class="flex flex-col gap-2">
         <h3 class="font-semibold text-gray-300" data-debug-text="gol_survival_label">Survival Rules</h3>
@@ -1602,8 +1602,8 @@
     <h2 id="chiFlowModalTitle" data-debug-text="chi_modal_title" class="text-xl font-bold text-center text-gray-200">Chi Flow</h2>
       <div id="chiCycleToolbar" data-settings-cycle-intro class="preset-cycle-toolbar"></div>
 
-    <div class="flex flex-col gap-2">
-      <h3 class="font-semibold text-gray-300" data-debug-text="evolution_presets">Presets</h3>
+    <section class="simulation-preset-card" aria-labelledby="chiPresetTitle">
+      <h3 id="chiPresetTitle" data-debug-text="evolution_presets">Presets</h3>
       <div class="grid grid-flow-col grid-rows-5 gap-2">
         <button id="btnChiPresetTopography" data-debug-text="chi_preset_topography" class="gol-preset-btn">Topography</button>
         <button id="btnChiPresetElectric" data-debug-text="chi_preset_electric" class="gol-preset-btn">Electric</button>
@@ -1617,7 +1617,7 @@
         <button id="btnChiPresetFluent" data-debug-text="chi_preset_fluent" class="gol-preset-btn">Fluent</button>
 
       </div>
-    </div>
+    </section>
 
     <div class="flex flex-col gap-2">
       <h3 id="chiAwakeningLabel" data-debug-text="chi_awakening_label" class="font-semibold text-gray-300">Awakening Rules</h3>

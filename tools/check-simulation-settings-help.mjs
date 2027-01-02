@@ -816,6 +816,12 @@ try {
                 const toolbar = note.locator('xpath=preceding-sibling::*[1]');
                 const presets = note.locator('xpath=following-sibling::*[1]');
                 assert.equal(await presets.locator('[data-debug-text=evolution_presets]').count(),1,key+' presets follow the introduction');
+                assert(await presets.evaluate(section=>{
+                    const style = getComputedStyle(section);
+                    const gap = section.getBoundingClientRect().top - section.previousElementSibling.getBoundingClientRect().bottom;
+                    return section.tagName === 'SECTION' && style.borderTopWidth === '1px' &&
+                        Math.abs(gap-12)<=1 && section.scrollWidth<=section.clientWidth+1;
+                }),key+' has a compact open preset card');
                 for (const selector of key === 'gameOfLife' ? ['#golSurvivalChipsContainer','#golBirthChipsContainer'] :
                     ['#chiAwakeningChipsContainer','#chiFlowChipsContainer','#chiReachSlider']) {
                     assert(await presets.evaluate((section, selector)=>
