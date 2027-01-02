@@ -2925,7 +2925,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog)::backdrop { background:#000d; }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) form { display:grid; grid-template-rows:auto minmax(0,1fr) auto; max-height:inherit; margin:0; }
-:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-header { position:relative; display:flex; align-items:center; justify-content:center; min-height:64px; padding:10px 52px; border-bottom:1px solid #b89a572b; }
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .cracks-settings-header { position:relative; display:flex; align-items:center; justify-content:center; min-height:64px; padding:10px 52px; }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) h2 { margin:0; font-size:19px; font-weight:500; line-height:1.4; text-align:center; }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) [data-close] { position:absolute; top:12px; right:8px; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:transparent; color:#aaa; font-size:24px; cursor:pointer; }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) [data-close]:hover { background:#d5aa4810; color:#e3c677; }
@@ -3423,7 +3423,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-stepper input[type=number]:hover { background:#d5aa4810; }
 .polyrhythm-stepper input[type=number]:focus { outline:1px solid var(--gold); outline-offset:-3px; }
 .polyrhythm-settings-fields input[type=number]::-webkit-inner-spin-button { appearance:none; }
-.polyrhythm-cycle-toolbar { gap:clamp(3px,1vw,7px); margin-block-start:12px; }
+.polyrhythm-cycle-toolbar { gap:clamp(3px,1vw,7px); }
 
 .polyrhythm-tone-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
 .polyrhythm-tone-options label { position:relative; display:block; min-width:0; cursor:pointer; }
@@ -4117,7 +4117,7 @@ p.simulation-settings-help-copy {
     grid-template-rows:auto auto auto minmax(0,1fr) auto;
 }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog) [data-settings-cycle-intro] {
-    margin:8px clamp(12px,4vw,20px) 0;
+    margin-inline:clamp(12px,4vw,20px);
 }
 @media (max-height:740px) {
     :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) form {
@@ -4135,6 +4135,20 @@ p.simulation-settings-help-copy {
     max-height:calc(100dvh - 32px);
     overflow-y:auto;
 }
+/* Use the Earth Pulse header and cycle spacing across settings panels. */
+:is(.simulation-settings-header, :is(#treeSettingsDialog, #cracksSettingsDialog, #cymaticsSettingsDialog) .simulation-settings-header):has(+ [data-settings-cycle-intro]) {
+    padding-block:0;
+}
+:is(.simulation-settings-header, :is(#treeSettingsDialog, #cracksSettingsDialog, #cymaticsSettingsDialog) .simulation-settings-header):has(+ [data-settings-cycle-intro]) > h2 {
+    line-height:22px;
+}
+.simulation-settings-header + [data-settings-cycle-intro] {
+    margin-block-start:calc(10px - var(--settings-panel-gap, 0px));
+}
+:is([data-settings-cycle-intro].preset-cycle-toolbar, [data-settings-cycle-intro] .preset-cycle-toolbar,
+    [data-settings-cycle-intro] .erosion-mode-toolbar) {
+    align-items:start;
+}
 /* Match the cycle-to-intro spacing in Earth Pulse, including flex panels. */
 [data-settings-cycle-intro] + .simulation-settings-help { margin-block-start:calc(8px - var(--settings-panel-gap, 0px)); }
 :is(#gameOfLifeSettingsModal, #chiFlowSettingsModal, #spiralSettingsModal, #turingSettingsModal, #contourSettingsModal) > .gap-6 {
@@ -4148,7 +4162,7 @@ p.simulation-settings-help-copy {
 
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
-.pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; margin-top:10px; }
+.pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; }
 .pulse-settings-panel {
     min-width:0;
     margin-block-start:12px;

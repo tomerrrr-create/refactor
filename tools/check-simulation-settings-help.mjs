@@ -226,11 +226,27 @@ try {
                 const card = page.locator('.simulation-settings-help:visible');
                 await card.waitFor();
                 const panel = card.locator('xpath=..');
+                if (key === 'pulseSparks') {
+                    const heading = panel.locator('h2');
+                    assert(await heading.evaluate(el=>el===document.activeElement && getComputedStyle(el).outlineStyle==='none'));
+                    await page.keyboard.press('Tab');
+                    assert(await panel.locator('.simulation-settings-close').evaluate(el=>
+                        el===document.activeElement && el.matches(':focus-visible') && getComputedStyle(el).outlineStyle!=='none'
+                    ));
+                }
                 await panel.evaluate(el=>Promise.all((el.closest('dialog, [role=dialog]') ?? el).getAnimations().map(animation=>animation.finished)));
                 const layout = await card.evaluate(card=>{
                     const row=card.previousElementSibling;
                     const icons=[...row.querySelectorAll('.cycle-slot-button')].filter(icon=>icon.getClientRects().length);
+                    const header=row.previousElementSibling;
+                    const title=header.querySelector('h2');
                     return {
+                        titleGap:Math.min(...icons.map(icon=>icon.getBoundingClientRect().top))-title.getBoundingClientRect().bottom,
+                        titleHeight:title.getBoundingClientRect().height,
+                        headerGap:row.getBoundingClientRect().top-header.getBoundingClientRect().bottom,
+                        iconGap:Math.min(...icons.map(icon=>icon.getBoundingClientRect().top))-header.getBoundingClientRect().bottom,
+                        divider:getComputedStyle(header).borderBottomWidth,
+
                         row:row.hasAttribute('data-settings-cycle-intro'),
                         fits:row.scrollWidth <= row.clientWidth+1,
                         widths:[row.scrollWidth,row.clientWidth],
@@ -241,14 +257,15 @@ try {
                         })
                     };
                 });
-                if (!layout.row || !layout.fits || Math.abs(layout.gap-8)>1 || !layout.icons.length ||
+                const expectedTitleGap = layout.titleHeight > 22 ? 10 : 21;
+                if (!layout.row || !layout.fits || Math.abs(layout.titleGap-expectedTitleGap)>1 || Math.abs(layout.headerGap-10)>1 || Math.abs(layout.iconGap-10)>1 || layout.divider !== '0px' || Math.abs(layout.gap-8)>1 || !layout.icons.length ||
                     !layout.icons.every(style=>style.join(' ') === '40px 40px 8px 0px')) {
                     mismatches.push({key,...layout});
                 }
                 assert.equal(await panel.locator('.settings-cycle-current, .resonance-current-map').count(),0,key);
                 await tap(panel.locator('.simulation-settings-close'));
                 await card.waitFor({state:'hidden'});
-                console.log(JSON.stringify({lang,width,key,cycleAppearance:!mismatches.some(item=>item.key===key)}));
+                console.log(JSON.stringify({lang,width,key,titleGap:layout.titleGap,headerGap:layout.headerGap,cycleAppearance:!mismatches.some(item=>item.key===key)}));
             }
             assert.deepEqual(mismatches,[]);
             assert.deepEqual(errors,[]);

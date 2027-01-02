@@ -4,6 +4,7 @@ import {createPulseCycle,INITIAL_PULSE_RULES,pulseSlotControls,PULSE_PRESETS,PUL
 import {bindPresetCycleEditor} from './preset-cycle-editor.js';
 import {createPulseControlPresets,pulsePresetControls,validatePulseControlPresets} from './pulse-control-presets.js';
 import {bindPickerGestures} from './picker-gestures.js';
+import {focusSettingsHeading} from './dialog-focus.js';
 
 const SETTINGS_ONLY_PRESETS = Object.keys(PULSE_PRESETS).filter(id => !PULSE_PRESET_CYCLE.includes(id));
 
@@ -364,8 +365,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
     save:(slots,index,sources)=>saveCycle(slots,index,sources,controlPresets,presetCopies,slotControls)
    });
    dialog.showModal();
-   dialog.querySelector('h2').tabIndex=-1;
-   dialog.querySelector('h2').focus();
+   focusSettingsHeading(dialog);
   }
  };
 }
