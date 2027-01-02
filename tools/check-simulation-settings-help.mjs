@@ -161,7 +161,7 @@ try {
         const settingsToggle = page.locator('.simulation-settings-disclosure:visible');
         const open = async key=>{
             await openSummary(key);
-            if (key !== 'technicians') {
+            if (key !== 'technicians' && key !== 'spiral') {
                 await settingsToggle.click();
                 await settingsToggle.evaluate(button=>{
                     const panel = button.parentElement;
@@ -187,7 +187,7 @@ try {
             : '[data-simulation-settings-help="'+key+'"]');
         const close = key=>tap(help(key).locator('xpath=..').locator('.simulation-settings-close'));
         if (disclosureOnly) {
-            const keys = ['pulseSparks','gameOfLife','sandpile','spiral','vorticesCycle','ink','wind','tree-cycle',
+            const keys = ['pulseSparks','gameOfLife','sandpile','vorticesCycle','ink','wind','tree-cycle',
                 'network','dla','contour','cymatics','polyrhythm','polyrhythmCircles','magnet','brightness',
                 'islands','oil','erosion','gravitationalSort','nudgeBrighter','breathe','turing','contourAction',
                 'fibonacci','crystal','apollonian','voronoi'];
@@ -197,28 +197,61 @@ try {
                 brightness:'#brightnessEvoTuning_smoothing',
                 contourAction:'#contourSensitivitySlider'
             };
+            async function assertActionsOnScreen(footer, message, expectedCount = 2) {
+                const buttons = await footer.locator(':scope > :is([data-cancel], .save-btn)').evaluateAll(async nodes => {
+                    const dialog = nodes[0]?.closest('dialog, [role="dialog"]');
+                    if (dialog) await Promise.allSettled(dialog.getAnimations().map(animation => animation.finished));
+                    return nodes.map(button => {
+                        const rect = button.getBoundingClientRect();
+                        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+                        return {label:button.textContent, height:Math.round(rect.height), onScreen:rect.bottom <= innerHeight + 1 && button.contains(hit)};
+                    });
+                });
+                assert.equal(buttons.length,expectedCount,message);
+                assert.deepEqual(buttons.filter(button => button.height < 44 || !button.onScreen),[],message);
+            }
+            await openSummary('spiral');
+            const orb = page.locator('#spiralSettingsModal');
+            const orbFooter = orb.locator('.simulation-settings-footer');
+            await orbFooter.waitFor();
+            assert.equal(await orb.locator('.simulation-settings-disclosure').count(),0,'The Orb has no additional controls');
+            await assertActionsOnScreen(orbFooter, 'The Orb opens with both actions on screen');
+            await tap(orb.locator('[data-method=black_hole]'));
+            await assertActionsOnScreen(orbFooter, 'The Orb keeps both actions on screen when the mode changes');
+            await tap(orbFooter.locator('[data-cancel]'));
+            await orb.waitFor({state:'hidden'});
+            console.log(JSON.stringify({lang,width,key:'spiral',settingsDisclosure:false,actions:true}));
             for (const key of keys) {
                 await openSummary(key);
                 await settingsToggle.waitFor();
                 const panel = settingsToggle.locator('xpath=..');
                 const footer = panel.locator('footer.simulation-settings-footer');
+                const checkFooter = state => assertActionsOnScreen(footer, key + ' ' + state, key === 'nudgeBrighter' ? 1 : 2);
                 const intro = panel.locator('.simulation-settings-help');
                 const closing = panel.locator('.simulation-settings-close');
                 assert.equal(await settingsToggle.getAttribute('aria-expanded'),'false',key);
-                assert(await footer.isHidden(), key + ' opens without actions');
+                await checkFooter('opens with its actions on screen');
                 assert(await settingsToggle.evaluate(button=>{
                     const reference=document.querySelector('#btnMacroPlay svg');
                     return button.querySelector('svg').innerHTML===reference.innerHTML &&
                         button.previousElementSibling.matches('[data-simulation-settings-help]') &&
-                        button.getAttribute('aria-controls').split(' ').every(id=>document.getElementById(id));
+                        button.getAttribute('aria-controls').split(' ').every(id=>{
+                            const target=document.getElementById(id);
+                            return target && !target.matches('.simulation-settings-footer');
+                        });
                 }));
+                if (key === 'gameOfLife' || key === 'sandpile') {
+                    await tap(panel.locator('[data-cycle-slot="1"]'));
+                    assert.equal(await settingsToggle.getAttribute('aria-expanded'),'false');
+                    await checkFooter('changing the cycle leaves the actions on screen');
+                }
                 const introExpanded = await intro.getAttribute('open');
                 await tap(settingsToggle);
                 assert.equal(await settingsToggle.getAttribute('aria-expanded'),'true',key);
-                assert(await footer.isVisible(),key+' shows actions together with the controls');
+                await checkFooter('keeps its actions on screen when expanded');
                 assert.equal(await intro.getAttribute('open'),introExpanded,key+' expansion leaves the intro alone');
                 await tap(settingsToggle);
-                assert(await footer.isHidden(),key+' folds unchanged actions');
+                await checkFooter('keeps its actions on screen when folded');
                 if (editSelectors[key]) {
                     await tap(settingsToggle);
                     const field=panel.locator(editSelectors[key]);
@@ -230,13 +263,14 @@ try {
                         });
                     } else await tap(field);
                     await tap(settingsToggle);
-                    assert(await footer.isVisible(),key+' keeps actions available after folding an edit');
+                    await checkFooter('keeps its actions on screen after folding an edit');
                     assert(await field.isHidden(),key+' folds controls even with edits');
                     await tap(footer.locator('[data-cancel]'));
                     await settingsToggle.waitFor({state:'hidden'});
                     await openSummary(key);
                     await settingsToggle.waitFor();
-                    assert(await footer.isHidden(),key+' opens a fresh disclosure after canceling');
+                    assert.equal(await settingsToggle.getAttribute('aria-expanded'),'false');
+                    await checkFooter('opens with its actions on screen after canceling');
                     if (key === 'gameOfLife') {
                         await tap(settingsToggle);
                         const selection = () => field.evaluate(chip=>chip.classList.contains('active'));
@@ -523,7 +557,7 @@ try {
                             && bounds.left >= left - 1 && bounds.right <= right + 1
                             && (ltr ? bounds.right <= cancelBounds.left : bounds.left >= cancelBounds.right)
                             && getComputedStyle(save).backgroundColor === 'rgb(255, 215, 0)'
-                            && getComputedStyle(cancel).backgroundColor === 'rgb(55, 65, 81)';
+                            && getComputedStyle(cancel).backgroundColor === 'rgb(44, 43, 39)';
                     }),key+' reset and actions fit the shared footer');
                     assert.equal(await dialog.locator('[data-settings-cycle-intro] .cycle-reset-dot').count(),0,key);
                     assert.equal(await dot.getAttribute('aria-label'),translations[key==='pulseSparks'?'pulse_reset_all_presets':'settings_reset_all'][lang],key);

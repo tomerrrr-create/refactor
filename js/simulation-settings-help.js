@@ -202,7 +202,7 @@ export function initializeSimulationSettingsHelp() {
         const closeLabel = getText('saveModal_close');
         closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
         for (const {card, translateSettings} of notes) {
-            translateSettings();
+            translateSettings?.();
             renderHelp(card);
             for (const reserve of card.querySelectorAll('[data-help-copy-variant]')) {
                 renderCopy(reserve, reserve.dataset.helpCopyVariant);

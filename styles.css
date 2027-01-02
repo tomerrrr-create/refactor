@@ -4479,10 +4479,31 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
 @media (prefers-reduced-motion: reduce) {
     .simulation-settings-disclosure svg { animation:none; }
 }
-.simulation-settings-panel:not([data-settings-expanded]) > .simulation-settings-disclosure ~ :not(.simulation-settings-footer),
-.simulation-settings-panel:not([data-settings-expanded], [data-settings-dirty]) > .simulation-settings-footer {
+.simulation-settings-panel:not([data-settings-expanded]) > .simulation-settings-disclosure ~ :not(.simulation-settings-footer) {
     display:none !important;
 }
+.simulation-settings-panel > .simulation-settings-footer {
+    position:sticky;
+    inset-block-end:0;
+    z-index:1;
+    flex:none;
+    gap:6px;
+    margin-block-start:8px;
+    padding-block:8px 0;
+    background:#1c1c1c;
+}
+.simulation-settings-panel > .simulation-settings-footer--inset { padding-block-end:8px; }
+.simulation-settings-panel > .simulation-settings-footer > :is([data-cancel], .save-btn) {
+    padding-inline:clamp(8px, 2.8vw, 14px);
+    font-size:13px;
+}
+.simulation-settings-panel > .simulation-settings-footer > [data-cancel] {
+    border-color:#bba47a33;
+    background:#2c2b27;
+    color:#f1ece0;
+}
+.simulation-settings-panel > .simulation-settings-footer > [data-cancel]:hover { background:#37342d; }
+
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) form.simulation-settings-panel {
     display:flex;
     flex-direction:column;
