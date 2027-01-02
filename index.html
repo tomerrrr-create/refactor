@@ -1318,8 +1318,12 @@
         <div class="simulation-preset-heading">
           <h3 id="golPresetTitle" data-debug-text="evolution_presets">Presets</h3>
           <button id="btnGolMorePresets" class="simulation-preset-toggle" type="button" aria-expanded="false" aria-controls="golMorePresets">
-            <span class="preset-see-more" data-debug-text="presets_see_more">See more</span>
-            <span class="preset-see-less" data-debug-text="presets_see_less">See less</span>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 8h8"/>
+              <path class="preset-toggle-plus" d="M8 4v8"/>
+            </svg>
+            <span class="sr-only preset-see-more" data-debug-text="presets_see_more">Show more presets</span>
+            <span class="sr-only preset-see-less" data-debug-text="presets_see_less">Show fewer presets</span>
           </button>
         </div>
         <div class="simulation-preset-grid">
@@ -1343,37 +1347,40 @@
         </div>
       </section>
 
-      <div class="flex flex-col gap-2">
-        <h3 class="font-semibold text-gray-300" data-debug-text="gol_survival_label">Survival Rules</h3>
-        <p class="text-sm text-gray-400" data-debug-text="gol_survival_desc">A live cell survives if it has:</p>
-        <div id="golSurvivalChipsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-1">
-          <button class="gol-chip-btn" data-number="0">0</button>
-          <button class="gol-chip-btn" data-number="1">1</button>
-          <button class="gol-chip-btn" data-number="2">2</button>
-          <button class="gol-chip-btn" data-number="3">3</button>
-          <button class="gol-chip-btn" data-number="4">4</button>
-          <button class="gol-chip-btn" data-number="5">5</button>
-          <button class="gol-chip-btn" data-number="6">6</button>
-          <button class="gol-chip-btn" data-number="7">7</button>
-          <button class="gol-chip-btn" data-number="8">8</button>
+      <section class="simulation-rules-card" aria-labelledby="golRulesTitle">
+        <h3 id="golRulesTitle" data-debug-text="evolution_rules">Rules</h3>
+        <div class="simulation-rules-group flex flex-col gap-2">
+          <h4 class="font-semibold text-gray-300" data-debug-text="gol_survival_label">Survival Rules</h4>
+          <p class="text-sm text-gray-400" data-debug-text="gol_survival_desc">A live cell survives if it has:</p>
+          <div id="golSurvivalChipsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button class="gol-chip-btn" data-number="0">0</button>
+            <button class="gol-chip-btn" data-number="1">1</button>
+            <button class="gol-chip-btn" data-number="2">2</button>
+            <button class="gol-chip-btn" data-number="3">3</button>
+            <button class="gol-chip-btn" data-number="4">4</button>
+            <button class="gol-chip-btn" data-number="5">5</button>
+            <button class="gol-chip-btn" data-number="6">6</button>
+            <button class="gol-chip-btn" data-number="7">7</button>
+            <button class="gol-chip-btn" data-number="8">8</button>
+          </div>
         </div>
-      </div>
 
-      <div class="flex flex-col gap-2">
-        <h3 class="font-semibold text-gray-300" data-debug-text="gol_birth_label">Birth Rules</h3>
-        <p class="text-sm text-gray-400" data-debug-text="gol_birth_desc">A dead cell is born if it has:</p>
-        <div id="golBirthChipsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-1">
-          <button class="gol-chip-btn" data-number="0">0</button>
-          <button class="gol-chip-btn" data-number="1">1</button>
-          <button class="gol-chip-btn" data-number="2">2</button>
-          <button class="gol-chip-btn" data-number="3">3</button>
-          <button class="gol-chip-btn" data-number="4">4</button>
-          <button class="gol-chip-btn" data-number="5">5</button>
-          <button class="gol-chip-btn" data-number="6">6</button>
-          <button class="gol-chip-btn" data-number="7">7</button>
-          <button class="gol-chip-btn" data-number="8">8</button>
+        <div class="simulation-rules-group flex flex-col gap-2">
+          <h4 class="font-semibold text-gray-300" data-debug-text="gol_birth_label">Birth Rules</h4>
+          <p class="text-sm text-gray-400" data-debug-text="gol_birth_desc">A dead cell is born if it has:</p>
+          <div id="golBirthChipsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button class="gol-chip-btn" data-number="0">0</button>
+            <button class="gol-chip-btn" data-number="1">1</button>
+            <button class="gol-chip-btn" data-number="2">2</button>
+            <button class="gol-chip-btn" data-number="3">3</button>
+            <button class="gol-chip-btn" data-number="4">4</button>
+            <button class="gol-chip-btn" data-number="5">5</button>
+            <button class="gol-chip-btn" data-number="6">6</button>
+            <button class="gol-chip-btn" data-number="7">7</button>
+            <button class="gol-chip-btn" data-number="8">8</button>
+          </div>
         </div>
-      </div>
+      </section>
       <div class="flex justify-between items-center mt-4 border-t border-gray-700 pt-4">
         <button id="btnGolSettingsReset" class="text-gray-400 hover:text-white text-sm" data-debug-text="evolution_reset_default">Reset to Default</button>
         <div class="flex gap-4">
@@ -1610,8 +1617,12 @@
       <div class="simulation-preset-heading">
         <h3 id="chiPresetTitle" data-debug-text="evolution_presets">Presets</h3>
         <button id="btnChiMorePresets" class="simulation-preset-toggle" type="button" aria-expanded="false" aria-controls="chiMorePresets">
-          <span class="preset-see-more" data-debug-text="presets_see_more">See more</span>
-          <span class="preset-see-less" data-debug-text="presets_see_less">See less</span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 8h8"/>
+            <path class="preset-toggle-plus" d="M8 4v8"/>
+          </svg>
+          <span class="sr-only preset-see-more" data-debug-text="presets_see_more">Show more presets</span>
+          <span class="sr-only preset-see-less" data-debug-text="presets_see_less">Show fewer presets</span>
         </button>
       </div>
       <div class="simulation-preset-grid">
@@ -1630,29 +1641,32 @@
       </div>
     </section>
 
-    <div class="flex flex-col gap-2">
-      <h3 id="chiAwakeningLabel" data-debug-text="chi_awakening_label" class="font-semibold text-gray-300">Awakening Rules</h3>
-      <p id="chiAwakeningDesc" data-debug-text="chi_awakening_desc" class="text-sm text-gray-400"></p>
-      <div id="chiAwakeningChipsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+    <section class="simulation-rules-card" aria-labelledby="chiRulesTitle">
+      <h3 id="chiRulesTitle" data-debug-text="evolution_rules">Rules</h3>
+      <div class="simulation-rules-group flex flex-col gap-2">
+        <h4 id="chiAwakeningLabel" data-debug-text="chi_awakening_label" class="font-semibold text-gray-300">Awakening Rules</h4>
+        <p id="chiAwakeningDesc" data-debug-text="chi_awakening_desc" class="text-sm text-gray-400"></p>
+        <div id="chiAwakeningChipsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        </div>
       </div>
-    </div>
 
-    <div class="flex flex-col gap-2">
-      <h3 id="chiFlowLabel" data-debug-text="chi_flow_label" class="font-semibold text-gray-300">Flow Rules</h3>
-      <p id="chiFlowDesc" data-debug-text="chi_flow_desc" class="text-sm text-gray-400"></p>
-      <div id="chiFlowChipsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+      <div class="simulation-rules-group flex flex-col gap-2">
+        <h4 id="chiFlowLabel" data-debug-text="chi_flow_label" class="font-semibold text-gray-300">Flow Rules</h4>
+        <p id="chiFlowDesc" data-debug-text="chi_flow_desc" class="text-sm text-gray-400"></p>
+        <div id="chiFlowChipsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        </div>
       </div>
-    </div>
 
-    <div class="flex flex-col gap-2">
-      <div class="flex justify-between items-end">
-        <h3 id="chiReachLabel" data-debug-text="chi_reach_label" class="font-semibold text-gray-300">Magnetic Reach</h3>
-        <span id="chiReachValue" dir="ltr" class="text-gray-300 font-mono text-sm bg-gray-700 px-2 py-0.5 rounded">Auto</span>
+      <div class="simulation-rules-group flex flex-col gap-2">
+        <div class="flex justify-between items-end">
+          <h4 id="chiReachLabel" data-debug-text="chi_reach_label" class="font-semibold text-gray-300">Magnetic Reach</h4>
+          <span id="chiReachValue" dir="ltr" class="text-gray-300 font-mono text-sm bg-gray-700 px-2 py-0.5 rounded">Auto</span>
+        </div>
+        <p id="chiReachDesc" class="text-sm text-gray-400"></p>
+        <input type="range" id="chiReachSlider" min="0" max="4" step="1" value="2" aria-labelledby="chiReachLabel" aria-describedby="chiReachDesc" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer mt-2">
+        <div class="relative h-4 text-xs text-gray-400" aria-hidden="true"><span class="absolute left-0" dir="ltr">×0.5</span><span class="absolute" id="chiReachAutoTick" style="left:50%;transform:translateX(-50%)">Auto</span><span class="absolute right-0" dir="ltr">×4</span></div>
       </div>
-      <p id="chiReachDesc" class="text-sm text-gray-400"></p>
-      <input type="range" id="chiReachSlider" min="0" max="4" step="1" value="2" aria-labelledby="chiReachLabel" aria-describedby="chiReachDesc" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer mt-2">
-      <div class="relative h-4 text-xs text-gray-400" aria-hidden="true"><span class="absolute left-0" dir="ltr">×0.5</span><span class="absolute" id="chiReachAutoTick" style="left:50%;transform:translateX(-50%)">Auto</span><span class="absolute right-0" dir="ltr">×4</span></div>
-    </div>
+    </section>
     <div class="flex justify-between items-center mt-4 border-t border-gray-700 pt-4">
       <button id="btnChiSettingsReset" class="text-gray-400 hover:text-white text-sm" data-debug-text="evolution_reset">Reset</button>
       <div class="flex gap-4">

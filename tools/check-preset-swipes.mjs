@@ -74,15 +74,25 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    const control = button.getBoundingClientRect();
    return heading.top >= control.top && heading.bottom <= control.bottom &&
     (heading.right <= control.left || control.right <= heading.left);
-  }),'See more shares the heading row');
+  }),'The preset toggle shares the heading row');
+  const showsPlus=()=>morePresets.locator('.preset-toggle-plus').evaluate(stroke=>getComputedStyle(stroke).display!=='none');
+  assert(await showsPlus(),'collapsed disclosure displays a plus');
+  const rules=modal.locator('.simulation-preset-card + .simulation-rules-card');
+  assert(await rules.isVisible(),'Rules is a separate card below Presets');
+  const ruleControls=sim==='gameOfLife'
+   ? ['golSurvivalChipsContainer','golBirthChipsContainer']
+   : ['chiAwakeningChipsContainer','chiFlowChipsContainer','chiReachSlider'];
+  for(const control of ruleControls) assert(await rules.locator('#'+control).isVisible());
   const grid=modal.locator('.simulation-preset-grid').first();
   assert.equal(await grid.evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length),3);
   if(config.width<600) await tap(morePresets);
   else await morePresets.press('Enter');
   assert.equal(await morePresets.getAttribute('aria-expanded'),'true');
+  assert(!await showsPlus(),'expanded disclosure displays a minus');
   assert.deepEqual(await visiblePresets(),[...primaryPresets,...extraPresets]);
   assert(await modal.locator('.simulation-preset-grid').last().evaluate(grid=>grid.scrollWidth<=grid.clientWidth));
   await tap(morePresets);
+  assert(await showsPlus());
   assert.deepEqual(await visiblePresets(),primaryPresets);
   const beforeDisclosure=await state();
   await choosePreset(extraPresets[0]);
@@ -100,7 +110,16 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    assert.equal((await state())[key].sources[0],keyFor(order[expectedIndex]));
   }
   if(disclosureOnly){
-   console.log(JSON.stringify({config,sim,disclosurePassed:true}));
+   await open();
+   const field=sim==='gameOfLife'?'survival':'awakening';
+   const beforeEdit=(await state())[key].slots[0][field];
+   const chip=rules.locator('#'+ruleControls[0]+' .gol-chip-btn').first();
+   const value=Number(await chip.textContent());
+   await tap(chip);
+   await close(saveId);
+   const afterEdit=(await state())[key].slots[0][field];
+   assert.equal(afterEdit.includes(value), !beforeEdit.includes(value),'Rules edits still save from the new card');
+   console.log(JSON.stringify({config,sim,disclosurePassed:true,rulesPassed:true}));
    continue;
   }
   for(const index of [0,1,2])for(const direction of [1,-1]){

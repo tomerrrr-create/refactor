@@ -4237,7 +4237,7 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
 .pulse-settings-dialog [data-cycle-toolbar] { direction:ltr; gap:8px; }
-:is(.pulse-settings-panel, .simulation-preset-card) {
+:is(.pulse-settings-panel, .simulation-preset-card, .simulation-rules-card) {
     min-width:0;
     margin-block-start:12px;
     padding:clamp(8px,3vw,14px);
@@ -4255,12 +4255,17 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
     padding-block-start:12px;
     border-block-start:1px solid #b28b3626;
 }
-:is(.pulse-presets-panel, .simulation-preset-card) { background:#b28b3605; }
-.simulation-preset-card {
+:is(.pulse-presets-panel, .simulation-preset-card, .simulation-rules-card) { background:#b28b3605; }
+:is(.simulation-preset-card, .simulation-rules-card) {
     display:grid; gap:10px;
     margin-block-start:calc(12px - var(--settings-panel-gap, 0px));
 }
-.simulation-preset-card > h3, .simulation-preset-heading > h3 { margin:0; color:var(--gold); font-size:13px; font-weight:600; }
+:is(.simulation-preset-card, .simulation-preset-heading, .simulation-rules-card) > h3 { margin:0; color:var(--gold); font-size:13px; font-weight:600; }
+.simulation-rules-group { min-inline-size:0; }
+.simulation-rules-group + .simulation-rules-group {
+    padding-block-start:10px;
+    border-block-start:1px solid #b28b3626;
+}
 .simulation-preset-card .gol-preset-btn { min-inline-size:0; overflow-wrap:anywhere; }
 .simulation-preset-grid {
     display:grid;
@@ -4275,35 +4280,23 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
     gap:8px;
 }
 .simulation-preset-toggle {
-    min-block-size:28px;
-    padding:3px 8px;
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    gap:7px;
+    inline-size:32px;
+    min-block-size:32px;
+    padding:0;
+    display:grid;
+    place-items:center;
     border:1px solid #b28b3652;
     border-radius:999px;
     background:#b28b360d;
     color:var(--gold);
-    font-size:0.75rem;
-    line-height:1.2;
     cursor:pointer;
 }
 .simulation-preset-toggle:hover,
 .simulation-preset-toggle[aria-expanded="true"] { background:#b28b3626; }
 .simulation-preset-toggle:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
-.simulation-preset-toggle::after {
-    content:"";
-    inline-size:6px;
-    block-size:6px;
-    flex:none;
-    border:solid currentColor;
-    border-width:0 1px 1px 0;
-    transform:translateY(-2px) rotate(45deg);
-}
-.simulation-preset-toggle[aria-expanded="true"]::after { transform:translateY(2px) rotate(225deg); }
+.simulation-preset-toggle svg { inline-size:16px; block-size:16px; }
 .simulation-preset-toggle[aria-expanded="false"] .preset-see-less,
-.simulation-preset-toggle[aria-expanded="true"] .preset-see-more { display:none; }
+.simulation-preset-toggle[aria-expanded="true"] :is(.preset-see-more, .preset-toggle-plus) { display:none; }
 .pulse-control-group {
     display:grid;
     gap:6px;
