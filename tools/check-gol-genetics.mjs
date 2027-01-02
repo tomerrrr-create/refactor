@@ -24,6 +24,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
   mode:()=>gameOfLifeRules.genetics||'rgb',snapshot:captureProfileSettings,
   state:()=>({mode:gameOfLifeRules.genetics||'rgb',playing:isLifePlaying,gen:currentGenerationCount,macro:isMacroPlaying,loaded:isMacroLoaded,tiles:boardState.map(t=>[t.k,t.v,t.isGold]),logs:[...artRecipeLog],rules:getGameOfLifeRecordingRules()}),
   dead:()=>gameOfLifeRules.deadColor||'current',
+  defaultDead:()=>settingsProfiles.defaults().settings.gameOfLifeDeadColor||'current',
   anchorSetup:()=>{currentSortMethod='reversed';C.PALETTES.forEach(p=>p.colors=sortColorsArray(p.originalColors,'reversed'));const last=palette().length-1;boardState.forEach(t=>{t.k=t.v=last;t.isGold=false;});[2,8,11].forEach((k,i)=>boardState[39+i].k=boardState[39+i].v=last-k);history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();renderToScreen(null);},
   validate:parseMacroText,
   record:()=>artRecipeLog.join(String.fromCharCode(10)),forcePaletteMode:()=>{gameOfLifeRules.genetics='palette-order';},
@@ -35,18 +36,25 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  const mode=()=>page.evaluate(()=>geneticsTest.mode()),state=()=>page.evaluate(()=>geneticsTest.state());
  const open=async()=>{await page.evaluate(()=>geneticsTest.open());await page.locator('#btnGolGenetics').waitFor({state:'visible'});await page.waitForFunction(()=>document.getElementById('gameOfLifeSettingsModal').classList.contains('modal-visible'));};
  const dot=page.locator('#btnGolGenetics');
+ const resetDot=page.locator('#golCycleToolbar .cycle-reset-dot');
  const close=async()=>{await page.locator('#btnGolSettingsCancel').click();await page.waitForTimeout(350);};
  const save=async()=>{await page.locator('#btnGolSettingsSave').click();await page.waitForTimeout(350);};
  const load=async text=>{await page.locator('#projectFileInput').setInputFiles({name:'genetics.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await page.waitForFunction(()=>document.getElementById('macroOverlay').classList.contains('active'));await page.locator('#btnMacroPlay').click();await page.waitForFunction(()=>!geneticsTest.state().loaded,{timeout:20000});};
  await boot(false);await page.evaluate(()=>geneticsTest.setup());await open();
  assert.equal(await dot.getAttribute('aria-checked'),'false');assert((await dot.getAttribute('aria-label')).length>0);
- const geometry=await page.locator('#golCycleToolbar').evaluate(t=>{
-  const box=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,center:r.left+r.width/2,y:r.top};};
-  const d=t.querySelector('#btnGolGenetics'),dead=t.querySelector('#btnGolDeadColor'),reset=t.querySelector('.cycle-reset-dot'),slots=[...t.querySelectorAll('.cycle-slot-button')].map(box),r=box(reset),p=box(d);
-  return {point:p,dead:box(dead),reset:r,slots,dot:getComputedStyle(d,'::before').width,resetDot:getComputedStyle(reset,'::before').width,overflow:t.scrollWidth>t.clientWidth};
+ const geometry=await page.locator('#gameOfLifeSettingsModal').evaluate(modal=>{
+  const toolbar=modal.querySelector('#golCycleToolbar');
+  const footer=modal.querySelector('#golColorOptions').parentElement;
+  const box=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
+  const color=footer.querySelector('#btnGolGenetics'),dead=footer.querySelector('#btnGolDeadColor'),reset=toolbar.querySelector('.cycle-reset-dot');
+  return {footer:box(footer),color:box(color),dead:box(dead),reset:box(reset),slots:[...toolbar.querySelectorAll('.cycle-slot-button')].map(box),
+   colorDot:getComputedStyle(color,'::before').width,resetDot:getComputedStyle(reset,'::before').width,overflow:toolbar.scrollWidth>toolbar.clientWidth};
  });
- assert.equal(geometry.slots.length,3);assert(!geometry.overflow);assert(geometry.point.right<geometry.slots[0].left);assert(geometry.reset.left>geometry.slots[2].right);
- assert(geometry.point.right<=geometry.dead.left&&geometry.dead.right<geometry.slots[0].left,'genetics and dead-color controls precede the three slots');assert.equal(geometry.dot,'12px');assert.equal(geometry.resetDot,'6px');
+ assert.equal(geometry.slots.length,3);assert(!geometry.overflow);assert(geometry.reset.left>geometry.slots[2].right);
+ for(const control of [geometry.color,geometry.dead]) {
+  assert(control.top>=geometry.footer.top && control.bottom<=geometry.footer.bottom,'both color settings are in the footer');
+ }
+ assert.equal(geometry.colorDot,'12px');assert.equal(geometry.resetDot,'6px');
  const before=await state();await dot.click();assert.equal(await dot.getAttribute('aria-checked'),'true');assert.equal(await mode(),'rgb');assert.deepEqual(await state(),before,'draft toggle does not touch engine or logger');
  for(const slot of [1,2,0]){await page.locator('#golCycleToolbar [data-cycle-slot="'+slot+'"]').click();assert.equal(await dot.getAttribute('aria-checked'),'true');}
  await close();await open();assert.equal(await dot.getAttribute('aria-checked'),'false');
@@ -60,8 +68,8 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await page.waitForTimeout(350);await boot(true);assert.equal(await mode(),'rgb');
  await page.evaluate(()=>geneticsTest.setup());await open();await dot.click();await save();await page.evaluate(()=>geneticsTest.tech());
  if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await mode(),'palette-order','explicit profile save persists the shared mode');
- await open();await page.locator('#btnGolSettingsReset').click();assert.equal(await dot.getAttribute('aria-checked'),'false');assert.equal(await mode(),'palette-order');await close();
- await open();assert.equal(await dot.getAttribute('aria-checked'),'true');await page.locator('#btnGolSettingsReset').click();await save();assert.equal(await mode(),'rgb','Reset to Default applies RGB only on Save');
+ await open();await resetDot.click();assert.equal(await dot.getAttribute('aria-checked'),'false');assert.equal(await mode(),'palette-order');await close();
+ await open();assert.equal(await dot.getAttribute('aria-checked'),'true');await resetDot.click();await save();assert.equal(await mode(),'rgb','Reset to Default applies RGB only on Save');
  await page.evaluate(()=>geneticsTest.reset());assert.equal(await mode(),'rgb');
  // Save during Play is generation-stamped; Cancel and cycle browsing stay drafts.
  await page.evaluate(()=>geneticsTest.setup());await page.locator('#btnPlayPauseLife').click();await page.waitForFunction(()=>geneticsTest.state().gen>=2);await open();
@@ -95,8 +103,11 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await boot(true);assert.equal(await deadMode(),'current','dialog Save remains session-only');
  await page.evaluate(()=>geneticsTest.setup());await open();await dead.click();await save();await page.evaluate(()=>geneticsTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#luminanceAnchorToggle').check();
  if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await deadMode(),'luminance','Save to profile retains dead anchor');
- await open();await page.locator('#btnGolSettingsReset').click();assert.equal(await dead.getAttribute('aria-checked'),'false');assert.equal(await deadMode(),'luminance');await close();
- await open();assert.equal(await dead.getAttribute('aria-checked'),'true');await page.locator('#btnGolSettingsReset').click();await save();assert.equal(await deadMode(),'current');
+ const defaultDead=await page.evaluate(()=>geneticsTest.defaultDead());
+ const nonDefaultDead=defaultDead==='luminance'?'current':'luminance';
+ if(await deadMode()!==nonDefaultDead){await open();await dead.click();await save();}
+ await open();await resetDot.click();assert.equal(await dead.getAttribute('aria-checked'),String(defaultDead==='luminance'));assert.equal(await deadMode(),nonDefaultDead);await close();
+ await open();assert.equal(await dead.getAttribute('aria-checked'),String(nonDefaultDead==='luminance'));await resetDot.click();await save();assert.equal(await deadMode(),defaultDead);
  // New preference changes while running are generation stamped and replay through the existing loader.
  await page.evaluate(()=>geneticsTest.setup());await page.evaluate(()=>geneticsTest.anchorSetup());await page.locator('#btnPlayPauseLife').click();await page.waitForFunction(()=>geneticsTest.state().gen>=2);await open();await dead.click();await save();assert((await state()).playing);
  await page.locator('#btnCycleSort').click();await page.waitForTimeout(80);await open();await dot.click();await save();

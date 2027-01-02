@@ -1403,28 +1403,6 @@ updateActivePresetButton();
         },
         saveButton: app.dom.btnGolSettingsSave, getText: app.getText
     });
-    const geneticsButton = document.createElement('button');
-    geneticsButton.type = 'button';
-    geneticsButton.id = 'btnGolGenetics';
-    geneticsButton.className = 'gol-genetics-dot';
-    geneticsButton.setAttribute('role', 'switch');
-    geneticsButton.addEventListener('click', () => {
-        golGeneticsDraft = golGeneticsDraft === 'rgb' ? 'palette-order' : 'rgb';
-        refreshGolGeneticsButton();
-        golCycleMembership.refresh();
-    });
-    document.getElementById('golCycleToolbar').prepend(geneticsButton);
-    const deadColorButton = document.createElement('button');
-    deadColorButton.type = 'button';deadColorButton.id = 'btnGolDeadColor';
-    deadColorButton.className = 'gol-genetics-dot gol-dead-color';
-    deadColorButton.innerHTML = luminanceBird;
-    deadColorButton.setAttribute('role','switch');
-    deadColorButton.addEventListener('click',()=>{
-        golDeadColorDraft = golDeadColorDraft === 'current' ? 'luminance' : 'current';
-        refreshGolDeadColorButton();
-        golCycleMembership.refresh();
-    });
-    geneticsButton.after(deadColorButton);
     refreshGolGeneticsButton();refreshGolDeadColorButton();
     setMorePresetsExpanded(document.getElementById('btnGolMorePresets'), false);
     app.dom.gameOfLifeSettingsModal.style.display = 'flex';
@@ -1445,13 +1423,6 @@ function readGolCycleRules() {
 
 function saveGolSettings() {
     if (golCycleMembership.commit()) closeGolSettingsModal();
-}
-
-function resetGolSettings() {
-    golGeneticsDraft = 'rgb';golDeadColorDraft = 'current';
-    refreshGolGeneticsButton();refreshGolDeadColorButton();
-    applyGolPreset(app.C.defaultGameOfLifeRules.survival, app.C.defaultGameOfLifeRules.birth);
-    golCycleMembership?.manualChange();
 }
 
 function refreshGravitationalStrength(direction) {
@@ -2462,7 +2433,18 @@ export function initializeModals(appContext) {
     app.dom.btnGolSettingsSave.addEventListener('click', saveGolSettings);
     app.dom.btnGolSettingsCancel.addEventListener('click', closeGolSettingsModal);
     app.dom.gameOfLifeSettingsModal.addEventListener('click', (e) => { if (e.target === app.dom.gameOfLifeSettingsModal) closeGolSettingsModal(); });
-    app.dom.btnGolSettingsReset.addEventListener('click', resetGolSettings);
+    document.getElementById('btnGolGenetics').addEventListener('click', () => {
+        golGeneticsDraft = golGeneticsDraft === 'rgb' ? 'palette-order' : 'rgb';
+        refreshGolGeneticsButton();
+        golCycleMembership.refresh();
+    });
+    const deadColorButton = document.getElementById('btnGolDeadColor');
+    deadColorButton.innerHTML = luminanceBird;
+    deadColorButton.addEventListener('click', () => {
+        golDeadColorDraft = golDeadColorDraft === 'current' ? 'luminance' : 'current';
+        refreshGolDeadColorButton();
+        golCycleMembership.refresh();
+    });
 
 
 
@@ -2576,7 +2558,6 @@ app.dom.chiReachSlider.addEventListener('input', (e) => {
 });
 
 
-app.dom.btnChiSettingsReset.addEventListener('click', () => applyChiPreset('Nova', app.dom.btnChiPresetNova));
     app.dom.btnChiPresetTopography.addEventListener('click', (e) => applyChiPreset('Topography', e.currentTarget));
     app.dom.btnChiPresetWildfire.addEventListener('click', (e) => applyChiPreset('Wildfire', e.currentTarget));
     app.dom.btnChiPresetCrystals.addEventListener('click', (e) => applyChiPreset('Crystals', e.currentTarget));

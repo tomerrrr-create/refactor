@@ -1951,7 +1951,7 @@ button, .ctrl {
 @media (max-width:380px) {
   :is(#gameOfLifeSettingsModal, #chiFlowSettingsModal) .retro-evolution-panel { padding-inline:12px; }
   #golCycleToolbar { gap:4px; }
-  #golCycleToolbar > :is(.cycle-reset-dot, .gol-genetics-dot) { margin-inline:0; }
+  #golCycleToolbar > .cycle-reset-dot { margin-inline:0; }
   .evolution-tuning-dialog .preset-cycle-toolbar { gap:7px; }
 }
 .gol-genetics-dot { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 40px; margin-inline-end: 4px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }

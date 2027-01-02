@@ -851,8 +851,8 @@ try {
                     assert.deepEqual(active.map(Number), liveBefore.slots[1][field]);
                 }
                 if (key === 'gameOfLife') {
-                    await toolbar.locator('#btnGolGenetics').waitFor({state:'visible'});
-                    await toolbar.locator('#btnGolDeadColor').waitFor({state:'visible'});
+                    await page.locator('#golColorOptions #btnGolGenetics').waitFor({state:'visible'});
+                    await page.locator('#golColorOptions #btnGolDeadColor').waitFor({state:'visible'});
                 }
                 const liveAfter = await page.evaluate(key=>simulationHelpTest.liveCycle(key), key);
                 assert.deepEqual(liveAfter,liveBefore,key+' cycling only updates the draft');

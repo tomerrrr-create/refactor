@@ -133,7 +133,6 @@ btnCycleSort: document.getElementById('btnCycleSort'),
   golBirthChipsContainer: document.getElementById('golBirthChipsContainer'),
   btnGolSettingsSave: document.getElementById('btnGolSettingsSave'),
   btnGolSettingsCancel: document.getElementById('btnGolSettingsCancel'),
-  btnGolSettingsReset: document.getElementById('btnGolSettingsReset'),
 
   // Gravitational Sort Settings Modal Elements
   gsSettingsTitle: document.getElementById('gsSettingsTitle'),
@@ -193,7 +192,6 @@ btnChiPresetRipples: document.getElementById('btnChiPresetRipples'),
   btnChiPresetAlexis: document.getElementById('btnChiPresetAlexis'),
   btnChiPresetZen: document.getElementById('btnChiPresetZen'),
 
-  btnChiSettingsReset: document.getElementById('btnChiSettingsReset'),
   btnChiSettingsCancel: document.getElementById('btnChiSettingsCancel'),
   btnChiSettingsSave: document.getElementById('btnChiSettingsSave'),
   // --- END: Chi Flow Settings Modal Elements ---

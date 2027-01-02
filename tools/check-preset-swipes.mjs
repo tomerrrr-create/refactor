@@ -79,6 +79,11 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert(await showsPlus(),'collapsed disclosure displays a plus');
   const rules=modal.locator('.simulation-preset-card + .simulation-rules-card');
   assert(await rules.isVisible(),'Rules is a separate card below Presets');
+  const footer=rules.locator('xpath=following-sibling::*[1]');
+  const footerSwitches=footer.getByRole('switch');
+  assert.equal(await footer.getByRole('button').count(),2,'footer has no separate reset action');
+  assert.equal(await footerSwitches.count(),sim==='gameOfLife'?2:0);
+  assert.equal(await modal.locator('.preset-cycle-toolbar').getByRole('switch').count(),0);
   const ruleControls=sim==='gameOfLife'
    ? ['golSurvivalChipsContainer','golBirthChipsContainer']
    : ['chiAwakeningChipsContainer','chiFlowChipsContainer','chiReachSlider'];
@@ -132,6 +137,21 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    await close(saveId);
    const afterEdit=(await state())[key].slots[0][field];
    assert.equal(afterEdit.includes(value), !beforeEdit.includes(value),'Rules edits still save from the new card');
+   await open();
+   const reset=modal.locator('.cycle-reset-dot');
+   if(sim==='gameOfLife'){
+    const switches=await footerSwitches.all();
+    const beforeToggle=await Promise.all(switches.map(control=>control.getAttribute('aria-checked')));
+    for(const [index,control] of switches.entries()){
+     await tap(control);
+     assert.notEqual(await control.getAttribute('aria-checked'),beforeToggle[index]);
+    }
+   }
+   const savedRules=await state();
+   await tap(reset);
+   assert(await reset.isDisabled(),'gold reset restores the draft defaults');
+   await close(cancelId);
+   assert.deepEqual(await state(),savedRules,'Cancel preserves applied settings after a reset');
    console.log(JSON.stringify({config,sim,disclosurePassed:true,rulesPassed:true}));
    continue;
   }
