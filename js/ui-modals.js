@@ -74,7 +74,7 @@ function presetCycleDefinition(simulation) {
         : Object.entries(CHI_FLOW_PRESETS).map(([source,rules]) => ({button:document.getElementById('btnChiPreset'+source),source,rules}));
     const orderedPresets = orderedCyclePresets(container, presets.filter(preset => preset.button));
     // Collapsible groups change the dialog order, while board swipes keep the original sequence.
-    if (gol) orderedPresets.sort((a, b) => a.button.dataset.golSwipeOrder - b.button.dataset.golSwipeOrder);
+    orderedPresets.sort((a, b) => a.button.dataset.presetSwipeOrder - b.button.dataset.presetSwipeOrder);
     return {
         presets: orderedPresets,
         state: gol ? app.getGameOfLifeCycle() : app.getChiFlowCycle(),
@@ -529,6 +529,7 @@ updateActiveChiPresetButton();
             readRules: readChiCycleRules, writeRules: writeChiCycleRules,
             saveButton: app.dom.btnChiSettingsSave, getText: app.getText
         });
+        setMorePresetsExpanded(document.getElementById('btnChiMorePresets'), false);
         app.dom.chiFlowSettingsModal.classList.remove('hidden');
         refreshLocalizedModalText();
     }
@@ -1362,9 +1363,9 @@ function applyGolPreset(survivalArray, birthArray) {
 
 
 
-function setGolMorePresetsExpanded(expanded) {
-    document.getElementById('btnGolMorePresets').setAttribute('aria-expanded', String(expanded));
-    document.getElementById('golMorePresets').hidden = !expanded;
+function setMorePresetsExpanded(toggle, expanded) {
+    toggle.setAttribute('aria-expanded', String(expanded));
+    document.getElementById(toggle.getAttribute('aria-controls')).hidden = !expanded;
 }
 
 function openGolSettingsModal() {
@@ -1425,7 +1426,7 @@ updateActivePresetButton();
     });
     geneticsButton.after(deadColorButton);
     refreshGolGeneticsButton();refreshGolDeadColorButton();
-    setGolMorePresetsExpanded(false);
+    setMorePresetsExpanded(document.getElementById('btnGolMorePresets'), false);
     app.dom.gameOfLifeSettingsModal.style.display = 'flex';
     golOpenTimer = setTimeout(() => app.dom.gameOfLifeSettingsModal.classList.add('modal-visible'), 10);
 }
@@ -2453,9 +2454,10 @@ export function initializeModals(appContext) {
 
 
     // Game of Life Settings Modal
-    const moreGolPresets = document.getElementById('btnGolMorePresets');
-    moreGolPresets.addEventListener('click', () => {
-        setGolMorePresetsExpanded(moreGolPresets.getAttribute('aria-expanded') !== 'true');
+    document.querySelectorAll('.simulation-preset-toggle').forEach(toggle => {
+        toggle.addEventListener('click', () => {
+            setMorePresetsExpanded(toggle, toggle.getAttribute('aria-expanded') !== 'true');
+        });
     });
     app.dom.btnGolSettingsSave.addEventListener('click', saveGolSettings);
     app.dom.btnGolSettingsCancel.addEventListener('click', closeGolSettingsModal);

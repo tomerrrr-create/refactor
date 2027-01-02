@@ -8,6 +8,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../dist/',import.meta.url)),artifacts='/tmp/preset-swipes-check';await mkdir(artifacts,{recursive:true});
 let source=await readFile(path.join(root,'js/app.js'),'utf8');
 source=source.replace('      initializeApp();',`window.presetTest={
+ openSettings:sim=>sim==='gameOfLife'?modals.openGolSettingsModal():modals.openChiFlowSettingsModal(),
  showSimulations:()=>{if(!isSimModeActive)toggleSimMode();}, lifeRules:()=>cloneGameOfLifeRules(gameOfLifeRules),
  setup:(sim,index=0)=>{pauseLife();resetArmedState();evolutionSlots=[...DEFAULT_EVOLUTION_LAYOUT];evolutionDrawer.applyLayout();activePaletteIndex=C.PALETTES.findIndex(p=>p.originalName==='Journey');updatePaletteHeader();n=21;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=1+(i*7)%19;t.isGold=i===0});selectedColorIndex=20;selectedColor=palette()[20];isRainbowModeActive=false;isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');updateSimulationUtilityControl();armSimulation(sim);gameOfLifeRules.genetics='palette-order';setGameOfLifeCycle([C.GAME_OF_LIFE_PRESETS.btnGolPresetPaint,C.GAME_OF_LIFE_PRESETS.btnGolPresetShuffle,C.GAME_OF_LIFE_PRESETS.btnGolPresetCoral],sim==='gameOfLife'?index:0,['btnGolPresetPaint','btnGolPresetShuffle','btnGolPresetCoral'],{survival:[2],birth:[3]});setChiFlowCycle([C.CHI_FLOW_PRESETS.Harmony,C.CHI_FLOW_PRESETS.Nova,C.CHI_FLOW_PRESETS.Alexis],sim==='sandpile'?index:0,['Harmony','Nova','Alexis'],{awakening:[1],flow:[2],reach:0});history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;nextHistoryActionId=1;logCurrentStateAsInit();renderToScreen(null);},
  state:()=>({settings:getWorkspaceSettings(),gol:{slots:gameOfLifeCycle.map(cloneGameOfLifeRules),sources:[...gameOfLifeSources],yoursRules:cloneGameOfLifeRules(personalGameOfLifeRules),index:['personal','shuffle','coral'].indexOf(gameOfLifeMode)},chi:{slots:chiFlowCycle.map(cloneChiFlowRules),sources:[...chiFlowSources],yoursRules:cloneChiFlowRules(personalChiFlowRules),index:['personal','ripples','nova'].indexOf(chiFlowMode)},genetics:gameOfLifeRules.genetics||'rgb',board:boardState.map(t=>t.k),logs:[...artRecipeLog],history:history.length,future:future.length,gen:currentGenerationCount,playing:isLifePlaying,armed:armedSimulation,loaded:isMacroLoaded,macro:isMacroPlaying}),
@@ -32,51 +33,75 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const lifeButton=page.locator('#btnGameOfLife'),lifeModal=page.locator('#gameOfLifeSettingsModal');
  await tap(lifeButton);
  assert.deepEqual(await page.evaluate(()=>presetTest.lifeRules()),{survival:[0,1,2,3,4,5,6,7,8],birth:[3,4,5,6,7,8]});
- await swipe(lifeButton,0,-35);await lifeModal.waitFor({state:'visible'});
  const lifePresets = ['Paint3','Paint','Naive','Paint2','Shuffle','Amoeba','LivingTexture',
-  'Vibration','Coral','Space','Harmonic','Hive','Joelson','Charlie','Continuum'].map(name=>'btnGolPreset'+name);
- const extraPresets = ['LivingTexture','Vibration','Space','Hive','Charlie','Continuum'].map(name=>'btnGolPreset'+name);
- const visibleLifePresets = () => lifeModal.locator('button[id^="btnGolPreset"]:visible').evaluateAll(nodes=>nodes.map(node=>node.id));
- const primaryPresets = lifePresets.filter(id=>!extraPresets.includes(id));
- const morePresets = lifeModal.locator('#btnGolMorePresets');
- assert.deepEqual(await visibleLifePresets(), primaryPresets);
- assert(await morePresets.evaluate(button => {
-  const heading = document.getElementById('golPresetTitle').getBoundingClientRect();
-  const control = button.getBoundingClientRect();
-  return heading.top >= control.top && heading.bottom <= control.bottom &&
-   (heading.right <= control.left || control.right <= heading.left);
- }),'See more shares the heading row');
- await tap(morePresets);
- assert.equal(await morePresets.getAttribute('aria-expanded'),'true');
- assert.deepEqual(await visibleLifePresets(), [...primaryPresets, ...extraPresets]);
- assert.equal(await lifeModal.locator('#golMorePresets').evaluate(grid=>grid.scrollWidth <= grid.clientWidth), true);
- await tap(morePresets);
- assert.deepEqual(await visibleLifePresets(), primaryPresets);
- await tap(morePresets);
- const chiPresets=await page.locator('#chiFlowSettingsModal button[id^="btnChiPreset"]').evaluateAll(nodes=>nodes.map(node=>node.id));
- assert.deepEqual(chiPresets,['Topography','Electric','Nova','Harmony','Zen','Wildfire',
-  'Ripples','Crystals','Alexis','Fluent'].map(name=>'btnChiPreset'+name));
- assert(await lifeModal.locator('#btnGolPresetPaint3.active').isVisible());
- await tap(page.locator('#btnGolSettingsCancel'));await lifeModal.waitFor({state:'hidden'});
- for(const [sim,key,id,modalId,saveId,cancelId,prefix] of [['gameOfLife','gol','btnGameOfLife','gameOfLifeSettingsModal','btnGolSettingsSave','btnGolSettingsCancel','btnGolPreset'],['sandpile','chi','btnSandpile','chiFlowSettingsModal','btnChiSettingsSave','btnChiSettingsCancel','btnChiPreset']]){
+  'Vibration','Coral','Space','Harmonic','Hive','Joelson','Charlie','Continuum'];
+ const chiPresets = ['Topography','Electric','Nova','Harmony','Zen','Wildfire','Ripples','Crystals','Alexis','Fluent'];
+ const disclosureOnly = process.env.PRESET_DISCLOSURE_ONLY === '1';
+ for(const [sim,key,id,modalId,saveId,cancelId,prefix,names,extraNames] of [
+  ['gameOfLife','gol','btnGameOfLife','gameOfLifeSettingsModal','btnGolSettingsSave','btnGolSettingsCancel','btnGolPreset',
+   lifePresets,['Naive','Paint2','LivingTexture','Vibration','Space','Hive','Joelson','Charlie','Continuum']],
+  ['sandpile','chi','btnSandpile','chiFlowSettingsModal','btnChiSettingsSave','btnChiSettingsCancel','btnChiPreset',
+   chiPresets,['Zen','Wildfire','Crystals','Fluent']]
+ ]){
   const button=page.locator('#'+id),modal=page.locator('#'+modalId);
-  const order=sim==='gameOfLife'?lifePresets:chiPresets;
+  const morePresets=modal.locator('.simulation-preset-toggle');
+  const order=names.map(name=>prefix+name);
+  const extraPresets=extraNames.map(name=>prefix+name);
+  const primaryPresets=order.filter(preset=>!extraPresets.includes(preset));
+  const visiblePresets=()=>modal.locator('button[id^="'+prefix+'"]:visible').evaluateAll(nodes=>nodes.map(node=>node.id));
   async function open(){
-   await swipe(button,0,-35);
+   if(disclosureOnly) await page.evaluate(sim=>presetTest.openSettings(sim),sim);
+   else await swipe(button,0,-35);
    await modal.waitFor({state:'visible'});
-   if(sim==='gameOfLife') assert.deepEqual(await visibleLifePresets(),primaryPresets);
+   assert.deepEqual(await visiblePresets(),primaryPresets);
   }
   async function choosePreset(id){
-   if(extraPresets.includes(id)) await tap(morePresets);
+   if(extraPresets.includes(id) && await morePresets.getAttribute('aria-expanded')==='false') await tap(morePresets);
    await tap(modal.locator('#'+id));
   }
   async function close(id){await tap(page.locator('#'+id));await modal.waitFor({state:'hidden'});}
-  const keyFor=id=>sim==='gameOfLife'?id:id.replace('btnChiPreset','');
+  const keyFor=id=>sim==='gameOfLife'?id:id.replace(prefix,'');
   async function setup(index=0){
    await page.evaluate(({sim,index})=>presetTest.setup(sim,index),{sim,index});
    const controls=page.locator('#controlsContainer'), selector=page.locator('#btnEvolutionDrawerInternal');
    for(let step=0;step<2&&await controls.getAttribute('data-evolution-page')!=='0';step++)await tap(selector);
    assert.equal(await controls.getAttribute('data-evolution-page'),'0');
+  }
+  await setup();
+  await open();
+  assert(await morePresets.evaluate(button => {
+   const heading = button.previousElementSibling.getBoundingClientRect();
+   const control = button.getBoundingClientRect();
+   return heading.top >= control.top && heading.bottom <= control.bottom &&
+    (heading.right <= control.left || control.right <= heading.left);
+  }),'See more shares the heading row');
+  const grid=modal.locator('.simulation-preset-grid').first();
+  assert.equal(await grid.evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length),3);
+  if(config.width<600) await tap(morePresets);
+  else await morePresets.press('Enter');
+  assert.equal(await morePresets.getAttribute('aria-expanded'),'true');
+  assert.deepEqual(await visiblePresets(),[...primaryPresets,...extraPresets]);
+  assert(await modal.locator('.simulation-preset-grid').last().evaluate(grid=>grid.scrollWidth<=grid.clientWidth));
+  await tap(morePresets);
+  assert.deepEqual(await visiblePresets(),primaryPresets);
+  const beforeDisclosure=await state();
+  await choosePreset(extraPresets[0]);
+  assert(await modal.locator('#'+extraPresets[0]+'.active').isVisible());
+  await close(cancelId);
+  assert.deepEqual(await state(),beforeDisclosure,'Cancel discards an extra preset selection');
+  await open();
+  await choosePreset(extraPresets[0]);
+  await close(saveId);
+  assert.equal((await state())[key].sources[0],keyFor(extraPresets[0]));
+  const selectedIndex=order.indexOf(extraPresets[0]);
+  for(const [direction,expectedIndex] of [[1,selectedIndex+1],[-1,selectedIndex],[-1,selectedIndex-1]]){
+   if(disclosureOnly) assert(await page.evaluate(({sim,direction})=>presetTest.browse(sim,direction),{sim,direction}));
+   else await swipe(button,direction*35);
+   assert.equal((await state())[key].sources[0],keyFor(order[expectedIndex]));
+  }
+  if(disclosureOnly){
+   console.log(JSON.stringify({config,sim,disclosurePassed:true}));
+   continue;
   }
   for(const index of [0,1,2])for(const direction of [1,-1]){
    await setup(index);const before=await state(),current=before[key].sources[index],at=order.findIndex(id=>keyFor(id)===current),target=order[(at+direction+order.length)%order.length];
@@ -115,11 +140,6 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   // Wrap around in the original order, even when some Game of Life presets are collapsed.
   await setup();await open();await choosePreset(order.at(-1));await close(saveId);await swipe(button,35);assert.equal((await state())[key].sources[0],keyFor(order[0]));
   await swipe(button,-35);assert.equal((await state())[key].sources[0],keyFor(order.at(-1)));
-  if(sim==='sandpile'){
-   await page.evaluate(({modalId,prefix})=>{const buttons=[...document.querySelectorAll('#'+modalId+' button[id^="'+prefix+'"]')];buttons.reverse().forEach(b=>b.parentElement.append(b));},{modalId,prefix});
-   await swipe(button,35);assert.equal((await state())[key].sources[0],keyFor(order.at(-2)),'reordering UI changes swipe order');
-   await page.evaluate(({modalId,prefix,order})=>{const parent=document.querySelector('#'+modalId+' button[id^="'+prefix+'"]').parentElement;order.forEach(id=>parent.append(document.getElementById(id)));},{modalId,prefix,order});
-  }
   // Inactive preset buttons use the drawer swipe without arming or changing rules.
   await setup();await tap(page.locator('#btnGravitationalSort'));const inactive=await state();await swipe(button,35);assert.equal(await page.locator('#controlsContainer').getAttribute('data-evolution-page'),'1');assert.deepEqual(await state(),inactive);
   // Live changes on either drawer continue the same generation cursor and replay.

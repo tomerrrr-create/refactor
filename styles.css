@@ -4205,21 +4205,21 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
     display:grid; gap:10px;
     margin-block-start:calc(12px - var(--settings-panel-gap, 0px));
 }
-.simulation-preset-card > h3, .gol-preset-heading > h3 { margin:0; color:var(--gold); font-size:13px; font-weight:600; }
+.simulation-preset-card > h3, .simulation-preset-heading > h3 { margin:0; color:var(--gold); font-size:13px; font-weight:600; }
 .simulation-preset-card .gol-preset-btn { min-inline-size:0; overflow-wrap:anywhere; }
-.gol-preset-grid {
+.simulation-preset-grid {
     display:grid;
     grid-template-columns:repeat(3,minmax(0,1fr));
     gap:8px;
 }
-.gol-preset-grid[hidden] { display:none; }
-.gol-preset-heading {
+.simulation-preset-grid[hidden] { display:none; }
+.simulation-preset-heading {
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:8px;
 }
-.gol-more-presets {
+.simulation-preset-toggle {
     min-block-size:28px;
     padding:3px 8px;
     display:inline-flex;
@@ -4234,10 +4234,10 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
     line-height:1.2;
     cursor:pointer;
 }
-.gol-more-presets:hover,
-.gol-more-presets[aria-expanded="true"] { background:#b28b3626; }
-.gol-more-presets:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
-.gol-more-presets::after {
+.simulation-preset-toggle:hover,
+.simulation-preset-toggle[aria-expanded="true"] { background:#b28b3626; }
+.simulation-preset-toggle:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.simulation-preset-toggle::after {
     content:"";
     inline-size:6px;
     block-size:6px;
@@ -4246,9 +4246,9 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
     border-width:0 1px 1px 0;
     transform:translateY(-2px) rotate(45deg);
 }
-.gol-more-presets[aria-expanded="true"]::after { transform:translateY(2px) rotate(225deg); }
-.gol-more-presets[aria-expanded="false"] .gol-see-less,
-.gol-more-presets[aria-expanded="true"] .gol-see-more { display:none; }
+.simulation-preset-toggle[aria-expanded="true"]::after { transform:translateY(2px) rotate(225deg); }
+.simulation-preset-toggle[aria-expanded="false"] .preset-see-less,
+.simulation-preset-toggle[aria-expanded="true"] .preset-see-more { display:none; }
 .pulse-control-group {
     display:grid;
     gap:6px;
