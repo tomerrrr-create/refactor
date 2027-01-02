@@ -102,8 +102,8 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await open();await dead.click();await save();assert.equal(await deadMode(),'luminance');
  const defaultDead=await page.evaluate(()=>geneticsTest.defaultDead());
  const nonDefaultDead=defaultDead==='luminance'?'current':'luminance';
- if(await deadMode()!==nonDefaultDead){await open();await dead.click();await save();}
- await boot(true);assert.equal(await deadMode(),defaultDead,'dialog Save remains session-only');
+ await open();await dead.click();await save();assert.equal(await deadMode(),'current');
+ await boot(true);assert.equal(await deadMode(),'current','switching off the Life anchor updates the device startup choice');
  await page.evaluate(()=>geneticsTest.setup());await open();await dead.click();await save();await page.evaluate(()=>geneticsTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#luminanceAnchorToggle').check();
  if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await deadMode(),'luminance','Save to profile retains dead anchor');
  if(await deadMode()!==nonDefaultDead){await open();await dead.click();await save();}
