@@ -284,7 +284,7 @@ export function initializeEvolutionTuningModals(app) {
         for (const field of definition.fields) {
             const row = document.createElement('div'); row.className = 'tuning-field';
             const id = `${simulation}Tuning_${field}`;
-            row.innerHTML = `<label for="${id}"></label><output for="${id}"></output><input id="${id}" type="range"/>${dla ? '' : `<p id="${id}Note"></p>`}`;
+            row.innerHTML = `<label for="${id}"></label><output for="${id}"></output><input id="${id}" type="range"/>${dla || brightness ? '' : `<p id="${id}Note"></p>`}`;
             const [min, max, step] = (definition.limits ?? EVOLUTION_TUNING_LIMITS[simulation])[field];
             const input = row.querySelector('input');
             Object.assign(input, { min, max, step });

@@ -5,6 +5,10 @@ import { renderSimulationSettingsPreview } from './simulation-settings-preview.j
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
 const COLLAPSIBLE_HELP = new Set(['gameOfLife', 'sandpile', 'pulseSparks', 'network', 'dla', 'contour', 'cymatics',
     'crystal', 'turing', 'ink', 'vorticesCycle', 'contourAction', 'wind', 'polyrhythm', 'magnet', 'brightness', 'islands', 'erosion', 'gravitationalSort', 'nudgeBrighter', 'tree']);
+const STABLE_COPY_MODES = {
+    brightness: ['brightness', 'contrast'],
+    erosion: ['erosion', 'erosionForward', 'erosionSideways']
+};
 const SINGLE_MODE_ICONS = {
     turingModalTitle: '#btnTuring > svg',
     contourSettingsTitle: '#btnContoursAction > svg'
@@ -157,13 +161,14 @@ export function initializeSimulationSettingsHelp() {
                 renderDisclosureLabel(card, summary);
             });
         }
-        if (key === 'brightness') {
+        const copyModes = STABLE_COPY_MODES[key];
+        if (copyModes) {
             const copyStack = document.createElement('div');
-            copyStack.className = 'brightness-help-copy-stack';
+            copyStack.className = 'simulation-settings-help-copy-stack';
             copyStack.append(note);
-            for (const mode of ['brightness', 'contrast']) {
+            for (const mode of copyModes) {
                 const reserve = document.createElement('p');
-                reserve.dataset.brightnessCopy = mode;
+                reserve.dataset.helpCopyVariant = mode;
                 reserve.setAttribute('aria-hidden', 'true');
                 copyStack.append(reserve);
             }
@@ -196,8 +201,8 @@ export function initializeSimulationSettingsHelp() {
         closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
         for (const {card} of notes) {
             renderHelp(card);
-            for (const reserve of card.querySelectorAll('[data-brightness-copy]')) {
-                renderCopy(reserve, reserve.dataset.brightnessCopy);
+            for (const reserve of card.querySelectorAll('[data-help-copy-variant]')) {
+                renderCopy(reserve, reserve.dataset.helpCopyVariant);
             }
             const summary = card.querySelector('.simulation-settings-help-toggle');
             if (summary) renderDisclosureLabel(card, summary);

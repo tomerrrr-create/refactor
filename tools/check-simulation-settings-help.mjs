@@ -521,7 +521,7 @@ try {
                 'contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
         const tessellationSteppersOnly = process.env.SETTINGS_HELP_TESSELLATION_STEPPERS_ONLY === '1';
         const polishOnly = tessellationSteppersOnly || process.env.SETTINGS_HELP_POLISH_ONLY === '1';
-        const keys = process.env.SETTINGS_HELP_PRESETS_FIRST_ONLY === '1' ? ['gameOfLife','sandpile'] : process.env.SETTINGS_HELP_BRIGHTNESS_ONLY === '1' ? ['brightness'] : process.env.SETTINGS_HELP_MAGNET_ONLY === '1' ? ['magnet'] : process.env.SETTINGS_POLYRHYTHM_LAYOUT_ONLY === '1' ? ['polyrhythm','polyrhythmCircles'] : tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
+        const keys = process.env.SETTINGS_HELP_STABLE_INTRO_ONLY === '1' ? ['brightness','erosion'] : process.env.SETTINGS_HELP_NUDGE_ONLY === '1' ? ['nudgeBrighter'] : process.env.SETTINGS_HELP_PRESETS_FIRST_ONLY === '1' ? ['gameOfLife','sandpile'] : process.env.SETTINGS_HELP_BRIGHTNESS_ONLY === '1' ? ['brightness'] : process.env.SETTINGS_HELP_MAGNET_ONLY === '1' ? ['magnet'] : process.env.SETTINGS_POLYRHYTHM_LAYOUT_ONLY === '1' ? ['polyrhythm','polyrhythmCircles'] : tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
             copyOnly ? ['ink','wind'] : polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
             finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
             process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
@@ -995,7 +995,7 @@ try {
                     await dialog.locator('.simulation-settings-preview img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
                     assert.equal(await toolbar.locator(selector).getAttribute('aria-pressed'),'true');
                 };
-                if (key==='brightness') {
+                async function checkStableGeometry() {
                     const geometry = () => dialog.evaluate(el=>{
                         const intro = el.querySelector('.simulation-settings-help');
                         return [el, intro, intro.querySelector('.simulation-preview-pair')].flatMap(element=>{
@@ -1005,11 +1005,17 @@ try {
                     });
                     await dialog.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)));
                     const initial = await geometry();
-                    const assertStable = async () => {
+                    return async () => {
                         const current = await geometry();
                         assert(current.every((value,index)=>Math.abs(value-initial[index])<=1),
-                            'Brightness dialog, intro, and previews retain size and position: '+JSON.stringify([initial,current]));
+                            key+' keeps dialog, intro, and preview geometry: '+JSON.stringify([initial,current]));
                     };
+                }
+                if (key==='brightness') {
+                    assert.deepEqual(await dialog.locator('.tuning-field').evaluateAll(rows=>
+                        rows.map(row=>[...row.children].map(child=>child.tagName))
+                    ),[['LABEL','OUTPUT','INPUT'],['LABEL','OUTPUT','INPUT']]);
+                    const assertStable = await checkStableGeometry();
                     await choose('[data-mode=contrast]','contrast');
                     assert(await dialog.locator('#brightnessEvoTuning_contrast').isVisible());
                     assert(await dialog.locator('#brightnessEvoTuning_smoothing').isHidden());
@@ -1037,11 +1043,15 @@ try {
                     assert.equal(after.oil.tension,Number.parseInt(oil,10));
                     await open('islands');
                 } else if (key==='erosion') {
+                    const assertStable = await checkStableGeometry();
                     await choose('[data-erosion-mode=legacy]','erosionSideways');
+                    await assertStable();
                     assert(await dialog.locator('#erosionEvents').isDisabled());
                     await choose('[data-erosion-mode=channels-solid]','erosionForward');
+                    await assertStable();
                     assert(await dialog.locator('#erosionEvents').isEnabled());
                     await choose('[data-erosion-mode=channels]','erosion');
+                    await assertStable();
                 } else if (key==='gravitationalSort') {
                     const membership=toolbar.locator('input[data-gravity-cycle=center_x]');
                     const initial=await membership.isChecked();
@@ -1058,6 +1068,25 @@ try {
                     assert.equal((await state()).cycle.includes('center_x'),!initial);
                     await open('gravitationalSort');
                 } else if (key==='nudgeBrighter') {
+                    const timing = dialog.locator('.nudge-speed-settings');
+                    const auto = timing.locator('#nudgeAuto');
+                    const speed = timing.locator('#nudgeSpeed');
+                    assert.equal(await dialog.locator('[data-debug-text=nudge_note]').count(),0);
+                    assert(await timing.evaluate(el=>{
+                        const title = el.querySelector('#nudgeSpeedLabel').getBoundingClientRect();
+                        const value = el.querySelector('#nudgeSpeedValue').getBoundingClientRect();
+                        const toggle = el.querySelector('.nudge-auto-label').getBoundingClientRect();
+                        const slider = el.querySelector('#nudgeSpeed').getBoundingClientRect();
+                        return el.scrollWidth<=el.clientWidth+1 && value.top>=title.bottom-1 &&
+                            toggle.height>=44 && slider.top>=Math.max(toggle.bottom,value.bottom)-1;
+                    }));
+                    assert.equal(await auto.getAttribute('aria-labelledby'),'nudgeSpeedLabel nudgeAutoLabel');
+                    const wasAuto = await auto.isChecked();
+                    await tap(auto.locator('xpath=..'));
+                    assert.equal(await speed.isDisabled(),!wasAuto);
+                    await tap(auto.locator('xpath=..'));
+                    assert.equal(await speed.isDisabled(),wasAuto);
+                    assert.equal(await timing.locator('output').textContent(),await speed.getAttribute('aria-valuetext'));
                     await choose('[data-nudge-mode=nudgeDarker]','nudgeBackward');
                     assert.equal((await state()).mode,'nudgeDarker');
                     assert.deepEqual((await state()).timing,before.timing);
