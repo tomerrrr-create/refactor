@@ -91,14 +91,27 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const chipRows=await rules.locator('.simulation-rule-chips').evaluateAll(rows=>rows.map(row=>{
    const css=getComputedStyle(row);
    const positions=new Set([...row.children].map(chip=>chip.offsetTop));
-   return {wrap:css.flexWrap,overflowX:css.overflowX,gap:css.columnGap,lines:positions.size};
+   const bounds=row.getBoundingClientRect();
+   const contained=[...row.children].every(chip=>{
+    const rect=chip.getBoundingClientRect();
+    return rect.left>=bounds.left-1 && rect.right<=bounds.right+1;
+   });
+   return {wrap:css.flexWrap,overflowX:css.overflowX,gap:css.columnGap,lines:positions.size,contained};
   }));
   assert.equal(chipRows.length,2);
   for(const row of chipRows){
-   if(config.width<=600) assert.deepEqual(row,{wrap:'nowrap',overflowX:'auto',gap:'3px',lines:1});
-   else {
-    assert.equal(row.wrap,'wrap');
+   if(config.width<=600){
+    assert.equal(row.wrap,'nowrap');
+    assert.equal(row.overflowX,'auto');
+    assert.equal(row.gap,'3px');
+    assert.equal(row.lines,1);
+   }else{
     assert.equal(row.gap,'6px');
+    assert.equal(row.wrap,sim==='gameOfLife'?'nowrap':'wrap');
+    if(sim==='gameOfLife'){
+     assert.equal(row.lines,1,'all nine Life values stay on one desktop row');
+     assert(row.contained,'no Life values are clipped by the desktop card');
+    }
    }
   }
   const grid=modal.locator('.simulation-preset-grid').first();

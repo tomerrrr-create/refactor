@@ -1535,6 +1535,11 @@ body {
     gap: 6px;
 }
 
+/* Keep all nine Life values together when the card is a few pixels narrower than the row. */
+#gameOfLifeSettingsModal .simulation-rule-chips {
+    flex-wrap: nowrap;
+}
+
 .gol-chip-btn {
     width: 36px;  /* גודל נוח ללחיצה עם העכבר */
     height: 36px;
