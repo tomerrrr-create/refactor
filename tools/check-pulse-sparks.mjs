@@ -77,7 +77,10 @@ try {
    if(touch){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+direction*30}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+direction*48}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
    else {await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+direction*48);await page.mouse.up();}
    await page.locator(dialog).waitFor({state:'visible'});
-   if (dialog===pulsePanel&&!layoutOnly) await openEngine();
+   if (dialog===pulsePanel) {
+    await tap(pulsePanel+' .simulation-settings-disclosure');
+    if(!layoutOnly) await openEngine();
+   }
   };
   if(process.env.PULSE_TECHNICIAN_REMOVAL_ONLY==='1'){
    await page.evaluate(()=>spiralTest.tech());
@@ -122,7 +125,7 @@ try {
    assert.equal(await panel.locator('.simulation-settings-help-copy').textContent(),simulationSettingsHelpCopy.pulseSparks[config.lang]);
    assert(!await details.locator('[data-pulse-source="fibonacci"]').isVisible());
    await page.screenshot({path:artifacts+'/earth-pulse-'+config.lang+'.png'});
-   assert.deepEqual(await sections(),['HEADER','cycle','help','presets','DETAILS','FOOTER']);
+   assert.deepEqual(await sections(),['HEADER','cycle','help','BUTTON','presets','DETAILS','FOOTER']);
    assert(await panel.locator('footer .cycle-reset-dot').isVisible());
    assert(await panel.locator('[data-pulse-preset="jasmineEcho"]').isVisible());
    assert.equal(await details.evaluate(node=>node.open),false);
@@ -206,6 +209,7 @@ try {
    await page.reload();
    await page.waitForFunction(()=>window.spiralTest?.ready);
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.openPulse();});
+   await tap(pulsePanel+' .simulation-settings-disclosure');
    await openEngine();
    assert.equal(await impactValue(valueSelector('primeFibonacci')),'-3','the reversed sign persists after reload');
    await tap('[data-pulse-preset="fibonacciEcho"]');
@@ -564,6 +568,7 @@ try {
    await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());spiralTest.setup();});
    await showPulse();await tap('#btnPulseSparks');
    await page.evaluate(()=>spiralTest.openPulse());
+   await tap(pulsePanel+' .simulation-settings-disclosure');
    await openEngine();
    await assertControls(0);
    const triangle='[data-pulse-collision-spread]', neighborsDialog='#pulseCollisionNeighborsDialog';

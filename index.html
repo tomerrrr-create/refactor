@@ -1249,7 +1249,9 @@
         </div>
         <input id="nudgeSpeed" type="range" min="0" max="200" step="1" value="165">
       </div>
-      <button id="btnCloseNudgeSettings" type="button" class="technician-back" data-debug-text="saveModal_close"></button>
+      <footer class="simulation-settings-footer">
+        <button id="btnCloseNudgeSettings" type="button" data-cancel data-debug-text="saveModal_close"></button>
+      </footer>
     </div>
   </dialog>
 
@@ -1456,12 +1458,10 @@
 
       </div>
 
-    <div class="flex flex-col gap-2 mt-4 border-t border-gray-700 pt-4">
-      <div class="flex justify-end gap-4">
-        <button id="btnSpiralSettingsCancel" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg" data-debug-text="evolution_cancel">ביטול</button>
-        <button id="btnSpiralSettingsSave" class="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-4 rounded-lg" style="background-color: var(--gold);" data-debug-text="evolution_save_close">שמור וסגור</button>
-      </div>
-    </div>
+    <footer class="simulation-settings-footer">
+      <button id="btnSpiralSettingsCancel" type="button" data-cancel data-debug-text="evolution_cancel">ביטול</button>
+      <button id="btnSpiralSettingsSave" type="button" class="save-btn" data-debug-text="evolution_save_close">שמור וסגור</button>
+    </footer>
   </div>
 </div>
 
@@ -1536,12 +1536,10 @@
         </div>
       </div>
 
-      <div class="flex justify-end items-center mt-4 border-t border-gray-700 pt-4">
-        <div class="flex gap-4">
-          <button id="btnGsSettingsCancel" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg">ביטול</button>
-          <button id="btnGsSettingsSave" class="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-4 rounded-lg" style="background-color: var(--gold);">שמור וסגור</button>
-        </div>
-      </div>
+      <footer class="simulation-settings-footer">
+        <button id="btnGsSettingsCancel" type="button" data-cancel>ביטול</button>
+        <button id="btnGsSettingsSave" type="button" class="save-btn">שמור וסגור</button>
+      </footer>
     </div>
   </div>
 
@@ -1723,12 +1721,10 @@
 
 
 
-    <div class="flex justify-end items-center mt-6 border-t border-gray-700 pt-4">
-      <div class="flex gap-4">
-        <button id="btnTuringSettingsCancel" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg" data-debug-text="evolution_cancel">Cancel</button>
-        <button id="btnTuringSettingsSave" class="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-4 rounded-lg" style="background-color: var(--gold);" data-debug-text="evolution_save_close">Save & Close</button>
-      </div>
-    </div>
+    <footer class="simulation-settings-footer">
+      <button id="btnTuringSettingsCancel" type="button" data-cancel data-debug-text="evolution_cancel">Cancel</button>
+      <button id="btnTuringSettingsSave" type="button" class="save-btn" data-debug-text="evolution_save_close">Save & Close</button>
+    </footer>
   </div>
 </div>
 
@@ -1764,12 +1760,10 @@
     </div>
 
     </div>
-    <div class="magnet-settings-footer">
-      <div class="flex gap-4">
-        <button id="btnMagnetSettingsCancel" class="bg-gray-600 hover:bg-gray-500 text-white py-2 px-4 rounded-lg" data-debug-text="evolution_cancel">ביטול</button>
-        <button id="btnMagnetSettingsSave" class="bg-gold-500 hover:bg-gold-400 text-black py-2 px-4 rounded-lg" data-debug-text="evolution_save_close">שמור וסגור</button>
-      </div>
-    </div>
+    <footer class="simulation-settings-footer">
+      <button id="btnMagnetSettingsCancel" type="button" data-cancel data-debug-text="evolution_cancel">ביטול</button>
+      <button id="btnMagnetSettingsSave" type="button" class="save-btn" data-debug-text="evolution_save_close">שמור וסגור</button>
+    </footer>
   </div>
 </div>
 

@@ -34,7 +34,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));
  const boot=async reload=>{if(reload)await page.reload();else await page.goto(base);await page.waitForFunction(()=>window.geneticsTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));};
  const mode=()=>page.evaluate(()=>geneticsTest.mode()),state=()=>page.evaluate(()=>geneticsTest.state());
- const open=async()=>{await page.evaluate(()=>geneticsTest.open());await page.locator('#btnGolGenetics').waitFor({state:'visible'});await page.waitForFunction(()=>document.getElementById('gameOfLifeSettingsModal').classList.contains('modal-visible'));};
+ const open=async()=>{await page.evaluate(()=>geneticsTest.open());await page.waitForFunction(()=>document.getElementById('gameOfLifeSettingsModal').classList.contains('modal-visible'));await page.locator('#gameOfLifeSettingsModal .simulation-settings-disclosure').click();};
  const dot=page.locator('#btnGolGenetics');
  const resetDot=page.locator('#golColorOptions .cycle-reset-dot');
  const close=async()=>{await page.locator('#btnGolSettingsCancel').click();await page.waitForTimeout(350);};

@@ -15,9 +15,9 @@ export function createVorticesCycleDialog({modes, defaultMode, getActiveMode, sa
                 <div class="vortices-cycle-options preset-cycle-toolbar" role="group"></div>
             </section>
             <p id="vorticesCycleHint" class="cycle-membership-hint"></p>
-            <footer>
+            <footer class="simulation-settings-footer">
                 <button type="button" data-cancel></button>
-                <button type="submit"></button>
+                <button type="submit" class="save-btn"></button>
             </footer>
         </form>`;
     const options = dialog.querySelector('.vortices-cycle-options');

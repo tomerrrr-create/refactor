@@ -131,6 +131,7 @@ const artifacts = process.env.SETTINGS_HELP_ARTIFACTS || '/tmp/simulation-settin
 await mkdir(artifacts,{recursive:true});
 
 try {
+    const disclosureOnly = process.env.SETTINGS_DISCLOSURE_ONLY === '1';
     const copyOnly = process.env.SETTINGS_HELP_COPY_ONLY === '1';
     const resetPositionOnly = process.env.SETTINGS_RESET_POSITION_ONLY === '1';
     const resetDotsOnly = resetPositionOnly || process.env.SETTINGS_RESET_DOTS_ONLY === '1';
@@ -156,7 +157,19 @@ try {
             await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));
         };
         await ready();
-        const open = key=>page.evaluate(key=>simulationHelpTest.open(key),key);
+        const openSummary = key=>page.evaluate(key=>simulationHelpTest.open(key),key);
+        const settingsToggle = page.locator('.simulation-settings-disclosure:visible');
+        const open = async key=>{
+            await openSummary(key);
+            if (key !== 'technicians') {
+                await settingsToggle.click();
+                await settingsToggle.evaluate(button=>{
+                    const panel = button.parentElement;
+                    panel.scrollTop = 0;
+                    if (panel.closest('dialog')) panel.closest('dialog').scrollTop = 0;
+                });
+            }
+        };
         const toggle = page.locator('#simulationSettingsHelpToggle');
         const tap = locator=>touch ? locator.tap() : locator.click();
         const openDisplay = async ()=>{
@@ -173,6 +186,86 @@ try {
         const help = key=>page.locator(updatedDialogs[key] ? updatedDialogs[key]+' .simulation-settings-help'
             : '[data-simulation-settings-help="'+key+'"]');
         const close = key=>tap(help(key).locator('xpath=..').locator('.simulation-settings-close'));
+        if (disclosureOnly) {
+            const keys = ['pulseSparks','gameOfLife','sandpile','spiral','vorticesCycle','ink','wind','tree-cycle',
+                'network','dla','contour','cymatics','polyrhythm','polyrhythmCircles','magnet','brightness',
+                'islands','oil','erosion','gravitationalSort','nudgeBrighter','breathe','turing','contourAction',
+                'fibonacci','crystal','apollonian','voronoi'];
+            const editSelectors = {
+                gameOfLife:'#golSurvivalChipsContainer button:nth-child(4)',
+                sandpile:'#chiAwakeningChipsContainer button:nth-child(4)',
+                brightness:'#brightnessEvoTuning_smoothing',
+                contourAction:'#contourSensitivitySlider'
+            };
+            for (const key of keys) {
+                await openSummary(key);
+                await settingsToggle.waitFor();
+                const panel = settingsToggle.locator('xpath=..');
+                const footer = panel.locator('footer.simulation-settings-footer');
+                const intro = panel.locator('.simulation-settings-help');
+                const closing = panel.locator('.simulation-settings-close');
+                assert.equal(await settingsToggle.getAttribute('aria-expanded'),'false',key);
+                assert(await footer.isHidden(), key + ' opens without actions');
+                assert(await settingsToggle.evaluate(button=>{
+                    const reference=document.querySelector('#btnMacroPlay svg');
+                    return button.querySelector('svg').innerHTML===reference.innerHTML &&
+                        button.previousElementSibling.matches('[data-simulation-settings-help]') &&
+                        button.getAttribute('aria-controls').split(' ').every(id=>document.getElementById(id));
+                }));
+                const introExpanded = await intro.getAttribute('open');
+                await tap(settingsToggle);
+                assert.equal(await settingsToggle.getAttribute('aria-expanded'),'true',key);
+                assert(await footer.isVisible(),key+' shows actions together with the controls');
+                assert.equal(await intro.getAttribute('open'),introExpanded,key+' expansion leaves the intro alone');
+                await tap(settingsToggle);
+                assert(await footer.isHidden(),key+' folds unchanged actions');
+                if (editSelectors[key]) {
+                    await tap(settingsToggle);
+                    const field=panel.locator(editSelectors[key]);
+                    if (await field.evaluate(el=>el.type==='range')) {
+                        await field.evaluate(input=>{
+                            const next=input.valueAsNumber+Number(input.step||1);
+                            input.value=String(next<=Number(input.max)?next:Number(input.min));
+                            input.dispatchEvent(new Event('input',{bubbles:true}));
+                        });
+                    } else await tap(field);
+                    await tap(settingsToggle);
+                    assert(await footer.isVisible(),key+' keeps actions available after folding an edit');
+                    assert(await field.isHidden(),key+' folds controls even with edits');
+                    await tap(footer.locator('[data-cancel]'));
+                    await settingsToggle.waitFor({state:'hidden'});
+                    await openSummary(key);
+                    await settingsToggle.waitFor();
+                    assert(await footer.isHidden(),key+' opens a fresh disclosure after canceling');
+                    if (key === 'gameOfLife') {
+                        await tap(settingsToggle);
+                        const selection = () => field.evaluate(chip=>chip.classList.contains('active'));
+                        const beforeSave = await selection();
+                        await tap(field);
+                        await tap(settingsToggle);
+                        await tap(footer.locator('.save-btn'));
+                        await settingsToggle.waitFor({state:'hidden'});
+                        await openSummary(key);
+                        await tap(settingsToggle);
+                        assert.notEqual(await selection(), beforeSave, 'saving from a folded footer applies the edit');
+                    }
+                }
+                await tap(closing);
+                await settingsToggle.waitFor({state:'hidden'});
+                console.log(JSON.stringify({lang,width,key,settingsDisclosure:true}));
+            }
+            await openDisplay();
+            await toggle.uncheck();
+            await closeTechnicians();
+            await openSummary('gameOfLife');
+            await settingsToggle.waitFor({state:'visible'});
+            assert(await page.locator('#gameOfLifeSettingsModal .simulation-settings-help').isHidden());
+            await tap(settingsToggle);
+            assert(await page.locator('#golSurvivalChipsContainer').isVisible());
+            assert.deepEqual(errors,[]);
+            await context.close();
+            continue;
+        }
         if (patternLayoutOnly) {
             for (const key of ['crystal', 'apollonian', 'voronoi']) {
                 await open(key);
@@ -824,7 +917,7 @@ try {
             }
             if (key === 'gameOfLife' || key === 'sandpile') {
                 const toolbar = note.locator('xpath=preceding-sibling::*[1]');
-                const presets = note.locator('xpath=following-sibling::*[1]');
+                const presets = note.locator('xpath=following-sibling::*[contains(@class, "simulation-preset-card")][1]');
                 assert.equal(await presets.locator('[data-debug-text=evolution_presets]').count(),1,key+' presets follow the introduction');
                 assert(await presets.evaluate(section=>{
                     const style = getComputedStyle(section);

@@ -1,5 +1,5 @@
 // Generated asset list/version: run node tools/update-pwa-cache.mjs after app changes.
-const VERSION = '06d64a010dfb320e7752';
+const VERSION = '3a2a46d265db477a9a0f';
 const ASSETS = [
     "./",
     "./index.html",
@@ -79,6 +79,7 @@ const ASSETS = [
     "./js/settings-range-stepper.js",
     "./js/settings-reset-dot.js",
     "./js/sim-init-settings.js",
+    "./js/simulation-settings-disclosure.js",
     "./js/simulation-settings-help-copy.js",
     "./js/simulation-settings-help.js",
     "./js/simulation-settings-preview.js",

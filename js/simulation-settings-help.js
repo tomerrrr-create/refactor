@@ -1,6 +1,7 @@
 import { getCurrentLang, getText, onLanguageChange } from './i18n.js';
 import { simulationSettingsHelpCopy } from './simulation-settings-help-copy.js';
 import { renderSimulationSettingsPreview } from './simulation-settings-preview.js';
+import { initializeSettingsDisclosure } from './simulation-settings-disclosure.js';
 
 const STORAGE_KEY = 'colorGridSimulationSettingsHelp';
 const COLLAPSIBLE_HELP = new Set(['gameOfLife', 'sandpile', 'pulseSparks', 'network', 'dla', 'contour', 'cymatics',
@@ -178,6 +179,7 @@ export function initializeSimulationSettingsHelp() {
         }
         card.append(preview);
         (toolbar ?? header).after(card);
+        entry.translateSettings = initializeSettingsDisclosure(card, entry.dialog, headingId);
         notes.push(entry);
     }
 
@@ -199,7 +201,8 @@ export function initializeSimulationSettingsHelp() {
     function translate() {
         const closeLabel = getText('saveModal_close');
         closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
-        for (const {card} of notes) {
+        for (const {card, translateSettings} of notes) {
+            translateSettings();
             renderHelp(card);
             for (const reserve of card.querySelectorAll('[data-help-copy-variant]')) {
                 renderCopy(reserve, reserve.dataset.helpCopyVariant);

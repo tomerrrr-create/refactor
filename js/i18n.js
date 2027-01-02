@@ -195,6 +195,8 @@ export const translations = {
   magnet_method_field_magnet:{en:'Combined Regular',he:'רגיל משולב',ru:'Обычный с общим полем',nl:'Gewoon gecombineerd'},
   magnet_method_field_cosmic_magnet:{en:'Combined Cosmic',he:'קוסמי משולב',ru:'Космический с общим полем',nl:'Kosmisch gecombineerd'},
   simulation_settings_help: {en:"Simulation Settings Help", he:"עזרה בהגדרות הסימולציות", ru:"Подсказки в настройках симуляций", nl:"Hulp bij simulatie-instellingen"},
+  simulation_controls_expand: {en:"Show settings",he:"הצגת הגדרות",ru:"Показать настройки",nl:"Instellingen tonen"},
+  simulation_controls_collapse: {en:"Hide settings",he:"הסתרת הגדרות",ru:"Скрыть настройки",nl:"Instellingen verbergen"},
   simulation_intro_label: {en:"About this simulation",he:"על הסימולציה",ru:"О симуляции",nl:"Over deze simulatie"},
   simulation_intro_collapse: {en:"Collapse introduction",he:"מזעור ההסבר",ru:"Свернуть описание",nl:"Uitleg inklappen"},
   technician_group_display: {en:"Display",he:"תצוגה",ru:"Отображение",nl:"Weergave"},

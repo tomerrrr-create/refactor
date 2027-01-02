@@ -2447,7 +2447,7 @@ body.wind-mode .sim-mode-active #btnWind {
 @keyframes tool-slot-reveal { from { opacity: .35; } to { opacity: 1; } }
 
 .wind-settings-note { display:none; text-align:center; color: #b7b2a8; font-size: 12px; line-height: 1.6; }
-.simulation-settings-help[hidden] + .wind-settings-note { display:block; }
+.simulation-settings-help[hidden] ~ .wind-settings-note { display:block; }
 
 /* Breathing mode pickers reuse the control panel's four original symbols. */
 
@@ -3341,10 +3341,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .magnet-anchor-swatch { width:24px; height:24px; padding:0; border:1px solid #ffffff30; border-radius:5px; cursor:pointer; }
 .magnet-anchor-swatch[aria-pressed="true"] { border-color:#17140b; outline:1px solid #f0d796; outline-offset:1px; }
 .magnet-anchor-swatch:focus-visible { outline:2px solid #fff; outline-offset:1px; }
-.magnet-settings-footer { flex:none; padding-top:16px; border-top:1px solid #b28b362c; }
-.magnet-settings-footer > div { display:flex; width:100%; gap:8px; }
-#btnMagnetSettingsSave, #btnMagnetSettingsCancel { flex:1; min-width:0; min-height:44px; padding:8px; border:1px solid #b28b3645; border-radius:8px; background:#121510; color:#c3b99e; font-size:12px; font-weight:500; }
-#btnMagnetSettingsSave { border-color:#d4b865; background:#b28b3624; color:#ffe7a0; }
 .magnet-settings-panel button:focus-visible { outline:2px solid #e3c677; outline-offset:3px; }
 @media (hover:hover) {
     .magnet-limit-button:hover:not(:disabled), #btnMagnetSettingsCancel:hover { border-color:#d4b865; }
@@ -4166,7 +4162,7 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
     line-height:1;
     padding-block-end:18px;
 }
-.simulation-settings-help:not([hidden]) + [data-description] { display:none; }
+.simulation-settings-help:not([hidden]) ~ [data-description] { display:none; }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) form > .simulation-settings-help {
     margin-inline:clamp(12px,4vw,20px);
     margin-block-end:8px;
@@ -4449,3 +4445,105 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
 .simulation-settings-footer > [data-cancel]:hover { background:#4b5563; }
 .simulation-settings-footer > .save-btn:hover { background:#ffe34d; }
 .simulation-settings-footer > :is([data-cancel], .save-btn):focus-visible { outline:2px solid #ffe7a0; outline-offset:2px; }
+
+
+/* Simulation settings share a surface and keep the cycle controls above the disclosure. */
+.simulation-settings-surface {
+    background:#1c1c1c;
+    border:1px solid #806c484d;
+    border-radius:16px;
+}
+.simulation-settings-panel .simulation-settings-header > h2 {
+    color:#f1ece0;
+    font-size:20px;
+    font-weight:600;
+}
+.simulation-settings-panel .simulation-settings-help {
+    border-color:#d6c7a5;
+    border-radius:11px;
+}
+.simulation-settings-disclosure.macro-play-btn {
+    position:static;
+    z-index:auto;
+    flex:none;
+    align-self:center;
+    inset:auto;
+    margin:calc(10px - var(--settings-panel-gap, 0px)) auto 0;
+    transform:none;
+}
+.simulation-settings-disclosure.macro-play-btn:is(:hover, [aria-expanded="true"]) {
+    background:#ffd70019;
+    transform:none;
+}
+.simulation-settings-disclosure:focus-visible { outline:2px solid #ffe7a0; outline-offset:3px; }
+@media (prefers-reduced-motion: reduce) {
+    .simulation-settings-disclosure svg { animation:none; }
+}
+.simulation-settings-panel:not([data-settings-expanded]) > .simulation-settings-disclosure ~ :not(.simulation-settings-footer),
+.simulation-settings-panel:not([data-settings-expanded], [data-settings-dirty]) > .simulation-settings-footer {
+    display:none !important;
+}
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) form.simulation-settings-panel {
+    display:flex;
+    flex-direction:column;
+}
+:is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .simulation-settings-panel >
+    :is(.settings-cycle-selection, .preset-cycle-toolbar, .tree-settings-nav, .simulation-settings-footer) {
+    flex:none;
+}
+@media (min-height:741px) {
+    :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) .simulation-settings-panel > .cracks-settings-body {
+        flex:1 1 auto;
+    }
+}
+
+.simulation-settings-panel :is(.simulation-preset-card, .simulation-rules-card, .pulse-presets-panel,
+    .tuning-fields:not([hidden]), .fluid-presets, .wind-settings-fields, .nudge-speed-settings,
+    .magnet-settings-section, .polyrhythm-block-size, .pulse-engine-panel),
+#treeSettingsDialog .tree-presets,
+#treeSettingsDialog .tree-advanced,
+#cracksSettingsDialog .cracks-presets-panel {
+    border:1px solid #a78c5240;
+    border-radius:11px;
+    background:#24221d;
+}
+.simulation-settings-panel :is(.simulation-preset-card, .simulation-rules-card,
+    .tuning-fields:not([hidden]), .fluid-presets, .wind-settings-fields, .magnet-settings-section),
+#treeSettingsDialog .tree-presets,
+#cracksSettingsDialog .cracks-presets-panel {
+    padding:12px;
+}
+.simulation-settings-panel .tuning-fields:not([hidden]) { margin-block:12px; }
+#treeSettingsDialog .tree-presets { margin:12px 16px 0; }
+.simulation-settings-panel :is(.simulation-preset-heading h3, .simulation-rules-card > h3, .fluid-preset-header h3) {
+    color:#e3c98d;
+}
+.simulation-settings-panel :is(.gol-preset-btn, .gol-chip-btn, .fluid-preset-card, .pulse-presets button),
+#treeSettingsDialog .tree-presets button {
+    border:1px solid #ffffff24;
+    border-radius:7px;
+    background:#2c2c29;
+    color:#eee8d9;
+    box-shadow:none;
+}
+.simulation-settings-panel :is(.gol-preset-btn, .fluid-preset-card, .pulse-presets button),
+#treeSettingsDialog .tree-presets button {
+    min-height:36px;
+    font-size:13px;
+}
+.simulation-settings-panel :is(.gol-preset-btn.active, .gol-chip-btn.active,
+    .fluid-preset-card[aria-pressed="true"], .pulse-presets button[aria-pressed="true"]),
+#treeSettingsDialog .tree-presets button[aria-pressed="true"],
+#treeSettingsDialog .tree-advanced [role="tab"][aria-selected="true"] {
+    border-color:#b99754;
+    background:#4b3b22;
+    color:#ffedc2;
+    box-shadow:none;
+}
+#treeSettingsDialog .tree-advanced .tree-settings-tabs { background:#201e19; border-color:#a78c5240; }
+#treeSettingsDialog .tree-advanced-editor { border-color:#a78c5240; }
+.simulation-settings-footer > [data-reset]:not(.cycle-reset-dot) {
+    margin-inline-end:auto;
+    color:#c8bfa9;
+}
+#magnetSettingsModal .simulation-settings-footer { flex:none; }

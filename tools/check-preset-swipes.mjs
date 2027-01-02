@@ -53,6 +53,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    if(disclosureOnly) await page.evaluate(sim=>presetTest.openSettings(sim),sim);
    else await swipe(button,0,-35);
    await modal.waitFor({state:'visible'});
+   await tap(modal.locator('.simulation-settings-disclosure'));
    assert.deepEqual(await visiblePresets(),primaryPresets);
   }
   async function choosePreset(id){

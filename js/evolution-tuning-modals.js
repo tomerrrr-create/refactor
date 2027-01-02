@@ -72,7 +72,7 @@ export function initializeEvolutionTuningModals(app) {
             </div>` : ''}
             <div class="tuning-fields"></div>
             ${simulation === 'fibonacci' ? '<label data-smart-sources hidden><input type="checkbox" id="fibonacciSmartSources"><span></span></label>' : ''}
-            <footer class="${simulation === 'breathe' ? 'init-settings-actions' : 'simulation-settings-footer'}">
+            <footer class="simulation-settings-footer">
                 <button type="button" class="${simulation === 'breathe' ? '' : 'cycle-reset-dot'}" data-reset></button>
                 <button type="button" data-cancel></button>
                 <button type="submit" class="save-btn"></button>
