@@ -3471,7 +3471,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .geometric-shape { min-width:0; display:grid;  }
 .toolbar-cycle-toggle {
   position:relative; display:grid; place-items:start center;
-  width:100%; min-width:40px; min-height:44px;
+  width:100%; min-width:40px; min-height:24px;
   box-sizing:border-box; padding-block-start:5px;
   border-radius:8px; cursor:pointer;
 }

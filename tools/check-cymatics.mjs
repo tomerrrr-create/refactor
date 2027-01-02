@@ -32,7 +32,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
     const r=b.getBoundingClientRect();
     const membership=b.nextElementSibling.getBoundingClientRect();
     return {name:b.dataset.cymaticsMap,top:r.top,right:r.right,valid:Math.abs(r.width-r.height)<1&&
-      !!b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&membership.height>=44};
+      !!b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&Math.abs(membership.height-24)<=1};
    }),
    resetLeft:maps.querySelector('.cycle-reset-dot').getBoundingClientRect().left
   };
@@ -141,7 +141,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert(await mark('interference').isEnabled(),'Interference can be parked');
   assert(await dialog.locator('.toolbar-cycle-toggle:visible').evaluateAll(labels=>labels.every(label=>{
    const box=label.getBoundingClientRect(),button=label.previousElementSibling.getBoundingClientRect();
-   return box.width>=44&&box.height>=44&&box.top>=button.bottom;
+   return box.width>=44&&Math.abs(box.height-24)<=1&&box.top>=button.bottom;
   })));
   await mark('clouds').check();await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
   await tap(page.locator('#btnPlayPauseLife'));await openSettings();

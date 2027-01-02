@@ -311,7 +311,7 @@ try {
                     };
                 }));
                 assert(geometry.every(({width,expectedWidth,color,expectedColor,targetHeight,targetWidth,centerOffset,belowIcon,alignItems,markerGap})=>
-                    width === expectedWidth && color === expectedColor && targetHeight >= 44 && targetWidth >= 40
+                    width === expectedWidth && color === expectedColor && Math.abs(targetHeight-24)<=1 && targetWidth >= 40
                     && centerOffset <= 1 && belowIcon >= -1 && alignItems === 'start' && markerGap >= 3 && markerGap <= 7
                 ),key+' has aligned dots and full-size targets: '+JSON.stringify(geometry));
                 const checkPaintedDot = async index => {
@@ -337,7 +337,7 @@ try {
                 const index = current === -1 ? 0 : current;
                 const selected = () => dialog.locator('[data-settings-cycle-intro] button[aria-pressed=true]').evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-label')));
                 const active = await selected();
-                if (touch) await tap(marks.nth(index));
+                if (touch) await marks.nth(index).tap({position:{x:3,y:20}});
                 else await marks.nth(index).press('Space');
                 const draft = await read();
                 assert.equal(draft[index],!defaults[index],key);
