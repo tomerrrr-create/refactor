@@ -151,7 +151,8 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    const afterEdit=(await state())[key].slots[0][field];
    assert.equal(afterEdit.includes(value), !beforeEdit.includes(value),'Rules edits still save from the new card');
    await open();
-   const reset=modal.locator('.cycle-reset-dot');
+   const reset=footer.locator('.cycle-reset-dot');
+   assert.equal(await modal.locator('.preset-cycle-toolbar .cycle-reset-dot').count(),0);
    if(sim==='gameOfLife'){
     const switches=await footerSwitches.all();
     const beforeToggle=await Promise.all(switches.map(control=>control.getAttribute('aria-checked')));

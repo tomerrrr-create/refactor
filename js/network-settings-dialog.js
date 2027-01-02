@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { LUMINANCE_SORT_ICON } from './colors.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import {
@@ -26,8 +26,8 @@ export function createNetworkSettingsDialog({ getRules, saveRules, iconButton, g
                 <button type="button" id="network-${key}-increase">+</button>
             </div>
         </div>`).join('')}
-        <footer>
-            <button type="button" data-reset></button>
+        <footer class="simulation-settings-footer">
+            <button type="button" class="cycle-reset-dot" data-reset></button>
             <button type="button" data-cancel></button>
             <button type="submit" class="save-btn"></button>
         </footer>
@@ -79,7 +79,7 @@ export function createNetworkSettingsDialog({ getRules, saveRules, iconButton, g
         increase.onclick = () => step(1);
     }
 
-    const reset = moveSettingsResetDot(dialog.querySelector('[data-reset]'), dialog.querySelector('.preset-cycle-toolbar'));
+    const reset = dialog.querySelector('[data-reset]');
     function render() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('help_network');

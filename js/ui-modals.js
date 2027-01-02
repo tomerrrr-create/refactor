@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { LINE_GRAVITY_MODES } from './gravity-cycle.js';
 import { createColorOrderGuide } from './color-order-guide.js';
 import {MAGNET_METHODS,isCombinedMagnetMode} from './magnet-modes.js';
@@ -524,6 +524,7 @@ updateActiveChiPresetButton();
         chiCycleMembership = bindPresetCycleEditor({
             ...presetCycleDefinition('sandpile'),
             toolbar: document.getElementById('chiCycleToolbar'),
+            reset: document.getElementById('btnChiSettingsReset'),
             defaults: defaultChiCycle.slots, defaultSources: defaultChiCycle.sources,
             disableResetAtDefaults: true, resetLabel: 'settings_reset_all',
             readRules: readChiCycleRules, writeRules: writeChiCycleRules,
@@ -1386,6 +1387,7 @@ updateActivePresetButton();
     golCycleMembership = bindPresetCycleEditor({
         ...presetCycleDefinition('gameOfLife'),
         toolbar: document.getElementById('golCycleToolbar'),
+        reset: document.getElementById('btnGolSettingsReset'),
         defaults: factory.slots, defaultSources: factory.sources,
         disableResetAtDefaults: true, resetLabel: 'settings_reset_all',
         hasAdditionalResetChanges: () => golGeneticsDraft !== factory.genetics || golDeadColorDraft !== factory.deadColor,
@@ -1500,10 +1502,6 @@ function openContourSettingsModal() {
     app.dom.btnContourSettingsSave.textContent = app.getText('gs_modal_save_close'); // Re-use "Save & Close"
 
     // 2. Get current rules and set UI elements
-    if (!app.dom.btnContourSettingsReset.classList.contains('cycle-reset-dot')) {
-        moveSettingsResetDot(app.dom.btnContourSettingsReset,
-            app.dom.contourSettingsModal.querySelector('.preset-cycle-toolbar'));
-    }
     populateContourSettings(app.getContourRules());
 
     // 3. Show the modal

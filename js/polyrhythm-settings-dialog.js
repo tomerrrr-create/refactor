@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { POLYRHYTHM_PRESETS, POLYRHYTHM_CYCLE, POLYRHYTHM_PALETTE_TONES, POLYRHYTHM_MAX_BEATS,
@@ -84,7 +84,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
                 </details>
             </div>
         </details>
-        <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
+        <footer class="simulation-settings-footer"><button type="button" class="cycle-reset-dot" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
     </form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form');
@@ -144,7 +144,7 @@ export function createPolyrhythmSettingsDialog({getCycle,saveCycle,iconButton,ge
         return button;
     });
     toolbar.append(...POLYRHYTHM_CYCLE.map(position=>slotButtons[position].parentElement));
-    moveSettingsResetDot(resetButton, toolbar);
+
     function updateCycleMembership() {
         const count=visibleModes.filter(position=>cycleChecks[position].checked).length;
         cycleChecks.forEach((checkbox,position)=>{

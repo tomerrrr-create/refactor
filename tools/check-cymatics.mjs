@@ -34,14 +34,14 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
     return {name:b.dataset.cymaticsMap,top:r.top,right:r.right,valid:Math.abs(r.width-r.height)<1&&
       !!b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&Math.abs(membership.height-24)<=1};
    }),
-   resetLeft:maps.querySelector('.cycle-reset-dot').getBoundingClientRect().left
+   resetInFooter:Boolean(d.querySelector('footer .cycle-reset-dot'))
   };
  });
  assert.equal(layout.focus,'cymaticsSettingsTitle');assert(layout.ordered&&!layout.overflow&&layout.selectedName);
  assert(layout.maps.every(map=>map.valid),'labeled map symbols and membership targets sit above the introduction');
  if(process.env.CYMATICS_LAYOUT_ONLY){
   assert.deepEqual(layout.maps.map(map=>map.name),['circular','cosmic','interference','heart']);
-  assert(layout.maps.every(map=>Math.abs(map.top-layout.maps[0].top)<1&&map.right<=layout.resetLeft),'four modes share one row with Reset on the right');
+  assert(layout.maps.every(map=>Math.abs(map.top-layout.maps[0].top)<1) && layout.resetInFooter,'four modes share one row and Reset sits in the footer');
  }else assert.equal(layout.maps.length,7);
  if(!resonanceDragChecked){resonanceDragChecked=true;const input=dialog.locator('#cymaticsFrequency');await input.scrollIntoViewIfNeeded();const r=await input.boundingBox(),value=await input.inputValue(),saved=(await state()).rules,x=r.x+r.width*.85,y=r.y+r.height/2;
   if(config.width<600){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width*.6,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}

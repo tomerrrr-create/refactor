@@ -206,7 +206,7 @@ try {
                 await auto.setChecked(false);
                 assert(await growth.locator('[data-step="1"]').isEnabled());
                 await dialog.evaluate(el=>{el.scrollTop=el.scrollHeight;});
-                assert(await fields.last().evaluate(el=>el.getBoundingClientRect().bottom<=el.closest('form').querySelector('.init-settings-actions').getBoundingClientRect().top+1));
+                assert(await fields.last().evaluate(el=>el.getBoundingClientRect().bottom<=el.closest('form').querySelector('.simulation-settings-footer').getBoundingClientRect().top+1));
                 await tap(save);
                 await dialog.waitFor({state:'hidden'});
             }
@@ -388,8 +388,8 @@ try {
             assert.equal(await orb.locator('[data-settings-cycle-intro] + .simulation-settings-help').count(),1);
             await tap(orb.locator('#btnSpiralSettingsCancel'));
             const cases = [
-                ['gameOfLife','#gameOfLifeSettingsModal','#btnGolPresetMaze, #btnGolPresetSpace','#golCycleToolbar [data-cycle-slot="1"]','#btnGolSettingsSave'],
-                ['sandpile','#chiFlowSettingsModal','#btnChiPresetCrystals','#chiCycleToolbar [data-cycle-slot="1"]','#btnChiSettingsSave'],
+                ['gameOfLife','#gameOfLifeSettingsModal','#btnGolPresetHarmonic','#golCycleToolbar [data-cycle-slot="1"]','#btnGolSettingsSave'],
+                ['sandpile','#chiFlowSettingsModal','#btnChiPresetElectric','#chiCycleToolbar [data-cycle-slot="1"]','#btnChiSettingsSave'],
                 ['erosion','#erosionSettingsDialog','#erosionEvents','[data-erosion-mode="channels-solid"]'],
                 ['cymatics','#cymaticsSettingsDialog','#cymaticsStrength','[data-cymatics-map="interference"]'],
                 ['polyrhythm','#polyrhythmSettingsDialog','[name="disableShift"]','.polyrhythm-cycle-item:visible .cycle-slot-button'],
@@ -406,7 +406,8 @@ try {
                 ['dla','#dlaTuningDialog','#dlaTuning_batchSize','[data-mode="no-genetics"]'],
                 ['contourAction','#contourSettingsModal','#contourSensitivitySlider',null,'#btnContourSettingsSave'],
                 ['apollonian','#fibonacciTuningDialog','#fibonacciTuning_colorAdvance'],
-                ['voronoi','#fibonacciTuningDialog','#fibonacciTuning_colorAdvance']
+                ['voronoi','#fibonacciTuningDialog','#fibonacciTuning_colorAdvance'],
+                ['pulseSparks','#pulseSettingsDialog','#pulse-emission-cooldown']
             ];
             const failures = [];
             for (const [key,id,control,other,save = '[type=submit]'] of cases) {
@@ -418,12 +419,21 @@ try {
                     assert.equal(await dot.count(),1,key);
                     assert(await dot.evaluate(button => {
                         const bounds = button.getBoundingClientRect();
-                        const group = button.parentElement;
-                        const icons = [...group.querySelectorAll('button:not(.cycle-reset-dot), .settings-cycle-mark')].filter(icon => icon.getClientRects().length);
-                        return bounds.width >= 38 && bounds.height >= 43 && group.scrollWidth <= group.clientWidth + 1
-                            && icons.every(icon => icon.getBoundingClientRect().right <= bounds.left + 1);
-                    }),key+' reset fits the toolbar and has a full touch target');
-                    assert.equal(await dot.getAttribute('aria-label'),translations.settings_reset_all[lang],key);
+                        const footer = button.closest('.simulation-settings-footer');
+                        if (!footer) return false;
+                        const save = footer.querySelector('.save-btn');
+                        const cancel = footer.querySelector('[data-cancel]');
+                        const {left, right} = footer.getBoundingClientRect();
+                        const ltr = getComputedStyle(footer).direction === 'ltr';
+                        const cancelBounds = cancel.getBoundingClientRect();
+                        return bounds.width >= 38 && bounds.height >= 43 && footer.scrollWidth <= footer.clientWidth + 1
+                            && bounds.left >= left - 1 && bounds.right <= right + 1
+                            && (ltr ? bounds.right <= cancelBounds.left : bounds.left >= cancelBounds.right)
+                            && getComputedStyle(save).backgroundColor === 'rgb(255, 215, 0)'
+                            && getComputedStyle(cancel).backgroundColor === 'rgb(55, 65, 81)';
+                    }),key+' reset and actions fit the shared footer');
+                    assert.equal(await dialog.locator('[data-settings-cycle-intro] .cycle-reset-dot').count(),0,key);
+                    assert.equal(await dot.getAttribute('aria-label'),translations[key==='pulseSparks'?'pulse_reset_all_presets':'settings_reset_all'][lang],key);
                     if (resetPositionOnly) {
                         await tap(dialog.locator('.simulation-settings-close'));
                         await dialog.waitFor({state:'hidden'});
@@ -609,11 +619,11 @@ try {
                 const currentHelp = () => note.getAttribute('data-simulation-settings-help');
                 if (['turing','contourAction'].includes(key)) {
                     assert.equal(await row.locator('svg').count(),1);
-                    assert.equal(await row.locator('button').count(),key==='contourAction'?1:0);
+                    assert.equal(await row.locator('button').count(),0);
                 }
                 if (key==='ink') {
                     assert.equal(await row.locator('[data-cycle-preset]').count(),3);
-                    assert.equal(await row.locator('.cycle-reset-dot').count(),1);
+                    assert.equal(await dialog.locator('footer .cycle-reset-dot').count(),1);
                     assert.equal(await dialog.locator('[data-preset]').count(),5);
                     await choose('[data-cycle-preset=thick]');
                     assert.equal(await currentHelp(),'ink-thick');
@@ -734,12 +744,12 @@ try {
                 } else {
                     if (['octagonal','pinwheel-map'].includes(key)) {
                         assert.equal(await cycle.locator('[data-mode]').count(),3);
-                        assert.equal(await cycle.locator('.cycle-reset-dot').count(),1);
+                        assert.equal(await form.locator('footer .cycle-reset-dot').count(),1);
                         await checkSteppers();
                     } else {
                         assert.equal(await cycle.locator('svg').count(),1);
                         assert.equal(await cycle.locator('[data-mode]').count(),0);
-                        assert.equal(await cycle.locator('.cycle-reset-dot').count(),1);
+                        assert.equal(await form.locator('footer .cycle-reset-dot').count(),1);
                     }
                     if (key==='apollonian' || key==='voronoi') {
                         await checkSteppers();
@@ -837,7 +847,7 @@ try {
                 assert.equal(await slot.nth(1).getAttribute('aria-pressed'), 'true');
                 assert.equal(await after.getAttribute('src'), firstSample);
                 assert.equal(await note.locator('p').count(), 1, key+' intro contains only the original copy');
-                const resetStyle = await toolbar.locator('.cycle-reset-dot').evaluate(button=>{
+                const resetStyle = await page.locator('.simulation-settings-footer:visible .cycle-reset-dot').evaluate(button=>{
                     const dot = getComputedStyle(button, '::before');
                     return [dot.content, dot.width, dot.height, dot.borderRadius, dot.backgroundColor,
                         button.disabled ? 'rgb(117, 96, 51)' : 'rgb(213, 170, 72)'];
@@ -873,8 +883,8 @@ try {
                     },
                     network:async () => {
                         assert.equal(await toolbar.locator('svg.network-spatial-icon').count(),1);
-                        assert.equal(await toolbar.locator('button').count(),1);
-                        assert.equal(await toolbar.locator('.cycle-reset-dot').count(),1);
+                        assert.equal(await toolbar.locator('button').count(),0);
+                        assert.equal(await panel.locator('footer .cycle-reset-dot').count(),1);
                         const mode = before.settings === 'luminance' ? 'auto' : 'luminance';
                         await tap(panel.locator(`[data-network-background="${mode}"]`));
                         return mode;

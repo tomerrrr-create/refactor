@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 export const WIND_SETTINGS_KEY = 'colorGridWindSettingsV1';
@@ -91,7 +91,7 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
         </section>
         <p class="wind-settings-note"></p>
         <div class="wind-settings-fields"></div>
-        <div class="init-settings-actions"><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></div></form>`;
+        <footer class="simulation-settings-footer"><button type="button" class="cycle-reset-dot" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer></form>`;
     document.body.append(dialog);
     let draft = null;
     const modeGroup = dialog.querySelector('#windModeButtons');
@@ -102,7 +102,7 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
         button.addEventListener('click', () => { if (draft) { draft = selectWindMode(draft, mode); render(); } });
         modeGroup.append(button);
     }
-    const reset = moveSettingsResetDot(dialog.querySelector('[data-reset]'), modeGroup);
+    const reset = dialog.querySelector('[data-reset]');
     const fields = new Map();
     for (const [field, min, max, step] of [['speed', .25, 3, .25], ['range', .15, 1, .05], ['colorSpan', .25, 3, .25], ['strength', .25, 3, .25], ['trail']]) {
         const row = document.createElement('div'); row.className = 'wind-settings-field';

@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { onLanguageChange } from './i18n.js';
 import { CRYSTAL_PATHS_ICON_PATH, INITIAL_CRACKS_GROWTH, CRACKS_GROWTH_PRESETS, getCracksPresetId, DEFAULT_CRACKS_MATERIAL, validateCracksMaterial, validateCracksGrowth, validateCracksArea } from './cracks-settings.js';
@@ -54,7 +54,7 @@ export function createCracksSettingsDialog(app) {
           ${stepperMarkup(materialControl)}
         </section>
       </div>
-      <footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer>
+      <footer class="simulation-settings-footer simulation-settings-footer--inset"><button type="button" class="cycle-reset-dot" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
     </form>`;
     const areaOptions = dialog.querySelector('.cracks-area-options');
     const areaButtons = [...areaOptions.querySelectorAll('[data-cracks-area]')];
@@ -83,7 +83,7 @@ export function createCracksSettingsDialog(app) {
         }
         return {control, output, label, decrease, increase};
     });
-    const reset = moveSettingsResetDot(dialog.querySelector('[data-reset]'), areaOptions);
+    const reset = dialog.querySelector('[data-reset]');
     function render(){
         dialog.dir=app.getCurrentLang()==='he'?'rtl':'ltr';
         dialog.querySelector('h2').textContent=app.getText('cracks_settings_title');

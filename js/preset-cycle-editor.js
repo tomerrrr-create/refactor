@@ -52,21 +52,18 @@ export function createCycleEditorDraft(state, defaults = state.slots, defaultSou
     };
 }
 
-export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, defaults = state.slots, defaultSources = state.sources, readRules, writeRules, save, getText, renderSlotIcon, disableResetAtDefaults = false,
+export function bindPresetCycleEditor({ toolbar, reset, presets, iconButton, state, defaults = state.slots, defaultSources = state.sources, readRules, writeRules, save, getText, renderSlotIcon, disableResetAtDefaults = false,
     hasAdditionalResetChanges = () => false, onResetClick = () => {}, resetLabel = 'cycle_reset' }) {
     const draft = createCycleEditorDraft(state, defaults, defaultSources);
     const defaultSignatures = disableResetAtDefaults ? defaults.map(comparableRules) : null;
     toolbar.replaceChildren();
     const buttons = [];
     function refresh() {
-        const reset = toolbar.querySelector('.cycle-reset-dot');
-        if (reset) {
-            reset.title = getText(resetLabel);
-            reset.setAttribute('aria-label', reset.title);
-            if (defaultSignatures) {
-                reset.disabled = !hasAdditionalResetChanges() && draft.slots.every((rules, index) =>
-                    draft.sources[index] === defaultSources[index] && comparableRules(rules) === defaultSignatures[index]);
-            }
+        reset.title = getText(resetLabel);
+        reset.setAttribute('aria-label', reset.title);
+        if (defaultSignatures) {
+            reset.disabled = !hasAdditionalResetChanges() && draft.slots.every((rules, index) =>
+                draft.sources[index] === defaultSources[index] && comparableRules(rules) === defaultSignatures[index]);
         }
         buttons.forEach((button, index) => {
             button.setAttribute('aria-pressed', String(draft.index === index));
@@ -104,22 +101,15 @@ export function bindPresetCycleEditor({ toolbar, presets, iconButton, state, def
         buttons.push(button);
         toolbar.append(button);
     }
-    const reset = document.createElement('button');
-    reset.type = 'button';
-    reset.className = 'cycle-reset-dot';
-    function resetCycle() {
+    reset.onclick = () => {
+        onResetClick();
         draft.reset();
         writeRules(cloneCycleRules(draft.slots[draft.index]), draft.sources[draft.index]);
         refresh();
-    }
-    reset.onclick = () => {
-        onResetClick();
-        resetCycle();
     };
-    toolbar.append(reset);
     refresh();
     return {
-        refresh, selectPreset, reset: resetCycle,
+        refresh, selectPreset,
         updateRules() {
             draft.assign(readRules(), draft.sources[draft.index]);
             refresh();

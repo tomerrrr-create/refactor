@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot } from './settings-reset-dot.js';
+import { renderSettingsResetDot } from './settings-reset-dot.js';
 import { defaultTreeRulesForMode, treeControlsForMode, treePresetsForMode, validateTreeRules } from './tree-settings.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import { setSimulationSettingsHelp } from './simulation-settings-help.js';
@@ -35,7 +35,7 @@ export function createTreeSettingsDialog({
         <div class="tree-settings-nav"><div class="tree-presets" role="group" hidden></div><div class="tree-settings-tabs" role="tablist">${tabs}</div></div>
         <details class="tree-advanced" hidden><summary></summary><div class="tree-advanced-editor"></div></details>
         <div class="cracks-settings-body">${panels}</div>
-        <footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer>
+        <footer class="simulation-settings-footer simulation-settings-footer--inset"><button type="button" class="cycle-reset-dot" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
     </form>`;
     document.body.append(dialog);
     const presetGroup = dialog.querySelector('.tree-presets');
@@ -289,7 +289,7 @@ export function createTreeSettingsDialog({
             editedModes.clear();
             cycleModes = [...new Set([...getModes(), currentMode()])];
             cycleToolbar.replaceChildren(...cycleModes.map(createModeButton));
-            moveSettingsResetDot(reset, cycleToolbar);
+
             renderMode();
             dialog.showModal();
             tablist.scrollTop = body.scrollTop = 0;

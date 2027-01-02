@@ -40,7 +40,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
      <section class="pulse-control-group" aria-labelledby="pulseBehaviorTitle"><h3 id="pulseBehaviorTitle"></h3></section>
     </div>
    </details>
-   <footer><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
+   <footer class="simulation-settings-footer"><button type="button" class="cycle-reset-dot" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
   </form>`;
  document.body.append(dialog);
  const defaultControlSlots = createPulseControlPresets().slots;
@@ -309,7 +309,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
   enginePanel.querySelector('summary').textContent=getText('pulse_engine_tuning');
   controlGroupTitle.textContent=getText('pulse_behavior');
   refreshControls();
-  for(const [selector,key] of [['[data-reset]','evolution_reset_default'],['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
+  for(const [selector,key] of [['[data-cancel]','gs_modal_cancel'],['[type=submit]','gs_modal_save_close'],['[data-collisions] legend','pulse_collision_steps'],['[data-preset-section] legend','evolution_presets'],['[data-sources] legend','pulse_sources']])dialog.querySelector(selector).textContent=getText(key);
   updatePresetButtons();
   const sourceMask=PULSE_SOURCE_MASKS[draft.sourceMode];
   for(const {button,mode,bit} of sourceButtons){
@@ -321,13 +321,6 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
  const close=()=>dialog.close();
  dialog.querySelector('[data-close]').onclick=close;
  dialog.querySelector('[data-cancel]').onclick=close;
- function resetPresets(){
-  presetCopies={};
-  slotControls={...defaultBehavior};
-  controlPresets.index=matchesControlPreset(slotControls,controlPresets.slots[0]) ? 0 : null;
-  editor.reset();
- }
- dialog.querySelector('[data-reset]').onclick=resetPresets;
  dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
  dialog.querySelector('form').onsubmit=event=>{
   event.preventDefault();
@@ -345,7 +338,7 @@ export function createPulseSettingsDialog({getCycle,getBehavior,getControlPreset
    presetCopies=structuredClone(cycle.presets??{});
    loadSlot(structuredClone(cycle.slots[cycle.index]),cycle.sources[cycle.index]);
    editor=bindPresetCycleEditor({
-    toolbar,presets:presetButtons,iconButton,getText,
+    toolbar,reset:dialog.querySelector('[data-reset]'),presets:presetButtons,iconButton,getText,
     state:{...cycle,yoursRules:draft},
     defaults:defaultCycle.slots,
     defaultSources:PULSE_PRESET_CYCLE,

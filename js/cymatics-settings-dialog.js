@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { RESONANCE_MAPS } from './vortices-modes.js';
 import { DEFAULT_RESONANCE_CYCLE } from './resonance-cycle.js';
 import { focusSettingsHeading } from './dialog-focus.js';
@@ -20,7 +20,7 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
         </section>
         <div class="cymatics-phase"><label for="cymaticsPhaseMotion"><input id="cymaticsPhaseMotion" type="checkbox"><span></span></label></div>
       </div>
-      <footer class="cracks-settings-actions"><button type="button" data-cancel></button><button type="submit" class="save-btn"></button><button type="button" data-reset></button></footer>
+      <footer class="simulation-settings-footer simulation-settings-footer--inset"><button type="button" class="cycle-reset-dot" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></footer>
     </form>`;
     document.body.append(dialog);let draft=null,draftFrequencies=null,draftStrengths=null,allowedMaps=[],trigger=null;
     let cycleDraft=null,rulesChanged=false;
@@ -46,7 +46,7 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
             render();
         });
     }
-    const reset=moveSettingsResetDot(dialog.querySelector('[data-reset]'), maps);
+    const reset=dialog.querySelector('[data-reset]');
     frequency.addEventListener('input',()=>{rulesChanged=true;draft.frequency=Math.round(20*Math.pow(1000,Number(frequency.value)/1000));draftFrequencies=rememberCymaticsFrequency(draftFrequencies,draft);render();});
     const motion=dialog.querySelector('#cymaticsPhaseMotion');
     motion.addEventListener('change',()=>{rulesChanged=true;draft.phaseMotion=motion.checked;render();});

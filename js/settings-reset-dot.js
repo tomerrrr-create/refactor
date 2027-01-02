@@ -8,20 +8,6 @@ export function settingsMatch(value, defaults) {
         && keys.every(key => Object.hasOwn(value, key) && settingsMatch(value[key], defaults[key]));
 }
 
-export function moveSettingsResetDot(button, toolbar) {
-    button.classList.add('cycle-reset-dot');
-    button.replaceChildren();
-    button.removeAttribute('data-debug-text');
-    if (toolbar.getAttribute('aria-hidden') === 'true') {
-        for (const child of toolbar.children) {
-            if (child !== button) child.setAttribute('aria-hidden', 'true');
-        }
-        toolbar.removeAttribute('aria-hidden');
-    }
-    toolbar.append(button);
-    return button;
-}
-
 export function renderSettingsResetDot(button, getText, atDefaults) {
     const label = getText('settings_reset_all');
     button.title = label;

@@ -36,7 +36,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  const mode=()=>page.evaluate(()=>geneticsTest.mode()),state=()=>page.evaluate(()=>geneticsTest.state());
  const open=async()=>{await page.evaluate(()=>geneticsTest.open());await page.locator('#btnGolGenetics').waitFor({state:'visible'});await page.waitForFunction(()=>document.getElementById('gameOfLifeSettingsModal').classList.contains('modal-visible'));};
  const dot=page.locator('#btnGolGenetics');
- const resetDot=page.locator('#golCycleToolbar .cycle-reset-dot');
+ const resetDot=page.locator('#golColorOptions .cycle-reset-dot');
  const close=async()=>{await page.locator('#btnGolSettingsCancel').click();await page.waitForTimeout(350);};
  const save=async()=>{await page.locator('#btnGolSettingsSave').click();await page.waitForTimeout(350);};
  const load=async text=>{await page.locator('#projectFileInput').setInputFiles({name:'genetics.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await page.waitForFunction(()=>document.getElementById('macroOverlay').classList.contains('active'));await page.locator('#btnMacroPlay').click();await page.waitForFunction(()=>!geneticsTest.state().loaded,{timeout:20000});};
@@ -46,11 +46,11 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
   const toolbar=modal.querySelector('#golCycleToolbar');
   const footer=modal.querySelector('#golColorOptions').parentElement;
   const box=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
-  const color=footer.querySelector('#btnGolGenetics'),dead=footer.querySelector('#btnGolDeadColor'),reset=toolbar.querySelector('.cycle-reset-dot');
+  const color=footer.querySelector('#btnGolGenetics'),dead=footer.querySelector('#btnGolDeadColor'),reset=footer.querySelector('.cycle-reset-dot');
   return {footer:box(footer),color:box(color),dead:box(dead),reset:box(reset),slots:[...toolbar.querySelectorAll('.cycle-slot-button')].map(box),
    colorDot:getComputedStyle(color,'::before').width,resetDot:getComputedStyle(reset,'::before').width,overflow:toolbar.scrollWidth>toolbar.clientWidth};
  });
- assert.equal(geometry.slots.length,3);assert(!geometry.overflow);assert(geometry.reset.left>geometry.slots[2].right);
+ assert.equal(geometry.slots.length,3);assert(!geometry.overflow);assert(geometry.reset.top>=geometry.footer.top && geometry.reset.bottom<=geometry.footer.bottom);
  for(const control of [geometry.color,geometry.dead]) {
   assert(control.top>=geometry.footer.top && control.bottom<=geometry.footer.bottom,'both color settings are in the footer');
  }

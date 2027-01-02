@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { COLOR_VORTICES_CYCLE, FLUID_PRESETS, createFluidPresetPicker, fluidPresetCopy, matchingFluidPreset } from './fluid-presets.js';
 import { createSettingsRangeStepper } from './settings-range-stepper.js';
 import { focusSettingsHeading } from './dialog-focus.js';
@@ -18,8 +18,8 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
             </section>
             <p data-description></p>
             <div data-ink-controls></div>
-            <footer>
-                <button type="button" data-reset></button>
+            <footer class="simulation-settings-footer">
+                <button type="button" class="cycle-reset-dot" data-reset></button>
                 <button type="button" data-cancel></button>
                 <button type="submit" class="save-btn"></button>
             </footer>
@@ -67,7 +67,7 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
         cycle.append(button);
     }
 
-    const reset = moveSettingsResetDot(dialog.querySelector('[data-reset]'), cycle);
+    const reset = dialog.querySelector('[data-reset]');
     function render() {
         dialog.dir = getLang() === 'he' ? 'rtl' : 'ltr';
         dialog.querySelector('h2').textContent = getText('help_ink');

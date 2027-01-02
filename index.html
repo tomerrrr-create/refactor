@@ -1381,16 +1381,15 @@
           </div>
         </div>
       </section>
-      <div class="flex justify-between items-center gap-2 mt-4 border-t border-gray-700 pt-4">
-        <div id="golColorOptions" class="flex items-center">
+      <footer class="simulation-settings-footer">
+        <div id="golColorOptions" class="simulation-settings-tools">
+          <button id="btnGolSettingsReset" type="button" class="cycle-reset-dot"></button>
           <button id="btnGolGenetics" type="button" class="gol-genetics-dot" role="switch" aria-checked="false"></button>
           <button id="btnGolDeadColor" type="button" class="gol-genetics-dot gol-dead-color" role="switch" aria-checked="false"></button>
         </div>
-        <div class="flex gap-4">
-          <button id="btnGolSettingsCancel" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg" data-debug-text="evolution_cancel">Cancel</button>
-          <button id="btnGolSettingsSave" class="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-4 rounded-lg" style="background-color: var(--gold);" data-debug-text="evolution_save_close">Save & Close</button>
-        </div>
-      </div>
+        <button id="btnGolSettingsCancel" type="button" data-cancel data-debug-text="evolution_cancel">Cancel</button>
+        <button id="btnGolSettingsSave" type="button" class="save-btn" data-debug-text="evolution_save_close">Save & Close</button>
+      </footer>
     </div>
   </div>
 
@@ -1594,13 +1593,11 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap justify-between items-center gap-3 mt-4 border-t border-gray-700 pt-4">
-        <button type="button" id="btnContourSettingsReset" class="text-gray-400 hover:text-white text-sm" data-debug-text="evolution_reset_default">Reset to Default</button>
-         <div class="flex gap-4">
-          <button id="btnContourSettingsCancel" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg"></button>
-          <button id="btnContourSettingsSave" class="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-4 rounded-lg" style="background-color: var(--gold);"></button>
-        </div>
-      </div>
+      <footer class="simulation-settings-footer">
+        <button type="button" id="btnContourSettingsReset" class="cycle-reset-dot"></button>
+        <button id="btnContourSettingsCancel" type="button" data-cancel></button>
+        <button id="btnContourSettingsSave" type="button" class="save-btn"></button>
+      </footer>
     </div>
   </div>
   <script type="module" src="js/ui-modals.js"></script>
@@ -1670,12 +1667,11 @@
         <div class="relative h-4 text-xs text-gray-400" aria-hidden="true"><span class="absolute left-0" dir="ltr">×0.5</span><span class="absolute" id="chiReachAutoTick" style="left:50%;transform:translateX(-50%)">Auto</span><span class="absolute right-0" dir="ltr">×4</span></div>
       </div>
     </section>
-    <div class="flex justify-end items-center mt-4 border-t border-gray-700 pt-4">
-      <div class="flex gap-4">
-        <button id="btnChiSettingsCancel" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg" data-debug-text="evolution_cancel">Cancel</button>
-        <button id="btnChiSettingsSave" class="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-4 rounded-lg" style="background-color: var(--gold);" data-debug-text="evolution_save_close">Save & Close</button>
-      </div>
-    </div>
+    <footer class="simulation-settings-footer">
+      <button id="btnChiSettingsReset" type="button" class="cycle-reset-dot"></button>
+      <button id="btnChiSettingsCancel" type="button" data-cancel data-debug-text="evolution_cancel">Cancel</button>
+      <button id="btnChiSettingsSave" type="button" class="save-btn" data-debug-text="evolution_save_close">Save & Close</button>
+    </footer>
     
   </div>
 </div>
@@ -1795,7 +1791,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15 L12 9 L18 15"/></svg>
       </button>
     </div>
-      <button type="button" id="btnErosionReset" class="cycle-reset-dot"></button>
     </div>
     </section>
     <section id="erosionEventsSettings">
@@ -1804,10 +1799,11 @@
       <div class="erosion-events-row"><input id="erosionEvents" type="range" min="0" max="5" step="1"></div>
       <div class="erosion-pace-stops" aria-hidden="true"><span>I</span><span>II</span><span>III</span><span>IV</span><span>V</span></div>
     </section>
-    <div class="init-settings-actions">
-      <button type="button" id="btnErosionCancel" class="init-reset" data-erosion-text="evolution_cancel"></button>
-      <button type="submit" id="btnErosionSave" class="init-save" data-erosion-text="evolution_save_close"></button>
-    </div>
+    <footer class="simulation-settings-footer">
+      <button type="button" id="btnErosionReset" class="cycle-reset-dot"></button>
+      <button type="button" id="btnErosionCancel" data-cancel data-erosion-text="evolution_cancel"></button>
+      <button type="submit" id="btnErosionSave" class="save-btn" data-erosion-text="evolution_save_close"></button>
+    </footer>
   </form>
 </dialog>
 <script type="module" src="js/app.js"></script>

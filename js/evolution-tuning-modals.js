@@ -1,4 +1,4 @@
-import { moveSettingsResetDot, renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
+import { renderSettingsResetDot, settingsMatch } from './settings-reset-dot.js';
 import { INITIAL_OIL_RULES } from './simulations/oil.js';
 import { createOilSettingsFields } from './oil-settings-dialog.js';
 import { TESSELLATION_MODES } from './evolution-drawer-settings.js';
@@ -72,7 +72,11 @@ export function initializeEvolutionTuningModals(app) {
             </div>` : ''}
             <div class="tuning-fields"></div>
             ${simulation === 'fibonacci' ? '<label data-smart-sources hidden><input type="checkbox" id="fibonacciSmartSources"><span></span></label>' : ''}
-            <div class="init-settings-actions"><button type="button" data-reset></button><button type="button" data-cancel></button><button type="submit" class="save-btn"></button></div>
+            <footer class="${simulation === 'breathe' ? 'init-settings-actions' : 'simulation-settings-footer'}">
+                <button type="button" class="${simulation === 'breathe' ? '' : 'cycle-reset-dot'}" data-reset></button>
+                <button type="button" data-cancel></button>
+                <button type="submit" class="save-btn"></button>
+            </footer>
         </form>`;
         document.body.append(dialog);
         let draft = null, mode;
@@ -279,7 +283,7 @@ export function initializeEvolutionTuningModals(app) {
             button.addEventListener('click', () => { mode = value; render(); });
             modeGroup.append(button);
         }
-        if (usesResetDot) moveSettingsResetDot(reset, modeGroup);
+
         modeGroup.hidden = !patterns && !definition.modes;
         for (const field of definition.fields) {
             const row = document.createElement('div'); row.className = 'tuning-field';
@@ -399,7 +403,7 @@ export function initializeEvolutionTuningModals(app) {
                     patternOptions.set(id, button);
                     modeGroup.append(button);
                 }
-                moveSettingsResetDot(reset, modeGroup);
+
             }
             const headingIcon = dialog.querySelector('.tuning-heading-icon');
             if (headingIcon) {

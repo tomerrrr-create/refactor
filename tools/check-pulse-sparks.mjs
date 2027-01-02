@@ -123,7 +123,7 @@ try {
    assert(!await details.locator('[data-pulse-source="fibonacci"]').isVisible());
    await page.screenshot({path:artifacts+'/earth-pulse-'+config.lang+'.png'});
    assert.deepEqual(await sections(),['HEADER','cycle','help','presets','DETAILS','FOOTER']);
-   assert(await panel.locator('[data-cycle-toolbar] .cycle-reset-dot').isVisible());
+   assert(await panel.locator('footer .cycle-reset-dot').isVisible());
    assert(await panel.locator('[data-pulse-preset="jasmineEcho"]').isVisible());
    assert.equal(await details.evaluate(node=>node.open),false);
    for(const selector of ['[data-sources]','[data-collisions]','.pulse-control-group'])assert(!await details.locator(selector).isVisible());
@@ -311,7 +311,6 @@ try {
    await tap('#pulseSettingsDialog [data-reset]');await tap(save);
    assert.deepEqual(await behavior(),pulseSlotControls(INITIAL_PULSE_RULES));
    await swipe();
-   await tap('#pulseSettingsDialog .cycle-reset-dot');
    await tap(template(2));
    await swipe(funnel,'#pulseEmissionLimitDialog',-1);
    assert.equal(await limitInput.inputValue(),'50');
@@ -438,7 +437,7 @@ try {
    const dot=page.locator('#pulseSettingsDialog .cycle-reset-dot');
    const dotSelector='#pulseSettingsDialog .cycle-reset-dot';
    const preset=index=>`[data-pulse-control-preset="${index}"]`;
-   const cycle=index=>`[data-cycle-slot="${index}"]`;
+   const cycle=index=>`#pulseSettingsDialog [data-cycle-slot="${index}"]`;
    const cooldown='#pulse-emission-cooldown';
    const save='#pulseSettingsDialog [type=submit]';
    const cancel='#pulseSettingsDialog [data-cancel]';
@@ -473,13 +472,13 @@ try {
    ]);
    assert(await group.evaluate(panel=>{
     const dialog=panel.closest('dialog');
-    const engine=panel.parentElement;
-    const presets=engine.nextElementSibling;
+    const engine=panel.closest('details');
+    const presets=engine.previousElementSibling;
     const bounds=engine.getBoundingClientRect();
     const title=panel.querySelector('h3');
     return panel.previousElementSibling.hasAttribute('data-collisions') &&
      presets.querySelector('[data-preset-section]') &&
-     presets.nextElementSibling.matches('footer') &&
+     engine.nextElementSibling.matches('footer') &&
      getComputedStyle(engine).borderTopWidth==='1px' &&
      getComputedStyle(presets).borderTopWidth==='1px' &&
      panel.getAttribute('aria-labelledby')===title?.id && Boolean(title.textContent.trim()) &&
@@ -661,7 +660,8 @@ try {
    const switchRow=page.locator('#pulseSettingsDialog .pulse-switch-row');
    assert.equal(await toolbar.locator('[data-cycle-slot]').count(),4);
    assert.equal(await toolbar.locator('button').count(),5);
-   assert(await toolbar.locator('button').last().evaluate(button=>button.classList.contains('cycle-reset-dot')));
+   assert.equal(await toolbar.locator('.cycle-reset-dot').count(),0);
+   assert.equal(await page.locator('#pulseSettingsDialog footer .cycle-reset-dot').count(),1);
    const expectedSwitches=[pointSelector,advanceSelector,spreadSelector,recoverySelector,limitSelector,'[data-pulse-lotus-trails]',selector];
    const switchButtons=switchRow.getByRole('switch');
    assert.equal(await switchButtons.count(),expectedSwitches.length);
@@ -716,7 +716,7 @@ try {
    assert.match(await limit.getAttribute('title'),/\b10\b/);
    assert.equal(await cooldown.inputValue(),'60','default reset restores the cooldown');
    assert.equal(await page.locator('[data-pulse-preset="interactions"]').getAttribute('aria-pressed'),'true');
-   assert(await page.locator('#pulseSettingsDialog .cycle-reset-dot').isDisabled(),'the footer restores factory slots without changing the templates');
+   assert(await page.locator('#pulseSettingsDialog .cycle-reset-dot').isDisabled(),'the footer restores factory slots and templates');
    await tap(cancel);
    await swipe();assert.equal(await toggle.getAttribute('aria-checked'),'true');
    assert.equal(await cooldown.inputValue(),'60','Cancel discards the cooldown draft');
