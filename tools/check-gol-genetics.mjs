@@ -100,11 +100,12 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await open();await dot.click();await save();assert.equal(await mode(),'palette-order');assert.equal(await deadMode(),'luminance');
  await open();await dead.click();await save();assert.equal(await deadMode(),'current');assert.equal(await mode(),'palette-order');
  await open();await dead.click();await save();assert.equal(await deadMode(),'luminance');
- await boot(true);assert.equal(await deadMode(),'current','dialog Save remains session-only');
- await page.evaluate(()=>geneticsTest.setup());await open();await dead.click();await save();await page.evaluate(()=>geneticsTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#luminanceAnchorToggle').check();
- if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await deadMode(),'luminance','Save to profile retains dead anchor');
  const defaultDead=await page.evaluate(()=>geneticsTest.defaultDead());
  const nonDefaultDead=defaultDead==='luminance'?'current':'luminance';
+ if(await deadMode()!==nonDefaultDead){await open();await dead.click();await save();}
+ await boot(true);assert.equal(await deadMode(),defaultDead,'dialog Save remains session-only');
+ await page.evaluate(()=>geneticsTest.setup());await open();await dead.click();await save();await page.evaluate(()=>geneticsTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#luminanceAnchorToggle').check();
+ if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await deadMode(),'luminance','Save to profile retains dead anchor');
  if(await deadMode()!==nonDefaultDead){await open();await dead.click();await save();}
  await open();await resetDot.click();assert.equal(await dead.getAttribute('aria-checked'),String(defaultDead==='luminance'));assert.equal(await deadMode(),nonDefaultDead);await close();
  await open();assert.equal(await dead.getAttribute('aria-checked'),String(nonDefaultDead==='luminance'));await resetDot.click();await save();assert.equal(await deadMode(),defaultDead);
@@ -117,6 +118,6 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  await load(deadRecording);assert.deepEqual((await state()).tiles,deadFinal.tiles,'live changes in genetics, dead color and sorting replay exactly');
  await open();await dead.click();await save();assert.equal(await deadMode(),'luminance');await load(old);assert.equal(await deadMode(),'current','old recipe clears viewer dead-color preference');
  assert(await page.evaluate(text=>{try{geneticsTest.validate(text);return false;}catch(e){return /Invalid Game of Life dead color/.test(e.message);}},old.replace('"birth":[3]','"birth":[3],"deadColor":"invalid"')),'invalid recorded option rejected before playback');
- await page.evaluate(()=>geneticsTest.reset());assert.equal(await deadMode(),'current');
+ await page.evaluate(()=>geneticsTest.reset());assert.equal(await deadMode(),defaultDead);
  assert.deepEqual(errors,[]);results.push({...config,passed:true});console.log('PASS',JSON.stringify(config));await context.close();
 }await writeFile(path.join(artifacts,'results.json'),JSON.stringify(results,null,2));}finally{await browser.close();await new Promise(r=>server.close(r));}
