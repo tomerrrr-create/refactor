@@ -4034,10 +4034,13 @@ details.simulation-settings-help[open] > .simulation-settings-help-toggle:hover 
 }
 details.simulation-settings-help[open] > .simulation-settings-help-toggle span { display:none; }
 details.simulation-settings-help[open] > .simulation-settings-help-toggle svg { transform:rotate(180deg); }
-details.simulation-settings-help[open] > .simulation-settings-help-copy {
+details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .brightness-help-copy-stack) {
     padding-inline-end:25px;
 }
-p.simulation-settings-help-copy {
+.brightness-help-copy-stack, #brightnessEvoTuningDialog .tuning-fields { display:grid; }
+.brightness-help-copy-stack > p, #brightnessEvoTuningDialog .tuning-field { grid-area:1 / 1; }
+.brightness-help-copy-stack > [data-brightness-copy], #brightnessEvoTuningDialog .tuning-field[inert] { visibility:hidden; }
+:is(p.simulation-settings-help-copy, p[data-brightness-copy]) {
     margin:0;
     color:inherit;
     font-size:14px;

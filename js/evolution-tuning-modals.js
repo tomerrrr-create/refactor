@@ -204,7 +204,10 @@ export function initializeEvolutionTuningModals(app) {
             }
             for (const [field, { row, label, note, input, output, stepper, autoToggle, autoText }] of fields) {
                 row.hidden = Boolean(definition.modeDefaults && field !== 'colorAdvance' && !Object.hasOwn(modeDefaults ?? {}, field));
-                if (brightness) row.hidden = field !== (mode === 'contrast' ? 'contrast' : 'smoothing');
+                if (brightness) {
+                    row.inert = field !== (mode === 'contrast' ? 'contrast' : 'smoothing');
+                    input.disabled = row.inert;
+                }
                 if (row.hidden) continue;
                 label.textContent = app.getText('tuning_' + field);
                 if (note) {

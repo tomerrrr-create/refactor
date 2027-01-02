@@ -157,7 +157,21 @@ export function initializeSimulationSettingsHelp() {
                 renderDisclosureLabel(card, summary);
             });
         }
-        card.append(note, preview);
+        if (key === 'brightness') {
+            const copyStack = document.createElement('div');
+            copyStack.className = 'brightness-help-copy-stack';
+            copyStack.append(note);
+            for (const mode of ['brightness', 'contrast']) {
+                const reserve = document.createElement('p');
+                reserve.dataset.brightnessCopy = mode;
+                reserve.setAttribute('aria-hidden', 'true');
+                copyStack.append(reserve);
+            }
+            card.append(copyStack);
+        } else {
+            card.append(note);
+        }
+        card.append(preview);
         (toolbar ?? header).after(card);
         notes.push(entry);
     }
@@ -182,6 +196,9 @@ export function initializeSimulationSettingsHelp() {
         closeButtons.forEach(button => button.setAttribute('aria-label', closeLabel));
         for (const {card} of notes) {
             renderHelp(card);
+            for (const reserve of card.querySelectorAll('[data-brightness-copy]')) {
+                renderCopy(reserve, reserve.dataset.brightnessCopy);
+            }
             const summary = card.querySelector('.simulation-settings-help-toggle');
             if (summary) renderDisclosureLabel(card, summary);
         }

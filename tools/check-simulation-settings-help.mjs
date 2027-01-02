@@ -521,7 +521,7 @@ try {
                 'contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
         const tessellationSteppersOnly = process.env.SETTINGS_HELP_TESSELLATION_STEPPERS_ONLY === '1';
         const polishOnly = tessellationSteppersOnly || process.env.SETTINGS_HELP_POLISH_ONLY === '1';
-        const keys = process.env.SETTINGS_HELP_MAGNET_ONLY === '1' ? ['magnet'] : process.env.SETTINGS_POLYRHYTHM_LAYOUT_ONLY === '1' ? ['polyrhythm','polyrhythmCircles'] : tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
+        const keys = process.env.SETTINGS_HELP_PRESETS_FIRST_ONLY === '1' ? ['gameOfLife','sandpile'] : process.env.SETTINGS_HELP_BRIGHTNESS_ONLY === '1' ? ['brightness'] : process.env.SETTINGS_HELP_MAGNET_ONLY === '1' ? ['magnet'] : process.env.SETTINGS_POLYRHYTHM_LAYOUT_ONLY === '1' ? ['polyrhythm','polyrhythmCircles'] : tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
             copyOnly ? ['ink','wind'] : polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
             finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
             process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
@@ -814,6 +814,14 @@ try {
             }
             if (key === 'gameOfLife' || key === 'sandpile') {
                 const toolbar = note.locator('xpath=preceding-sibling::*[1]');
+                const presets = note.locator('xpath=following-sibling::*[1]');
+                assert.equal(await presets.locator('[data-debug-text=evolution_presets]').count(),1,key+' presets follow the introduction');
+                for (const selector of key === 'gameOfLife' ? ['#golSurvivalChipsContainer','#golBirthChipsContainer'] :
+                    ['#chiAwakeningChipsContainer','#chiFlowChipsContainer','#chiReachSlider']) {
+                    assert(await presets.evaluate((section, selector)=>
+                        Boolean(section.compareDocumentPosition(section.parentElement.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING)
+                    ,selector),key+' places '+selector+' after the presets');
+                }
                 const liveBefore = await page.evaluate(key=>simulationHelpTest.liveCycle(key), key);
                 const slot = toolbar.locator('[data-cycle-slot]');
                 const after = frames.last();
@@ -988,11 +996,27 @@ try {
                     assert.equal(await toolbar.locator(selector).getAttribute('aria-pressed'),'true');
                 };
                 if (key==='brightness') {
+                    const geometry = () => dialog.evaluate(el=>{
+                        const intro = el.querySelector('.simulation-settings-help');
+                        return [el, intro, intro.querySelector('.simulation-preview-pair')].flatMap(element=>{
+                            const box = element.getBoundingClientRect();
+                            return [box.top,box.width,box.height];
+                        });
+                    });
+                    await dialog.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)));
+                    const initial = await geometry();
+                    const assertStable = async () => {
+                        const current = await geometry();
+                        assert(current.every((value,index)=>Math.abs(value-initial[index])<=1),
+                            'Brightness dialog, intro, and previews retain size and position: '+JSON.stringify([initial,current]));
+                    };
                     await choose('[data-mode=contrast]','contrast');
                     assert(await dialog.locator('#brightnessEvoTuning_contrast').isVisible());
                     assert(await dialog.locator('#brightnessEvoTuning_smoothing').isHidden());
+                    await assertStable();
                     await choose('[data-mode=brightness]','brightness');
                     assert(await dialog.locator('#brightnessEvoTuning_smoothing').isVisible());
+                    await assertStable();
                 } else if (key==='islands') {
                     const activity=dialog.locator('#islandsTuning_activity');
                     await activity.evaluate(input=>{input.value='.18';input.dispatchEvent(new Event('input',{bubbles:true}));});
