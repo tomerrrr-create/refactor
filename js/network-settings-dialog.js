@@ -32,7 +32,10 @@ export function createNetworkSettingsDialog({ getRules, saveRules, iconButton, g
             <button type="submit" class="save-btn"></button>
         </footer>
     </form>`;
-    dialog.querySelector('[data-settings-cycle-intro]').append(iconButton.querySelector('svg').cloneNode(true));
+    const modeIcon = document.createElement('span');
+    modeIcon.className = 'cycle-slot-button settings-cycle-mark';
+    modeIcon.append(iconButton.querySelector('svg').cloneNode(true));
+    dialog.querySelector('[data-settings-cycle-intro]').append(modeIcon);
     document.body.append(dialog);
     let draft;
 

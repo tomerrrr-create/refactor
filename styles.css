@@ -1397,7 +1397,6 @@ body {
 }
 #gravitationalSortSettingsModal .gravity-directions { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; width:min(100%,236px); margin-inline:auto; }
 .gravity-cycle-item { display:grid; justify-items:center; width:44px; }
-#gravityCycleOptions .cycle-slot-button { width:100%; height:40px; }
 [data-gravity-strength].gravity-strength-inactive { opacity:.35; }
 #gsStrength:disabled { cursor:not-allowed; }
 
@@ -1917,7 +1916,7 @@ button, .ctrl {
 .retro-evolution-panel { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .preset-cycle-toolbar { position: relative; display: flex; justify-content: center; align-items: center; gap: 12px; }
 .cycle-slot-button, .cycle-reset-dot { display: inline-grid; place-items: center; padding: 0; width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: #a58b54; cursor: pointer; }
-.cycle-slot-button { opacity: .65; transition: opacity .2s, color .2s, background .2s; }
+.cycle-slot-button { flex-shrink: 0; opacity: .65; transition: opacity .2s, color .2s, background .2s; }
 .cycle-slot-button svg { width: 28px; height: 28px; }
 .cycle-slot-button[aria-pressed="true"] { color: var(--gold); opacity: 1; background: #d5aa4814; }
 :is(.preset-cycle-toolbar, .erosion-mode-toolbar):has(> .cycle-reset-dot) { direction: ltr; }
@@ -1932,6 +1931,12 @@ button, .ctrl {
   background: #756033; box-shadow: none;
 }
 #golCycleToolbar { direction: ltr; gap: 8px; }
+@media (max-width:380px) {
+  :is(#gameOfLifeSettingsModal, #chiFlowSettingsModal) .retro-evolution-panel { padding-inline:12px; }
+  #golCycleToolbar { gap:4px; }
+  #golCycleToolbar > :is(.cycle-reset-dot, .gol-genetics-dot) { margin-inline:0; }
+  .evolution-tuning-dialog .preset-cycle-toolbar { gap:7px; }
+}
 .gol-genetics-dot { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 40px; margin-inline-end: 4px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
 .gol-genetics-dot::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: conic-gradient(#ef5350 0deg 120deg, #66bb6a 120deg 240deg, #42a5f5 240deg 360deg); }
 .gol-genetics-dot[aria-checked="true"]::before { background: linear-gradient(135deg, #f1d886, #d5aa48); box-shadow: 0 0 7px #d5aa4840; }
@@ -2053,8 +2058,6 @@ button, .ctrl {
 .erosion-settings-dialog h2 { margin: 0 16px 22px; text-align: center; font-size: 20px; font-weight: 600; line-height: 1.4; color: #e5e7eb; }
 .erosion-mode-toolbar { display: flex; align-items: center; justify-content: center; gap: 10px; direction: ltr; }
 .erosion-mode-icons { display: flex; align-items: center; gap: 10px; direction: ltr; }
-.erosion-mode-icons .cycle-slot-button { width: 54px; height: 48px; border: 1px solid #b28b3655; border-radius: 9px; background: #11120e; color: #a79872; opacity: 1; }
-.erosion-mode-icons .cycle-slot-button[aria-pressed="true"] { border-color: #e3c677; background: #d5aa4820; color: #ffe7a0; }
 .erosion-mode-icons svg { width: 30px; height: 30px; }
 
 #erosionEventsSettings { padding: 18px 16px 20px; border: 1px solid #b28b3633; border-radius: 12px; background: linear-gradient(135deg, #1c1a12, #11120e); }
@@ -2430,9 +2433,6 @@ body.wind-mode .sim-mode-active #btnWind {
 .simulation-settings-help[hidden] + .wind-settings-note { display:block; }
 
 /* Breathing mode pickers reuse the control panel's four original symbols. */
-.tuning-modes.breathe-mode-icons { flex-wrap: nowrap; gap: 10px; }
-.tuning-modes.breathe-mode-icons button { display: grid; place-items: center; width: 48px; height: 48px; padding: 10px; border-radius: 50%; flex: 0 0 48px; }
-.breathe-mode-icons svg { width: 28px; height: 28px; }
 
 
 /* Opt-in display zoom. At 100% all existing layout rules remain untouched. */
@@ -3136,12 +3136,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .settings-cycle-selection { display:grid; gap:4px; }
 .settings-cycle-selection[hidden] { display:none; }
 .settings-cycle-mark { color:var(--gold); opacity:1; pointer-events:none; }
-:is(.resonance-current-map, .settings-cycle-current) {
-  margin:0;
-  color:#c8c5bb;
-  font-size:12px;
-  text-align:center;
-}
 @media (max-width:410px) {
   #cymaticsSettingsDialog .resonance-map-grid { max-width:240px; }
 }
@@ -3313,7 +3307,8 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 /* Magnet uses the Save tile grid and Evolution map frame, header and footer. */
 #magnetSettingsModal { padding:16px; }
 .magnet-settings-panel {
-    position:relative; display:flex; flex-direction:column; gap:20px; box-sizing:border-box;
+    --settings-panel-gap:20px;
+    position:relative; display:flex; flex-direction:column; gap:var(--settings-panel-gap); box-sizing:border-box;
     width:min(100%,400px); max-height:calc(100dvh - 32px); padding:20px;
     border:1px solid #b28b3659; border-radius:16px; background:#1c1c1c; color:#eaeaea;
     box-shadow:0 20px 70px #0009;
@@ -3324,9 +3319,9 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .magnet-settings-section { flex:none; display:flex; flex-direction:column; gap:14px; }
 .magnet-settings-section:not([hidden]) + .magnet-settings-section { padding-top:18px; border-top:1px solid #b28b3626; }
 .magnet-settings-section h3 { margin:0; color:#c3b99e; font-size:13px; font-weight:500; line-height:1.5; text-align:start; }
-#magnetMethodContainer { display:grid; grid-template-columns:repeat(6, minmax(0, 44px)); gap:clamp(2px,0.75vw,6px); }
-#magnetMethodContainer .cycle-slot-button { width:100%; max-width:44px; height:44px; }
+#magnetMethodContainer { display:grid; grid-template-columns:repeat(6, 40px); gap:clamp(2px,0.75vw,6px); }
 .magnet-settings-panel > .settings-cycle-selection { flex:none; }
+@media (max-width:380px) { .magnet-settings-panel { padding-inline:16px; } }
 .magnet-settings-section[hidden] { display:none; }
 .magnet-settings-section[aria-labelledby="magnetAnchorLimitLabel"] { flex-direction:row; align-items:center; justify-content:space-between; gap:10px; }
 #magnetAnchorLimit { display:flex; flex:none; gap:8px; direction:ltr; padding:2px; }
@@ -3353,14 +3348,14 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
     #btnMagnetSettingsSave:hover { background:#b28b3638; }
 }
 @media (max-height:680px) {
-    .magnet-settings-panel { gap:10px; }
+    .magnet-settings-panel { --settings-panel-gap:10px; }
     #magnetSettingsModal .simulation-preview-pair { max-width:216px; margin-inline:auto; }
 }
 @media (max-height:460px) {
     .magnet-settings-panel { overflow-y:auto; }
     .magnet-settings-body { flex:none; overflow:visible; }
 }
-@media (max-width:360px) { .magnet-settings-panel { padding:16px; gap:16px; } }
+@media (max-width:360px) { .magnet-settings-panel { padding:16px; --settings-panel-gap:16px; } }
 @media (prefers-reduced-motion:reduce) { .magnet-limit-button { transition:none; } }
 
 /* Session-only combined Magnet field experiment. */
@@ -3380,7 +3375,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .ink-settings-dialog { width: min(400px, calc(100vw - 32px)); }
 .ink-settings-dialog header { display:flex; justify-content:space-between; align-items:center; gap:16px; }
 .ink-settings-dialog h2 { margin:0; color:#e3c677; font-size:18px; }
-.ink-settings-dialog p:not(.simulation-settings-help-copy,.settings-cycle-current) { color:#b3b8af; line-height:1.6; font-size:13px; }
+.ink-settings-dialog p:not(.simulation-settings-help-copy) { color:#b3b8af; line-height:1.6; font-size:13px; }
 .ink-settings-dialog [data-ink-controls] { margin-block-start:12px; }
 .ink-settings-dialog .ink-setting-row { display:grid; align-items:center; text-align:start; grid-template-columns:minmax(0,1fr) auto; gap:8px; color:#dcded7; }
 .ink-setting-row + .ink-setting-row { border-block-start:1px solid #b28b3626; }
@@ -3445,7 +3440,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .polyrhythm-cycle-item { display:grid; justify-items:center; }
 .polyrhythm-cycle-item[hidden] { display:none; }
 @media(max-width:380px) {
-  .polyrhythm-cycle-item button { width:34px; }
   .polyrhythm-cycle-toolbar { gap:3px; }
 }
 .polyrhythm-settings-fields input[type=checkbox] { width:20px; height:20px; margin:0; flex-shrink:0; accent-color:var(--gold); }
@@ -4113,7 +4107,8 @@ p.simulation-settings-help-copy {
 }
 .simulation-settings-help:not([hidden]) + [data-description] { display:none; }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog, #treeSettingsDialog) form > .simulation-settings-help {
-    margin:10px clamp(12px,4vw,20px) 8px;
+    margin-inline:clamp(12px,4vw,20px);
+    margin-block-end:8px;
 }
 :is(#cracksSettingsDialog, #cymaticsSettingsDialog) form {
     grid-template-rows:auto auto minmax(0,1fr) auto;
@@ -4140,6 +4135,16 @@ p.simulation-settings-help-copy {
     max-height:calc(100dvh - 32px);
     overflow-y:auto;
 }
+/* Match the cycle-to-intro spacing in Earth Pulse, including flex panels. */
+[data-settings-cycle-intro] + .simulation-settings-help { margin-block-start:calc(8px - var(--settings-panel-gap, 0px)); }
+:is(#gameOfLifeSettingsModal, #chiFlowSettingsModal, #spiralSettingsModal, #turingSettingsModal, #contourSettingsModal) > .gap-6 {
+    --settings-panel-gap:24px;
+}
+#gravitationalSortSettingsModal > div { --settings-panel-gap:14px; }
+@media (max-width:380px) {
+    #gravitationalSortSettingsModal > div { --settings-panel-gap:12px; }
+}
+
 
 .pulse-settings-dialog fieldset { min-width:0; border:0; padding:0; margin:0; }
 .pulse-settings-dialog legend { margin-bottom:10px; color:var(--gold); font-size:13px; }
@@ -4199,7 +4204,6 @@ p.simulation-settings-help-copy {
 @media (hover:hover) { .pulse-shared-switch:hover { background:#d5aa4814; } }
 @media (max-width:360px) {
     .pulse-settings-dialog [data-cycle-toolbar] { gap:4px; }
-    .pulse-settings-dialog .cycle-slot-button { width:34px; }
 }
 .pulse-settings-dialog footer { margin-block-start:14px; }
 .pulse-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }

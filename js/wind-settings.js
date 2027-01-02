@@ -88,7 +88,6 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
         <h2 id="windSettingsTitle"></h2>
         <section class="settings-cycle-selection" data-settings-cycle-intro>
             <div id="windModeButtons" class="preset-cycle-toolbar" role="group"></div>
-            <p class="settings-cycle-current" aria-live="polite"></p>
         </section>
         <p class="wind-settings-note"></p>
         <div class="wind-settings-fields"></div>
@@ -127,9 +126,6 @@ export function createWindSettingsDialog({ getText, getLang, onLanguageChange, g
             button.setAttribute('aria-pressed', String(button.dataset.mode === draft?.mode));
         }
         if (draft) {
-            const label = getText('wind_mode_' + draft.mode);
-            const selected = dialog.querySelector('.settings-cycle-current');
-            if (selected.textContent !== label) selected.textContent = label;
             dialog.querySelector('.wind-settings-note').textContent = getText('wind_mode_' + draft.mode + '_note');
             setSimulationSettingsHelp(dialog, draft.mode === 'paint' ? 'wind' : 'wind-' + draft.mode);
         }

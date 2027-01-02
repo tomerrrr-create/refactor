@@ -41,7 +41,6 @@ export function createCracksSettingsDialog(app) {
           <button type="button" class="cycle-slot-button" data-cracks-area="all"></button>
           <button type="button" class="cycle-slot-button" data-cracks-area="dead"></button>
         </div>
-        <p class="settings-cycle-current" aria-live="polite"></p>
       </section>
       <div class="cracks-settings-body">
         <section class="cracks-settings-panel cracks-presets-panel" aria-labelledby="cracksPresetsTitle">
@@ -66,7 +65,6 @@ export function createCracksSettingsDialog(app) {
         button.prepend(icon);
     }
     document.body.append(dialog);
-    const currentMode = dialog.querySelector('.settings-cycle-current');
     const materialPanel = dialog.querySelector('.cracks-material-panel');
     let draft = null;
     const steppers = [...growthControls, materialControl].map(control => {
@@ -104,8 +102,6 @@ export function createCracksSettingsDialog(app) {
             button.setAttribute('aria-label',button.title);
             button.setAttribute('aria-pressed',String(button.dataset.cracksArea===area));
         }
-        const modeName = app.getText('cracks_area_' + area);
-        if (currentMode.textContent !== modeName) currentMode.textContent = modeName;
         materialPanel.toggleAttribute('data-unavailable', area === 'dead');
         const selected=getCracksPresetId(Object.fromEntries(growthControls.map(c=>[c.field,draft[c.field]])));
         const custom=dialog.querySelector('#cracksPresetCustom');custom.textContent=app.getText('cracks_preset_custom');custom.hidden=selected!==null;

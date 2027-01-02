@@ -41,7 +41,7 @@ try{for(const touch of process.env.MAGNET_REFERENCE_ONLY?[false]:[false,true]){
  const names=(process.env.MAGNET_LANG|| (touch?'he':'en'))==='he'?['קוסמי משולב','קוסמי','רגיל','רגיל משולב','מגנט זמן','התרחבות']:
   ['Combined Cosmic','Cosmic','Regular','Combined Regular','Time Magnet','Expand'];
  assert.deepEqual(await page.locator('#magnetMethodContainer button').evaluateAll(buttons=>buttons.map(b=>b.getAttribute('aria-label'))),names);
- assert.equal(await page.locator('#magnetSettingsModal .settings-cycle-current').textContent(),names[0]);
+ assert.equal(await page.locator('#magnetMethodContainer [aria-pressed=true]').getAttribute('aria-label'),names[0]);
  assert.equal(await page.locator('#magnetMethodContainer button svg').count(),6);
  await page.screenshot({path:touch?'/tmp/magnet-redesign-touch.png':'/tmp/magnet-redesign-desktop.png'});
  assert(await page.locator('#magnetAnchorLimit').isHidden());

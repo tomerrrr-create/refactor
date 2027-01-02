@@ -30,8 +30,6 @@ export function initializeErosionModal(app) {
             button.setAttribute('aria-pressed', String(button.dataset.erosionMode === draft?.mode));
         });
         if (!draft) return;
-        const selected = modeButtons.find(button => button.dataset.erosionMode === draft.mode);
-        document.getElementById('erosionModeName').textContent = selected.title;
         const inactive = draft.mode === 'legacy';
         setSimulationSettingsHelp(dialog, inactive ? 'erosionSideways' :
             draft.mode === 'channels-solid' ? 'erosionForward' : 'erosion');

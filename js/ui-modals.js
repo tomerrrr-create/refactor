@@ -190,13 +190,11 @@ function closeResizeModal() {
 let spiralDraftMethod = null;
 
 function showSpiralMethod(method) {
-    const caption = app.dom.spiralSettingsModal.querySelector('.settings-cycle-current');
     for (const button of app.dom.spiralMethodButtons) {
         const selected = button.dataset.method === method;
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
         button.title = app.getText(button.querySelector('[data-debug-text]').dataset.debugText);
-        if (selected && caption.textContent !== button.title) caption.textContent = button.title;
     }
 }
 
@@ -1473,9 +1471,6 @@ function renderGravitySelection() {
         button.setAttribute('aria-pressed', String(button.dataset.direction === gravityDraftDirection));
         gravityCycleChecks.get(button).setAttribute('aria-label', label + ' · ' + name);
     }
-    const selected = gsDirectionButtons.find(button => button.dataset.direction === gravityDraftDirection);
-    gravitationalSortSettingsModal.querySelector('.settings-cycle-current').textContent =
-        selected?.getAttribute('aria-label') ?? '';
     setSimulationSettingsHelp(gravitationalSortSettingsModal, LINE_GRAVITY_MODES.includes(gravityDraftDirection)
         ? 'gravityLine' : gravityDraftDirection === 'center_x' ? 'gravityCenter' : 'gravitationalSort');
     refreshGravitationalStrength(gravityDraftDirection);
@@ -1922,8 +1917,6 @@ export function initializeModals(appContext) {
             button.setAttribute('aria-pressed', String(button.dataset.nudgeMode === mode));
             button.disabled = app.isNudgeReplayActive();
         }
-        nudgeDialog.querySelector('.settings-cycle-current').textContent =
-            app.getText(nudgeModeKeys.get(mode)).split('\n')[0];
         setSimulationSettingsHelp(nudgeDialog, mode === 'nudgeDarker' ? 'nudgeBackward' : 'nudgeBrighter');
     }
     onLanguageChange(() => { if (nudgeDialog.open) renderNudgeMode(); });
@@ -2686,9 +2679,6 @@ function updateMagnetMethod() {
         button.setAttribute('aria-label', label);
         button.setAttribute('aria-pressed', String(button.dataset.method === method));
     }
-    const caption = magnetSettingsModal.querySelector('.settings-cycle-current');
-    const name = app.getText('magnet_method_' + method);
-    if (caption.textContent !== name) caption.textContent = name;
     setSimulationSettingsHelp(magnetSettingsModal, method === 'magnet' ? 'magnet' : 'magnet_' + method);
 }
 

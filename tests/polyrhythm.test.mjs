@@ -383,7 +383,12 @@ test('block groups keep their own controls and retain individual preset sizes an
  Object.assign(groups.circles,{enabled:true,size:6,disableShift:false,centerBlocks:false});
  settings.polyrhythmBlockGroups=groups;
  const restored=deserializeWorkspaceSettings(serializeWorkspaceSettings(settings));
- assert.deepEqual(resolvePolyrhythmBlockGroups(restored,slots),groups);
+ assert.deepEqual(restored.polyrhythmBlockGroups,groups,'older preferences remain readable');
+ assert.deepEqual(resolvePolyrhythmBlockGroups(restored,slots),{
+  squares:groups.squares,
+  circles:{...groups.circles,centerBlocks:true}
+ });
+ assert.equal(resolvePolyrhythmBlockGroups({...defaultWorkspaceSettings(),polyrhythmCenterBlocks:false},slots).squares.centerBlocks,true);
  assert.deepEqual(polyrhythmGroupRotation(slots[2],groups.squares),{size:17,steps:1,skipPercent:14,disableShift:true,direction:'clockwise'});
  assert.equal(polyrhythmGroupRotation(slots[2],{...groups.squares,enabled:false}).size,2);
  assert.equal(polyrhythmGroupRotation(slots[4],groups.circles).disableShift,false);

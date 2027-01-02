@@ -24,7 +24,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   const selected=maps.querySelector('[aria-pressed=true]');
   return {
    focus:document.activeElement.id,ordered,overflow:d.scrollWidth>d.clientWidth+1,
-   selectedName:maps.querySelector('.resonance-current-map').textContent===selected.title,
+   selectedName:selected.getAttribute('aria-label')===selected.title,
    maps:[...maps.querySelectorAll('[data-cymatics-map]:not([hidden])')].map(b=>{
     const r=b.getBoundingClientRect();
     return Math.abs(r.width-r.height)<1&&!!b.querySelector('svg')&&b.getAttribute('aria-label')===b.title;

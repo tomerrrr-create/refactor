@@ -15,7 +15,6 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
             <header><h2 id="inkSettingsTitle"></h2><button type="button" data-close>×</button></header>
             <section class="settings-cycle-selection" data-settings-cycle-intro>
                 <div class="preset-cycle-toolbar" role="group"></div>
-                <p class="settings-cycle-current" aria-live="polite"></p>
             </section>
             <p data-description></p>
             <div data-ink-controls></div>
@@ -28,7 +27,6 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
     document.body.append(dialog);
     const cycle = dialog.querySelector('.preset-cycle-toolbar');
 
-    const current = dialog.querySelector('.settings-cycle-current');
     const controls = dialog.querySelector('[data-ink-controls]');
     let draft;
     const fields = [];
@@ -39,8 +37,6 @@ export function createInkSettingsDialog({ getRules, saveRules, getText, getLang,
         for (const button of cycle.querySelectorAll('[data-cycle-preset]')) {
             button.setAttribute('aria-pressed', String(button.dataset.cyclePreset === preset?.id));
         }
-        const label = preset ? fluidPresetCopy(preset, getLang())[0] : getText('fluid_preset_custom');
-        if (current.textContent !== label) current.textContent = label;
         setSimulationSettingsHelp(dialog, preset ? 'ink-' + preset.id : 'ink');
     }
 

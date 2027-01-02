@@ -56,7 +56,7 @@ export function initializeEvolutionTuningModals(app) {
         const brightness = simulation === 'brightnessEvo';
         const isFibonacciCycle = () => FIBONACCI_MODES.includes(mode);
         const islands = simulation === 'islands';
-        const iconCycle = dla || brightness || islands;
+        const iconCycle = dla || brightness || islands || simulation === 'breathe';
         const modeLabel = value => app.getText(islands ? (value === 'oil' ? 'help_oil' : 'tuning_mode_islands_classic') : 'tuning_mode_' + value);
         // Static structure only; all labels and values use textContent.
         dialog.innerHTML = `<form>
@@ -65,7 +65,6 @@ export function initializeEvolutionTuningModals(app) {
             <h2 id="${simulation}TuningTitle"></h2>
             ${iconCycle || patterns ? `<section class="settings-cycle-selection" data-settings-cycle-intro>
                 <div class="preset-cycle-toolbar" role="group"></div>
-                <p class="settings-cycle-current" aria-live="polite"></p>
             </section>` : '<div class="tuning-modes" role="group"></div>'}
             ${simulation === 'fibonacci' ? `<div class="tuning-bloom-pattern" data-bloom-pattern hidden>
                 <p id="fibonacciGrowthPatternLabel"></p>
@@ -81,7 +80,6 @@ export function initializeEvolutionTuningModals(app) {
         const sourceChoice = dialog.querySelector('[data-smart-sources]');
         sourceChoice?.querySelector('input').addEventListener('change',event=>{ if(draft) { draft.smartSources=event.target.checked; renderReset(); } });
         const modeGroup = dialog.querySelector('.tuning-modes, .preset-cycle-toolbar');
-        const currentMode = dialog.querySelector('.settings-cycle-current');
         const cycle = modeGroup.closest('[data-settings-cycle-intro]');
         const patternOptions = new Map();
         const oil = islands ? createOilSettingsFields({getText:app.getText,getLang:app.getCurrentLang,onChange:renderReset}) : null;
@@ -174,8 +172,6 @@ export function initializeEvolutionTuningModals(app) {
                     button.setAttribute('aria-label', label);
                     button.title = label;
                 }
-                currentMode.hidden = !combined;
-                if (currentMode.textContent !== modeTitle) currentMode.textContent = modeTitle;
             }
             dialog.querySelector('[data-close]').setAttribute('aria-label', app.getText('saveModal_close'));
             renderReset();
@@ -184,14 +180,10 @@ export function initializeEvolutionTuningModals(app) {
             modeGroup.setAttribute('aria-label', app.getText('tuning_mode'));
             for (const button of patterns ? [] : modeGroup.querySelectorAll('[data-mode]')) {
                 const label = modeLabel(button.dataset.mode);
-                if (simulation === 'breathe' || iconCycle) {
+                if (iconCycle) {
                     button.title = label; button.setAttribute('aria-label', label);
                 } else button.textContent = label;
                 button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-            }
-            if (iconCycle && mode) {
-                const label = modeLabel(mode);
-                if (currentMode.textContent !== label) currentMode.textContent = label;
             }
             if (patternField) {
                 patternField.hidden = mode !== 'bloom';
@@ -248,6 +240,7 @@ export function initializeEvolutionTuningModals(app) {
             const button = document.createElement('button');
             button.type = 'button'; button.dataset.mode = value;
             if (simulation === 'breathe') {
+                button.className = 'cycle-slot-button';
                 const icon = document.getElementById(breatheModeIcons[value]).cloneNode(true);
                 icon.removeAttribute('id'); icon.style.display = 'block';
                 icon.setAttribute('aria-hidden', 'true');
@@ -284,7 +277,6 @@ export function initializeEvolutionTuningModals(app) {
             modeGroup.append(button);
         }
         if (usesResetDot) moveSettingsResetDot(reset, modeGroup);
-        modeGroup.classList.toggle('breathe-mode-icons', simulation === 'breathe');
         modeGroup.hidden = !patterns && !definition.modes;
         for (const field of definition.fields) {
             const row = document.createElement('div'); row.className = 'tuning-field';

@@ -70,7 +70,11 @@ export function polyrhythmUnifiedBlockGroup(index) {
 }
 
 export function resolvePolyrhythmBlockGroups(settings, slots) {
-    if (settings.polyrhythmBlockGroups) return validatePolyrhythmBlockGroups(settings.polyrhythmBlockGroups);
+    if (settings.polyrhythmBlockGroups) {
+        const groups = validatePolyrhythmBlockGroups(settings.polyrhythmBlockGroups);
+        for (const group of Object.values(groups)) group.centerBlocks = true;
+        return groups;
+    }
     const legacySizes={squares:settings.polyrhythmUnifiedBlockSize,circles:settings.polyrhythmCircleBlockSize};
     return Object.fromEntries(Object.entries(DEFAULT_POLYRHYTHM_BLOCK_GROUPS).map(([key,defaults])=>{
         const first=POLYRHYTHM_CYCLE.find(index=>polyrhythmUnifiedBlockGroup(index)===key);
@@ -79,8 +83,7 @@ export function resolvePolyrhythmBlockGroups(settings, slots) {
         const disableShift = settings.cycles?.polyrhythm || legacySizes[key]
             ? polyrhythmDisablesBlockShift({...rotation,size:enabled && blockRotationOnly ? size : rotation.size})
             : defaults.disableShift;
-        return [key,{...defaults,enabled,size,disableShift,
-            centerBlocks:settings.polyrhythmCenterBlocks??defaults.centerBlocks}];
+        return [key,{...defaults,enabled,size,disableShift}];
     }));
 }
 

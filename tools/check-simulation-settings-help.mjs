@@ -215,6 +215,46 @@ try {
             await context.close();
             continue;
         }
+        if (process.env.SETTINGS_CYCLE_APPEARANCE_ONLY === '1') {
+            const keys = ['pulseSparks','gameOfLife','sandpile','spiral','vorticesCycle','ink','wind','tree-cycle',
+                'network','dla','contour','cymatics','polyrhythm','polyrhythmCircles','magnet','brightness',
+                'islands','erosion','gravitationalSort','nudgeBrighter','breathe','turing','contourAction',
+                'fibonacci','crystal','apollonian','voronoi'];
+            const mismatches = [];
+            for (const key of keys) {
+                await open(key);
+                const card = page.locator('.simulation-settings-help:visible');
+                await card.waitFor();
+                const panel = card.locator('xpath=..');
+                await panel.evaluate(el=>Promise.all((el.closest('dialog, [role=dialog]') ?? el).getAnimations().map(animation=>animation.finished)));
+                const layout = await card.evaluate(card=>{
+                    const row=card.previousElementSibling;
+                    const icons=[...row.querySelectorAll('.cycle-slot-button')].filter(icon=>icon.getClientRects().length);
+                    return {
+                        row:row.hasAttribute('data-settings-cycle-intro'),
+                        fits:row.scrollWidth <= row.clientWidth+1,
+                        widths:[row.scrollWidth,row.clientWidth],
+                        gap:card.getBoundingClientRect().top-row.getBoundingClientRect().bottom,
+                        icons:icons.map(icon=>{
+                            const {width,height,borderRadius,borderTopWidth}=getComputedStyle(icon);
+                            return [width,height,borderRadius,borderTopWidth];
+                        })
+                    };
+                });
+                if (!layout.row || !layout.fits || Math.abs(layout.gap-8)>1 || !layout.icons.length ||
+                    !layout.icons.every(style=>style.join(' ') === '40px 40px 8px 0px')) {
+                    mismatches.push({key,...layout});
+                }
+                assert.equal(await panel.locator('.settings-cycle-current, .resonance-current-map').count(),0,key);
+                await tap(panel.locator('.simulation-settings-close'));
+                await card.waitFor({state:'hidden'});
+                console.log(JSON.stringify({lang,width,key,cycleAppearance:!mismatches.some(item=>item.key===key)}));
+            }
+            assert.deepEqual(mismatches,[]);
+            assert.deepEqual(errors,[]);
+            await context.close();
+            continue;
+        }
         if (process.env.SETTINGS_CYCLE_DOTS_ONLY === '1') {
             const cases = [
                 ['gravitationalSort','#gravitationalSortSettingsModal','#btnGsSettingsSave','#btnGsSettingsCancel'],
@@ -319,17 +359,16 @@ try {
             };
             const settingsState = () => page.evaluate(() => simulationHelpTest.workspace());
             await open('spiral');
-            const orb = page.locator('#spiralSettingsModal'), orbCaption = orb.locator('.settings-cycle-current');
+            const orb = page.locator('#spiralSettingsModal');
             const orbModes = orb.locator('#geometricFlowCycleOptions button');
             assert.equal(await orbModes.count(),5);
             for (const [index,name] of orbNames[lang].entries()) {
                 await tap(orbModes.nth(index));
-                assert.equal(await orbCaption.textContent(),name);
+                assert.equal(await orbModes.nth(index).getAttribute('title'),name);
                 assert.equal(await orb.locator('#geometricFlowCycleOptions button[aria-pressed=true]').count(),1);
             }
             assert.equal(await orb.locator('.cycle-reset-dot').count(),0);
-            assert(await orbCaption.evaluate(caption => caption.getBoundingClientRect().bottom <=
-                caption.closest('[data-settings-cycle-intro]').nextElementSibling.getBoundingClientRect().top + 1));
+            assert.equal(await orb.locator('[data-settings-cycle-intro] + .simulation-settings-help').count(),1);
             await tap(orb.locator('#btnSpiralSettingsCancel'));
             const cases = [
                 ['gameOfLife','#gameOfLifeSettingsModal','#btnGolPresetMaze, #btnGolPresetSpace','#golCycleToolbar [data-cycle-slot="1"]','#btnGolSettingsSave'],
@@ -589,7 +628,7 @@ try {
                 if (key==='vorticesCycle') {
                     await choose('[data-mode=tornado]');
                     assert.equal(await currentHelp(),'circular-tornado');
-                    assert.equal(await row.locator('.settings-cycle-current').textContent(),translations.spiral_tornado[lang]);
+                    assert.equal(await row.locator('[data-mode=tornado]').getAttribute('aria-label'),translations.spiral_tornado[lang]);
                 }
                 if (key==='fibonacci') {
                     const mode = () => page.evaluate(()=>simulationHelpTest.patternState().mode);
@@ -654,7 +693,7 @@ try {
                     await tap(combinedOctagonal);
                     await checkSteppers();
                     assert.equal(await form.locator('.simulation-settings-help-copy').textContent(),copy.octagonal[lang]);
-                    assert.equal(await cycle.locator('.settings-cycle-current').textContent(),translations.tuning_octagonal_title[lang]);
+                    assert.equal(await combinedOctagonal.getAttribute('aria-label'),translations.tuning_octagonal_title[lang]);
                     const edges = form.locator('#fibonacciTuning_crystalEdges');
                     const edgesPlus = form.locator('.tuning-field:has(#fibonacciTuning_crystalEdges) [data-step="1"]');
                     for (let value = Number(await edges.inputValue()); value < 175; value += 25) {
@@ -696,12 +735,13 @@ try {
                 const isCircle = key === 'polyrhythmCircles';
                 assert.equal(await form.locator('input[type=range]').count(),0);
                 const perimeter = form.locator('#polyrhythm-perimeterWidth');
+                assert.equal(await form.locator('[name=centerBlocks]').count(),0);
                 const advanced = form.locator('[data-polyrhythm-advanced]');
                 const basic = form.locator(':scope > .polyrhythm-block-size');
                 assert.equal(await advanced.evaluate(el=>el.open),false);
                 assert.deepEqual(await basic.locator('input').evaluateAll(nodes=>nodes.map(node=>node.name)),
-                    isCircle ? ['size','perimeterWidth','unifiedEnabled','disableShift','centerBlocks'] : ['size']);
-                const shared = ['perimeterWidth','unifiedEnabled','disableShift','centerBlocks'];
+                    isCircle ? ['size','perimeterWidth','unifiedEnabled','disableShift'] : ['size']);
+                const shared = ['perimeterWidth','unifiedEnabled','disableShift'];
                 for (const field of shared) assert.equal(await form.locator(`[name="${field}"]`).isVisible(),isCircle);
                 if (!isCircle) {
                     await tap(advanced.locator(':scope > summary'));
@@ -746,7 +786,7 @@ try {
                 const toolbar=panel.locator('#magnetMethodContainer');
                 for (const method of ['field_cosmic_magnet','cosmic_magnet','field_magnet','time_magnet','expand','magnet']) {
                     await tap(toolbar.locator(`[data-method="${method}"]`));
-                    assert.equal(await panel.locator('.settings-cycle-current').textContent(),translations['magnet_method_'+method][lang]);
+                    assert.equal(await toolbar.locator(`[data-method="${method}"]`).getAttribute('aria-label'),translations['magnet_method_'+method][lang]);
                     assert.equal(await panel.locator('.simulation-settings-help-copy').textContent(),copy[method==='magnet'?method:'magnet_'+method][lang]);
                     await panel.locator('.simulation-settings-preview img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
                     assert.equal(await panel.locator('#magnetAnchorLimit').isVisible(),!method.startsWith('field_'));
@@ -814,7 +854,7 @@ try {
                         await tap(button);
                         assert.equal(await button.getAttribute('aria-pressed'),'true');
                         assert.equal(await button.locator('svg').getAttribute('fill'),mode==='no-genetics'?'none':'currentColor');
-                        assert.equal(await toolbar.locator('.settings-cycle-current').textContent(),translations['tuning_mode_'+mode][lang]);
+                        assert.equal(await button.getAttribute('aria-label'),translations['tuning_mode_'+mode][lang]);
                         return mode;
                     },
                     contour:async () => {
@@ -823,7 +863,6 @@ try {
                         const strength = panel.locator('#cracksMaterialStrength');
                         const increase = panel.locator('#cracksMaterialStrength-increase');
                         const decrease = panel.locator('#cracksMaterialStrength-decrease');
-                        const current = toolbar.locator('.settings-cycle-current');
                         assert.equal(await panel.locator('.cracks-stepper').count(),4);
                         assert.equal(await panel.locator('input[type=range]').count(),0);
                         assert.equal(await panel.locator('.cracks-preset-name:visible').count(),5);
@@ -838,7 +877,7 @@ try {
                             assert.equal(await button.getAttribute('aria-label'),translations['cracks_area_'+mode][lang]);
                         }
                         await tap(all);
-                        assert.equal(await current.textContent(),translations.cracks_area_all[lang]);
+                        assert.equal(await all.getAttribute('aria-pressed'),'true');
                         const original = Number.parseInt(await strength.textContent(),10);
                         const lower = original >= 100;
                         await tap(lower ? decrease : increase);
@@ -846,7 +885,7 @@ try {
                         assert.equal(await strength.textContent(),adjusted);
                         const fullSize = await dimensions();
                         await tap(dead);
-                        assert.equal(await current.textContent(),translations.cracks_area_dead[lang]);
+                        assert.equal(await dead.getAttribute('aria-pressed'),'true');
                         assert(await strength.isVisible());
                         assert(await increase.isDisabled());
                         assert(await decrease.isDisabled());
@@ -981,7 +1020,7 @@ try {
                     await choose('[data-nudge-mode=nudgeBrighter]','nudgeBrighter');
                 } else {
                     await choose('[data-mode=living-h]','treeLush');
-                    assert.equal(await dialog.locator('.settings-cycle-current').textContent(),translations['tree_mode_living-h'][lang]);
+                    assert.equal(await dialog.locator('[data-mode=living-h][aria-pressed=true]').getAttribute('aria-label'),translations['tree_mode_living-h'][lang]);
                     await tap(dialog.locator('[data-tree-preset]').last());
                     await choose('[data-mode=living-f]','treeRegular');
                     await tap(dialog.locator('[data-tree-preset]').last());

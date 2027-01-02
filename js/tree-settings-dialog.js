@@ -31,7 +31,6 @@ export function createTreeSettingsDialog({
         <header class="cracks-settings-header"><h2 id="treeSettingsTitle"></h2><button type="button" data-close>×</button></header>
         <section class="settings-cycle-selection" data-settings-cycle-intro>
             <div class="preset-cycle-toolbar" data-tree-modes role="group"></div>
-            <p class="settings-cycle-current" aria-live="polite"></p>
         </section>
         <div class="tree-settings-nav"><div class="tree-presets" role="group" hidden></div><div class="tree-settings-tabs" role="tablist">${tabs}</div></div>
         <details class="tree-advanced" hidden><summary></summary><div class="tree-advanced-editor"></div></details>
@@ -80,7 +79,6 @@ export function createTreeSettingsDialog({
             button.setAttribute('aria-label', button.title);
             button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
         }
-        dialog.querySelector('.settings-cycle-current').textContent = modeName(mode);
         setSimulationSettingsHelp(dialog, ['living-h','living-g'].includes(mode) ? 'treeLush' : mode === 'living-f' ? 'treeRegular' : 'tree');
         dialog.querySelector('[data-close]').setAttribute('aria-label', getText('saveModal_close'));
         for (const [selector, key] of [

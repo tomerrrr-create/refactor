@@ -10,7 +10,6 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
       <section data-settings-cycle-intro class="cymatics-maps">
         <p id="cymaticsMapLabel" class="sr-only"></p>
         <div class="preset-cycle-toolbar resonance-map-grid" role="group" aria-labelledby="cymaticsMapLabel"></div>
-        <p class="resonance-current-map"></p>
       </section>
       <div class="cracks-settings-body">
         <section class="cracks-settings-panel cracks-growth-panel">
@@ -53,8 +52,6 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
         dialog.querySelector('.cymatics-phase span').textContent=getText('cymatics_phase_motion');
         motion.checked=Boolean(draft?.phaseMotion);
         dialog.querySelector('#cymaticsMapLabel').textContent=getText('cymatics_map');
-        const selectedMap = mapOptions.find(({version}) => version === draft.resonanceVersion);
-        dialog.querySelector('.resonance-current-map').textContent = selectedMap ? getText('cymatics_map_'+selectedMap.name) : '';
         for(const {name,version,card,b,toggle,input} of mapOptions){
             card.hidden=b.hidden=!allowedMaps.includes(name);
             toggle.hidden=cycleDraft===null;

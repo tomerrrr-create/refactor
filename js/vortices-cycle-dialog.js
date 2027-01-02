@@ -13,7 +13,6 @@ export function createVorticesCycleDialog({modes, defaultMode, getActiveMode, sa
             <header><h2 id="vorticesCycleTitle"></h2></header>
             <section class="settings-cycle-selection" data-settings-cycle-intro>
                 <div class="vortices-cycle-options preset-cycle-toolbar" role="group"></div>
-                <p class="settings-cycle-current" aria-live="polite"></p>
             </section>
             <p id="vorticesCycleHint" class="cycle-membership-hint"></p>
             <footer>
@@ -41,9 +40,6 @@ export function createVorticesCycleDialog({modes, defaultMode, getActiveMode, sa
     });
     function showSelection() {
         for (const {mode, button} of choices) button.setAttribute('aria-pressed', String(mode === selectedMode));
-        const current = dialog.querySelector('.settings-cycle-current');
-        const label = getText(VORTICES_MODES[selectedMode].label);
-        if (current.textContent !== label) current.textContent = label;
         setSimulationSettingsHelp(dialog, 'circular-' + selectedMode);
     }
     function translate() {
