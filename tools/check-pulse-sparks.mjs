@@ -583,10 +583,8 @@ try {
    await tap(save);
    await swipe();
    await assertControls(0);
-   assert(await dot.isEnabled(),'footer reset preserves custom behavior templates');
-   await tap(dotSelector);
-   await assertControls(0);
-   await tap(save);
+   assert(await dot.isDisabled(),'the single reset restores custom behavior templates to factory defaults');
+   await tap(cancel);
    await page.reload();await page.waitForFunction(()=>window.spiralTest?.ready);
    const resetControls=(await profileSettings()).pulseControlPresets??createPulseControlPresets();
    assert.equal(resetControls.index,0);
