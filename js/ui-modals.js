@@ -2714,7 +2714,7 @@ function renderMagnetLimitButtons() {
     const container = document.getElementById('magnetAnchorLimit');
     container.replaceChildren();
     const combined = isCombinedMagnetMode(tempMagnetRules.method);
-    container.closest('section').hidden = combined;
+    container.setAttribute('aria-disabled', String(combined));
     const accents = ['#607D8B', '#6B8E23', '#CD853F', '#FF7F50', '#C2A14A'];
     for (const [index, limit] of app.magnetAnchorLimits.entries()) {
         const button = document.createElement('button');

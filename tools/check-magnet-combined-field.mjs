@@ -44,7 +44,7 @@ try{for(const touch of process.env.MAGNET_REFERENCE_ONLY?[false]:[false,true]){
  assert.equal(await page.locator('#magnetMethodContainer [aria-pressed=true]').getAttribute('aria-label'),names[0]);
  assert.equal(await page.locator('#magnetMethodContainer button svg').count(),6);
  await page.screenshot({path:touch?'/tmp/magnet-redesign-touch.png':'/tmp/magnet-redesign-desktop.png'});
- assert(await page.locator('#magnetAnchorLimit').isHidden());
+ assert(await page.locator('#magnetAnchorLimit').isVisible());
  assert.equal(await page.locator('#magnetMethodContainer').getByRole('button',{name:names[0],exact:true}).getAttribute('aria-pressed'),'true');
  const toolbarIcons=['iconModeFieldCosmicMagnet','iconModeCosmicMagnet','iconModeMagnet','iconModeFieldMagnet','iconModeTimeMagnet','iconModeExpand'];
  for(const [index,method] of [...cycle,'time_magnet','expand'].entries()){

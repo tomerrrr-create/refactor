@@ -3,7 +3,9 @@ import { RESONANCE_MAPS } from './vortices-modes.js';
 import { DEFAULT_RESONANCE_CYCLE } from './resonance-cycle.js';
 import { focusSettingsHeading } from './dialog-focus.js';
 import {INITIAL_CYMATICS_RULES,CYMATICS_RESONANCE_MAPS,validateCymaticsRules,createCymaticsFrequencies,rememberCymaticsFrequency,createCymaticsStrengths,rememberCymaticsStrength,selectCymaticsMap} from './cymatics-settings.js';
-export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),getStrengths=()=>({}),saveRules,canEdit,getCycle=()=>null,saveCycle,getMaps=()=>RESONANCE_MAPS,getTrigger=()=>document.getElementById('btnCymatics'),getText,getLang,onLanguageChange}){
+const SETTINGS_MAPS = ['circular', 'cosmic', 'interference', 'heart'];
+
+export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),getStrengths=()=>({}),saveRules,canEdit,getCycle=()=>null,saveCycle,getMaps=()=>SETTINGS_MAPS,getTrigger=()=>document.getElementById('btnCymatics'),getText,getLang,onLanguageChange}){
     const dialog=document.createElement('dialog');dialog.id='cymaticsSettingsDialog';dialog.className='resonance-settings-dialog';dialog.setAttribute('aria-labelledby','cymaticsSettingsTitle');
     dialog.innerHTML=`<form>
       <header class="cracks-settings-header"><h2 id="cymaticsSettingsTitle"></h2><button type="button" data-close>×</button></header>
@@ -87,7 +89,7 @@ export function createCymaticsSettingsDialog({getRules,getFrequencies=()=>({}),g
         }
         if (cycleDraft) cycleDraft = new Set(DEFAULT_RESONANCE_CYCLE);
         const version = draft.resonanceVersion;
-        const map = allowedMaps.find(name => CYMATICS_RESONANCE_MAPS[name] === version);
+        const map = RESONANCE_MAPS.find(name => CYMATICS_RESONANCE_MAPS[name] === version);
         const reset=selectCymaticsMap({...INITIAL_CYMATICS_RULES,resonanceVersion:version,
             frequency:frequencies[map], strength:strengths[map]},version,draftFrequencies,draftStrengths);
         draft=reset.rules;draftFrequencies=reset.frequencies;draftStrengths=reset.strengths;render();

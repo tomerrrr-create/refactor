@@ -3122,7 +3122,7 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 #btnCymatics, #btnPolyrhythmCircles { display:none; }
 #cymaticsSettingsDialog .resonance-map-grid {
   flex-wrap:wrap;
-  gap:4px 6px;
+  gap:4px;
   width:fit-content;
   max-width:100%;
   padding-right:46px;
@@ -3136,9 +3136,6 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .settings-cycle-selection { display:grid; gap:4px; }
 .settings-cycle-selection[hidden] { display:none; }
 .settings-cycle-mark { color:var(--gold); opacity:1; pointer-events:none; }
-@media (max-width:410px) {
-  #cymaticsSettingsDialog .resonance-map-grid { max-width:240px; }
-}
 #cymaticsSettingsDialog .cymatics-phase label { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; text-align:start; }
 #cymaticsSettingsDialog .cymatics-phase input { order:1; width:18px; height:18px; margin:0; flex-shrink:0; accent-color:var(--gold); }
 
@@ -3317,14 +3314,15 @@ button.palette-current-summary:focus-visible { outline: 2px solid #d5aa48; outli
 .magnet-settings-panel h2 { margin:0; color:#e5e7eb; font-size:19px; font-weight:600; line-height:1.35; text-align:start; }
 .magnet-settings-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:20px; padding:3px 4px 6px; scrollbar-width:thin; scrollbar-color:#62533a transparent; }
 .magnet-settings-section { flex:none; display:flex; flex-direction:column; gap:14px; }
-.magnet-settings-section:not([hidden]) + .magnet-settings-section { padding-top:18px; border-top:1px solid #b28b3626; }
+.magnet-settings-section + .magnet-settings-section { padding-top:18px; border-top:1px solid #b28b3626; }
 .magnet-settings-section h3 { margin:0; color:#c3b99e; font-size:13px; font-weight:500; line-height:1.5; text-align:start; }
 #magnetMethodContainer { display:grid; grid-template-columns:repeat(6, 40px); gap:clamp(2px,0.75vw,6px); }
 .magnet-settings-panel > .settings-cycle-selection { flex:none; }
 @media (max-width:380px) { .magnet-settings-panel { padding-inline:16px; } }
-.magnet-settings-section[hidden] { display:none; }
 .magnet-settings-section[aria-labelledby="magnetAnchorLimitLabel"] { flex-direction:row; align-items:center; justify-content:space-between; gap:10px; }
 #magnetAnchorLimit { display:flex; flex:none; gap:8px; direction:ltr; padding:2px; }
+.magnet-settings-section:has(#magnetAnchorLimit[aria-disabled="true"]) { opacity:.5; }
+#magnetAnchorLimit button:disabled { cursor:default; }
 .magnet-limit-button { display:grid; place-items:center; box-sizing:border-box; width:44px; height:44px; padding:0; border:1px solid #b28b3645; border-radius:8px; background:#121510; color:#c3b99e; font:inherit; font-size:12px; font-variant-numeric:tabular-nums; cursor:pointer; transition:background 160ms ease,border-color 160ms ease; }
 .magnet-limit-button[aria-pressed="true"] { border-color:#d4b865; background:#b28b3624; color:#ffe7a0; }
 .magnet-limit-button:focus-visible { outline:2px solid #e3c677; outline-offset:3px; }

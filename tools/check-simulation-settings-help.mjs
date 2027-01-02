@@ -391,7 +391,7 @@ try {
                 ['gameOfLife','#gameOfLifeSettingsModal','#btnGolPresetMaze, #btnGolPresetSpace','#golCycleToolbar [data-cycle-slot="1"]','#btnGolSettingsSave'],
                 ['sandpile','#chiFlowSettingsModal','#btnChiPresetCrystals','#chiCycleToolbar [data-cycle-slot="1"]','#btnChiSettingsSave'],
                 ['erosion','#erosionSettingsDialog','#erosionEvents','[data-erosion-mode="channels-solid"]'],
-                ['cymatics','#cymaticsSettingsDialog','#cymaticsStrength','[data-cymatics-map="clouds"]'],
+                ['cymatics','#cymaticsSettingsDialog','#cymaticsStrength','[data-cymatics-map="interference"]'],
                 ['polyrhythm','#polyrhythmSettingsDialog','[name="disableShift"]','.polyrhythm-cycle-item:visible .cycle-slot-button'],
                 ['polyrhythmCircles','#polyrhythmSettingsDialog','[name="disableShift"]','.polyrhythm-cycle-item:visible .cycle-slot-button'],
                 ['tree-cycle','#treeSettingsDialog','[data-tree-preset]:not([aria-pressed=true])','[data-tree-modes] [data-mode="living-f"]'],
@@ -521,7 +521,7 @@ try {
                 'contrast','erosionForward','erosionSideways','gravityCenter','gravityLine','nudgeBackward','treeRegular','treeLush'].includes(key));
         const tessellationSteppersOnly = process.env.SETTINGS_HELP_TESSELLATION_STEPPERS_ONLY === '1';
         const polishOnly = tessellationSteppersOnly || process.env.SETTINGS_HELP_POLISH_ONLY === '1';
-        const keys = process.env.SETTINGS_POLYRHYTHM_LAYOUT_ONLY === '1' ? ['polyrhythm','polyrhythmCircles'] : tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
+        const keys = process.env.SETTINGS_HELP_MAGNET_ONLY === '1' ? ['magnet'] : process.env.SETTINGS_POLYRHYTHM_LAYOUT_ONLY === '1' ? ['polyrhythm','polyrhythmCircles'] : tessellationSteppersOnly ? ['crystal','polyrhythm','polyrhythmCircles','wind'] :
             copyOnly ? ['ink','wind'] : polishOnly ? ['wind','dla','contour','ink','cymatics','tree','apollonian','voronoi','polyrhythm','polyrhythmCircles'] :
             finalOnly ? finalKeys : process.env.SETTINGS_HELP_EXPANSION_ONLY ? ['polyrhythm','polyrhythmCircles',...latestKeys] :
             process.env.SETTINGS_HELP_PATTERNS_ONLY ? updatedKeys :
@@ -806,7 +806,9 @@ try {
                     assert.equal(await toolbar.locator(`[data-method="${method}"]`).getAttribute('aria-label'),translations['magnet_method_'+method][lang]);
                     assert.equal(await panel.locator('.simulation-settings-help-copy').textContent(),copy[method==='magnet'?method:'magnet_'+method][lang]);
                     await panel.locator('.simulation-settings-preview img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
-                    assert.equal(await panel.locator('#magnetAnchorLimit').isVisible(),!method.startsWith('field_'));
+                    const limits = panel.locator('#magnetAnchorLimit');
+                    assert(await limits.isVisible());
+                    assert.equal(await limits.locator('button:disabled').count(),method.startsWith('field_') ? 3 : 0);
                 }
                 assert.deepEqual(await page.evaluate(()=>simulationHelpTest.magnetState()),before);
             }
@@ -919,7 +921,8 @@ try {
                         return next;
                     },
                     cymatics:async () => {
-                        assert.equal(await toolbar.locator('[data-cymatics-map]:visible').count(),7);
+                        assert.deepEqual(await toolbar.locator('[data-cymatics-map]:visible').evaluateAll(nodes=>nodes.map(node=>node.dataset.cymaticsMap)),
+                            ['circular','cosmic','interference','heart']);
                         await tap(toolbar.locator('[data-cymatics-map=cosmic]'));
                         assert.equal(await panel.locator('output[for=cymaticsFrequency]').textContent(),'800 Hz');
                         assert.equal(await panel.locator('#cymaticsStrength').inputValue(),'10');

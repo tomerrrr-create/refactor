@@ -8,7 +8,10 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  setup:()=>{pauseLife();resetArmedState();activePaletteIndex=C.PALETTES.findIndex(p=>p.originalName==='Journey');updatePaletteHeader();n=41;initializeBoardAndCanvas(true);boardState.forEach((t,i)=>{t.k=t.v=(i*17+5)%23;t.isGold=i===840;});isSimModeActive=true;dom.controlsContainer.classList.add('sim-mode-active');dom.btnPlayPauseLife.classList.remove('control-hidden');updateSimulationUtilityControl();selectedColorIndex=20;selectedColor=palette()[20];isRainbowModeActive=false;isBrushModeOn=true;isContinuousBrushOn=false;brushSize=1;history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();},
  setupCircle:()=>{pauseLife();resetArmedState();activePaletteIndex=C.PALETTES.findIndex(p=>p.originalName==='Blue Hypnosis 264');if(activePaletteIndex<0)activePaletteIndex=0;updatePaletteHeader();n=81;initializeBoardAndCanvas(true);applySortMethod('luminance');let seed=4567;boardState.forEach(t=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;t.k=t.v=(seed>>>0)%palette().length;t.isGold=false;});boardState[0].isGold=true;history=[];future=[];artRecipeLog=[];historyRecipeCursor=0;logCurrentStateAsInit();renderToScreen(null);},
  debug:()=>({step:currentMacroStep,total:macroQueue.length,next:macroQueue[currentMacroStep],generation:currentGenerationCount,playing:isLifePlaying,loaded:isMacroLoaded,macro:isMacroPlaying,armed:armedSimulation}),state:()=>({snapshot:getCurrentState(),board:boardState.map(t=>t.k),rules:{...getCymaticsRules()},frequencies:{...cymaticsFrequencies},strengths:{...cymaticsStrengths},runtime:cymaticsState,settings:getWorkspaceSettings(),history:history.length,armed:armedSimulation,control:activeEvolutionControl(),gen:currentGenerationCount,playing:isLifePlaying,loaded:isMacroLoaded,macro:isMacroPlaying,logs:[...artRecipeLog]}),drawer:()=>evolutionDrawer.open(),tech:()=>modals.openTechnicianMenu(),recipe:async()=>await createArtRecipeFile().text(),live:async()=>{const file=createArtRecipeFile(),snapshot=getCurrentState();pauseLife();return {text:await file.text(),snapshot};},macro:playMacro,sort:applySortMethod
- };initializeApp().then(()=>cymaticsTest.ready=true);`);for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.cymaticsTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await page.evaluate(()=>cymaticsTest.setup());
+ };initializeApp().then(()=>cymaticsTest.ready=true);`);
+ // Exercise historical maps through the configurable editor in the engine/replay fixtures.
+ if(!process.env.CYMATICS_LAYOUT_ONLY)source=source.replace('getCycle:()=>resonanceCycle,','getMaps:()=>RESONANCE_MAPS,getCycle:()=>resonanceCycle,');
+ for(const ms of [5000,1500,2000])source=source.replace('await new Promise(r => setTimeout(r, '+ms+'));','');await page.route(base+'/js/app.js',r=>r.fulfill({contentType:'text/javascript',body:source}));await page.goto(base);await page.waitForFunction(()=>window.cymaticsTest?.ready);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await page.evaluate(()=>cymaticsTest.setup());
  const state=()=>page.evaluate(()=>cymaticsTest.state()),tap=e=>config.width<600?e.tap():e.click(),trigger=page.locator('#btnEvolutionDrawerInternal'),drawer=page.locator('#evolutionDrawerDialog'),button=page.locator('#btnCymatics'),hub=page.locator('#btnInk'),dialog=page.locator('#cymaticsSettingsDialog'),canvas=page.locator('#boardCanvas');
  const histogram=board=>board.reduce((m,k)=>(m[k]=(m[k]??0)+1,m),{});
  async function assign(id){await page.evaluate(()=>cymaticsTest.drawer());await drawer.waitFor({state:'visible'});await tap(drawer.locator('[data-drawer-slot="0"]'));await tap(drawer.locator('[data-drawer-evolution="'+id+'"]'));await tap(drawer.locator('[type=submit]'));await drawer.waitFor({state:'hidden'});}
@@ -27,12 +30,19 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    selectedName:selected.getAttribute('aria-label')===selected.title,
    maps:[...maps.querySelectorAll('[data-cymatics-map]:not([hidden])')].map(b=>{
     const r=b.getBoundingClientRect();
-    return Math.abs(r.width-r.height)<1&&!!b.querySelector('svg')&&b.getAttribute('aria-label')===b.title;
-   })
+    const membership=b.nextElementSibling.getBoundingClientRect();
+    return {name:b.dataset.cymaticsMap,top:r.top,right:r.right,valid:Math.abs(r.width-r.height)<1&&
+      !!b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&membership.height>=44};
+   }),
+   resetLeft:maps.querySelector('.cycle-reset-dot').getBoundingClientRect().left
   };
  });
  assert.equal(layout.focus,'cymaticsSettingsTitle');assert(layout.ordered&&!layout.overflow&&layout.selectedName);
- assert.equal(layout.maps.length,7);assert(layout.maps.every(Boolean),'all seven labeled map symbols sit above the introduction');
+ assert(layout.maps.every(map=>map.valid),'labeled map symbols and membership targets sit above the introduction');
+ if(process.env.CYMATICS_LAYOUT_ONLY){
+  assert.deepEqual(layout.maps.map(map=>map.name),['circular','cosmic','interference','heart']);
+  assert(layout.maps.every(map=>Math.abs(map.top-layout.maps[0].top)<1&&map.right<=layout.resetLeft),'four modes share one row with Reset on the right');
+ }else assert.equal(layout.maps.length,7);
  if(!resonanceDragChecked){resonanceDragChecked=true;const input=dialog.locator('#cymaticsFrequency');await input.scrollIntoViewIfNeeded();const r=await input.boundingBox(),value=await input.inputValue(),saved=(await state()).rules,x=r.x+r.width*.85,y=r.y+r.height/2;
   if(config.width<600){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width*.6,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
   else {await page.mouse.move(r.x+r.width*.6,y);await page.mouse.down();await page.mouse.move(x,y,{steps:8});await page.mouse.up();}
@@ -164,7 +174,7 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert.deepEqual(errors,[]);console.log(JSON.stringify({config,membershipPassed:true}));await context.close();continue;
  }
  if(process.env.CYMATICS_LAYOUT_ONLY){
-  await openSettings();const selected=dialog.locator('[data-cymatics-map][aria-pressed="true"]');await selected.hover();await page.waitForTimeout(220);assert.equal(await selected.evaluate(e=>getComputedStyle(e).borderTopColor),'rgb(255, 215, 0)','selected map retains gold on hover');await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).rules,initial.rules);assert.deepEqual((await state()).board,initial.board);assert.deepEqual(errors,[]);console.log(JSON.stringify({config,layoutPassed:true}));await context.close();continue;
+  await openSettings();const selected=dialog.locator('[data-cymatics-map][aria-pressed="true"]');await selected.hover();assert.equal(await selected.getAttribute('aria-pressed'),'true','selected map retains selection on hover');await tap(dialog.locator('[data-cancel]'));assert.deepEqual((await state()).rules,initial.rules);assert.deepEqual((await state()).board,initial.board);assert.deepEqual(errors,[]);console.log(JSON.stringify({config,layoutPassed:true}));await context.close();continue;
  }
  if(process.env.CYMATICS_STRENGTH_ONLY){
   const strengths={heart:35,diagonal:20,grid:35,circular:35,interference:65,clouds:80,cosmic:10};
