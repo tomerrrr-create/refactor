@@ -13,7 +13,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 
 const results=[];
-try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844,lang:'he'},{width:320,height:568,lang:'ru'},{width:844,height:390,lang:'nl'}]){
+try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844,lang:'he'},{width:320,height:568,lang:'ru'},{width:844,height:390,lang:'nl'}].filter(config=>!process.env.GENETICS_LANG||config.lang===process.env.GENETICS_LANG)){
  const context=await browser.newContext({viewport:{width:config.width,height:config.height},isMobile:config.width<600,hasTouch:config.width<600,serviceWorkers:'block'});
  await context.addInitScript(lang=>localStorage.setItem('userLanguage',lang),config.lang);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('dialog',async d=>{errors.push(d.message());await d.dismiss();});
@@ -104,7 +104,7 @@ try{for(const config of [{width:1280,height:900,lang:'en'},{width:390,height:844
  const nonDefaultDead=defaultDead==='luminance'?'current':'luminance';
  await open();await dead.click();await save();assert.equal(await deadMode(),'current');
  await boot(true);assert.equal(await deadMode(),'current','switching off the Life anchor updates the device startup choice');
- await page.evaluate(()=>geneticsTest.setup());await open();await dead.click();await save();await page.evaluate(()=>geneticsTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#luminanceAnchorToggle').check();
+ await page.evaluate(()=>geneticsTest.setup());await open();await dead.click();await save();await page.evaluate(()=>geneticsTest.tech());await page.locator('#btnConfigureAbTest').click();await page.locator('#technicianColorEntry > summary').click();await page.locator('#luminanceAnchorToggle').check();
  if(await page.locator('#profileControls').isHidden())await page.locator('#btnConfigureProfiles').click();if(!(await page.locator('#profileActions').isVisible()))await page.locator('[data-profile-dot="0"]').click();await page.locator('#btnProfileSave').click();await boot(true);assert.equal(await deadMode(),'luminance','Save to profile retains dead anchor');
  if(await deadMode()!==nonDefaultDead){await open();await dead.click();await save();}
  await open();await resetDot.click();assert.equal(await dead.getAttribute('aria-checked'),String(defaultDead==='luminance'));assert.equal(await deadMode(),nonDefaultDead);await close();
