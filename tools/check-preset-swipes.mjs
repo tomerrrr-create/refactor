@@ -82,7 +82,9 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
   assert(await rules.isVisible(),'Rules is a separate card below Presets');
   const footer=rules.locator('xpath=following-sibling::*[1]');
   const footerSwitches=footer.getByRole('switch');
-  assert.equal(await footer.getByRole('button').count(),2,'footer has no separate reset action');
+  assert.equal(await footer.locator('.cycle-reset-dot').count(),1,'footer has the shared reset dot');
+  assert.equal(await footer.getByRole('button').and(footer.locator('button:not(.cycle-reset-dot)')).count(),2,
+   'Cancel and Save are the only full-size footer actions');
   assert.equal(await footerSwitches.count(),sim==='gameOfLife'?2:0);
   assert.equal(await modal.locator('.preset-cycle-toolbar').getByRole('switch').count(),0);
   const ruleControls=sim==='gameOfLife'
