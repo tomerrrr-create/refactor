@@ -33,9 +33,19 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap(lifeButton);
  assert.deepEqual(await page.evaluate(()=>presetTest.lifeRules()),{survival:[0,1,2,3,4,5,6,7,8],birth:[3,4,5,6,7,8]});
  await swipe(lifeButton,0,-35);await lifeModal.waitFor({state:'visible'});
- const lifePresets=await lifeModal.locator('button[id^="btnGolPreset"]').evaluateAll(nodes=>nodes.map(node=>node.id));
- assert.deepEqual(lifePresets,['Paint3','Paint','Naive','Paint2','Shuffle','Amoeba','LivingTexture',
-  'Vibration','Coral','Space','Harmonic','Hive','Joelson','Charlie','Continuum'].map(name=>'btnGolPreset'+name));
+ const lifePresets = ['Paint3','Paint','Naive','Paint2','Shuffle','Amoeba','LivingTexture',
+  'Vibration','Coral','Space','Harmonic','Hive','Joelson','Charlie','Continuum'].map(name=>'btnGolPreset'+name);
+ const extraPresets = ['LivingTexture','Vibration','Space','Hive','Charlie','Continuum'].map(name=>'btnGolPreset'+name);
+ const visibleLifePresets = () => lifeModal.locator('button[id^="btnGolPreset"]:visible').evaluateAll(nodes=>nodes.map(node=>node.id));
+ const primaryPresets = lifePresets.filter(id=>!extraPresets.includes(id));
+ const morePresets = lifeModal.locator('#golMorePresets > summary');
+ assert.deepEqual(await visibleLifePresets(), primaryPresets);
+ await tap(morePresets);
+ assert.deepEqual(await visibleLifePresets(), [...primaryPresets, ...extraPresets]);
+ assert.equal(await lifeModal.locator('#golMorePresets .gol-preset-grid').evaluate(grid=>grid.scrollWidth <= grid.clientWidth), true);
+ await tap(morePresets);
+ assert.deepEqual(await visibleLifePresets(), primaryPresets);
+ await tap(morePresets);
  const chiPresets=await page.locator('#chiFlowSettingsModal button[id^="btnChiPreset"]').evaluateAll(nodes=>nodes.map(node=>node.id));
  assert.deepEqual(chiPresets,['Topography','Electric','Nova','Harmony','Zen','Wildfire',
   'Ripples','Crystals','Alexis','Fluent'].map(name=>'btnChiPreset'+name));
@@ -43,8 +53,16 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  await tap(page.locator('#btnGolSettingsCancel'));await lifeModal.waitFor({state:'hidden'});
  for(const [sim,key,id,modalId,saveId,cancelId,prefix] of [['gameOfLife','gol','btnGameOfLife','gameOfLifeSettingsModal','btnGolSettingsSave','btnGolSettingsCancel','btnGolPreset'],['sandpile','chi','btnSandpile','chiFlowSettingsModal','btnChiSettingsSave','btnChiSettingsCancel','btnChiPreset']]){
   const button=page.locator('#'+id),modal=page.locator('#'+modalId);
-  const order=await modal.locator('button[id^="'+prefix+'"]').evaluateAll(es=>es.map(e=>e.id));
-  async function open(){await swipe(button,0,-35);await modal.waitFor({state:'visible'});}
+  const order=sim==='gameOfLife'?lifePresets:chiPresets;
+  async function open(){
+   await swipe(button,0,-35);
+   await modal.waitFor({state:'visible'});
+   if(sim==='gameOfLife') assert.deepEqual(await visibleLifePresets(),primaryPresets);
+  }
+  async function choosePreset(id){
+   if(extraPresets.includes(id)) await tap(morePresets);
+   await tap(modal.locator('#'+id));
+  }
   async function close(id){await tap(page.locator('#'+id));await modal.waitFor({state:'hidden'});}
   const keyFor=id=>sim==='gameOfLife'?id:id.replace('btnChiPreset','');
   async function setup(index=0){
@@ -80,26 +98,28 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
    const swipeLog=swiped.logs.at(-1).split(' -> ')[1];
    await open();assert.equal(await modal.locator('[data-cycle-slot="'+index+'"]').getAttribute('aria-pressed'),'true');assert((await page.locator('#'+target).getAttribute('class')).includes('active'));
    await close(saveId);assert.deepEqual(effective(await state()),effective(swiped),'Save without edits preserves swipe');
-   await open();await tap(page.locator('#'+order[(order.indexOf(target)+1)%order.length]));await close(cancelId);assert.deepEqual(effective(await state()),effective(swiped),'Cancel preserves committed swipe');
+   await open();await choosePreset(order[(order.indexOf(target)+1)%order.length]);await close(cancelId);assert.deepEqual(effective(await state()),effective(swiped),'Cancel preserves committed swipe');
    // Compare with the actual settings path from exactly the same baseline.
-   await setup(index);await open();await tap(page.locator('#'+target));await close(saveId);const saved=await state();
+   await setup(index);await open();await choosePreset(target);await close(saveId);const saved=await state();
    assert.deepEqual(effective(saved),effective(swiped),'swipe equals preset+Save');assert.equal(saved.logs.at(-1).split(' -> ')[1],swipeLog,'same recording payload');
    for(let i=0;i<4;i++)await tap(button);assert.equal((await state())[key].index,index);assert.deepEqual((await state())[key].slots,swiped[key].slots,'tap cycle retains replacement');
    await tap(page.locator('#btnGravitationalSort'));await tap(button);assert.equal((await state())[key].index,index,'handoff recalls the last slot');assert.deepEqual((await state())[key].slots,swiped[key].slots,'handoff retains all assigned presets');
   }
-  // Wrap around and use a reversed DOM order as the single list for both paths.
-  await setup();await open();await tap(page.locator('#'+order.at(-1)));await close(saveId);await swipe(button,35);assert.equal((await state())[key].sources[0],keyFor(order[0]));
+  // Wrap around in the original order, even when some Game of Life presets are collapsed.
+  await setup();await open();await choosePreset(order.at(-1));await close(saveId);await swipe(button,35);assert.equal((await state())[key].sources[0],keyFor(order[0]));
   await swipe(button,-35);assert.equal((await state())[key].sources[0],keyFor(order.at(-1)));
-  await page.evaluate(({modalId,prefix})=>{const buttons=[...document.querySelectorAll('#'+modalId+' button[id^="'+prefix+'"]')];buttons.reverse().forEach(b=>b.parentElement.append(b));},{modalId,prefix});
-  await swipe(button,35);assert.equal((await state())[key].sources[0],keyFor(order.at(-2)),'reordering UI changes swipe order');
-  await page.evaluate(({modalId,prefix,order})=>{const parent=document.querySelector('#'+modalId+' button[id^="'+prefix+'"]').parentElement;order.forEach(id=>parent.append(document.getElementById(id)));},{modalId,prefix,order});
+  if(sim==='sandpile'){
+   await page.evaluate(({modalId,prefix})=>{const buttons=[...document.querySelectorAll('#'+modalId+' button[id^="'+prefix+'"]')];buttons.reverse().forEach(b=>b.parentElement.append(b));},{modalId,prefix});
+   await swipe(button,35);assert.equal((await state())[key].sources[0],keyFor(order.at(-2)),'reordering UI changes swipe order');
+   await page.evaluate(({modalId,prefix,order})=>{const parent=document.querySelector('#'+modalId+' button[id^="'+prefix+'"]').parentElement;order.forEach(id=>parent.append(document.getElementById(id)));},{modalId,prefix,order});
+  }
   // Inactive preset buttons use the drawer swipe without arming or changing rules.
   await setup();await tap(page.locator('#btnGravitationalSort'));const inactive=await state();await swipe(button,35);assert.equal(await page.locator('#controlsContainer').getAttribute('data-evolution-page'),'1');assert.deepEqual(await state(),inactive);
   // Live changes on either drawer continue the same generation cursor and replay.
   await setup(1);await page.evaluate(s=>presetTest.moveToSecond(s),sim);await tap(page.locator('#btnEvolutionDrawerInternal'));await tap(page.locator('#btnPlayPauseLife'));await page.waitForFunction(()=>presetTest.state().gen>=4);
   const running=await state();await swipe(button,35);assert((await state()).playing);assert((await state()).gen>=running.gen);assert.equal((await state())[key].index,1);
   const liveChoice=await state();await open();await close(saveId);assert.deepEqual(effective(await state()),effective(liveChoice),'live Save without edits retains choice');assert((await state()).gen>=liveChoice.gen);
-  await open();await tap(page.locator('#'+order[2]));await close(saveId);assert((await state()).playing);assert.equal((await state())[key].index,1);
+  await open();await choosePreset(order[2]);await close(saveId);assert((await state()).playing);assert.equal((await state())[key].index,1);
   await swipe(button,-35);await tap(page.locator('#btnPlayPauseLife'));const stopped=await state();const recipe=await page.evaluate(()=>presetTest.recipe());assert(recipe.includes('[GEN:'));assert(!recipe.includes('presetBrowse'));
   await tap(page.locator('#btnUndo'));await tap(page.locator('#btnRedo'));assert.deepEqual((await state()).board,stopped.board);
   await page.locator('#projectFileInput').setInputFiles({name:'preset-swipes.txt',mimeType:'text/plain',buffer:Buffer.from(recipe)});await page.waitForFunction(()=>presetTest.state().loaded);

@@ -635,6 +635,8 @@ export const translations = {
   gol_survival_desc: {"en": "A live cell survives if it has:", "he": "תא חי שורד עם מספר השכנים הבא:", "ru": "Живая клетка выживает при таком числе живых соседей:", "nl": "Een levende cel overleeft met dit aantal levende buren:"},
   gol_birth_label: {"en": "Birth Rules", "he": "חוקי לידה", "ru": "Правила рождения", "nl": "Geboorteregels"},
   gol_birth_desc: {"en": "A dead cell is born if it has:", "he": "תא מת מתעורר עם מספר השכנים הבא:", "ru": "Мёртвая клетка оживает при таком числе живых соседей:", "nl": "Een dode cel wordt geboren met dit aantal levende buren:"},
+  gol_presets_see_more: { en: "See more", he: "עוד פריסטים", ru: "Ещё пресеты", nl: "Meer tonen" },
+  gol_presets_see_less: { en: "See less", he: "פחות פריסטים", ru: "Свернуть", nl: "Minder tonen" },
   gol_preset_paint: {"en": "Paint 4", "he": "ציור 4", "ru": "Рисование 4", "nl": "Schilderen 4"},
   gol_preset_paint2: {"en": "Paint 1", "he": "ציור 1", "ru": "Рисование 1", "nl": "Schilderen 1"},
   gol_preset_paint3: {"en": "Paint 3", "he": "ציור 3", "ru": "Рисование 3", "nl": "Schilderen 3"},

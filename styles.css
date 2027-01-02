@@ -4207,6 +4207,36 @@ details.simulation-settings-help[open] > :is(.simulation-settings-help-copy, .si
 }
 .simulation-preset-card > h3 { margin:0; color:var(--gold); font-size:13px; font-weight:600; }
 .simulation-preset-card .gol-preset-btn { min-inline-size:0; overflow-wrap:anywhere; }
+.gol-preset-grid {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+}
+.gol-more-presets > summary {
+    inline-size:fit-content;
+    min-block-size:36px;
+    margin-inline:auto;
+    padding-inline:12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:var(--gold);
+    font-size:0.8rem;
+    cursor:pointer;
+}
+.gol-more-presets > summary::-webkit-details-marker { display:none; }
+.gol-more-presets > summary::after {
+    content:"";
+    inline-size:6px;
+    block-size:6px;
+    border:solid currentColor;
+    border-width:0 1px 1px 0;
+    transform:translateY(-2px) rotate(45deg);
+}
+.gol-more-presets[open] > summary::after { transform:translateY(2px) rotate(225deg); }
+.gol-more-presets:not([open]) .gol-see-less,
+.gol-more-presets[open] .gol-see-more { display:none; }
+.gol-more-presets .gol-preset-grid { margin-block-start:6px; }
 .pulse-control-group {
     display:grid;
     gap:6px;

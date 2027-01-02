@@ -72,8 +72,11 @@ function presetCycleDefinition(simulation) {
     const container = gol ? app.dom.gameOfLifeSettingsModal : app.dom.chiFlowSettingsModal;
     const presets = gol ? Object.entries(GAME_OF_LIFE_PRESETS).map(([id,rules]) => ({button:document.getElementById(id),source:id,rules}))
         : Object.entries(CHI_FLOW_PRESETS).map(([source,rules]) => ({button:document.getElementById('btnChiPreset'+source),source,rules}));
+    const orderedPresets = orderedCyclePresets(container, presets.filter(preset => preset.button));
+    // Collapsible groups change the dialog order, while board swipes keep the original sequence.
+    if (gol) orderedPresets.sort((a, b) => a.button.dataset.golSwipeOrder - b.button.dataset.golSwipeOrder);
     return {
-        presets: orderedCyclePresets(container, presets.filter(preset=>preset.button)),
+        presets: orderedPresets,
         state: gol ? app.getGameOfLifeCycle() : app.getChiFlowCycle(),
         save: gol ? app.setGameOfLifeCycle : app.setChiFlowCycle,
         iconButton: gol ? app.dom.btnGameOfLife : app.dom.btnSandpile
@@ -1417,6 +1420,7 @@ updateActivePresetButton();
     });
     geneticsButton.after(deadColorButton);
     refreshGolGeneticsButton();refreshGolDeadColorButton();
+    document.getElementById('golMorePresets').open = false;
     app.dom.gameOfLifeSettingsModal.style.display = 'flex';
     golOpenTimer = setTimeout(() => app.dom.gameOfLifeSettingsModal.classList.add('modal-visible'), 10);
 }
