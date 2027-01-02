@@ -2154,7 +2154,7 @@ export function initializeModals(appContext) {
         showTechnicianSection();
         app.dom.technicianDialog.showModal();
         document.getElementById('technicianSettingsScroll').scrollTop = 0;
-        document.getElementById('btnTechnicianCloseTop').focus({ preventScroll: true });
+        focusSettingsHeading(app.dom.technicianDialog);
     }
     app.dom.btnOpenDebug.addEventListener('click', () => openTechnicianMenu());
     initBrush.addEventListener('input', () => {

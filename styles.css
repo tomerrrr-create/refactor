@@ -2552,8 +2552,8 @@ body.wind-mode .sim-mode-active #btnWind {
 #technicianDialog {
     width: min(480px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
-    height: min(80vh, 720px);
-    height: min(80dvh, 720px);
+    height: fit-content;
+    max-height: min(80vh, 720px);
     max-height: min(80dvh, 720px);
     overflow: hidden;
     border-radius: 20px;
@@ -2583,8 +2583,8 @@ body.wind-mode .sim-mode-active #btnWind {
     .technician-header #technicianTitle { font-size:21px; }
 }
 #technicianSettingsScroll {
-    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    padding: 22px 26px 24px;
+    flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 22px 26px 8px;
     scrollbar-width: thin; scrollbar-color: #62533a transparent;
 }
 @media (hover: hover) and (pointer: fine) {

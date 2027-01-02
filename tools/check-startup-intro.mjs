@@ -187,7 +187,7 @@ try{for(const touch of (process.env.INTRO_TOUCH_ONLY?[true]:process.env.INTRO_MO
  await page.locator('#technicianDialog[open]').waitFor();
  assert.equal(await page.locator('#technicianDialog').getByRole('button',{name:/Interactive Guide|Reference|הדרכה אינטראקטיבית|ספר עזר/}).count(),0);
  assert(await page.locator('#helpModal').isHidden());
- assert(await page.locator('#btnTechnicianCloseTop').evaluate(e=>document.activeElement===e));
+ assert(await page.locator('#technicianTitle').evaluate(e=>document.activeElement===e && getComputedStyle(e).outlineStyle==='none'));
  await tap('#btnTechnicianCloseTop');
  await page.locator('#technicianDialog').waitFor({state:'hidden'});
  await page.waitForFunction(({helpControl,touch})=>(document.activeElement===document.querySelector(helpControl))===!touch,{helpControl,touch});

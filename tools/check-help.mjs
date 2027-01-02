@@ -61,6 +61,37 @@ try {
    await page.keyboard.press('Escape');
    await chooser.waitFor({state:'hidden'});
    await page.waitForFunction(opener=>document.activeElement===opener,opener);
+   await openHelp();
+   await activate('#btnHelpDebug');
+   const technicians = page.locator('#technicianDialog');
+   await technicians.waitFor();
+   assert(await technicians.evaluate(dialog=>{
+    const title = dialog.querySelector('#technicianTitle');
+    return document.activeElement === title && getComputedStyle(title).outlineStyle === 'none';
+   }));
+   assert(await technicians.evaluate(dialog=>{
+    const panel = dialog.querySelector('#technicianSettingsScroll');
+    const reset = panel.querySelector('#btnTechnicianOrigin').getBoundingClientRect();
+    const footer = dialog.querySelector('.technician-footer').getBoundingClientRect();
+    return panel.scrollHeight > panel.clientHeight || Math.abs(footer.top - reset.bottom - 8) <= 1;
+   }),'collapsed Debug panel uses its content height');
+   if (!touch) {
+    await page.keyboard.press('Tab');
+    assert(await technicians.locator('#btnTechnicianUpdate').evaluate(button=>
+     document.activeElement===button && button.matches(':focus-visible') && getComputedStyle(button).outlineStyle!=='none'
+    ));
+   }
+   await activate('#btnConfigureAbTest');
+   await activate('#technicianColorEntry > summary');
+   assert(await technicians.evaluate(dialog=>{
+    const panel = dialog.querySelector('#technicianSettingsScroll');
+    panel.querySelector('#btnTechnicianOrigin').scrollIntoView({block:'end'});
+    const reset = panel.querySelector('#btnTechnicianOrigin').getBoundingClientRect();
+    const footer = dialog.querySelector('.technician-footer').getBoundingClientRect();
+    return reset.bottom <= footer.top + 1 && footer.bottom <= innerHeight;
+   }),'expanded settings keep Hard Reset and Studio reachable');
+   await activate('#btnTechnicianCloseTop');
+   await technicians.waitFor({state:'hidden'});
   }
   await openHelp();
   await activate('#btnHelpControlsRules');
