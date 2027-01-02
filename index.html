@@ -1315,7 +1315,13 @@
       <div id="golCycleToolbar" data-settings-cycle-intro class="preset-cycle-toolbar"></div>
       
       <section class="simulation-preset-card" aria-labelledby="golPresetTitle">
-        <h3 id="golPresetTitle" data-debug-text="evolution_presets">Presets</h3>
+        <div class="gol-preset-heading">
+          <h3 id="golPresetTitle" data-debug-text="evolution_presets">Presets</h3>
+          <button id="btnGolMorePresets" class="gol-more-presets" type="button" aria-expanded="false" aria-controls="golMorePresets">
+            <span class="gol-see-more" data-debug-text="gol_presets_see_more">See more</span>
+            <span class="gol-see-less" data-debug-text="gol_presets_see_less">See less</span>
+          </button>
+        </div>
         <div class="gol-preset-grid">
           <button id="btnGolPresetPaint3" data-gol-swipe-order="0" data-debug-text="gol_preset_paint3" class="gol-preset-btn">Paint 3</button>
           <button id="btnGolPresetPaint" data-gol-swipe-order="1" data-debug-text="gol_preset_paint" class="gol-preset-btn">Paint 4</button>
@@ -1327,20 +1333,14 @@
           <button id="btnGolPresetHarmonic" data-gol-swipe-order="10" data-debug-text="gol_preset_harmonic" class="gol-preset-btn">Harmonic</button>
           <button id="btnGolPresetJoelson" data-gol-swipe-order="12" data-debug-text="gol_preset_joelson" class="gol-preset-btn">Joel</button>
         </div>
-        <details id="golMorePresets" class="gol-more-presets">
-          <summary>
-            <span class="gol-see-more" data-debug-text="gol_presets_see_more">See more</span>
-            <span class="gol-see-less" data-debug-text="gol_presets_see_less">See less</span>
-          </summary>
-          <div class="gol-preset-grid">
-            <button id="btnGolPresetLivingTexture" data-gol-swipe-order="6" data-debug-text="gol_preset_livingtexture" class="gol-preset-btn">Alive</button>
-            <button id="btnGolPresetVibration" data-gol-swipe-order="7" data-debug-text="gol_preset_vibration" class="gol-preset-btn">Vibrate</button>
-            <button id="btnGolPresetSpace" data-gol-swipe-order="9" data-debug-text="gol_preset_space" class="gol-preset-btn">Space</button>
-            <button id="btnGolPresetHive" data-gol-swipe-order="11" data-debug-text="gol_preset_hive" class="gol-preset-btn">Bees</button>
-            <button id="btnGolPresetCharlie" data-gol-swipe-order="13" data-debug-text="gol_preset_charlie" class="gol-preset-btn">Charlie</button>
-            <button id="btnGolPresetContinuum" class="gol-preset-btn" data-gol-swipe-order="14" data-debug-text="gol_preset_continuum">Continuum</button>
-          </div>
-        </details>
+        <div id="golMorePresets" class="gol-preset-grid" hidden>
+          <button id="btnGolPresetLivingTexture" data-gol-swipe-order="6" data-debug-text="gol_preset_livingtexture" class="gol-preset-btn">Alive</button>
+          <button id="btnGolPresetVibration" data-gol-swipe-order="7" data-debug-text="gol_preset_vibration" class="gol-preset-btn">Vibrate</button>
+          <button id="btnGolPresetSpace" data-gol-swipe-order="9" data-debug-text="gol_preset_space" class="gol-preset-btn">Space</button>
+          <button id="btnGolPresetHive" data-gol-swipe-order="11" data-debug-text="gol_preset_hive" class="gol-preset-btn">Bees</button>
+          <button id="btnGolPresetCharlie" data-gol-swipe-order="13" data-debug-text="gol_preset_charlie" class="gol-preset-btn">Charlie</button>
+          <button id="btnGolPresetContinuum" class="gol-preset-btn" data-gol-swipe-order="14" data-debug-text="gol_preset_continuum">Continuum</button>
+        </div>
       </section>
 
       <div class="flex flex-col gap-2">

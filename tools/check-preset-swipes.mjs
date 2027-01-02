@@ -38,11 +38,18 @@ try{for(const config of [{lang:'en',width:1280,height:900},{lang:'he',width:390,
  const extraPresets = ['LivingTexture','Vibration','Space','Hive','Charlie','Continuum'].map(name=>'btnGolPreset'+name);
  const visibleLifePresets = () => lifeModal.locator('button[id^="btnGolPreset"]:visible').evaluateAll(nodes=>nodes.map(node=>node.id));
  const primaryPresets = lifePresets.filter(id=>!extraPresets.includes(id));
- const morePresets = lifeModal.locator('#golMorePresets > summary');
+ const morePresets = lifeModal.locator('#btnGolMorePresets');
  assert.deepEqual(await visibleLifePresets(), primaryPresets);
+ assert(await morePresets.evaluate(button => {
+  const heading = document.getElementById('golPresetTitle').getBoundingClientRect();
+  const control = button.getBoundingClientRect();
+  return heading.top >= control.top && heading.bottom <= control.bottom &&
+   (heading.right <= control.left || control.right <= heading.left);
+ }),'See more shares the heading row');
  await tap(morePresets);
+ assert.equal(await morePresets.getAttribute('aria-expanded'),'true');
  assert.deepEqual(await visibleLifePresets(), [...primaryPresets, ...extraPresets]);
- assert.equal(await lifeModal.locator('#golMorePresets .gol-preset-grid').evaluate(grid=>grid.scrollWidth <= grid.clientWidth), true);
+ assert.equal(await lifeModal.locator('#golMorePresets').evaluate(grid=>grid.scrollWidth <= grid.clientWidth), true);
  await tap(morePresets);
  assert.deepEqual(await visibleLifePresets(), primaryPresets);
  await tap(morePresets);

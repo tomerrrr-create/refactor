@@ -1362,6 +1362,11 @@ function applyGolPreset(survivalArray, birthArray) {
 
 
 
+function setGolMorePresetsExpanded(expanded) {
+    document.getElementById('btnGolMorePresets').setAttribute('aria-expanded', String(expanded));
+    document.getElementById('golMorePresets').hidden = !expanded;
+}
+
 function openGolSettingsModal() {
     if (app.isBreathing()) return;
     clearTimeout(golOpenTimer);
@@ -1420,7 +1425,7 @@ updateActivePresetButton();
     });
     geneticsButton.after(deadColorButton);
     refreshGolGeneticsButton();refreshGolDeadColorButton();
-    document.getElementById('golMorePresets').open = false;
+    setGolMorePresetsExpanded(false);
     app.dom.gameOfLifeSettingsModal.style.display = 'flex';
     golOpenTimer = setTimeout(() => app.dom.gameOfLifeSettingsModal.classList.add('modal-visible'), 10);
 }
@@ -2448,6 +2453,10 @@ export function initializeModals(appContext) {
 
 
     // Game of Life Settings Modal
+    const moreGolPresets = document.getElementById('btnGolMorePresets');
+    moreGolPresets.addEventListener('click', () => {
+        setGolMorePresetsExpanded(moreGolPresets.getAttribute('aria-expanded') !== 'true');
+    });
     app.dom.btnGolSettingsSave.addEventListener('click', saveGolSettings);
     app.dom.btnGolSettingsCancel.addEventListener('click', closeGolSettingsModal);
     app.dom.gameOfLifeSettingsModal.addEventListener('click', (e) => { if (e.target === app.dom.gameOfLifeSettingsModal) closeGolSettingsModal(); });

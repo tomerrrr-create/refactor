@@ -71,10 +71,12 @@ try {
    }));
    assert(await technicians.evaluate(dialog=>{
     const panel = dialog.querySelector('#technicianSettingsScroll');
+    const update = panel.querySelector('#btnTechnicianUpdate').getBoundingClientRect();
     const reset = panel.querySelector('#btnTechnicianOrigin').getBoundingClientRect();
     const footer = dialog.querySelector('.technician-footer').getBoundingClientRect();
-    return panel.scrollHeight > panel.clientHeight || Math.abs(footer.top - reset.bottom - 8) <= 1;
-   }),'collapsed Debug panel uses its content height');
+    const topSpacing = update.top - panel.getBoundingClientRect().top;
+    return panel.scrollHeight > panel.clientHeight || Math.abs(footer.top - reset.bottom - topSpacing) <= 1;
+   }),'collapsed Debug balances the gaps above Update and below Hard Reset');
    if (!touch) {
     await page.keyboard.press('Tab');
     assert(await technicians.locator('#btnTechnicianUpdate').evaluate(button=>
